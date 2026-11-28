@@ -1410,8 +1410,11 @@ function showIdleStatus(){
 const soak={running:false,started:0,duration:1180,blankAt:.38,revealAt:.72};
 let hasStarted=false;
 function syncTitle(){const title=$('titleScreen'),app=$('app');if(title){title.hidden=!titleOpen;if(titleOpen&&!soak.running)title.style.opacity='1';}if(app){app.classList.toggle('ready',hasStarted&&!titleOpen&&!soak.running);if(!hasStarted&&titleOpen&&!soak.running){app.style.opacity='0';}}}
-function finishSoak(){if(!soak.running)return;soak.running=false;titleOpen=false;hasStarted=true;const title=$('titleScreen'),app=$('app');title.classList.remove('soaking');title.style.opacity='';app.style.opacity='';syncTitle();$('soakVeil').hidden=true;realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});}
-function tickSoak(now){if(!soak.running)return;const raw=Math.max(0,Math.min(1,(now-soak.started)/soak.duration));const title=$('titleScreen'),app=$('app');if(raw<soak.blankAt){const p=ease(raw/soak.blankAt);title.style.opacity=String(1-p);app.style.opacity='0';app.classList.remove('ready');}else if(raw<soak.revealAt){title.style.opacity='0';app.style.opacity='0';app.classList.remove('ready');}else{title.style.opacity='0';if(!app.classList.contains('ready'))app.classList.add('ready');const p=ease((raw-soak.revealAt)/(1-soak.revealAt));app.style.opacity=String(p);}if(raw>=1){finishSoak();return;}requestAnimationFrame(tickSoak);}
+$('titleLogo').addEventListener('animationend',event=>{
+ if(soak.running&&event.animationName==='oden-word-soak')$('titleScreen').style.visibility='hidden';
+});
+function finishSoak(){if(!soak.running)return;soak.running=false;titleOpen=false;hasStarted=true;const title=$('titleScreen'),app=$('app');title.hidden=true;title.classList.remove('soaking');title.style.removeProperty('visibility');title.style.opacity='';app.style.opacity='';syncTitle();$('soakVeil').hidden=true;realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});}
+function tickSoak(now){if(!soak.running)return;const raw=Math.max(0,Math.min(1,(now-soak.started)/soak.duration));const title=$('titleScreen'),app=$('app');if(raw<soak.blankAt){const p=ease(raw/soak.blankAt);title.style.opacity=String(1-p);app.style.opacity='0';app.classList.remove('ready');}else if(raw<soak.revealAt){title.style.opacity='0';app.style.opacity='0';app.classList.remove('ready');}else{title.style.visibility='hidden';title.style.opacity='0';if(!app.classList.contains('ready'))app.classList.add('ready');const p=ease((raw-soak.revealAt)/(1-soak.revealAt));app.style.opacity=String(p);}if(raw>=1){finishSoak();return;}requestAnimationFrame(tickSoak);}
 function startGame(){if(soak.running||!titleOpen)return;startMusicFromGesture();if(reduced.matches){hasStarted=true;titleOpen=false;syncTitle();realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});return;}soak.running=true;soak.started=performance.now();$('titleScreen').classList.add('soaking');requestAnimationFrame(tickSoak);}
 function copyPiece(p){return p?{...p,cells:p.cells.map(v=>({...v}))}:null}
 function canMove(){return !soak.running&&!paused&&!phase&&!model.over&&!!model.active&&$('helpModal').hidden&&$('titleScreen').hidden;}
@@ -1524,7 +1527,7 @@ function setPause(value){
 }
 function endGame(){model.over=true;phase=null;frontBursts=[];fadeMusicAtEnd();$('resultCount').textContent=String(model.plates);$('resultCount').setAttribute('aria-label','消去した列数：'+model.plates);$('resultModal').hidden=false;setStatus('鍋がいっぱい');updateUI();$('restart').focus({preventScroll:true});}
 function reset(options={}){
- stopHelpAnimation();soak.running=false;$('soakVeil').hidden=true;$('titleScreen').classList.remove('soaking');
+ stopHelpAnimation();soak.running=false;$('soakVeil').hidden=true;$('titleScreen').classList.remove('soaking');$('titleScreen').style.removeProperty('visibility');
  if(!options||typeof options!=='object')options={};
  const seed=options.seed!==undefined?options.seed:(fixedTestSeed!==undefined?fixedTestSeed:newGameSeed(model.seed));
  model.reset(seed,options.mode||model.mode);vaporBursts=[];frontBursts=[];vaporHeat=0;vaporLastAt=0;groundAt=null;contactAt=-Infinity;touchedGround=false;lockResets=0;plateDeparture=null;t=0;phase=null;motion=null;paused=false;engaged=false;lastDish=[];cookFrom.clear();rowsBefore=[];rowArrivals.clear();freshReady.clear();flowBursts=[];cookAt=-1000;simmerAt=-2000;spawnAt=0;nextAt=0;serveGlowAt=-3000;dishAt=-2000;fallAcc=0;jellies.clear();bubbles.length=0;ripples.length=0;gesture=null;
