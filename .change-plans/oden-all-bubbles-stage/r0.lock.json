@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8d36ff69ab958becee4f972860821e1fd3e48ed220cd6db96e829f6284fbbe3e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-all-bubbles-stage",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Scatter the original reward bubble positions during simmer and all clears; cache bubble shading and limit scene painting to 60 Hz.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "9fdfe456f75363e041eaf308ab61de6095712dcb",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-all-bubbles-stage/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Scatter simmer, contact and all serve bubbles, reuse gradient texture and limit high refresh repaints."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise 1, 2 and 4 row clears in Chromium; compare gradient allocations and verify Pages."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only.",
+    "outOfScope": [
+      "Game logic, input, sound and other works"
+    ],
+    "promotion": "Publish the approved bubble position change via staging then production.",
+    "unverified": [
+      "Device temperature and final physical-device appearance are unmeasured."
+    ],
+    "ownerDecisions": [
+      "Author requested extending the published scatter effect to all rows and mitigating heat."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Selective work-local PR and release checks"
+    ],
+    "testPlan": [
+      "ODEN regression suite, scope/risk/impact and required CI, verify Pages HTML."
+    ]
+  }
+}
