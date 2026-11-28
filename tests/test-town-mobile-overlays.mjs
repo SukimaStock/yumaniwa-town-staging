@@ -6,9 +6,12 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const base = new URL(process.argv[2]);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
-async function town(page, place) {
+async function town(page, place, enableDeveloper = false) {
     const url = new URL(base);
     if (place) url.searchParams.set('place', place);
+    if (enableDeveloper && !url.pathname.startsWith('/yumaniwa-town-staging/')) {
+        url.searchParams.set('dev', '1');
+    }
     await page.goto(url.href, { waitUntil: 'load' });
     await page.waitForFunction(() => {
         const layer = document.getElementById('town-loading-layer');
@@ -126,6 +129,28 @@ async function checkReturnTargets(page) {
     console.log('PASS reader and newspaper targets and keyboard activation');
 }
 
+async function checkRackWithDeveloper(page) {
+    const developer = page.locator('#btn-debug-toggle');
+    const back = page.locator('.shinpo-rack-back');
+    await town(page, null, true);
+    await developer.waitFor({ state: 'visible' });
+    await town(page, 'shinpo_board', true);
+    for (const [width, height] of [[320, 568], [568, 320]]) {
+        await page.setViewportSize({ width, height });
+        await developer.waitFor({ state: 'hidden' });
+        assert.ok(await back.evaluate(button => {
+            const r = button.getBoundingClientRect();
+            return r.height >= 44 && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }), 'newspaper return is obscured at ' + width + 'x' + height);
+    }
+    await back.tap();
+    await page.locator('#scene-container').waitFor({ state: 'hidden' });
+    await developer.waitFor({ state: 'visible' });
+    await developer.tap();
+    await page.locator('#editor-panel').waitFor({ state: 'visible' });
+    console.log('PASS newspaper return after rotation and developer access after exit');
+}
+
 async function checkNoTapThrough(page) {
     await town(page, 'tomogushi_game_board');
     const card = page.locator('.rpg-work-shelf-item').filter({ hasText: 'ODEN' });
@@ -153,6 +178,7 @@ try {
     await Promise.all([[568, 320], [844, 390], [320, 568], [1280, 800]].map(([w, h]) => checkMap(w, h)));
     await overlayPage(568, 320, checkUpdates);
     await overlayPage(320, 568, checkReturnTargets);
+    await overlayPage(320, 568, checkRackWithDeveloper);
     await overlayPage(320, 568, checkNoTapThrough);
 } finally {
     await browser.close();
