@@ -1499,7 +1499,19 @@ function commitServe(){
  cookAt=t+(reduced.matches?0:120);simmerAt=cookAt;freshReady.clear();
  for(const row of model.grid)for(const c of row)if(c&&cookFrom.get(c.id)<1&&c.age>=OdenModel.defs[c.type].ready)freshReady.set(c.id,cookAt+360);
  flowBursts=(result.contacts||[]).map((c,i)=>({...c,at:cookAt+(i%4)*22}));
- for(const y of result.rows){addRipple(BW*.5,(y+.5)*C,Math.min(3,.65+power*.45));if(!reduced.matches)for(let i=0;i<Math.min(28,8+Math.floor(power*4));i++){const r=(i*.6180339)%1;bubbles.push({x:BW*(.05+.90*r),y:(y+.5)*C,at:t,life:450+(i%4)*110,vx:(r-.5)*(65+power*30),vy:-70-(i%5)*24-power*18,size:1.8+(i%4)*.9+power*.33});}}
+ const scatter=result.rows.length>=3;
+ for(const y of result.rows){
+  addRipple(BW*.5,(y+.5)*C,Math.min(3,.65+power*.45));
+  if(reduced.matches)continue;
+  for(let i=0;i<Math.min(28,8+Math.floor(power*4));i++){
+   const r=(i*.6180339)%1;
+   const dx=scatter?serveBubbleOffset(y,i,3)*C*.46:0;
+   const dy=scatter?serveBubbleOffset(y,i,4)*C*.88:0;
+   bubbles.push({x:BW*(.05+.90*r)+dx,y:(y+.5)*C+dy,at:t,
+    life:450+(i%4)*110,vx:(r-.5)*(65+power*30),
+    vy:-70-(i%5)*24-power*18,size:1.8+(i%4)*.9+power*.33});
+  }
+ }
  dishAt=t+phase.flightTime;updateUI();
 }
 function finishServe(){
@@ -1553,6 +1565,11 @@ function brothBubble(x,y,r,a){
  g.addColorStop(0,`rgba(255,250,219,${a})`);g.addColorStop(.28,`rgba(253,219,144,${a*.58})`);g.addColorStop(.67,`rgba(159,100,45,${a*.15})`);g.addColorStop(.86,`rgba(252,217,154,${a*.58})`);g.addColorStop(1,'rgba(255,229,172,0)');
  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,r,r*.8,0,0,TAU);ctx.fill();
 }
+// Keep each offset fixed as the bubble moves, without consuming the piece RNG.
+function serveBubbleOffset(row,index,axis){
+ const hash=Math.sin((row+1)*127.1+(index+1)*311.7+axis*74.7)*43758.5453;
+ return hash-Math.floor(hash)-.5;
+}
 function drawWait(rows){
  // Before multi-row serving, broth gathers briefly around the cooked rows.
  // The low-contrast depression and inward-moving tiny bubbles are culinary,
@@ -1571,7 +1588,9 @@ function drawWait(rows){
     ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r*.35,r*2,r*.70);
     for(let i=0;i<7;i++){
      const dx=(i-3)*C*.91,progress=elapsed/pre;
-     const x=cx+dx*(1-.32*progress),y=cy+Math.sin(i*1.9)*C*.15;
+     const scatter=phase.rows.length>=3;
+     const x=cx+dx*(1-.32*progress)+(scatter?serveBubbleOffset(yy,i,5)*C*.44:0);
+     const y=cy+Math.sin(i*1.9)*C*.15+(scatter?serveBubbleOffset(yy,i,6)*C*.78:0);
      brothBubble(x,y,C*(.042+(i%3)*.008),.25*q);
     }
    }
@@ -1587,7 +1606,17 @@ function drawWait(rows){
   }
  }
  if(phase&&phase.kind==='serve'&&!phase.committed){
-  const dt=t-phase.at;ctx.save();for(const y of phase.rows){for(let x=0;x<=W;x++){const f=clamp(dt/phase.liftTime);brothBubble(clamp(x*C,3,BW-3),(y+.7-f*.6)*C,C*(.08+.07*f+phase.power*.017),Math.sin(f*Math.PI)*.9);}}ctx.restore();
+  const f=clamp((t-phase.at)/phase.liftTime);
+  const scatter=phase.rows.length>=3;
+  ctx.save();
+  for(const y of phase.rows)for(let x=0;x<=W;x++){
+   const dx=scatter?serveBubbleOffset(y,x,1)*.82:0;
+   const dy=scatter?serveBubbleOffset(y,x,2)*.95:0;
+   const px=clamp((x+dx)*C,3,BW-3);
+   const py=scatter?clamp((y+.7-f*.6+dy)*C,3,BH-3):(y+.7-f*.6)*C;
+   brothBubble(px,py,C*(.08+.07*f+phase.power*.017),Math.sin(f*Math.PI)*.9);
+  }
+  ctx.restore();
  }
 }
 // Visible broth channels, derived only from actual unoccupied grid cells.
