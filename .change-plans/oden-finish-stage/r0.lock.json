@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3bc4976c6635f0e6ea02a5e5a733fd6dc66ffebe8465b689765384685fded605",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-finish-stage",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Ship approved overflow hop, result text fade and natural serving steam.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "71a9d4d5c3946a04ae0a63604d4edd6c7b2ff80a",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-finish-stage/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Port approved steam, overflow hop and fade using existing game rendering."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise both hop directions, all three fading labels, reduced motion and serving."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only.",
+    "outOfScope": [
+      "Game logic, input, sound and other works"
+    ],
+    "promotion": "Selective production publication after staging verification.",
+    "unverified": [
+      "Physical-device temperature and final Safari appearance."
+    ],
+    "ownerDecisions": [
+      "Author explicitly requests production release of accepted effects."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Selective work-local PR and release checks"
+    ],
+    "testPlan": [
+      "ODEN regression suite, scope/risk/impact and required CI, verify Pages HTML."
+    ]
+  }
+}
