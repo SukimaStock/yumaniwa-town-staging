@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3d046e5be6dacb8b1a09bb8b48fc62f76a0258ac92a9249b4fcdc67142bb88f7",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-touch-guard-stage",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Suppress native copy and long-press selection in ODEN and promote the accepted title fade fix.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "fff64e78b72382694853926837705e90237e3a0c",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-touch-guard-stage/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Apply work-local selection and callout CSS and prevent native copy, selectstart and contextmenu events.",
+      "Production includes the exact accepted staging title fade patch."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check title fade, start, help, touch input and event cancellation."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only.",
+    "outOfScope": [
+      "Game logic, input, sound and other works"
+    ],
+    "promotion": "Selective production publication after staging verification.",
+    "unverified": [
+      "Native iPad Safari long-press loupe on final SHA."
+    ],
+    "ownerDecisions": [
+      "Author confirmed logo improvement on staging and requested publication plus copy and magnifier suppression."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Selective work-local PR and release checks"
+    ],
+    "testPlan": [
+      "ODEN regression suite, scope/risk/impact and required CI, verify Pages HTML."
+    ]
+  }
+}
