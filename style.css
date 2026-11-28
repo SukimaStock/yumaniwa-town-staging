@@ -443,6 +443,10 @@ textarea {
 
 /* 湯間庭新報 / noteカードラック
    タイトル一覧を挟まず、記事の見出しカードをそのまま並べる。 */
+#scene-container.newspaper-rack ~ #btn-debug-toggle {
+    visibility: hidden;
+}
+
 #scene-container.newspaper-rack {
     background: rgba(9, 15, 20, 0.80);
     padding-top: max(18px, env(safe-area-inset-top));
