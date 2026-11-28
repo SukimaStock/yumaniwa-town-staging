@@ -15,6 +15,7 @@
     var PROP_ID = 'station_update_history_signboard';
     var DESTINATION_ID = 'town_update_history';
     var PAGE_SIZE = 5;
+    var listScrollTop = 0;
 
     function formatDate(date) {
         return String(date || '').replace(/-/g, '.');
@@ -73,6 +74,7 @@
         var dest = window.DESTINATIONS && window.DESTINATIONS[DESTINATION_ID];
         if (!dest) return;
         var page = clampPageIndex(pageIndex);
+        listScrollTop = 0;
         dest.updatePageIndex = page;
         dest.menuTitle = getMenuTitle(page);
         dest.items = buildUpdateMenuItems(page);
@@ -188,8 +190,18 @@
     var originalRenderDestination = window.renderDestination;
     if (typeof originalRenderDestination === 'function') {
         window.renderDestination = function () {
+            var scene = document.getElementById('scene-container');
+            var isUpdateSign = window.currentDestinationId === DESTINATION_ID;
+            if (scene && isUpdateSign && window.destinationViewMode === 'message' &&
+                scene.classList.contains('town-update-history')) {
+                listScrollTop = scene.scrollTop;
+            }
+
             var result = originalRenderDestination.apply(this, arguments);
             decorateUpdateHistoryMenu();
+            if (scene && isUpdateSign) {
+                scene.scrollTop = window.destinationViewMode === 'menu' ? listScrollTop : 0;
+            }
             return result;
         };
     }

@@ -1,0 +1,99 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2e9193aefaa12bf2cefe71814a0f482fabf2af1f0979dbf62cc9f73cd94ce1bb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "05cda4f99d27a42249cb0989027dcf88fb49f3b0",
+    "changeId": "town-mobile-overlays-20261128",
+    "revision": 0,
+    "change": "Fix mobile town map reachability, update-sign scroll continuity and note return targets",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "main.js",
+      "style.css",
+      "index.html",
+      "town-update-sign.js",
+      "approved mobile audit findings"
+    ],
+    "allowedPaths": [
+      ".change-plans/town-mobile-overlays-20261128/r0.lock.json",
+      "style.css",
+      "main.js",
+      "town-update-sign.js",
+      "index.html",
+      "tests/test-town-mobile-overlays.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "engine/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Keep all seven landscape station map targets and its close button accessible after safe-area fitting.",
+      "When paging the update sign start at the top; when returning from a detail restore the same list page, item and scroll; reopening starts fresh.",
+      "Shelf back and reader back have at least 44px tap targets; a single return gesture cannot reopen ODEN underneath a scrolled facility menu."
+    ],
+    "ownerDecisions": [
+      "User approved fixing the audited map, update-sign and note-navigation issues on staging."
+    ],
+    "hqDecisions": [
+      "Keep existing navigation, map art and entries, content and game state. Adjust current components and the existing close activation only."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Real-device notched phone, browser chrome and note-navigation gestures"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging PR.",
+    "outOfScope": [
+      "Production promotion, changes to games, new content, redesign"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical Safari and Android gestures"
+    ],
+    "alternativesRejected": [
+      "Replacing station map or changing game affordances."
+    ],
+    "boundaryCases": [
+      "Landscape notched phone, small portrait, existing menu scroll 184px or 240px, reader and shelf nested back, detail return on a later page and fresh reopen."
+    ],
+    "testPlan": [
+      "Browser regression through normal map/update/shelf controls including hit boxes, touch and recent frame regression as appropriate."
+    ],
+    "problem": "On small mobile screens map controls are clipped, list position is lost, and shelf/reader return hit targets can allow a second action underneath.",
+    "currentContract": "Station map has seven destinations and close; town update sign has paged list/detail; note shelf and reader return through facility UI.",
+    "whyExistingIsInsufficient": "Viewport sizing and current event/scroll ownership can clip controls and replay the same gesture at the wrong destination.",
+    "design": "Fit map media and toolbar within available screen, explicit list page/scroll restoration, and a single consumed return activation per gesture with appropriately sized controls.",
+    "migration": "No persistence schema changes.",
+    "compatibility": "Preserve portrait map, existing navigation and URLs, keyboard/pointer interactions, catalog and gameplay.",
+    "promotionRisk": "Staging-only; production permission is separate."
+  }
+}
