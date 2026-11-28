@@ -482,6 +482,7 @@ textarea {
 }
 
 .shinpo-rack-back {
+    min-height: 44px;
     flex: 0 0 auto;
     padding: 7px 0;
     border: 0;
@@ -936,6 +937,11 @@ textarea {
     color: rgba(255, 255, 255, 0.96);
 }
 
+#work-player[data-frame-mode="reader"] #btn-close-work {
+    min-height: 44px;
+    min-width: 44px;
+}
+
 #work-player[data-frame-mode="reader"] #btn-open-frame-source {
     color: rgba(255, 255, 255, 0.84);
 }
@@ -1281,7 +1287,13 @@ body,
     display: none;
     align-items: center;
     justify-content: center;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px)
+             calc(env(safe-area-inset-right, 0px) + 10px)
+             calc(env(safe-area-inset-bottom, 0px) + 10px)
+             calc(env(safe-area-inset-left, 0px) + 10px);
+    --map-available-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
+    --map-toolbar-height: 44px;
+    --map-border: 3px;
     box-sizing: border-box;
 }
 
@@ -1297,9 +1309,11 @@ body,
 
 .station-guide-map-window {
     position: relative;
-    width: min(calc(100vw - 28px), var(--town-guide-map-desktop-max-w));
-    max-height: calc(100dvh - 44px);
-    border: 3px solid rgba(42, 30, 23, 0.95);
+    /* The illustrated map and its percentage hotspots share a 4:3 rectangle.
+       Fit that rectangle below the toolbar instead of clipping its bottom. */
+    width: min(100%, var(--town-guide-map-desktop-max-w),
+        calc((var(--map-available-height) - var(--map-toolbar-height) - 2 * var(--map-border)) * 4 / 3 + 2 * var(--map-border)));
+    border: var(--map-border) solid rgba(42, 30, 23, 0.95);
     border-radius: 14px;
     background: #2b2119;
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
@@ -1350,6 +1364,7 @@ body,
 }
 
 .station-guide-map-toolbar {
+    height: var(--map-toolbar-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1463,10 +1478,12 @@ body,
 }
 
 @media (max-width: 720px) {
+    #station-guide-map-layer {
+        --map-toolbar-height: 39px;
+        --map-border: 2px;
+    }
+
     .station-guide-map-window {
-        width: calc(100vw - 20px);
-        max-height: calc(100dvh - 20px);
-        border-width: 2px;
         border-radius: 10px;
     }
 

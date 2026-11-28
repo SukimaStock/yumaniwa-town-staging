@@ -1,0 +1,159 @@
+// Serve the repository, then run: node tests/test-town-mobile-overlays.mjs http://127.0.0.1:8000/
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = new URL(process.argv[2]);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+
+async function town(page, place) {
+    const url = new URL(base);
+    if (place) url.searchParams.set('place', place);
+    await page.goto(url.href, { waitUntil: 'load' });
+    await page.waitForFunction(() => {
+        const layer = document.getElementById('town-loading-layer');
+        return layer && !layer.classList.contains('visible');
+    });
+}
+
+async function overlayPage(width, height, test) {
+    const mobile = width < 1000;
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
+    try {
+        await test(page);
+    } finally {
+        await page.close();
+    }
+}
+
+async function checkMap(width, height) {
+    await overlayPage(width, height, async page => {
+        await town(page);
+        await page.evaluate(() => openStationGuideMap());
+        await page.locator('#station-guide-map-layer.map-ready').waitFor();
+        const hotspots = page.locator('.station-guide-map-hotspot');
+        assert.equal(await hotspots.count(), 7);
+        const targets = await hotspots.evaluateAll(elements => {
+            const rect = e => e.getBoundingClientRect();
+            const image = rect(document.querySelector('.station-guide-map-image'));
+            const panel = rect(document.querySelector('.station-guide-map-window'));
+            return elements.map(spot => {
+                const box = rect(spot);
+                const template = STATION_GUIDE_MAP_HOTSPOTS.find(item => item.id === spot.dataset.hotspotId).rect;
+                const x = box.x + box.width / 2;
+                const y = box.y + box.height / 2;
+                return {
+                    id: spot.dataset.hotspotId,
+                    visible: box.left >= Math.max(0, panel.left) && box.right <= Math.min(innerWidth, panel.right) + 1 &&
+                        box.top >= Math.max(0, panel.top) && box.bottom <= Math.min(innerHeight, panel.bottom) + 1,
+                    hit: spot.contains(document.elementFromPoint(x, y)),
+                    imageError: Math.max(
+                        Math.abs(box.x - image.x - image.width * template.left / 100),
+                        Math.abs(box.y - image.y - image.height * template.top / 100),
+                        Math.abs(box.width - image.width * template.width / 100),
+                        Math.abs(box.height - image.height * template.height / 100))
+                };
+            });
+        });
+        for (const target of targets) {
+            assert.ok(target.visible && target.hit && target.imageError < 1, JSON.stringify({ width, height, target }));
+        }
+        const close = page.locator('.station-guide-map-close');
+        const assertCloseReachable = async () => assert.ok(await close.evaluate(button => {
+            const r = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }));
+        await assertCloseReachable();
+        const select = width < 1000 ? 'tap' : 'click';
+        for (const target of targets) {
+            const spot = page.locator('[data-hotspot-id="' + target.id + '"]');
+            await spot[select]();
+            assert.equal(await page.locator('.station-guide-map-confirm-title').textContent(), await spot.getAttribute('aria-label'));
+            await page.locator('.station-guide-map-confirm-actions [data-action="cancel"]')[select]();
+        }
+        await assertCloseReachable();
+        await close[select]();
+        await page.locator('#station-guide-map-layer.visible').waitFor({ state: 'hidden' });
+        console.log('PASS all seven map targets and close', width, height);
+    });
+}
+
+async function checkUpdates(page) {
+    await town(page, 'town_update_history');
+    const list = page.locator('#scene-container');
+    const position = () => list.evaluate(el => el.scrollTop);
+    const number = page.locator('.town-update-nav-page');
+    const items = list.locator('.rpg-menu-list > button:not(.rpg-back)');
+    assert.equal(await items.count(), 5);
+    const firstRecord = await items.first().textContent();
+    const changePage = async arrow => {
+        await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        assert.ok(await position() > 0);
+        await page.locator('.town-update-nav-arrow').filter({ hasText: arrow }).tap();
+        assert.equal(await position(), 0, 'pagination must show the new page from its top');
+    };
+    await changePage('▶');
+    const secondPage = await number.textContent();
+    assert.match(secondPage, /^2\s*\//);
+    assert.notEqual(await items.first().textContent(), firstRecord);
+    const record = items.nth(3);
+    await record.scrollIntoViewIfNeeded();
+    const before = await position();
+    assert.ok(before > 0);
+    await record.tap();
+    await page.getByRole('button', { name: '選択肢へ戻る' }).tap();
+    assert.equal(await number.textContent(), secondPage);
+    assert.equal(await position(), before, 'detail return must restore the selected list position');
+    await changePage('◀');
+    assert.equal(await items.first().textContent(), firstRecord);
+    console.log('PASS pagination in both directions and detail return');
+}
+
+async function checkReturnTargets(page) {
+    await town(page, 'shinpo_board');
+    const rackBack = page.locator('.shinpo-rack-back');
+    assert.ok((await rackBack.boundingBox()).height >= 44, 'newspaper rack return height');
+    await page.evaluate(() => openNoteReader({ title: 'Reader fixture', embedUrl: 'about:blank' }));
+    const reader = page.locator('#work-player.visible[data-frame-mode="reader"]');
+    await reader.waitFor();
+    const back = reader.locator('#btn-close-work');
+    assert.ok((await back.boundingBox()).height >= 44, 'reader return height');
+    await back.focus();
+    await page.keyboard.press('Enter');
+    await reader.waitFor({ state: 'hidden' });
+    await rackBack.tap();
+    await page.locator('#scene-container').waitFor({ state: 'hidden' });
+    console.log('PASS reader and newspaper targets and keyboard activation');
+}
+
+async function checkNoTapThrough(page) {
+    await town(page, 'tomogushi_game_board');
+    const card = page.locator('.rpg-work-shelf-item').filter({ hasText: 'ODEN' });
+    for (const viaKnob of [false, true]) {
+        await card.evaluate(button => {
+            const list = document.getElementById('scene-container');
+            list.scrollTop += button.getBoundingClientRect().top - 18;
+        });
+        const cardBox = await card.boundingBox();
+        assert.ok(cardBox.y < 28 && cardBox.y + cardBox.height > 28, 'a shelf button must be behind Return');
+        await card.tap();
+        await page.locator('#work-player.visible').waitFor();
+        await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
+        if (viaKnob) await page.locator('#work-player-peek-tab').tap();
+        await page.locator('#btn-close-work').tap();
+        // A compatibility click is delivered after pointerup on some touch browsers.
+        await page.waitForTimeout(400);
+        assert.equal(await page.locator('#work-player.visible').count(), 0, 'one return tap must not reopen a work');
+        assert.equal(await page.evaluate(() => currentDestinationId), 'tomogushi_game_board');
+    }
+    console.log('PASS shelf return with and without the knob');
+}
+
+try {
+    await Promise.all([[568, 320], [844, 390], [320, 568], [1280, 800]].map(([w, h]) => checkMap(w, h)));
+    await overlayPage(568, 320, checkUpdates);
+    await overlayPage(320, 568, checkReturnTargets);
+    await overlayPage(320, 568, checkNoTapThrough);
+} finally {
+    await browser.close();
+}

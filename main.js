@@ -7915,15 +7915,13 @@ function setupWorkPlayerEvents() {
     var frame = document.getElementById("work-player-frame");
 
     if (closeButton) {
-        // pointerup と click の両方を受ける。iPhone Safari で click が遅延・欠落しても戻れるようにする。
-        var closeFromControl = function(e) {
+        // Keep the return control mounted until the native activation completes.
+        // Closing on pointerup lets the following touch click hit the shelf below.
+        closeButton.addEventListener("click", function(e) {
             e.preventDefault();
             e.stopPropagation();
             closeWorkPlayer();
-        };
-
-        closeButton.addEventListener("pointerup", closeFromControl, { passive: false });
-        closeButton.addEventListener("click", closeFromControl);
+        });
     }
 
     if (sourceButton) {
