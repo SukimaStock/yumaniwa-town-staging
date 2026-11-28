@@ -1505,7 +1505,7 @@ function commitServe(){
  for(const row of model.grid)for(const c of row)if(c&&cookFrom.get(c.id)<1&&c.age>=OdenModel.defs[c.type].ready)freshReady.set(c.id,cookAt+360);
  flowBursts=(result.contacts||[]).map((c,i)=>({...c,at:cookAt+(i%4)*22}));
  for(const y of result.rows){
-  addRipple(BW*.5,(y+.5)*C,Math.min(3,.65+power*.45));
+
   if(reduced.matches)continue;
   for(let i=0;i<Math.min(28,8+Math.floor(power*4));i++){
    const r=(i*.6180339)%1;
@@ -1788,10 +1788,10 @@ function drawFrontVapor(){
   const swell=onset*release,rootY=br.top+(b.meanRow+.35)*br.height/H;
   const strength=Math.min(1.35,.50+b.power*.14)*swell;
   for(let i=b.single?1:0;i<(b.single?2:4);i++){
-   const x=br.left+br.width*(.23+i*.18)+Math.sin(t/1100+i*1.8)*br.width*.014;
+   const progress=clamp(elapsed/1050),x=br.left+br.width*([.20,.46,.62,.81][i]+Math.sin(progress*3.1+i*1.8)*.026*progress);
    const width=br.width*(.31+(i%2)*.055)*(1+.10*swell);
    const height=Math.min(br.height*.34,120+b.power*12);
-   OdenVapor.plume(c,x,rootY,width,height,t,Math.min(.64,(b.single?.36:.50)*strength),i*.241,.025*Math.sin(t/900+i),i%2===0);
+   OdenVapor.plume(c,x,rootY-progress*br.height*.09,width*(.82+.28*progress),height*(.62+.35*progress),t+elapsed*.85,Math.min(.64,(b.single?.45:.56)*strength),i*.241,.025*Math.sin(t/900+i),i%2===0);
   }
  }
  c.restore();
