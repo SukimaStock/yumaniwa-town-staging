@@ -2016,12 +2016,16 @@ for(const type of ['contextmenu','selectstart','copy']){
 }
 let helpPointer='';
 for(const button of [$('help'),$('titleHowTo')]){
+ button.addEventListener('touchstart',()=>{helpPointer='touch';},{passive:true});
+ button.addEventListener('keydown',()=>{helpPointer='';});
  button.addEventListener('pointerdown',event=>{helpPointer=event.pointerType;});
 }
 function openHelp(event){
  if(phase?.kind==='overflow')return;
- const pointer=event.pointerType||(event.detail?helpPointer:'');
- const touch=pointer?pointer==='touch'||pointer==='pen':event.detail!==0&&matchMedia('(pointer: coarse)').matches;
+ const pointer=helpPointer||event.pointerType;
+ const touchDevice=navigator.maxTouchPoints>0;
+ const finePointer=matchMedia('(any-pointer: fine)').matches;
+ const touch=pointer==='touch'||pointer==='pen'||(touchDevice&&(!finePointer||!pointer));
  helpPointer='';
  $('inputHelpTitle').textContent=touch?'タッチ操作':'マウス操作';
  for(const label of document.querySelectorAll('.help-controls [data-touch]')){
