@@ -301,6 +301,8 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 @media (orientation:landscape) and (max-height:430px){
  #helpModal .clean-help{padding-top:15px!important;padding-bottom:10px!important;gap:7px!important;}
 }
+/* ODEN has no editable fields. Keep native selection off its touch surfaces. */
+html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -1947,7 +1949,10 @@ touchArea.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.poin
  else if(g.axis==='V'&&g.dir>0&&!g.soft&&dy>=Math.max(11,Math.min(16,layout.board.width/W*.38))&&dy>Math.abs(dx)*1.10&&elapsed<=300)action('drop');
 });
 function cancelGesture(e){if(gesture&&gesture.pointer===e.pointerId)gesture=null;}
-touchArea.addEventListener('pointercancel',cancelGesture);touchArea.addEventListener('lostpointercapture',cancelGesture);touchArea.addEventListener('contextmenu',e=>e.preventDefault());
+touchArea.addEventListener('pointercancel',cancelGesture);touchArea.addEventListener('lostpointercapture',cancelGesture);
+for(const type of ['contextmenu','selectstart','copy']){
+ document.addEventListener(type,event=>event.preventDefault());
+}
 function openHelp(){helpLoopAt=performance.now();helpWasPaused=paused;focusBeforeModal=document.activeElement;helpFromTitle=titleOpen;if(helpFromTitle){titleOpen=false;syncTitle();}$('helpModal').hidden=false;setPause(true);startHelpAnimation();requestAnimationFrame(()=>$('closeHelp').focus({preventScroll:true}));}
 function closeHelp(){stopHelpAnimation();$('helpModal').hidden=true;setPause(helpWasPaused);if(helpFromTitle){titleOpen=true;syncTitle();helpFromTitle=false;}if(focusBeforeModal&&focusBeforeModal.focus)focusBeforeModal.focus({preventScroll:true});}
 $('pause').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));$('help').addEventListener('click',openHelp);$('closeHelp').addEventListener('click',closeHelp);$('restart').addEventListener('click',()=>reset());$('startGame').addEventListener('click',startGame);$('titleHowTo').addEventListener('click',openHelp);
