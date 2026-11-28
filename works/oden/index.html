@@ -1417,7 +1417,7 @@ $('titleLogo').addEventListener('animationend',event=>{
 });
 function finishSoak(){if(!soak.running)return;soak.running=false;titleOpen=false;hasStarted=true;const title=$('titleScreen'),app=$('app');title.hidden=true;title.classList.remove('soaking');title.style.removeProperty('visibility');title.style.opacity='';app.style.opacity='';syncTitle();$('soakVeil').hidden=true;realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});}
 function tickSoak(now){if(!soak.running)return;const raw=Math.max(0,Math.min(1,(now-soak.started)/soak.duration));const title=$('titleScreen'),app=$('app');if(raw<soak.blankAt){const p=ease(raw/soak.blankAt);title.style.opacity=String(1-p);app.style.opacity='0';app.classList.remove('ready');}else if(raw<soak.revealAt){title.style.opacity='0';app.style.opacity='0';app.classList.remove('ready');}else{title.style.visibility='hidden';title.style.opacity='0';if(!app.classList.contains('ready'))app.classList.add('ready');const p=ease((raw-soak.revealAt)/(1-soak.revealAt));app.style.opacity=String(p);}if(raw>=1){finishSoak();return;}requestAnimationFrame(tickSoak);}
-function startGame(){if(soak.running||!titleOpen)return;startMusicFromGesture();if(reduced.matches){hasStarted=true;titleOpen=false;syncTitle();realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});return;}soak.running=true;soak.started=performance.now();$('titleScreen').classList.add('soaking');requestAnimationFrame(tickSoak);}
+function startGame(){if(soak.running||!titleOpen)return;startMusicFromGesture();if(reduced.matches){lastSteamRenderAt=-Infinity;hasStarted=true;titleOpen=false;syncTitle();realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});return;}soak.running=true;soak.started=performance.now();$('titleScreen').classList.add('soaking');requestAnimationFrame(tickSoak);}
 function copyPiece(p){return p?{...p,cells:p.cells.map(v=>({...v}))}:null}
 function canMove(){return !soak.running&&!paused&&!phase&&!model.over&&!!model.active&&$('helpModal').hidden&&$('titleScreen').hidden;}
 function beginInput(){if(!engaged){engaged=true;fallAcc=0;showIdleStatus();}}
@@ -1492,7 +1492,7 @@ function serve(){
  const flightTime=surge?(wave>1?410:460):610;
  phase={kind:'serve',at:t,duration:reduced.matches?300:liftTime+flightTime+Math.max(0,...fragments.map(f=>f.lag))+160,rows,fragments,committed:false,oldDish,retain,wave,power,surge,suctionTime,liftTime,flightTime};
  serveGlowAt=t;vaporBursts.push({at:t+liftTime*.30,power:surge?Math.min(7,power*1.45):power});if(vaporBursts.length>5)vaporBursts.shift();
- if(surge&&!reduced.matches){frontBursts.push({at:t+liftTime-65,power,meanRow:rows.reduce((a,y)=>a+y,0)/rows.length});if(frontBursts.length>5)frontBursts.shift();}
+ if(!reduced.matches){frontBursts.push({single:!surge,at:t+liftTime-65,power,meanRow:rows.reduce((a,y)=>a+y,0)/rows.length});if(frontBursts.length>5)frontBursts.shift();}
  setStatus('小皿へ移動します');sound.play('serve',rows.length,wave);updateUI();
 }
 function commitServe(){
@@ -1715,9 +1715,10 @@ function drawDish(){
  }else paintDishItems(dc,w,h,lastDish);
  const hasFood=lastDish.length||phase&&phase.kind==='serve'&&phase.committed;if(hasFood&&!reduced.matches)sceneArt.steam(dc,w*.5,h*.36,.60,t,.65);
 }
+let previousSteamBounds=null;
 function drawPotSteam(){
- const c=steamCtx,dpr=layout.steamDpr||layout.dpr,pr=layout.pot,shelf=layout.shelf;
- c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight);
+ const c=steamCtx,dpr=layout.steamDpr||layout.dpr,pr=$('pot').getBoundingClientRect(),shelf=layout.shelf;
+ c.setTransform(dpr,0,0,dpr,0,0);
  if(!pr||!shelf)return;
  const elapsed=Math.max(0,t-vaporLastAt);vaporLastAt=t;
  vaporBursts=vaporBursts.filter(b=>t-b.at<4200);
@@ -1729,7 +1730,20 @@ function drawPotSteam(){
  const heat=reduced.matches?0:vaporHeat,clock=reduced.matches?1900:t;
  const top=shelf.bottom+7,space=Math.max(18,pr.top-top),leftRoom=pr.left,rightRoom=innerWidth-pr.right;
  const breath=.94+.06*Math.sin(clock/1900)+(rhythm.playing?rhythm.pulse*rhythm.intensity*.12:0);
- c.save();c.beginPath();c.rect(0,top,innerWidth,innerHeight-top);c.clip();
+ // Keep the rounded rim visible. Side plumes start above 83% of pot height.
+ const bottom=Math.min(innerHeight,Math.ceil(pr.top+pr.height*.83+20));
+ const rim=12,lip=Math.min(bottom,Math.max(top,pr.top+rim));
+ const left=Math.max(0,Math.floor(pr.left-130)),right=Math.min(innerWidth,Math.ceil(pr.right+130));
+ const old=previousSteamBounds;
+ if(old&&(old.x!==left||old.y!==top||old.right!==right||old.bottom!==bottom||old.lip!==lip)){
+  c.clearRect(old.x,old.y,old.right-old.x,old.bottom-old.y);
+ }
+ previousSteamBounds={x:left,y:top,right,bottom,lip};
+ c.save();c.beginPath();
+ c.rect(left,top,right-left,lip-top);
+ c.rect(left,lip,pr.left+rim-left,bottom-lip);
+ c.rect(pr.right-rim,lip,right-pr.right+rim,bottom-lip);
+ c.clip();c.clearRect(left,top,right-left,bottom-top);
  // Rear lip: a warmer, denser root unfolds into transparent air above the pot.
  const rear=[.085,.285,.49,.715,.93],widths=[.86,1.12,.94,1.06,.82],heights=[.81,1.06,.91,1.0,.86];
  for(let i=0;i<rear.length;i++){
@@ -1751,30 +1765,33 @@ function drawPotSteam(){
    OdenVapor.plume(c,x,y,width,h,clock,waft*(.61+heat*.38),.113+i*.279+side*.351,sign*(.105+.028*Math.sin(clock/3200+i)),side===1);
   }
  }
- c.restore();
  // Fade gently before the shelf; no vapour over the dish, next food or controls.
- c.save();c.globalCompositeOperation='destination-in';
+ c.globalCompositeOperation='destination-in';
  const edge=c.createLinearGradient(0,top,0,top+Math.min(18,space*.5));
  edge.addColorStop(0,'rgba(255,255,255,0)');edge.addColorStop(1,'rgba(255,255,255,1)');
  c.fillStyle=edge;c.fillRect(0,top,innerWidth,innerHeight-top);c.restore();
 }
+let frontSteamPainted=false;
 function drawFrontVapor(){
  const c=frontCtx,dpr=layout.dpr,br=layout.board;
- c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight);
- if(reduced.matches||!br||!frontBursts.length)return;
- frontBursts=frontBursts.filter(b=>t-b.at<1450);
+ if(!br)return;
+ c.setTransform(dpr,0,0,dpr,0,0);
+ if(frontSteamPainted){c.clearRect(br.left-1,br.top-1,br.width+2,br.height+2);frontSteamPainted=false;}
+ if(reduced.matches||!frontBursts.length)return;
+ frontBursts=frontBursts.filter(b=>t-b.at<(b.single?900:1450));
  if(!frontBursts.length)return;
  c.save();c.beginPath();c.rect(br.left,br.top,br.width,br.height);c.clip();
  for(const b of frontBursts){
   const elapsed=t-b.at;if(elapsed<0)continue;
-  const onset=ease(elapsed/185),release=Math.exp(-Math.max(0,elapsed-110)/570);
+  frontSteamPainted=true;
+  const onset=ease(elapsed/185),release=Math.exp(-Math.max(0,elapsed-110)/(b.single?240:570));
   const swell=onset*release,rootY=br.top+(b.meanRow+.35)*br.height/H;
   const strength=Math.min(1.35,.50+b.power*.14)*swell;
-  for(let i=0;i<4;i++){
+  for(let i=b.single?1:0;i<(b.single?2:4);i++){
    const x=br.left+br.width*(.23+i*.18)+Math.sin(t/1100+i*1.8)*br.width*.014;
    const width=br.width*(.31+(i%2)*.055)*(1+.10*swell);
    const height=Math.min(br.height*.34,120+b.power*12);
-   OdenVapor.plume(c,x,rootY,width,height,t,Math.min(.64,.50*strength),i*.241,.025*Math.sin(t/900+i),i%2===0);
+   OdenVapor.plume(c,x,rootY,width,height,t,Math.min(.64,(b.single?.36:.50)*strength),i*.241,.025*Math.sin(t/900+i),i%2===0);
   }
  }
  c.restore();
