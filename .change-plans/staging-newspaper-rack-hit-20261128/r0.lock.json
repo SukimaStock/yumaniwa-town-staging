@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c5dc1a63859c599cbfe76996be3bfdee649cb5d164b44306c468d7264f63a459",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "12b532c1641fc5c79576bb009e8590ce7161b7fb",
+    "changeId": "staging-newspaper-rack-hit-20261128",
+    "revision": 0,
+    "change": "Keep Staging developer toggle clear of the open newspaper rack",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "style.css",
+      "index.html",
+      "tests/test-town-mobile-overlays.mjs",
+      "main.js newspaper-rack existing state and developer-toggle logic"
+    ],
+    "allowedPaths": [
+      ".change-plans/staging-newspaper-rack-hit-20261128/r0.lock.json",
+      "style.css",
+      "index.html",
+      "tests/test-town-mobile-overlays.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "engine/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "While newspaper rack is open, temporarily hide debug toggle so rack Back receives a real tap at 320px. Restore toggle on leaving rack. Add regression with developer toggle enabled."
+    ],
+    "ownerDecisions": [
+      "Make newspaper shelf return operable as part of approved staging fixes."
+    ],
+    "hqDecisions": [
+      "Use the existing rack-open class to avoid new runtime state."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Real-device notched phone, browser chrome and note-navigation gestures"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging PR.",
+    "outOfScope": [
+      "Production promotion, changes to games, new content, redesign"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical Safari and Android gestures"
+    ],
+    "alternativesRejected": [
+      "Replacing station map or changing game affordances."
+    ],
+    "boundaryCases": [
+      "Debug toggle enabled and disabled, 320px viewport, before/inside/after rack."
+    ],
+    "testPlan": [
+      "Simulate enabled staging developer control and use a real tap at center of newspaper back at 320px; verify restored after leaving. Exercise deployed Staging on the normal address."
+    ],
+    "problem": "At 320px on deployed Staging, developer toggle intercepts the newspaper rack Back center.",
+    "currentContract": "The newspaper rack is identified by the existing class on scene-container and its Back control returns to town.",
+    "whyExistingIsInsufficient": "Tap size alone does not prevent a higher-z-index button obscuring it.",
+    "design": "Hide only the developer toggle while the newspaper rack is active, and restore it when the rack closes.",
+    "migration": "No persistence schema changes.",
+    "compatibility": "Keep existing game controls, debugging outside the rack, and newspaper and reader content.",
+    "promotionRisk": "Staging-only; production permission is separate."
+  }
+}
