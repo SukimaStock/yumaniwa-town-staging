@@ -251,7 +251,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 .clean-help .keyboard-mini summary::after{content:' +';}
 .clean-help .keyboard-mini[open] summary::after{content:' −';}
 .clean-help .keyboard-mini p{margin:5px 0 0;line-height:1.5;color:var(--oden-muted);}
-@media(max-width:520px){.clean-help .keyboard-mini{display:none;}}
+
 @media(max-height:675px) and (orientation:portrait){.help-modal .clean-help{gap:10px;padding-top:36px;padding-bottom:18px;}.clean-help .help-loop-canvas{aspect-ratio:320/150;}.clean-help .help-brief{font-size:11px;}.clean-help .control-list{gap:6px 8px;}}
 @media(max-width:365px){.title-screen h1.title-logo{font-size:clamp(96px,31vw,125px);}.help-modal .clean-help{gap:12px;padding-left:16px;padding-right:16px;}.clean-help h2{font-size:24px;}.clean-help .help-brief{font-size:11px;}}
 @media(orientation:landscape) and (max-height:520px){.title-content{transform:none;}.title-screen h1.title-logo{font-size:clamp(80px,20vh,120px);}.title-actions{margin-top:18px;gap:4px;flex-direction:row;}.help-modal .clean-help{max-width:680px;justify-content:flex-start;gap:10px;padding-top:36px;}.clean-help .help-story{max-width:380px;}.clean-help .help-brief{font-size:11px;}}
@@ -278,7 +278,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 .clean-help .control-list.plain-marks li{display:flex;align-items:center;gap:12px;}
 .clean-help .control-list.plain-marks .gesture-mark{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;font-size:28px;line-height:1;color:#2f2b25;font-weight:500;}
 .clean-help .control-list.plain-marks strong{display:block;font-size:13px;line-height:1.25;color:#171613;font-weight:700;letter-spacing:.01em;}
-.clean-help .control-list.plain-marks small{display:none;}
+.clean-help .control-list.plain-marks small{display:block;}
 .clean-help .keyboard-mini{margin-top:2px;}
 @media(max-width:360px){.clean-help .control-list.plain-marks{grid-template-columns:1fr;gap:8px 0;}.clean-help .control-list.plain-marks .gesture-mark{font-size:26px;min-width:26px;height:26px;}.clean-help .control-list.plain-marks strong{font-size:12px;}}
 /* The result is also part of this same visual system. */
@@ -350,7 +350,7 @@ html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <p id="helpSoak" class="sr-only"></p><p id="helpServe" class="sr-only"></p><p id="helpFlow" class="sr-only"></p>
 <div class="help-story"><canvas id="helpLoopCanvas" class="help-canvas help-loop-canvas" width="640" height="240" aria-label="具を並べ、出汁がしみて濃くなり、煮えた一列が消えるアニメーション"></canvas>
 <div class="help-steps" aria-hidden="true"><span>ならべる</span><span class="help-step-arrow">→</span><span>しみる</span><span class="help-step-arrow">→</span><span>きえる</span></div></div>
-<section class="help-controls" aria-label="タッチ操作"><h3>操作</h3><ul class="control-list plain-marks"><li><span class="gesture-mark">↔</span><strong>左右ドラッグ</strong></li><li><span class="gesture-mark">⟲</span><strong>左右タップ</strong></li><li><span class="gesture-mark">↓</span><strong>下ドラッグ</strong></li><li><span class="gesture-mark">⇣</span><strong>下フリック</strong></li></ul><details class="keyboard-mini"><summary>キーボード</summary><p>← → 移動　↑ / Z 回転　↓ 高速落下　Space 一気に落とす　P 一時停止</p></details></section>
+<section class="help-controls" aria-labelledby="inputHelpTitle"><h3 id="inputHelpTitle">タッチ操作</h3><ul class="control-list plain-marks"><li><span class="gesture-mark">↔</span><div><strong>移動</strong><small data-touch="左右にスライド" data-mouse="左右にドラッグ">左右にスライド</small></div></li><li><span class="gesture-mark">⟲</span><div><strong>回転</strong><small data-touch="鍋の左側・右側をタップ" data-mouse="鍋の左側・右側をクリック">鍋の左側・右側をタップ</small></div></li><li><span class="gesture-mark">↓</span><div><strong>速く落とす</strong><small data-touch="下にスライドして指を止める" data-mouse="下にドラッグして押したまま">下にスライドして指を止める</small></div></li><li><span class="gesture-mark">⇣</span><div><strong>一気に落とす</strong><small data-touch="下にフリック" data-mouse="下に素早くドラッグして離す">下にフリック</small></div></li></ul><details class="keyboard-mini"><summary>キーボード操作</summary><p>← → 移動　↑ / Z 回転　↓ 高速落下　Space 一気に落とす　P 一時停止</p></details></section>
 </section></div>
 <div class="modal" id="resultModal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><section class="modal-card result"><h2 id="resultTitle" lang="en">GAME OVER</h2><div class="result-count" id="resultCount" aria-label="消去した列数：0">0</div><button class="primary" id="restart"><span>もう一度</span></button></section></div>
 <script>
@@ -2014,7 +2014,21 @@ touchArea.addEventListener('pointercancel',cancelGesture);touchArea.addEventList
 for(const type of ['contextmenu','selectstart','copy']){
  document.addEventListener(type,event=>event.preventDefault());
 }
-function openHelp(){if(phase?.kind==='overflow')return;helpLoopAt=performance.now();helpWasPaused=paused;focusBeforeModal=document.activeElement;helpFromTitle=titleOpen;if(helpFromTitle){titleOpen=false;syncTitle();}$('helpModal').hidden=false;setPause(true);startHelpAnimation();requestAnimationFrame(()=>$('closeHelp').focus({preventScroll:true}));}
+let helpPointer='';
+for(const button of [$('help'),$('titleHowTo')]){
+ button.addEventListener('pointerdown',event=>{helpPointer=event.pointerType;});
+}
+function openHelp(event){
+ if(phase?.kind==='overflow')return;
+ const pointer=event.pointerType||(event.detail?helpPointer:'');
+ const touch=pointer?pointer==='touch'||pointer==='pen':event.detail!==0&&matchMedia('(pointer: coarse)').matches;
+ helpPointer='';
+ $('inputHelpTitle').textContent=touch?'タッチ操作':'マウス操作';
+ for(const label of document.querySelectorAll('.help-controls [data-touch]')){
+  label.textContent=touch?label.dataset.touch:label.dataset.mouse;
+ }
+ document.querySelector('.keyboard-mini').hidden=touch;
+ helpLoopAt=performance.now();helpWasPaused=paused;focusBeforeModal=document.activeElement;helpFromTitle=titleOpen;if(helpFromTitle){titleOpen=false;syncTitle();}$('helpModal').hidden=false;setPause(true);startHelpAnimation();requestAnimationFrame(()=>$('closeHelp').focus({preventScroll:true}));}
 function closeHelp(){stopHelpAnimation();$('helpModal').hidden=true;setPause(helpWasPaused);if(helpFromTitle){titleOpen=true;syncTitle();helpFromTitle=false;}if(focusBeforeModal&&focusBeforeModal.focus)focusBeforeModal.focus({preventScroll:true});}
 $('pause').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));$('help').addEventListener('click',openHelp);$('closeHelp').addEventListener('click',closeHelp);$('restart').addEventListener('click',()=>reset());$('startGame').addEventListener('click',startGame);$('titleHowTo').addEventListener('click',openHelp);
 $('sound').addEventListener('click',toggleAllAudio);
