@@ -1,0 +1,93 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "70167838b7065e374d0a7843c813394968f7f330ba8138b1d2cb4bc2195bad1f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "4584ba67d452d847d61ba1b1b63d0b06db966f99",
+    "changeId": "ambertime-mature-whisky",
+    "revision": 0,
+    "change": "Adopt fixed 34 L new batches, 5 percent mature income and approved existing-pixel maturity visuals",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-mature-whisky/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-reality-aging.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Integrate the approved tested aging model with fixed new yield and 36-month price/wording and one-time notification.",
+      "Use the existing central cask label and existing bottle cap for approved gold visual; preserve exact shape, volume and history.",
+      "Use the normal Staging namespace and existing save boundary, retain assets and add focused regression coverage."
+    ],
+    "ownerDecisions": [
+      "Author approved 34 L, 5% maturity premium, existing cask central label and bottle cap in gold and Staging adoption."
+    ],
+    "hqDecisions": [
+      "Reuse the studied model, versioned journal and existing renderers; no blanket application of the study patch or namespace."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Physical iPhone Safari label/cap readability, first three years cue, collection feel."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert code through a Staging PR with compatible replay of saves already marked by the new operation. Existing historical records remain protected.",
+    "outOfScope": [
+      "Production promotion, external settings changes, new mechanics or a shared runtime change."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Applying experimental isolation keys, entire archived patch, extra decorative badge, higher premium or repricing history."
+    ],
+    "boundaryCases": [
+      "35/36 months, old release and in-progress legacy batches, first mature notice with competing message, reload and failed formal save, new distill yield, approved art without new geometry."
+    ],
+    "testPlan": [
+      "New aging regression; existing formal-save replay, distill, sales, stage update and browser regressions; rendered comparisons; exact-SHA CI/Pages."
+    ],
+    "problem": "Adopt the studied realism and economic changes while identifying mature stock using existing pixels.",
+    "currentContract": "Latest v69/update2-stage5-1; existing eight-version formal saves, journal replay, shop/wholesale proceeds, production separation.",
+    "whyExistingIsInsufficient": "The approved study demonstrated the desired 34 L yield, limited price premium and need for a legible maturity cue.",
+    "design": "Fenced adoption for new batches and new eligible products, preserve game replay and existing saves, replace only intended visual pixels. Retain existing Staging keys.",
+    "migration": "Compatible operation boundary for future batches; no retroactive change to economic history. Save failures preserve committed state.",
+    "compatibility": "Legacy save, cash, equivalent input flavor, existing prices and contracts, random stream, generation, recall and historical records.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}
