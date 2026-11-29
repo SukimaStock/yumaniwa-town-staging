@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a7c7fd0817bfb2a4828adc321f4b9ead24136ef3b305b45973e84a507816ccce",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "50c42c027b8b97a1ec2634c4d2a6e8dc0791b904",
+    "changeId": "ambertime-update2-stage3",
+    "revision": 0,
+    "change": "Show actual proceeds in existing sale confirmations and stabilize pixel-map geometry",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-update2-stage3/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-update2-stage3.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Show income per bottle for hand/self, shop/return and wholesale; include wholesale total.",
+      "Fit the border to the same square as integer-scale art. Reserve independent information areas so selecting a store preserves map geometry."
+    ],
+    "ownerDecisions": [
+      "Approved update 2 stage 3 specification in the author request."
+    ],
+    "hqDecisions": [
+      "Use existing v69 runtime, coordinates and save/economic contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Physical iPhone Safari map geometry, gestures and price text at touch size."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the stage-specific Staging PR; retain existing saves.",
+    "outOfScope": [
+      "Changes outside the assigned update stage, production."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Changing game rules, redesigning shared systems, removing existing controls or work."
+    ],
+    "boundaryCases": [
+      "Six tiers, map window/sales/fullscreen, no trade, longer info, selected shop and zoom/pan.",
+      "Four phone sizes, hand/shop/direct/wholesale proceeds, compare screenshots and cursor targets."
+    ],
+    "testPlan": [
+      "Earlier stages and existing related regressions",
+      "Six tiers, map window/sales/fullscreen, no trade, longer info, selected shop and zoom/pan.",
+      "Four phone sizes, hand/shop/direct/wholesale proceeds, compare screenshots and cursor targets."
+    ],
+    "problem": "Shelf unit income is hidden and selecting a shop changes map size and center.",
+    "currentContract": "Existing confirmation actions, true self/shop/direct/wholesale proceeds, six artwork tiers, pan and zoom.",
+    "whyExistingIsInsufficient": "Shelf unit income is hidden and selecting a shop changes map size and center.",
+    "design": "Use existing accounting functions at confirmation time and share an integer-aligned square with the frame and hit targets.",
+    "migration": "No schema migration. Preserve formal saves, historical records and simulation results.",
+    "compatibility": "Preserve stored barrel IDs, balance, PCG state, delivered counts, release and recall history, generation handoff and formal supported imports.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}

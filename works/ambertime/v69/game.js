@@ -8985,6 +8985,11 @@ function commitMarketRulesUpdate(storage, key2, expected, text2) {
 }
 var availableMarketShops = (s) => [...ordinary.filter((shop) => shop.id === "retail" || (shop.id !== "bar" || s.alleyBar?.version === 1) && s.shop.relations.some((r) => r.shopId === shop.id)), ...regionalDeliveryPartners(s), ...STORE_CANDIDATES.filter((c) => directStore(s, c.id))];
 var regionalPartner = (s, id3) => regionalDeliveryPartners(s).find((p) => p.id === id3);
+function shelfIncomeUnitPrice(s, productId, shopId) {
+  if (shopId === "retail") return s.core.products.find(p => p.id === productId)?.price ?? null;
+  if (directStore(s, shopId)) return salePrices(s, productId)?.standard ?? null;
+  return normalShopUnitPrice(s, productId, shopId);
+}
 function marketShopOrder(s, shops3 = availableMarketShops(s)) {
   const months = /* @__PURE__ */ new Map(), start = s.storeMarket?.startedMonth;
   if (Number.isInteger(start) && start >= 0) for (const row of s.shop.deliveries ?? []) {
@@ -9042,7 +9047,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let order2 = [], sessionActive2 = false, needsOrder = true, modalFocus = null, anchor2 = null, scrollTimer = null, scrolling = false, selected = null, portion2 = "1", visible = false, notice = "", signature = "", editing = null, feedback = [], feedbackTimer = null, epoch = 0, lastConsumed = null;
   const motions = /* @__PURE__ */ new Set(), deltaTimers = /* @__PURE__ */ new Map(), scrollTasks = /* @__PURE__ */ new Set(), positions = /* @__PURE__ */ new Map();
-  let regionalStage = null;
+  let regionalStage = null, priceSelection = null;
   const query2 = (selector) => root2.querySelector(selector), all = (selector) => [...root2.querySelectorAll(selector)];
   const iconMarkup = (id3) => typeof icon2 === "function" ? icon2("store", id3) : icon2;
   const button2 = (label, key2, value, extra = "") => `<button type="button" data-market-${key2}="${esc7(value)}" ${extra}>${label}</button>`;
@@ -9145,6 +9150,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     clearTimeout(scrollTimer);
     scrolling = false;
     selected = null;
+    priceSelection = null;
     portion2 = "1";
     signature = "";
     if (editing) {
@@ -9173,7 +9179,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     sessionActive2 = active2;
     if (entering) needsOrder = true;
     if (wasVisible && !visible && active2 && priorFocus) modalFocus = priorFocus;
-    if (!active2) modalFocus = null;
+    if (!active2) { modalFocus = null; priceSelection = null; }
     notice = options.notice ?? notice;
     root2.hidden = !visible;
     geometry();
@@ -9228,22 +9234,30 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     modalFocus = null;
     for (const shelf of all(".market-stock-list,.market-hand-list")) positions.set(shelf.id, shelf.scrollLeft);
     signature = nextSignature;
+    if (!p || priceSelection !== p.id) priceSelection = null;
     const productsMarkup = handProducts.map((item) => {
       const count3 = D2.storeMarketInventory(s, item.id).hand, date2 = releaseDate(s, item.id), compactDate = compactReleaseDate(s, item.id);
       return button2(`<span class="market-bottle ${item.id === selected ? "market-selected-bottle" : ""}" aria-hidden="true">${salesGlintArtwork(art(item), item.id, performance.now())}</span><span class="market-count">${count3}\u672C</span><span class="market-date">${esc7(compactDate)}</span>`, "release", item.id, `class="market-release" aria-pressed="${item.id === selected}" aria-label="${esc7(date2 + " " + tasteLabel(item) + " \u624B\u5143" + count3 + "\u672C")}"`);
     }).join("");
+    const handPrice = priceSelection !== null && p?.id === priceSelection && inventory.hand > 0
+      ? "自家販売　1本 £" + p.price.toFixed(2) : "";
+    const panelNotice = notice || handPrice;
     const deliveryQuote2 = editing?.regional ? D2.regionalDeliveryQuote(s, editing.productId, editing.shopId) : null;
+    const unitPrice = editing ? deliveryQuote2?.unitPrice ?? shelfIncomeUnitPrice(s, editing.productId, editing.shopId) : null;
+    const priceLine = unitPrice == null ? "" : '<p>1本の入金 £' + unitPrice.toFixed(2) +
+      (editing.regional ? '　合計 £' + round5(unitPrice * editing.count).toFixed(2) : '') + '</p>';
     const returnPane = editing ? editing.newRegional ? `<section class="market-return" role="group" aria-label="窓口への納品確認">
       <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)}へ ${editing.count}本 納品</p>
       <p>今月の買取残り ${deliveryQuote2?.monthlyRemaining ?? 0}本</p>
-      <p>入金 £${(Math.round(editing.count * (deliveryQuote2?.unitPrice ?? 0) * 100) / 100).toFixed(2)}</p>
+      ${priceLine}
       <div class="market-buttons">${button2("納品する", "confirm", "deliver", deliveryQuote2?.ok === false ? "disabled" : "")}${button2("やめる", "cancel", "delivery")}</div>
     </section>` : `<section class="market-return" role="group" aria-label="未納品のビンを扱う">
       <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)} ${esc7(releaseDate(s, editing.productId))} ${editing.count}本${editing.regional ? " 未納品" : ""}</p>
+      ${priceLine}
       ${editing.regional && deliveryQuote2?.deliveryReason ? `<p>${esc7(uiText(deliveryQuote2.deliveryReason))}</p>` : ""}
       <div class="market-buttons">${editing.regional ? button2("納品する", "confirm", "deliver", deliveryQuote2?.canDeliver === false ? "disabled" : "") : ""}${button2("手元へ戻す", "confirm", "return")}${button2("やめる", "cancel", "return")}</div>
     </section>` : "";
-    root2.innerHTML = `<div class="market-content" ${editing ? "inert" : ""}><div class="market-stage-switch" role="group" aria-label="販売室の取引範囲"><button type="button" data-market-stage="-1" aria-label="小さい取引範囲へ" ${stageIndex <= 0 ? "disabled" : ""}><span class="v42-arrow-left">${symbolMarkup("chevronRight")}</span></button><span class="market-stage-label" aria-live="polite">${esc7(mapStageLabel)}</span><button type="button" data-market-stage="1" aria-label="広い取引範囲へ" ${stageIndex >= allowedStages.length - 1 ? "disabled" : ""}>${symbolMarkup("chevronRight")}</button></div>${notice ? `<p class="market-notice" role="status" aria-live="polite" tabindex="0">${esc7(notice)}</p>` : ""}<div class="market-releases" aria-label="\u624B\u5143\u306Eビン"><span class="market-hand">\u624B\u5143</span><div class="market-hand-list" id="market-shelf-hand" role="group" tabindex="0" aria-label="\u624B\u5143\u306Eビン\u68DA\u3002\u6A2A\u306B\u9001\u308C\u307E\u3059">${productsMarkup}</div></div><div class="market-portions" role="group" aria-label="\u4E00\u5EA6\u306B\u6E21\u3059\u672C\u6570">${[["1", "1\u672C"], ["5", "5\u672C"], ["all", "\u5168\u90E8"]].map(([value, label]) => button2(label, "portion", value, `aria-pressed="${portion2 === value}" ${handTotal > 0 ? "" : "disabled"}`)).join("")}</div><div class="market-shops">${shops3.map((shop, index) => {
+    root2.innerHTML = `<div class="market-content" ${editing ? "inert" : ""}><div class="market-stage-switch" role="group" aria-label="販売室の取引範囲"><button type="button" data-market-stage="-1" aria-label="小さい取引範囲へ" ${stageIndex <= 0 ? "disabled" : ""}><span class="v42-arrow-left">${symbolMarkup("chevronRight")}</span></button><span class="market-stage-label" aria-live="polite">${esc7(mapStageLabel)}</span><button type="button" data-market-stage="1" aria-label="広い取引範囲へ" ${stageIndex >= allowedStages.length - 1 ? "disabled" : ""}>${symbolMarkup("chevronRight")}</button></div>${panelNotice ? `<p class="market-notice" role="status" aria-live="polite" tabindex="0">${esc7(panelNotice)}</p>` : ""}<div class="market-releases" aria-label="\u624B\u5143\u306Eビン"><span class="market-hand">\u624B\u5143</span><div class="market-hand-list" id="market-shelf-hand" role="group" tabindex="0" aria-label="\u624B\u5143\u306Eビン\u68DA\u3002\u6A2A\u306B\u9001\u308C\u307E\u3059">${productsMarkup}</div></div><div class="market-portions" role="group" aria-label="\u4E00\u5EA6\u306B\u6E21\u3059\u672C\u6570">${[["1", "1\u672C"], ["5", "5\u672C"], ["all", "\u5168\u90E8"]].map(([value, label]) => button2(label, "portion", value, `aria-pressed="${portion2 === value}" ${handTotal > 0 ? "" : "disabled"}`)).join("")}</div><div class="market-shops">${shops3.map((shop, index) => {
       return `${index === 1 ? '<div class="market-partners" id="market-partners" role="region" tabindex="0" aria-label="\u53D6\u6271\u5E97\u4E00\u89A7">' + (scopeLabel ? '<h3 class="market-scope-heading">' + esc7(scopeLabel) + "</h3>" : "") : ""}<section class="market-shop${mapSelected === shop.id ? " market-map-selected" : ""}" data-market-shop="${shop.id}" aria-label="${shop.name}"><header class="market-shop-heading">${button2(`<span class="market-store-icon" aria-hidden="true">${iconMarkup(shop.id)}</span><span class="market-shop-title">${marketNameMarkupV43(shop.name)}</span><span aria-hidden="true">${symbolMarkup("chevronRight")}</span>`, "details", shop.id, `class="market-shop-name" ${mapSelected === shop.id ? 'aria-current="true"' : ""} aria-label="${shop.name}\u306E\u5E97\u60C5\u5831"`)}</header><div class="market-shelf-body"><div class="market-stock-list" id="market-shelf-${shop.id}" role="group" tabindex="0" aria-label="${shop.name}\u306E\u5546\u54C1\u4E00\u89A7">${rows2[index].map((row) => {
         const item = s.core.products.find((x) => x.id === row.productId);
         if (!item) return "";
@@ -9553,6 +9567,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       if (!state().core.products.some((p) => p.id === id3) || D2.storeMarketInventory(state(), id3).hand < 1) return;
       cancel();
       selected = id3;
+      priceSelection = id3;
       signature = "";
       update({ visible, sessionActive: sessionActive2 });
       return;
@@ -9637,6 +9652,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     }
     if (data.marketPlace) {
       cancel();
+      priceSelection = null;
       const shopId4 = data.marketPlace, s = state(), p = product(selected);
       if (!p || !marketShops(s).some((x) => x.id === shopId4)) return;
       const inv = D2.storeMarketInventory(s, p.id), count3 = portionCount(inv.hand, portion2);
@@ -9768,7 +9784,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
   outer.setAttribute("aria-label", "\u5730\u56F3");
   outer.innerHTML = `<div class="m0-top"><div class="m0-rows" aria-label="\u6CE8\u76EE\u3059\u308B\u53D6\u6271\u5E97"></div></div>
  <div class="m0-drawer"><div class="m0-handle"><div class="m0-stage-switch" role="group" aria-label="\u5730\u56F3\u306E\u8996\u70B9"><button type="button" data-m0="stage-prev" aria-label="\u524D\u306E\u7BC4\u56F2\u3078"><span class="v42-arrow-left">${symbolMarkup("chevronRight")}</span></button><span class="m0-stage-name" aria-live="polite"></span><button type="button" data-m0="stage-next" aria-label="\u6B21\u306E\u7BC4\u56F2\u3078">${symbolMarkup("chevronRight")}</button></div><div class="m0-header-actions"><button type="button" data-m0="advance" aria-label="\u5730\u56F3\u3092\u5168\u753B\u9762\u306B\u3059\u308B"><span class="m0-window-icon" aria-hidden="true"></span></button><button type="button" data-m0="close" aria-label="\u5730\u56F3\u3092\u9589\u3058\u308B">\xD7</button></div></div>
- <div class="m0-map"><div class="m0-map-window" tabindex="0" aria-label="\u5730\u56F3\u3002\u5168\u753B\u9762\u3067\u306F\u6307\u3084\u77E2\u5370\u30AD\u30FC\u3067\u79FB\u52D5\u3001\u4E8C\u672C\u6307\u3067\u62E1\u5927\u30FB\u7E2E\u5C0F\u3067\u304D\u307E\u3059"><div class="m0-map-layer"><canvas width="${SIZE}" height="${SIZE}" role="img" aria-label="\u5730\u56F3"></canvas><div class="map-scenery-butterflies" aria-hidden="true"></div><div class="m0-pins"></div></div></div>
+ <div class="m0-map"><div class="m0-map-slot"><div class="m0-map-window" tabindex="0" aria-label="\u5730\u56F3\u3002\u5168\u753B\u9762\u3067\u306F\u6307\u3084\u77E2\u5370\u30AD\u30FC\u3067\u79FB\u52D5\u3001\u4E8C\u672C\u6307\u3067\u62E1\u5927\u30FB\u7E2E\u5C0F\u3067\u304D\u307E\u3059"><div class="m0-map-layer"><canvas width="${SIZE}" height="${SIZE}" role="img" aria-label="\u5730\u56F3"></canvas><div class="map-scenery-butterflies" aria-hidden="true"></div><div class="m0-pins"></div></div></div></div>
 
  <div class="m0-report" role="status" aria-live="polite"></div></div></div>`;
   doc.body.append(outer);
@@ -9848,12 +9864,13 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
           productArt(product) + '</span><span class="market-count">' + row.count + '本</span><span class="market-date">' +
           esc9(compactReleaseDate(s, product.id)) + '</span></span>';
       }).join("");
-      contents = '<section class="m0-shop m0-selected" data-m0-shop="' + esc9(selected) + '"><span class="market-shop-name"><span class="market-store-icon" aria-hidden="true">' +
+      if (offer || bottles) contents = '<section class="m0-shop m0-selected" data-m0-shop="' + esc9(selected) + '"><span class="market-shop-name"><span class="market-store-icon" aria-hidden="true">' +
         shopGlyph(selected) + '</span><span class="market-shop-title">' + esc9(name) + '</span></span>' +
         (offer ? '<button type="button" data-m0="inspect">申し出を見る</button>' : '<div class="market-stock-list">' + bottles + '</div>') + '</section>';
     }
     rows2.innerHTML = contents;
-    rows2.dataset.shopCount = selected ? "1" : "0";
+    rows2.dataset.shopCount = contents ? "1" : "0";
+    rows2.hidden = !contents;
   }
   function syncView() {
     const current = readView();
@@ -9879,9 +9896,6 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     const key2 = JSON.stringify([level2, progress5.max, [...progress5.activeShops].sort(), scenery.staticKey, mapSeasonKey(level2, s?.core?.month), mapWeatherKey(level2, s?.core?.month, s?.seed)]);
     if (key2 !== paintKey) {
       drawGameMap(canvas, s, level2, 1, scenery);
-      // The atlas corner is the plain terrain surrounding this map at each scale.
-      const edgeTile = rpg_atlas_default.maps[level2 - 1][0][0];
-      drawer.style.backgroundColor = mapSeasonPalette(level2, s.core.month, rpg_atlas_default.colors)[edgeTile];
       paintKey = key2;
     }
     syncSceneryLayer(sceneryLayer, scenery, mode !== "closed" && !closing && !opening, s?.seed, s?.still?.phase === "distilling" && !blocked5());
@@ -9908,7 +9922,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     const remark = partner?.status === "offer" ? "\u53D6\u6271\u3044\u306E\u7533\u3057\u51FA" : wholesale ? wholesale.status : detail?.remark ?? "";
     const actions = selected ? '<div class="m0-report-actions"><button type="button" data-m0="inspect">' + (partner?.status === "offer" ? "\u7533\u3057\u51FA\u3092\u898B\u308B" : "\u5E97\u60C5\u5831") + "</button>" + (prologueFacts(s).bottled && (selected === "retail" || partner?.canTrade) ? '<button type="button" data-m0="trade">\u8CA9\u58F2\u5BA4\u3078</button>' : "") + "</div>" : "";
     syncRows(partner);
-    report.hidden = !selected || partner?.status === "offer";
+    report.hidden = !selected || partner?.status === "offer" || !detail || (selected === "retail" && !prologueFacts(s).bottled);
     outer.dataset.observing=String(!selected);
     const text2 = selected?title + "|" + numbers + "|" + remark + "|" + actions:"";
     if (report.dataset.content !== text2) {
@@ -9918,23 +9932,25 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
   }
   function layoutMap() {
     if (outer.hidden) return;
-    const rect3 = windowEl.getBoundingClientRect();
+    const slot = windowEl.parentElement.getBoundingClientRect();
     const ratio = doc.defaultView.devicePixelRatio || 1;
-    const fit = Math.min(rect3.width, rect3.height);
-    if (fit <= 0) return;
-    const baseCells = Math.floor(fit * ratio / GRID + 1e-6);
+    const frame = mapRasterSide(Math.min(slot.width, slot.height) - 4, ratio);
+    if (frame <= 0) return;
     const factor = mode === "full" ? zoom : 1;
-    const side = baseCells ? Math.max(1, Math.round(baseCells * factor)) * GRID / ratio : fit * factor;
-    const limitX = Math.max(0, (side - rect3.width) / 2), limitY = Math.max(0, (side - rect3.height) / 2);
+    const side = factor === 1 ? frame : Math.max(frame, Math.round(frame * factor * ratio / SIZE) * SIZE / ratio);
+    const limit = (side - frame) / 2;
     if (mode === "full") {
-      pan.x = clamp7(pan.x, -limitX, limitX);
-      pan.y = clamp7(pan.y, -limitY, limitY);
+      pan.x = clamp7(pan.x, -limit, limit);
+      pan.y = clamp7(pan.y, -limit, limit);
     }
-    const snap = (n) => Math.round(n * ratio) / ratio;
-    const left = snap(rect3.left + (rect3.width - side) / 2 + (mode === "full" ? pan.x : 0)) - rect3.left;
-    const top = snap(rect3.top + (rect3.height - side) / 2 + (mode === "full" ? pan.y : 0)) - rect3.top;
-    const key2 = [left, top, side].join(":");
+    const snap = n => Math.round(n * ratio) / ratio;
+    const x = snap(slot.left + (slot.width - frame) / 2) - slot.left;
+    const y = snap(slot.top + (slot.height - frame) / 2) - slot.top;
+    const left = snap(-limit + (mode === "full" ? pan.x : 0));
+    const top = snap(-limit + (mode === "full" ? pan.y : 0));
+    const key2 = [x, y, frame, left, top, side].join(":");
     if (key2 !== squareKey) {
+      Object.assign(windowEl.style, { left: x + "px", top: y + "px", width: frame + "px", height: frame + "px" });
       Object.assign(layer.style, { left: left + "px", top: top + "px", width: side + "px", height: side + "px" });
       squareKey = key2;
     }
@@ -10192,7 +10208,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
   if (typeof ResizeObserver === "function") new ResizeObserver(() => {
     squareKey = "";
     layoutMap();
-  }).observe(windowEl);
+  }).observe(windowEl.parentElement);
   return {
     open: () => setMode("half"),
     close: () => setMode("closed"),
@@ -20982,27 +20998,26 @@ function observeMapLabels() {
     for (const el of document.querySelectorAll(".map-shop-label")) mapLabelObserver.observe(el);
   }
 }
-function fitPrologueMap(dialog=$2("action-dialog")) {
-  if(!dialog.classList.contains("v59-observing-map")||!dialog.open)return;
-  const body=$2("dialog-body"), controls=body.querySelector(".world-map-controls"), canvas=body.querySelector(".world-map-surface");
-  if(!canvas)return;
-  const dpr=devicePixelRatio||1, available=Math.min(body.clientWidth-12,body.clientHeight-(controls?.offsetHeight??44)-24);
-  if(available>0)dialog.style.setProperty("--v59-map-size",Math.max(1,Math.floor(available*dpr/72))*72/dpr+"px");
+// Every atlas pixel, decoration and hit target shares the same 144px square.
+function mapRasterSide(available, dpr) {
+  const fit = Math.max(0, Math.floor(available * dpr + 0.00001));
+  return (fit >= SIZE ? Math.floor(fit / SIZE) * SIZE : fit) / dpr;
 }
-window.addEventListener("resize",()=>requestAnimationFrame(()=>fitPrologueMap()));
+function fitDailyMap(dialog=$2("action-dialog")) {
+  if (!dialog.open || !dialog.classList.contains("daily-map")) return;
+  const body = $2("dialog-body"), controls = body.querySelector(".world-map-controls");
+  const intro = body.querySelector(".map-introduction");
+  const reserved = controls ? controls.offsetHeight + Math.min(108, body.clientHeight * 0.25) : intro?.offsetHeight || 0;
+  const fit = Math.min(body.clientWidth - 10, body.clientHeight - reserved - 24);
+  const side = mapRasterSide(fit, devicePixelRatio || 1);
+  if (side > 0) dialog.style.setProperty("--map-size", side + "px");
+}
+window.addEventListener("resize", () => requestAnimationFrame(() => fitDailyMap()));
 function mapSalesReport(data, id3) {
   if(!id3)return "";
-  if(id3==="retail")return '<section class="map-shop-report" aria-label="蒸留所"><h3>蒸留所</h3></section>';
-  const p = data.pins.find((pin) => pin.id === id3);
-  if (worldMapStage >= 4 && !p) {
-    return '<section class="map-shop-report map-summary" aria-label="取扱店"><h3>取扱店 ' + data.summary.shopCount + "店</h3></section>";
-  }
-  if (worldMapStage === 1) {
-    return '<section class="map-shop-report" aria-label="蒸留所"><h3>蒸留所</h3></section>';
-  }
-  if (!p) {
-    return data.pins.length ? '<section class="map-shop-report" aria-label="店の選択"><p>お店をタップ</p></section>' : '<section class="map-shop-report" aria-label="取扱店"><p>取扱店はまだありません</p></section>';
-  }
+  if (id3 === "retail" || worldMapStage === 1) return "";
+  const p = data.pins.find(pin => pin.id === id3);
+  if (!p) return "";
   const name = button(esc12(p.name) + symbolMarkup("chevronRight"), "map-shop-info", p.id, 'class="map-place-name" aria-label="' + esc12(p.name) + 'の店情報"');
   const wholesale = p.regional && p.contracted ? officeReport(game, p.id) : null;
   const status = p.status === "offer" ? "申し出あり" : wholesale ? wholesale.numbers + "　" + wholesale.status : p.remark || p.statusLabel || p.status;
@@ -21679,7 +21694,7 @@ function syncModal() {
   acknowledgeStaffOpportunity();
   acknowledgeDecisionNotice();
   if (kind2 === "world-map") {
-    fitPrologueMap(dialog);
+    fitDailyMap(dialog);
     observeMapLabels();
     const sceneryLayer = $2("dialog-body").querySelector(".map-scenery-butterflies");
     mapAmbientMotion.sync(sceneryLayer, mapScenery);
