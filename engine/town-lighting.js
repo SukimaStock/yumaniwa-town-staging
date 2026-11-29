@@ -17,6 +17,10 @@
     // a street sign, a shop exterior and the player's dark walking poses.
     const objectNight = ready ? {...night, ambient: 0.78} : null;
     const playerNight = ready ? {...night, ambient: 0.88} : null;
+    // Preserve the evening ground and projected shadows, while keeping the
+    // outdoor objects and walking poses readable at dusk.
+    const objectEvening = ready ? {...renderer.PERIODS.evening, ambient: 0.90} : null;
+    const playerEvening = ready ? {...renderer.PERIODS.evening, ambient: 0.98} : null;
     const highSun = ready ? {...renderer.PERIODS.noon, altitude: 0.93, azimuth: 0.22, sun: 0.18} : null;
     const maxEntries = 96;
     const maxPixels = 4 * 1024 * 1024;
@@ -84,6 +88,7 @@
     }
 
     function lightingState(objectId) {
+        if (period === 'evening' && objectId) return objectId === '@player' ? playerEvening : objectEvening;
         if (period !== 'night') return period;
         if (objectId === '@player') return playerNight;
         return objectId ? objectNight : night;
