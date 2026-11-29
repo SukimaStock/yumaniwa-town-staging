@@ -10,6 +10,7 @@ const plaza = 'station_plaza';
 const outside = [plaza, 'tomogushi_alley_map', 'onsen_slope_map', 'recreation_road_map', 'yumado_street_map'];
 const periods = ['morning', 'noon', 'evening', 'night'];
 const nightExposure = {ground:0.42, alleyGround:0.62, object:0.78, player:0.88};
+const eveningExposure = {object:0.90, player:0.98};
 
 function load(env, file) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), env, {filename: file});
@@ -175,13 +176,41 @@ test('night fixture cores stand out from adjacent wood and preserve the lantern 
     assert.deepEqual(readRGB(lit, ...distant), readRGB(base, ...distant), id + ' spill leaked away from fixture');
     for (const daytime of ['morning', 'noon', 'evening']) {
       api.setPeriod(daytime);
-      const expected = env.SukimaStockLighting.render(source, map, daytime);
+      const phase = daytime === 'evening' ? {...env.SukimaStockLighting.PERIODS.evening, ambient:eveningExposure.object} : daytime;
+      const expected = env.SukimaStockLighting.render(source, map, phase);
       assert.deepEqual(api.image(plaza, source, id).data, expected.data, id + ' ' + daytime);
     }
     api.setPeriod('off');
     assert.equal(api.image(plaza, source, id), source);
     assert.deepEqual(source.data, original);
   }
+});
+
+test('evening preserves the ground and brightens objects and player across outdoor scenes', () => {
+  const env = runtime('?lighting=evening'), api = env.YUMANIWA_TOWN_LIGHTING;
+  const renderer = env.SukimaStockLighting;
+  const source = sprite('same-source.png', 2, 1);
+  source.data.set([120, 100, 80, 255, 20, 20, 20, 255]);
+  const expectedGround = renderer.render(source, {}, 'evening').data;
+  const expectedObject = renderer.render(source, {}, {...renderer.PERIODS.evening, ambient:eveningExposure.object}).data;
+  const expectedPlayer = renderer.render(source, {}, {...renderer.PERIODS.evening, ambient:eveningExposure.player}).data;
+  for (const scene of outside) {
+    const ground = api.image(scene, source);
+    const object = api.image(scene, source, 'bench_wood_01');
+    const player = api.image(scene, source, '@player');
+    assert.deepEqual(ground.data, expectedGround, scene + ' ground');
+    assert.deepEqual(object.data, expectedObject, scene + ' object');
+    assert.deepEqual(player.data, expectedPlayer, scene + ' player');
+    assert.ok(luma(readRGB(object, 0, 0)) > luma(readRGB(ground, 0, 0)) + 20);
+    assert.ok(luma(readRGB(player, 0, 0)) > luma(readRGB(object, 0, 0)));
+    assert.equal(api.image(scene, source, '@player'), player, 'cached role');
+  }
+  assert.equal(api.image('leisure_center_map', source, '@player'), source);
+  api.setPeriod('night');
+  assert.deepEqual(api.image(plaza, source, '@player').data,
+    renderer.render(source, {}, {...renderer.PERIODS.night, ambient:nightExposure.player}).data);
+  api.setPeriod('evening');
+  assert.deepEqual(api.image(plaza, source, '@player').data, expectedPlayer);
 });
 
 test('source-free routes keep the player silhouette distinguishable from pavement', () => {
@@ -307,7 +336,7 @@ test('recognizable night palette for the back of the player, a bench and a sign'
       assert.ok(body[2] - body[0] >= 30, 'back-facing blue shirt');
       assert.ok(outline[0] - outline[2] >= 7 && luma(outline) >= 40, 'brown hair');
     }
-    for (const daytime of ['morning', 'noon', 'evening', 'off']) {
+    for (const daytime of ['morning', 'noon', 'off']) {
       api.setPeriod(daytime);
       assert.deepEqual(api.image(plaza, source, id).data, api.image(plaza, source).data, id + ' ' + daytime);
     }
