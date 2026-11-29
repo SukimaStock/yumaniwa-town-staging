@@ -184,6 +184,49 @@ test('night fixture cores stand out from adjacent wood and preserve the lantern 
   }
 });
 
+test('oden cart reflects lantern light onto the cloth and pan only at night', () => {
+  const scene = 'tomogushi_alley_map', id = 'alley_oden_cart';
+  const env = runtime('?lighting=night'), api = env.YUMANIWA_TOWN_LIGHTING;
+  const def = env.YUMANIWA_TOWN_LIGHTING_MATERIALS.objects[id];
+  const source = sprite('oden-cart.png', 128, 108);
+  source.data.fill(0);
+  // Opaque samples from the cart's logical 1x artwork, with steam disabled.
+  const lantern = [112, 39], cloth = [69, 49], lettering = [69, 40];
+  const pan = [53, 50], dark = [44, 37], lowerWood = [43, 68];
+  for (const [point, rgb] of [
+    [lantern, [241,186,113]], [cloth, [137,70,55]], [lettering, [221,195,155]],
+    [pan, [188,136,81]], [dark, [73,52,39]], [lowerWood, [145,105,67]]
+  ]) {
+    const [x, y] = point;
+    source.data.set([...rgb, 255], 4 * (y * source.width + x));
+  }
+  const original = source.data.slice();
+  const old = runtime('?lighting=night');
+  const oldDef = old.YUMANIWA_TOWN_LIGHTING_MATERIALS.objects[id];
+  Object.assign(oldDef.fixtures[0], {x:109, y:38, w:10, h:18, reach:9});
+  const oldApi = old.YUMANIWA_TOWN_LIGHTING;
+  const before = oldApi.image(scene, source, id), after = api.image(scene, source, id);
+  const brightness = (bitmap, point) => luma(readRGB(bitmap, ...point));
+  for (const point of [cloth, lettering, pan]) {
+    const lift = brightness(after, point) - brightness(before, point);
+    assert.ok(lift > 0.5 && lift < 16, 'subtle reflection at ' + point + ': ' + lift);
+  }
+  const ordered = [lantern, pan, cloth, dark].map(point => brightness(after, point));
+  for (let i = 1; i < ordered.length; i++) assert.ok(ordered[i - 1] > ordered[i], ordered);
+  assert.deepEqual(readRGB(after, ...lantern), readRGB(before, ...lantern));
+  assert.deepEqual(readRGB(after, ...lowerWood), readRGB(before, ...lowerWood));
+  assert.deepEqual(groundDraw(api, scene, source, id, 128, 108).bitmap.spans,
+    groundDraw(oldApi, scene, source, id, 128, 108).bitmap.spans);
+  for (const period of ['morning', 'noon', 'evening']) {
+    api.setPeriod(period);
+    oldApi.setPeriod(period);
+    assert.deepEqual(api.image(scene, source, id).data, oldApi.image(scene, source, id).data, period);
+  }
+  const off = runtime('?lighting=off').YUMANIWA_TOWN_LIGHTING;
+  assert.equal(off.image(scene, source, id), source);
+  assert.deepEqual(source.data, original);
+});
+
 test('source-free routes keep the player silhouette distinguishable from pavement', () => {
   const api = runtime('?lighting=night').YUMANIWA_TOWN_LIGHTING;
   // Path pixels at world (192,192); the face and outline are (250,250) and
@@ -617,9 +660,11 @@ test('noon contact follows each support, leaving the original artwork and nearby
   for (const id of indoorIds) assert.ok(materials.noonContacts[id], id);
   for (const [id, contact] of Object.entries(materials.noonContacts)) {
     const {width, height, shapes} = contact;
-    const source = sprite(env.YUMANIWA_WORLD_OBJECTS.get(id).src, width, height);
+    // The cart has a generated canvas sprite and is registered by its scene script.
+    const src = id === 'alley_oden_cart' ? 'oden-cart.png' : env.YUMANIWA_WORLD_OBJECTS.get(id).src;
+    const source = sprite(src, width, height);
     const indoor = indoorIds.has(id);
-    const scene = indoor ? leisure : plaza;
+    const scene = indoor ? leisure : id === 'alley_oden_cart' ? 'tomogushi_alley_map' : plaza;
     if (!materials.objects[id]) {
       source.failRead = true; // Any RGBA readback would throw and suppress the shadow.
       assert.equal(api.image(scene, source, id), source);

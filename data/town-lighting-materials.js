@@ -62,7 +62,9 @@
                 { kind: 'lantern', shape: 'ellipse', cx: 114, cy: 47, rx: 5, ry: 9, emissionValue: 238 },
                 footprint(64, 101, 48, 2)
             ],
-            fixtures: [fixture(109, 38, 10, 18, redLantern, 9, 0.19)],
+            // The lantern still supplies the only emission. Keep its reflected light
+            // within the serving opening, across the noren and the pan.
+            fixtures: [fixture(24, 34, 95, 22, redLantern, 5, 0.19)],
             pools: [pool(111, 101, 24, 13, 0.24, redLantern)]
         },
         station_building_01: {
