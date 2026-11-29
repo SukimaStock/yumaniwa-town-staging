@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a8d7c92918281cf57921e5edbd6ff1d1e4f57ba8a0994b509053cb0534145a80",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "821fdc1f37520c420185baed9bc7d34ece2249e1",
+    "changeId": "ambertime-update2-stage4",
+    "revision": 0,
+    "change": "Unify staff delegation controls across the three rooms",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-update2-stage4/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-update2-stage4.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Use consistent labeled switches with distinguishable states for each existing job.",
+      "Keep distillation mode/duration independent; distinguish pending stop, separate manual bottling from cancellation and retain sale/wholesale rules."
+    ],
+    "ownerDecisions": [
+      "Approved update 2 stage 4 specification in the author request."
+    ],
+    "hqDecisions": [
+      "Use existing v69 runtime, coordinates and save/economic contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Physical iPhone Safari switch touch feedback and legibility of work and pending status."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the stage-specific Staging PR; retain existing saves.",
+    "outOfScope": [
+      "Changes outside the assigned update stage, production."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Changing game rules, redesigning shared systems, removing existing controls or work."
+    ],
+    "boundaryCases": [
+      "Before hiring, cancellation while waiting/working, once vs continuous, stock linked and age-specific bottling, manual bottling and unlock requirements.",
+      "Store vs wholesale monthly limits and fees, first delivery, save failure and reload.",
+      "Compare three rooms across four phone sizes."
+    ],
+    "testPlan": [
+      "Earlier stages and existing related regressions",
+      "Before hiring, cancellation while waiting/working, once vs continuous, stock linked and age-specific bottling, manual bottling and unlock requirements.",
+      "Store vs wholesale monthly limits and fees, first delivery, save failure and reload.",
+      "Compare three rooms across four phone sizes."
+    ],
+    "problem": "Three staff interfaces communicate delegation inconsistently and cask cancellation can also enter a manual action.",
+    "currentContract": "Recruitment gates, salaries, one-time/continuous work, bottling policy per cask, restock and wholesale delivery.",
+    "whyExistingIsInsufficient": "Three staff interfaces communicate delegation inconsistently and cask cancellation can also enter a manual action.",
+    "design": "Reuse per-room confirmation and formal-save boundaries with a common switch that reflects committed state.",
+    "migration": "No schema migration. Preserve formal saves, historical records and simulation results.",
+    "compatibility": "Preserve stored barrel IDs, balance, PCG state, delivered counts, release and recall history, generation handoff and formal supported imports.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}
