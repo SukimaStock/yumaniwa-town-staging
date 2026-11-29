@@ -1,0 +1,105 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5f8c16b26cc562c5c8281b9032fc71913b8711d18e9861c11402bd480971c4c2",
+  "plan": {
+    "allowedPaths": [
+      ".change-plans/town-night-readability-20261129/r0.lock.json",
+      "engine/town-lighting.js",
+      "index.html",
+      "tests/test-town-lighting.cjs"
+    ],
+    "alternativesRejected": [
+      "Global brightness adjustment alters the ground",
+      "Shared renderer modification affects other consumers",
+      "Increasing emission would make contrast worse"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Standard"
+    ],
+    "baseSha": "3dee81f3997115fed27f8ffe89351b78caa775ee",
+    "boundaryCases": [
+      "Mapped and unmapped props; night-only material lift; opacity and emitted pixels unchanged",
+      "Oden cart reflection and ground pools retained; fixture core contrast",
+      "All five outdoor scenes, indoor/off exclusion, evening transition"
+    ],
+    "canonicalSources": [
+      "engine/town-lighting.js",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "tests/test-town-lighting.cjs"
+    ],
+    "change": "Improve night visibility of non-emissive town objects and player while preserving ground and lights",
+    "changeId": "town-night-readability-20261129",
+    "classes": [
+      "SYSTEM"
+    ],
+    "compatibility": "No API, saved state, materials, shared engine version, layout or time boundary changes",
+    "conditionalPaths": [],
+    "currentContract": "Town adapter separates night ground, objects and player and applies mapped material lighting and fixture reflections at cache preparation",
+    "design": "Use 0.90 ambient for unmasked props and 0.95 for player. Keep mapped fixture base at 0.78, lift only non-emissive pixels toward authored colors, add the lift after fixture calculation to retain local reflections. Keep explicit shadow surfaces and emitted pixels unchanged. No per-frame work.",
+    "environment": "staging",
+    "expectedChanges": [
+      "Increase mapped wall/background brightness by restoring 55 percent of the lost value, roof and side 50 percent, nonemissive window 30 percent; keep emitted pixels and shadow surfaces unchanged",
+      "Keep night ground, pools, fixture colors and previous evening and cart changes; update script rev and tests"
+    ],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "data/**",
+      "assets/**",
+      "works/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "hqDecisions": [
+      "Reviewed role-separated adapter; perform local cached nonemissive lift without changing shared renderer or material contract"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop"
+    ],
+    "impactExclusions": [],
+    "manualChecks": [
+      "Compare five outdoor night scenes on iPhone",
+      "Check night lamps, ground pools and oden cart, and evening parity"
+    ],
+    "migration": "None",
+    "ownerDecisions": [
+      "2026-11-29 user requests brighter non-emitting night areas and approves proceeding after evening and cart fixes; staging only"
+    ],
+    "planLevel": "full",
+    "previousPlanDigest": null,
+    "problem": "Material-specific roof and wall shading makes the night town hard to read even when the fixtures are visible",
+    "promotion": "none",
+    "promotionRisk": "No production change; visual adoption requires owner review",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "revision": 0,
+    "revisionReason": null,
+    "rollback": "Revert this PR on staging only",
+    "schema": "yumaniwa-change-plan/0.2",
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "status": "READY",
+    "testPlan": [
+      "Node town lighting tests including material-specific night lift and unchanged emission",
+      "Required PR checks and exact diff review",
+      "Physical iPhone visual check remains unverified"
+    ],
+    "whyExistingIsInsufficient": "Changing global ambient would also affect ground and emission; material shading requires a local non-emissive correction",
+    "rulesApplied": [
+      "Preserve prior merged evening and oden changes; staging only, locked scope, trusted CI"
+    ],
+    "outOfScope": [
+      "Production, morning/noon/evening, shared engine, scene assets and materials, CI"
+    ],
+    "unverified": [
+      "Physical iPhone Safari visual acceptance and performance"
+    ]
+  }
+}

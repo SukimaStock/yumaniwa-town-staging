@@ -15,8 +15,9 @@
     const alleyNight = ready ? {...night, ambient: 0.62} : null;
     // Keep the painted paths dark while retaining the colors that distinguish
     // a street sign, a shop exterior and the player's dark walking poses.
-    const objectNight = ready ? {...night, ambient: 0.78} : null;
-    const playerNight = ready ? {...night, ambient: 0.88} : null;
+    const mappedNight = ready ? {...night, ambient: 0.78} : null;
+    const objectNight = ready ? {...night, ambient: 0.90} : null;
+    const playerNight = ready ? {...night, ambient: 0.95} : null;
     // Preserve the evening ground and projected shadows, while keeping the
     // outdoor objects and walking poses readable at dusk.
     const objectEvening = ready ? {...renderer.PERIODS.evening, ambient: 0.90} : null;
@@ -130,6 +131,27 @@
                 data[i + 2] = table[data[i + 2] * 4 + 2];
             } else {
                 data[i] = data[i + 1] = data[i + 2] = 0;
+            }
+        }
+    }
+
+    // Restore some of the authored color to non-emitting material surfaces.
+    // Use the pre-fixture raster for the lift so the existing reflected light
+    // is additive and its hue/strength is not washed out. Emission cores and
+    // explicit shadows are untouched; this runs only on a cache miss.
+    function liftNightSurfaces(original, lit, base, map) {
+        const {data} = original;
+        const surface = renderer.SURFACE;
+        for (let pixel = 0; pixel < map.surface.length; pixel++) {
+            const index = pixel * 4;
+            if (!data[index + 3] || map.emission[pixel]) continue;
+            const kind = map.surface[pixel];
+            if (kind === surface.SHADOW) continue;
+            const amount = kind === surface.ROOF || kind === surface.SIDE ? 0.50
+                : kind === surface.WINDOW ? 0.30 : 0.55;
+            for (let channel = 0; channel < 3; channel++) {
+                const j = index + channel;
+                lit[j] += Math.max(0, data[j] - base[j]) * amount;
             }
         }
     }
@@ -315,8 +337,13 @@
                 const rgba = ctx.getImageData(0, 0, w, h);
                 if (material) {
                     const map = renderer.paint(w, h, material.shapes);
-                    const lit = renderer.render(rgba, map, lightingState(objectId)).data;
-                    if (period === 'night') lightFixtures(rgba, lit, map, material.fixtures);
+                    const base = renderer.render(rgba, map, period === 'night' ? mappedNight : lightingState(objectId)).data;
+                    let lit = base;
+                    if (period === 'night') {
+                        lit = base.slice();
+                        lightFixtures(rgba, lit, map, material.fixtures);
+                        liftNightSurfaces(rgba, lit, base, map);
+                    }
                     rgba.data.set(lit);
                     entry.ground = groundBitmap(contact || map, material.pools, contactMode);
                 } else {
