@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "814ed9a77547fb89ec7edf09ddf6a663b51eee6f3c3891855ed97d753988bcbb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "b6e648170ea0725038f4b3aa6a5b813cd3417c1b",
+    "changeId": "ambertime-update2-stage1",
+    "revision": 0,
+    "change": "Restore interrupted foreground music and resume user-paused time on accepted distillation",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-update2-stage1/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-update2-stage1.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Recover interrupted music on foreground/gesture and resume player-paused distillation only for an accepted start."
+    ],
+    "ownerDecisions": [
+      "Update 2 stage 1 items 01 and 02 approved by the author for staging."
+    ],
+    "hqDecisions": [
+      "Retain existing audio graph, pause causes and formal-save contract."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Physical iPhone Safari lock, app switch, audible resume during/after recall and lever interaction."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR; existing records retain their format.",
+    "outOfScope": [
+      "Other stages, shared code and production."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Always recreate audio or globally release pause."
+    ],
+    "boundaryCases": [
+      "Muted, hidden, recall faded, rapid visibility events, forced pauses, failed save, first opening."
+    ],
+    "testPlan": [
+      "Run foreground audio and lever state regressions, existing recap, clock and formal save tests."
+    ],
+    "problem": "Foreground return can leave a stale music source and an accepted lever start can remain paused.",
+    "currentContract": "Single BGM source, stored settings, formal save transaction, existing pause and speed controls.",
+    "whyExistingIsInsufficient": "Source presence alone cannot establish playback and user-pause intent can outlive lever activation.",
+    "design": "Try normal recovery before rebuilding audio. Commit lever resume only on accepted start and protect forced pause.",
+    "migration": "No storage changes.",
+    "compatibility": "Preserve stored barrel IDs, balance, PCG state, delivered counts, release and recall history, generation handoff and formal supported imports.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}
