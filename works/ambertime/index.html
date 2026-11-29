@@ -875,7 +875,7 @@ html[data-font-state=ready] #action-dialog .ui-number{font-size:inherit!importan
 #action-dialog .staff-casks{display:grid;grid-template-columns:1fr;gap:12px}
 .staff-cask-row{min-width:0;padding:3px 0 9px;border-bottom:3px solid #69717d}
 .staff-cask-row p{margin:3px 0 6px}
-#action-dialog .staff-cask-row [role=switch]{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;width:100%;text-align:left}
+#action-dialog .delegation-switch{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;width:100%;text-align:left}
 .switch-track{display:inline-block;position:relative;flex:0 0 48px;height:24px;background:#292a34;border:3px solid #8c8c96}
 .switch-track:after{content:"";position:absolute;width:15px;height:12px;left:3px;top:3px;background:#c0bfbb}
 [role=switch][aria-checked=true] .switch-track:after{left:24px;background:#a8bbb0}
@@ -1794,13 +1794,12 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 <p id="staff-legacy" class="quiet" hidden></p>
 <button id="hire-staff" type="button">採用する £40</button>
 <p id="staff-hire-reason" class="quiet"></p>
-<p id="usual-recipe" class="quiet"></p>
 <p id="staff-terms" class="quiet"></p>
-<button id="open-recipes" type="button">製法</button>
+<p id="usual-recipe" class="quiet"></p>
+<button id="open-recipes" type="button">条件を変える</button>
 <p id="manual-reference" class="quiet" hidden></p>
-<button id="reserve-usual" type="button">次のたるを任せる</button>
+<div id="distill-delegation"></div>
 <p id="usual-status" class="quiet" role="status"></p>
-<button id="cancel-usual" type="button" hidden>予約を取り消す</button>
 
 </div>
 </section>
@@ -1883,7 +1882,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=update2-stage3-1"></script>
+<script src="./v69/game.js?rev=update2-stage4-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

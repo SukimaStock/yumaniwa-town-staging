@@ -19341,7 +19341,7 @@ var copyFacts = (items) => '<span class="copy-facts">' + items.map(([label, valu
 var staffJobs = {
   distill: { name: "蒸留担当者", panel: "staff-panel", unit: "／仕込み", payment: "仕込み開始時に支払い", status: D.staffStatus, hire: D.hireStaff },
   bottling: { name: "ビン詰め担当者", panel: "bottler-panel", unit: "／回", payment: "ビン詰め時に支払い", status: D.bottlingStaffStatus, hire: D.hireBottlingStaff },
-  supply: { name: "補充担当者", panel: "supply-staff-panel", unit: "／補充のあった月", payment: "複数の店へ補充しても月に一度の支払い", status: autoSupplyStaffStatus, hire: D.hireAutoSupplyStaff }
+  supply: { name: "補充担当者", panel: "supply-staff-panel", unit: "／補充した月", payment: "複数の店へ補充しても月に一度の支払い", status: autoSupplyStaffStatus, hire: D.hireAutoSupplyStaff }
 };
 var jobName = (kind2) => staffJobs[kind2].name;
 var jobStatus = (kind2) => staffJobs[kind2].status(game);
@@ -19383,7 +19383,7 @@ function staffCostView(kind2) {
   const costs = status.hired ? [] : [["採用費", money(status.hireCost)]];
   costs.push(["給料", money(status.salary) + job.unit]);
   const reason = status.hired || status.canHire ? "" : '<p class="quiet">' + esc12(uiText(status.reason || "採用費が足りません。")) + "</p>";
-  return "<p>" + copyFacts(costs) + '</p><p class="quiet">' + job.payment + "。待機中は無料</p>" + reason;
+  return "<p>" + copyFacts(costs) + "</p>" + (status.hired ? "" : '<p class="quiet">' + job.payment + "。待機中は無料</p>") + reason;
 }
 function staffManagerView() {
   return Object.keys(staffJobs).filter((job) => jobStatus(job).unlocked || jobStatus(job).hired).map((job) => {
@@ -19404,6 +19404,25 @@ function v26DelegateBottling(s, caskId) {
   if (!D.commonBottlingPolicy(ready)) ready = D.setBottlingPolicy(ready, { ...V26_BOTTLING_DEFAULT });
   return D.delegateBottling(ready, caskId);
 }
+function delegationSwitch(action, id, target, checked, extra = "") {
+  const track = '<span class="switch-track" aria-hidden="true"></span><span>任せる</span>';
+  return button(track, action, id, 'class="delegation-switch" role="switch" aria-checked="' + checked
+    + '" aria-label="' + esc12(target + "を任せる") + '" ' + extra);
+}
+function distillRequestMode() {
+  if (game.usual.reservation) return game.usual.reservation.mode ?? "once";
+  return modal?.requestMode ?? (D.operationDefaults(game).requestMode === "continuous" ? "continuous" : "once");
+}
+function distillModeControls() {
+  const mode = distillRequestMode();
+  if (game.usual.reservation) return '<p>' + (mode === "continuous" ? "続ける" : mode === "three" ? "3回まで" : "今回だけ") + '</p>';
+  return '<div class="staff-modes" role="group" aria-label="依頼期間">'
+    + [["once", "今回だけ"], ["continuous", "続ける"]].map(([value, label]) =>
+      button(label, "staff-mode", value, 'aria-pressed="' + (value === mode) + '"')).join("") + '</div>';
+}
+function bottlingSwitch(id) {
+  return delegationSwitch("bottling-toggle", id, caskName(id) + "のビン詰め", D.bottlingReservation(game, id)?.status === "active");
+}
 function bottlerManagerView() {
   const status = D.bottlingStaffStatus(game);
   if (!status.hired) return staffCostView("bottling");
@@ -19416,31 +19435,28 @@ function bottlerManagerView() {
     const r = D.bottlingReservation(game, c.id), active = r?.status === "active";
     const statusNotice = r?.lastError || (r?.status === "paused" ? "一時停止中" : active ? "待機中（" + policyLabel(r) + "）" : "");
     return '<div class="staff-cask-row"><p>' + esc12(caskName(c.id)) + ' ' + ageLabel(c.age) + '</p>'
-      + button('<span class="switch-track" aria-hidden="true"></span><span>' + (active ? "自分で行う" : "任せる") + '</span>',
-        "bottling-toggle", c.id, 'role="switch" aria-checked="' + active + '" aria-label="' + esc12(caskName(c.id)) + ' ビン詰めを任せる"')
+      + bottlingSwitch(c.id)
       + (statusNotice ? '<p class="quiet">' + esc12(statusNotice) + '</p>' : '') + '</div>';
   }).join("") + '</div>' : '<p>たるなし</p>';
   const bottled = (game.automation?.lastBottlings ?? []).filter((entry) => entry.month === game.core.month);
-  const work = bottled.length ? "今月 " + bottled.reduce((total, entry) => total + entry.count, 0) + "本をビン詰め" : "待機中";
-  return staffCostView("bottling") + "<p>" + work + "</p>" + controls + casks;
+  const work = bottled.length ? "今月 " + bottled.reduce((total, entry) => total + entry.count, 0) + "本をビン詰め" : "";
+  return staffCostView("bottling") + controls + casks + (work ? "<p>" + work + "</p>" : "");
 }
 function staffRequestView() {
   const q = D.staffQuote(game, modal.caskId === null ? void 0 : modal.caskId), status = D.staffStatus(game);
   if (!q) return '<p>仕込みの記録が見つかりません。</p>';
   const item = Number.isInteger(modal.sourceId) ? sourceDetails(game, modal.sourceId) : null;
-  let out = '<div class="staff-source-art">' + (item ? staffArt(item) : codeaCask(q.type)) + '</div>';
+  let out = '<p class="quiet">給料 ' + money(q.salary) + '／仕込み</p>';
+  out += '<div class="staff-source-art">' + (item ? staffArt(item) : codeaCask(q.type)) + '</div>';
   out += '<p class="staff-source-title">以前の造り方で仕込みます</p>';
   // The exact extraction position and cask type still matter to the simulation,
   // but are not required reading for the ordinary 'delegate' decision.
   out += '<details class="v26-optional-details"><summary>造り方を確認</summary><p>'
-    + copyFacts([["抽出", q.stopAt + " / " + extractionMaximum], ["たる", uiText(ECONOMY_PARAMETERS.casks[q.type].short)]]) + '</p></details>';
-  if (!status.hired && !(status.legacy && modal.caskId === null)) return out
-    + '<p>採用費 ' + money(status.hireCost) + ' 給料 ' + money(status.salary) + '／仕込み</p>'
+    + copyFacts([["グラスを戻す位置", q.stopAt + " / " + extractionMaximum], ["たる", uiText(ECONOMY_PARAMETERS.casks[q.type].short)]]) + '</p></details>';
+  if (!status.hired) return out
+    + '<p>採用費 ' + money(status.hireCost) + '</p>'
     + (status.canHire ? '' : '<p class="quiet">' + esc12(uiText(status.reason)) + '</p>');
-  if (status.hired) out += '<div class="staff-modes" role="group" aria-label="任せる範囲">'
-    + [["once", "今回だけ"], ["continuous", "続ける"]].map(([mode,label]) =>
-      button(label, "staff-mode", mode, 'aria-pressed="' + (modal.requestMode === mode) + '"')).join('') + '</div>';
-  out += '<p class="quiet">給料 ' + money(q.salary) + '／仕込み</p>';
+  if (status.hired) out += distillModeControls();
   const wait = [];
   if (game.core.casks.length >= 4) wait.push('貯蔵庫が満杯');
   const minimum = q.minimum - (status.hired ? 0 : q.salary);
@@ -20775,10 +20791,11 @@ function autoSupplyControls(shopId, shopName = "") {
   if (!autoSupplyMode(game)) return "";
   const source = autoSupplyManualSource(game, shopId), kind = autoSupplyKind(game, shopId), enabled = !!game.autoSupply.choices[shopId];
   if (!kind) return "";
-  if (!source) return '<p class="quiet">最初の納品後に補充を任せられます。</p>';
-  if (!autoSupplyStaffHired(game)) return '<div class="v42-supply-state"><strong>補充：自分で行う</strong><p class="quiet">補充担当者は未採用です。</p></div>' + (autoSupplyStaffStatus(game).unlocked
+  const name = kind === "regional" ? "納品" : "補充";
+  if (!source) return '<p class="quiet">最初の納品後に' + name + 'を任せられます。</p>';
+  if (!autoSupplyStaffHired(game)) return '<div class="v42-supply-state"><p class="quiet">補充担当者は未採用です。</p></div>' + (autoSupplyStaffStatus(game).unlocked
     ? button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open") : "");
-  let stateLabel = "自分で補充する設定";
+  let stateLabel = "";
   if (enabled) {
     if (game.core.cash < SUPPLY_STAFF.salary) stateLabel = "待機中（給料不足）";
     else if (kind === "regional" && wholesaleCapacity(game, shopId)?.remaining === 0) stateLabel = "待機中（今月はもう買い取れない）";
@@ -20788,14 +20805,12 @@ function autoSupplyControls(shopId, shopName = "") {
       const products = autoSupplyReleaseCandidates(game, source);
       const inHand = products.some((pid) => autoSupplyHandCount(game, pid) > 0);
       const canRefill = products.some((pid) => autoSupplyEligibleProduct(game, shopId, kind, pid));
-      stateLabel = canRefill ? "次の月に補充予定" : inHand ? "待機中（取扱条件に合うビンなし）" : "待機中（手元に補充できるビンなし）";
+      stateLabel = canRefill ? "次の月に" + name + "予定" : inHand ? "待機中（取扱条件に合うビンなし）" : "待機中（手元に" + name + "できるビンなし）";
     }
   }
-  const name = kind === "regional" ? "納品" : "補充";
-  const label = enabled ? name + "を自分で行う" : name + "を任せる";
-  const setting = enabled ? "補充担当に任せている" : "自分で行う";
-  return '<div class="v42-supply-state"><strong>' + esc12(name + "：" + setting) + '</strong><p class="quiet">' + esc12(stateLabel) + '</p></div>' +
-    button(label, "auto-supply-toggle", "", 'data-shop-id="' + esc12(shopId) + '" role="switch" aria-checked="' + enabled + '" aria-label="' + esc12(shopName + " " + name + "を任せる") + '"');
+  const toggle = delegationSwitch("auto-supply-toggle", "", shopName + " " + name, enabled, 'data-shop-id="' + esc12(shopId) + '"');
+  return '<div class="v42-supply-state"><strong>' + name + '</strong>' + toggle
+    + (stateLabel ? '<p class="quiet">' + esc12(stateLabel) + '</p>' : "") + "</div>";
 }
 function shopOfferTerms(shopId4) {
   if (!D.storeMarketMode(game)) return shopTerms(shopId4);
@@ -21171,19 +21186,8 @@ function syncBottlingPolicyInputs({ conditionValue = true } = {}) {
   if (save2) save2.disabled = !validPlanDraft(draft);
 }
 function bottlingChoiceView(id3) {
-  const r = D.bottlingReservation(game, id3), policy = D.commonBottlingPolicy(game);
-  return '<div class="bottling-modes" role="group" aria-label="ビン詰めの方法">' + button("自分で行う", "bottling-manual", id3, 'aria-pressed="' + (r?.status !== "active") + '"') + button("任せる", "bottling-delegate", id3, r?.status === "active" ? 'disabled aria-pressed="true"' : 'aria-pressed="false"') + "</div>" + (r ? '<p class="bottling-reservation" role="status">' + esc12(reservationLabel(id3)) + "</p>" : '<p class="quiet">' + esc12(policyLabel(v26BottlingPlan(game))) + "</p>");
-}
-const FIRST_BRAND_NAMES = Object.freeze([
-  "AmberTime", "山ノ音", "Old Brook", "石蔵", "Oak Mist", "朝霧", "麦日和", "Copper Hill",
-  "月ノ森", "Stillwood", "風待ち", "Silver Creek", "雪解", "Quiet Malt", "時ノ庭", "North Glen",
-  "水ノ音", "Golden Field", "夕凪", "Stone Bridge", "木漏れ日", "Oak Valley", "琥珀", "Misty Hill"
-]);
-function sampleBrandName() {
-  const value = new Uint32Array(1);
-  const limit = 2 ** 32 - (2 ** 32 % FIRST_BRAND_NAMES.length);
-  do { crypto.getRandomValues(value); } while (value[0] >= limit);
-  return FIRST_BRAND_NAMES[value[0] % FIRST_BRAND_NAMES.length];
+  const active = D.bottlingReservation(game, id3)?.status === "active";
+  return bottlingSwitch(id3) + button("ビン詰めする", "bottling-manual", id3, active ? "disabled" : "");
 }
 function firstBrandDraft() {
   if (!distilleryPresentation.draft) distilleryPresentation.setDraft({ ...identityDefaults(), name: sampleBrandName() });
@@ -21322,9 +21326,9 @@ function syncModal() {
     const shops = [...knownStockists(), ...STORE_CANDIDATES, ...knownRegionalPartners().map(({ partner }) => partner)]
       .filter((shop) => autoSupplyManualSource(game, shop.id));
     const worked = game.operations.some((operation) => operation.key === "auto-supply-staff-pay" && operation.value.month === game.core.month);
-    body = staffCostView("supply") + "<p>" + (worked ? "今月の補充は完了" : "待機中") + "</p>" + (shops.length ? shops.map((shop) =>
+    body = staffCostView("supply") + (shops.length ? shops.map((shop) =>
       '<section class="staff-job"><h3>' + esc12(shop.name) + '</h3>' + autoSupplyControls(shop.id, shop.name) + '</section>').join("")
-      : '<p class="quiet">一度自分で納品した取扱店がここに並びます。</p>');
+      : '<p class="quiet">一度自分で納品した取扱店がここに並びます。</p>') + (worked ? "<p>今月の補充は完了</p>" : "");
     actions = button('閉じる', 'cancel');
   } else if (kind2 === "staff-manager") {
     title = "\u62C5\u5F53\u8005";
@@ -21364,10 +21368,10 @@ function syncModal() {
     body = "<p>" + status + "</p>" + (debugSkipJob ? '<p class="quiet">\u5E74\u9001\u308A\u3092\u5B9F\u884C\u4E2D\u3067\u3059\u3002</p>' + button("\u4E2D\u6B62", "debug-skip-stop") : button("\u56DE\u60F3\u3092\u8A66\u3059\uFF08\u30B5\u30F3\u30D7\u30EB\uFF09", "debug-recall") + '<p class="quiet">\u5E74\u9001\u308A\uFF1A\u73FE\u5728\u306E\u8A18\u9332\u3092\u66F4\u65B0\u3057\u307E\u3059\u3002\u64CD\u4F5C\u304C\u5FC5\u8981\u306A\u5834\u9762\u3067\u306F\u505C\u6B62\u3057\u307E\u3059\u3002</p>' + (preview ? '<p class="quiet">\u4FDD\u5B58\u306A\u3057\u306E\u8A66\u904A\u3067\u306F\u5E74\u9001\u308A\u3067\u304D\u307E\u305B\u3093\u3002</p>' : DEBUG_SKIP_YEARS.map((years) => button(years + "\u5E74\u9032\u3081\u308B", "debug-skip", years)).join("")) + button("\u8A18\u9332\u3092\u66F8\u304D\u51FA\u3059", "connected-export") + button("\u8A18\u9332\u3092\u8AAD\u307F\u8FBC\u3080", "connected-import")) + '<p role="status" aria-live="polite" data-debug-skip-status>' + esc12(debugSkipStatus()) + "</p>" + (lastSaveError ? "<pre>" + esc12(JSON.stringify(lastSaveError, null, 2)) + "</pre>" : "");
     actions = button("\u9589\u3058\u308B", "cancel");
   } else if (kind2 === "staff-request") {
-    const status = D.staffStatus(game), mayUse = status.hired || status.legacy && modal.caskId === null;
+    const status = D.staffStatus(game), mayUse = status.hired;
     title = "\u4ED5\u8FBC\u307F";
     body = staffRequestView();
-    actions = mayUse ? button("仕込みを任せる", "staff-confirm", "", staffCanRequest() ? "" : "disabled") : button("\u63A1\u7528 " + money(status.hireCost), "staff-hire-request", "", status.canHire && !game.decisions.length && !game.trade.offer ? "" : "disabled");
+    actions = mayUse ? delegationSwitch("staff-confirm", "", "仕込み", false, staffCanRequest() ? "" : "disabled") : button("\u63A1\u7528 " + money(status.hireCost), "staff-hire-request", "", status.canHire && !game.decisions.length && !game.trade.offer ? "" : "disabled");
     if (!staffCanRequest()) body += '<p class="quiet">' + (generationState()?.phase !== "working" ? "\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F\u306F\u81EA\u5206\u3067\u884C\u3044\u307E\u3059\u3002" : game.usual.reservation ? "\u4F9D\u983C\u6E08\u307F" : "\u4ECA\u306E\u4F5C\u696D\u304C\u7D42\u308F\u3063\u3066\u304B\u3089") + "</p>";
     actions += button("\u623B\u308B", "staff-back");
   } else if (kind2 === "history-generation") {
@@ -21839,13 +21843,15 @@ function render2() {
   $2("open-recipes").hidden = !!reservation;
   $2("open-recipes").disabled = !!reservation || !!modal && modal.kind !== "staff-panel";
   $2("usual-recipe").innerHTML = recipe ? copyFacts([["\u88FD\u6CD5", reservation?.source ? pastCaskName(reservation.source.caskId, reservation.source) : chosen ? chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5" : "\u524D\u56DE\u306E\u624B\u52D5\u4ED5\u8FBC\u307F"], ["グラスで受ける範囲", rangeText(recipe.flavorChoice, recipe.stopAt)], ["\u305F\u308B", uiText(ECONOMY_PARAMETERS.casks[recipe.type].short)]]) : "";
-  $2("reserve-usual").hidden = !!reservation || !staff.hired;
-  $2("reserve-usual").disabled = !recipe || phase !== "ready" || tasting2 || !!modal && modal.kind !== "staff-panel" || gen?.phase !== "working";
-  $2("cancel-usual").hidden = !reservation || automatic && (!reservation.mode || reservation.stopAfter);
-  $2("cancel-usual").textContent = automatic ? "\u4ECA\u56DE\u3067\u7D42\u4E86" : "\u505C\u6B62";
+  const controls = $2("distill-delegation");
+  if (modal?.kind === "staff-panel") {
+    const locked = reservation ? reservation.stopAfter || reservation.status === "active" && !reservation.mode : !staff.hired || !recipe || !staffCanRequest();
+    controls.innerHTML = staff.hired || reservation ? (staff.hired ? distillModeControls() : "")
+      + '<p>仕込み</p>' + delegationSwitch("distill-delegate", "", "仕込み", !!reservation && !reservation.stopAfter, locked ? "disabled" : "") : "";
+  }
   const staffView = staffStatusView({ hired: staff.hired, reservation, automatic, full: game.core.casks.length >= ECONOMY_PARAMETERS.maxCasks || game.core.products.filter((p) => p.stock > 0).length + game.core.casks.length >= ECONOMY_PARAMETERS.maxProducts, judgment: !!(game.decisions.length || game.trade.offer || game.shop?.offer && !game.shop.offer.notified || gen?.phase !== "working"), cash: game.core.cash, canBegin: reservation ? D.canBeginUsual(game) : null });
   const staffBrief = staffView.brief, staffWaitReason = staffView.blockingReason ? uiText(staffView.blockingReason === staffBrief ? staffBrief : staffBrief + " \xB7 " + staffView.blockingReason) : "";
-  $2("usual-status").textContent = uiText(staffView.detail);
+  $2("usual-status").textContent = reservation ? uiText(staffView.brief + (reservation.stopAfter ? "・今回で終了" : "") + (staffView.blockingReason && staffView.blockingReason !== staffView.brief ? "・" + staffView.blockingReason : "")) : "";
   const rk = JSON.stringify([caskSlots, game.core.casks.map((c) => [c.id, c.age, c.litres, game.notesById[c.id]?.cooled, reservationLabel(c.id)]), warehouseRoom.selectedId, game.generations]);
   if (rk !== rackKey) {
     $2("cask-rack").innerHTML = slotCasks().map((c, i) => c ? '<button type="button" data-cask-id="' + c.id + '" aria-label="' + esc12(caskLabel(c) + " \xB7 " + ageLabel(c.age) + " \xB7 " + c.litres.toFixed(1) + " L" + (game.notesById[c.id]?.cooled ? " \xB7 涼しい棚" : "")) + '" aria-pressed="' + (warehouseRoom.selectedId === c.id) + '"><span class="shelf-art" aria-hidden="true">' + codeaCask(c.type, c.age) + "</span><strong>" + caskName(c.id) + "</strong><small>" + ageLabel(c.age) + "</small></button>" : '<span class="shelf-space" aria-label="\u305F\u308B' + (i + 1) + ' \u7A7A\u304D"></span>').join("");
@@ -21860,7 +21866,7 @@ function render2() {
   $2("taste-bottle").hidden = hasBottler;
   const inlineBottling = $2("cask-bottling-modes");
   inlineBottling.hidden = !hasBottler;
-  inlineBottling.innerHTML = hasBottler && warehouseRoom.selectedId !== null ? '<div class="bottling-modes" role="group" aria-label="\u30D3\u30F3\u8A70\u3081\u306E\u65B9\u5F0F">' + button("\u81EA\u5206\u3067\u884C\u3046", "bottling-manual", warehouseRoom.selectedId, 'aria-pressed="' + (D.bottlingReservation(game, warehouseRoom.selectedId)?.status !== "active") + '"') + button("\u4EFB\u305B\u308B", "bottling-delegate", warehouseRoom.selectedId, 'aria-pressed="' + (D.bottlingReservation(game, warehouseRoom.selectedId)?.status === "active") + '"' + (D.bottlingReservation(game, warehouseRoom.selectedId)?.status === "active" ? " disabled" : "")) + "</div>" : "";
+  inlineBottling.innerHTML = hasBottler && warehouseRoom.selectedId !== null && modal?.kind === "inspect" ? bottlingChoiceView(warehouseRoom.selectedId) : "";
   $2("open-bottle").textContent = "\u30D3\u30F3\u8A70\u3081";
   $2("taste-bottle").textContent = game.trade.order?.status === "unmet" && game.trade.order.caskId === warehouseRoom.selectedId ? "\u8CA9\u58F2\u65B9\u6CD5\u3092\u9078\u3076" : "\u30D3\u30F3\u8A70\u3081";
   $2("warehouse-empty").hidden = game.core.casks.length > 0;
@@ -22078,17 +22084,9 @@ $2("records-body").addEventListener("click", (e) => {
   const b = e.target.closest('[data-action="compare-release"]');
   if (b && !modal) openReleaseComparison(Number(b.dataset.id));
 });
-$2("reserve-usual").addEventListener("click", () => {
-  if (!game || modal && modal.kind !== "staff-panel") return;
-  openStaffRequest();
-});
 $2("hire-staff").addEventListener("click", () => {
   if (!game || modal && modal.kind !== "staff-panel") return;
   act(D.hireStaff, () => message("\u63A1\u7528\u3057\u307E\u3057\u305F"));
-});
-$2("cancel-usual").addEventListener("click", () => {
-  if (!game || modal && modal.kind !== "staff-panel") return;
-  act(game.usual.reservation?.status === "active" ? D.stopStaffRepeat : D.cancelUsual, () => message(game.usual.reservation ? "\u4ECA\u56DE\u3067\u7D42\u4E86" : "\u4F9D\u983C\u3092\u505C\u6B62\u3057\u307E\u3057\u305F\u3002"));
 });
 $2("start-distill").addEventListener("click", () => {
   if (!game || countdown.active || !D.canStart(game).ok || modal) return;
@@ -22345,7 +22343,8 @@ async function handleModal(e) {
     syncBottlingPolicyInputs();
     return;
   }
-  if (a === "bottling-toggle" && kind2 === "bottler-panel" && D.bottlingStaffStatus(game).hired && D.currentCask(game, id3)) {
+  if (b.getAttribute("role") === "switch" && versionedStorage.pending) return;
+  if (a === "bottling-toggle" && ["bottler-panel", "bottling-plan", "inspect"].includes(kind2) && D.bottlingStaffStatus(game).hired && D.currentCask(game, id3)) {
     const r = D.bottlingReservation(game, id3);
     await act((s) => r?.status === "active" ? D.bottlingAssignmentMode(s) ? D.cancelBottling(D.endTasting(s), id3) : D.pauseBottling(D.endTasting(s), id3, true) : r?.status === "paused" ? D.pauseBottling(D.endTasting(s), id3, false) : v26DelegateBottling(s, id3), () => {
       modal.policyNoticeId = null;
@@ -22365,8 +22364,9 @@ async function handleModal(e) {
     render2();
     return;
   }
-  if (a === "bottling-manual" && ["inspect", "bottling-plan"].includes(kind2) && D.currentCask(game, id3)) {
-    quoteModal(id3);
+  if (a === "bottling-manual" && ["inspect", "bottling-plan"].includes(kind2) && D.currentCask(game, id3) && D.bottlingReservation(game, id3)?.status !== "active") {
+    modal = { kind: "quote", id: id3 };
+    render2();
     return;
   }
   if (a === "bottling-policy-edit" && kind2 === "bottler-panel") {
@@ -22391,15 +22391,6 @@ async function handleModal(e) {
     await act((s) => D.setBottlingPolicy(s, plan, displayDefaults), () => {
       modal = returnCaskId ? { kind: "inspect", id: returnCaskId } : { kind: "bottler-panel" };
       message("\u4FDD\u5B58\u3057\u307E\u3057\u305F");
-    });
-    return;
-  }
-  if (a === "bottling-delegate" && ["inspect", "bottling-plan"].includes(kind2) && D.bottlingStaffStatus(game).hired && D.currentCask(game, id3)) {
-    const staffContext = modal.staffContext;
-    await act((s) => v26DelegateBottling(s, id3), () => {
-      warehouseRoom.select(id3);
-      modal = staffContext ? { kind: "bottler-panel" } : { kind: "inspect", id: id3 };
-      message("\u4EFB\u305B\u307E\u3057\u305F");
     });
     return;
   }
@@ -22531,12 +22522,22 @@ async function handleModal(e) {
     await act((s) => D.hireStaff(D.endTasting(s)), () => message("\u63A1\u7528\u3057\u307E\u3057\u305F"));
     return;
   }
-  if (a === "staff-mode" && kind2 === "staff-request" && ["once", "continuous"].includes(b.dataset.id) && game.staff.hired) {
+  if (a === "staff-mode" && !game.usual.reservation && ["staff-panel", "staff-request"].includes(kind2) && ["once", "continuous"].includes(b.dataset.id) && game.staff.hired) {
     modal.requestMode = b.dataset.id;
     render2();
     return;
   }
-  if (a === "staff-confirm" && kind2 === "staff-request" && staffCanRequest()) {
+  if (a === "distill-delegate" && kind2 === "staff-panel") {
+    const reservation = game.usual.reservation;
+    if (reservation?.status === "queued") await act(D.cancelUsual);
+    else if (reservation?.status === "active" && reservation.mode && !reservation.stopAfter) await act(D.stopStaffRepeat);
+    else if (!reservation && D.staffStatus(game).hired && staffCanRequest()) {
+      const mode = distillRequestMode();
+      await act(s => D.reserveUsual(D.endTasting(s), mode));
+    }
+    return;
+  }
+  if (a === "staff-confirm" && kind2 === "staff-request" && D.staffStatus(game).hired && staffCanRequest()) {
     const sourceId = modal.caskId, mode = modal.requestMode;
     await act((s) => sourceId === null ? D.reserveUsual(D.endTasting(s), mode) : D.reserveStaff(D.endTasting(s), sourceId, mode), () => {
       modal = null;
