@@ -2222,10 +2222,17 @@ function chooseDistillery(s, id3, key2) {
   rebuildDecisions(j);
   return action2(j, "choose", { id: id3, key: key2 });
 }
+function matureWhisky(ageMonths) {
+  return Number.isFinite(ageMonths) && ageMonths >= 36;
+}
+function maturePriceFactor(s, productId, age) {
+  const rules = s.realityAging;
+  return rules && productId >= rules.firstNewId && matureWhisky(age) ? 1 + rules.premium / 100 : 1;
+}
 function salePrices(s, productId) {
   const p = s.core.products.find((p2) => p2.id === productId);
   if (!p) return null;
-  return Object.fromEntries(Object.entries(PARALLEL_PARAMETERS2.priceTiers).map(([key2, multiplier]) => [key2, Math.max(ECONOMY_PARAMETERS.minPrice, Math.min(ECONOMY_PARAMETERS.maxPrice, round3(marketValue2(p) * multiplier)))]));
+  return Object.fromEntries(Object.entries(PARALLEL_PARAMETERS2.priceTiers).map(([key2, multiplier]) => [key2, Math.max(ECONOMY_PARAMETERS.minPrice, Math.min(ECONOMY_PARAMETERS.maxPrice, round3(marketValue2(p) * maturePriceFactor(s, productId, p.age) * multiplier)))]));
 }
 function bottleNow(s, id3, { automatic = false, directSale = false, count: count3 = null } = {}) {
   assert6(s.tastingId === null, "\u8A66\u98F2\u3092\u7D42\u3048\u3066\u304B\u3089\u74F6\u8A70\u3081\u3057\u307E\u3059\u3002");
@@ -2319,7 +2326,7 @@ function monthlyIndex(seed2, month, id3) {
 function normalShopUnitPrice(s, productId, shopId4) {
   const store = shops().find((x) => x.id === shopId4), p = s.core.products.find((x) => x.id === productId), r = s.releases.find((x) => x.productId === productId);
   if (!store || !r) return null;
-  const standard = p ? salePrices(s, productId).standard : clamp5(round4(marketValue2({ ...r.profile, age: r.age, cut: r.cut, type: r.type })), ECONOMY_PARAMETERS.minPrice, ECONOMY_PARAMETERS.maxPrice);
+  const standard = p ? salePrices(s, productId).standard : clamp5(round4(marketValue2({ ...r.profile, age: r.age, cut: r.cut, type: r.type }) * maturePriceFactor(s, productId, r.age)), ECONOMY_PARAMETERS.minPrice, ECONOMY_PARAMETERS.maxPrice);
   return round4(standard * store.rate);
 }
 function eligibleRelease(s, r, store, month) {
@@ -2853,6 +2860,7 @@ function render(kind2, rows2, palette, classes, colorAt = (index) => palette[ind
 function caskPatinaStage(months = 0) {
   return !Number.isFinite(months) ? 0 : months >= 300 ? 4 : months >= 120 ? 3 : months >= 36 ? 2 : months >= 12 ? 1 : 0;
 }
+const MATURE_LABEL_GOLD = "#ecc775";
 function codeaCask(type = "bourbon", ageMonths = 0) {
   const kind = Object.hasOwn(caskPalettes, type) ? type : "bourbon";
   const stage = caskPatinaStage(ageMonths);
@@ -2867,11 +2875,15 @@ function codeaCask(type = "bourbon", ageMonths = 0) {
   palette[12] = highlight;
   // A few stable wood-grain marks appear gradually, never flickering or moving.
   const marks = [[4, 6, 2], [4, 7, 3], [9, 9, 3], [9, 10, 4], [6, 5, 4]];
-  return render("cask", Cask, palette, "pixel-object pixel-cask", (index, x, y) =>
-    index === 11 && marks.some(([mx, my, min]) => x === mx && y === my && stage >= min) ? grain : palette[index]);
+  const sealed = matureWhisky(ageMonths);
+  return render("cask", Cask, palette, "pixel-object pixel-cask", (index, x, y) => {
+    // Index 10 also draws the bottom edge; only the two original center cells change.
+    if (sealed && y === 7 && (x === 6 || x === 7)) return MATURE_LABEL_GOLD;
+    return index === 11 && marks.some(([mx, my, min]) => x === mx && y === my && stage >= min) ? grain : palette[index];
+  });
 }
-function codeaBottle(shape = "standard", { label = null, priceTier = null } = {}) {
-  const rows2 = bottles[shape] ?? BottleStandard, palette = { ...sourcePalette, 9: glassColor }, labelStyle = IDENTITY_LABELS.find((x) => x.id === label), cap = CAP_COLORS[priceTier];
+function codeaBottle(shape = "standard", { label = null, priceTier = null, ageMonths = null } = {}) {
+  const rows2 = bottles[shape] ?? BottleStandard, palette = { ...sourcePalette, 9: glassColor }, labelStyle = IDENTITY_LABELS.find((x) => x.id === label), cap = matureWhisky(ageMonths) ? MATURE_LABEL_GOLD : CAP_COLORS[priceTier];
   return render("bottle", rows2, palette, "room-object room-bottle", (index, x, y) => {
     if (cap && y >= 1 && y <= (shape === "tall" ? 2 : 1)) return cap;
     if (shape === "fancy" && (x === 5 && y === 6 || x === 7 && y >= 5 && y <= 7)) return labelStyle?.color ?? palette[6];
@@ -3087,14 +3099,14 @@ function packageLayer(bottle3, snapshot, { box = true, shape = "standard" } = {}
   const cells2 = bottle3.slice(bottle3.indexOf(">") + 1, bottle3.lastIndexOf("</svg>"));
   return `<svg class="room-object room-bottle release-package" data-codea="bottle" data-package-family="${family}" data-content-bottom="23" viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${box ? packageBox(snapshot) : ""}<g class="package-bottle" transform="translate(-2 ${offsetY}) scale(2)">${cells2}</g></svg>`;
 }
-function packageArt(snapshot, brand = {}, priceTier = "standard") {
-  return packageLayer(codeaBottle(bottleShape(brand), { label: brand?.label === "dark" ? "dark" : "cream", priceTier }), snapshot, { shape: bottleShape(brand) });
+function packageArt(snapshot, brand = {}, priceTier = "standard", ageMonths = null) {
+  return packageLayer(codeaBottle(bottleShape(brand), { label: brand?.label === "dark" ? "dark" : "cream", priceTier, ageMonths }), snapshot, { shape: bottleShape(brand) });
 }
 function releasePackageArt(state, productId, { brandId = null, snapshot = null } = {}) {
   const release3 = productId == null ? null : state.releases?.find((r) => r.productId === productId);
   const record = productId == null ? null : state.records?.find((r) => r.productId === productId);
   const brand = state.brands?.find((b) => b.id === (brandId ?? release3?.brandId ?? record?.brandId));
-  return packageArt(release3?.profile ?? record?.profile ?? snapshot, brand, releasePriceTier(state, productId));
+  return packageArt(release3?.profile ?? record?.profile ?? snapshot, brand, releasePriceTier(state, productId), release3?.age ?? record?.age ?? state.core?.products?.find(p => p.id === productId)?.age);
 }
 var PACKAGE_PALETTE, axes2, shade, rect;
 var init_release_package = __esm({
@@ -7209,7 +7221,7 @@ function dialogueMarkup(entry, state, { heading = false } = {}) {
   if (!entry) return "";
   const release3 = entry.kind === "memory" ? state.releases?.find((r) => r.id === entry.releaseId && r.productId === entry.productId && r.brandId === entry.brandId) : null;
   const brand = release3 ? state.brands?.find((b) => b.id === release3.brandId) : null;
-  const art = release3 ? packageArt(release3.profile, brand ?? {}, "standard") : "";
+  const art = release3 ? packageArt(release3.profile, brand ?? {}, "standard", release3.age) : "";
   return `<div class="shop-dialogue-line" data-dialogue-id="${esc3(entry.id)}" data-dialogue-kind="${esc3(entry.kind)}">${heading ? '<div class="shop-dialogue-store">' + esc3(dialogueShopName(entry.shopId ?? "town-liquor")) + "</div>" : ""}<div class="shop-dialogue-content">${art ? `<span class="shop-dialogue-package" aria-hidden="true">${art}</span>` : ""}<p>${esc3(entry.text)}</p></div></div>`;
 }
 function installDialogueDismissal(element, dismiss) {
@@ -8502,8 +8514,8 @@ function writeCandidate(storage, key2, expected, text2) {
 // run18/src/ambertime/session-entry.mjs
 var SESSION_ENTRY_BUILD = "entry-diagnostics-20261111-r4";
 var LEGACY_SAVE_KEYS = ["sukimastock.local-ambertime.placement-trial.v1", "sukimastock.local-ambertime.wholesale.v20"];
-function createFreshSession(native, seed2) {
-  const game2 = native.newBottlingAssignmentDistillery(seed2);
+function createFreshSession(native, seed2, createGame = native.newBottlingAssignmentDistillery) {
+  const game2 = createGame(seed2);
   return { game: game2, caskSlots: initializeCaskSlots(game2), recentLedger: migrateRecentLedger(game2, { replay: (observer) => native.replayDistilleryOperations(game2, observer) }), historyRecord: initializeHistoryRecord(game2), recallRecord: initializeRecall(game2), userPaused: false, elapsed: 0 };
 }
 function inspectStartRecord(storage) {
@@ -10882,9 +10894,9 @@ function firstBottleLabelLayer(brand) {
   const cells2 = firstBottleLabelCells(brand);
   return '<svg class="first-bottle-label-svg" width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + cells2.map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>').join("") + "</svg>";
 }
-function firstBottleBareBottle(brand, priceTier) {
+function firstBottleBareBottle(brand, priceTier, ageMonths) {
   const covered = new Set(firstBottleLabelCells(brand).map(([x, y]) => x + ":" + y));
-  const raw = codeaBottle(bottleShape(brand), { label: null, priceTier });
+  const raw = codeaBottle(bottleShape(brand), { label: null, priceTier, ageMonths });
   return raw.replace(
     /<rect x="(\d+)" y="(\d+)" width="1" height="1" fill="[^"]+"\/>/g,
     (rect3, x, y) => covered.has(x + ":" + y) ? rect3.replace(/fill="[^"]+"/, 'fill="' + sourcePalette[21] + '"') : rect3
@@ -10905,9 +10917,9 @@ function firstBrandEditor(draft, { art, esc: esc13, button: button2, error }) {
   )).join("");
   return '<section class="first-brand" aria-label="\u6700\u521D\u306E\u30D6\u30E9\u30F3\u30C9\u3092\u6C7A\u3081\u308B"><div class="first-brand-preview"><div class="first-brand-preview-bottle" aria-hidden="true">' + art(draft) + '</div><output id="first-brand-preview-name" for="brand-name">' + esc13(draft.name.trim()) + '</output></div><fieldset><legend>\u30D3\u30F3\u306E\u5F62</legend><div class="brand-bottles">' + bottleChoices2 + '</div></fieldset><fieldset><legend>\u30E9\u30D9\u30EB</legend><div class="brand-labels">' + labelChoices + '</div></fieldset><label for="brand-name">\u30D6\u30E9\u30F3\u30C9\u540D</label><input id="brand-name" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="brand-name-error" value="' + esc13(draft.name) + '"><p id="brand-name-error" role="status">' + esc13(error(draft.name)) + "</p></section>";
 }
-function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null) {
+function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null, ageMonths = null) {
   const shape = bottleShape(brand);
-  const bare = packageLayer(firstBottleBareBottle(brand, priceTier), snapshot, { shape });
+  const bare = packageLayer(firstBottleBareBottle(brand, priceTier, ageMonths), snapshot, { shape });
   return '<section class="first-bottle-complete"' + (staticDone ? ' data-static="true"' : "") + ' aria-label="\u6700\u521D\u306E\u4E00\u672C\u304C\u5B8C\u6210"><button type="button" class="first-bottle-proceed" data-action="first-bottle-proceed" data-id="' + productId + '" aria-label="' + esc13(brand.name) + '\u3002\u5B8C\u6210\u3057\u305F\u30D3\u30F3\u3092\u30BF\u30C3\u30D7\u3057\u3066\u8CA9\u58F2\u5BA4\u3078\u9032\u3080"><span class="first-bottle-assembly" aria-hidden="true"><span class="first-bottle-base">' + bare + '</span><span class="first-bottle-label">' + packageLayer(firstBottleLabelLayer(brand), snapshot, { box: false, shape }) + '</span></span><span class="first-bottle-finished-name">' + esc13(brand.name) + "</span></button></section>";
 }
 
@@ -10958,8 +10970,14 @@ init_shop_remarks();
 // run18/src/ambertime/event-notices.mjs
 init_local_direct_market();
 init_player_news();
+function threeYearNotice() {
+  return {id: "first-three-years", kind: "message", text: "ようやく、3年か。"};
+}
 function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = () => "") {
   const events = selectedTownEvents(before2, after);
+  if (before2.realityAging?.matureMonth === null && after.realityAging?.matureMonth === after.core.month && after.core.month > before2.core.month) {
+    events.push(threeYearNotice());
+  }
   const previousCount = before2.localDistribution?.offers.length ?? 0;
   for (const offer of after.localDistribution?.offers.slice(previousCount) ?? []) {
     const store = STORE_CANDIDATES.find((c) => c.id === offer.storeId);
@@ -11084,9 +11102,9 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   let current = null, timer2 = null, serial = 0, epoch = 0;
   const pending = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
   const stats = { received: 0, displayed: 0, discarded: 0, interrupted: 0 };
-  const priority = { prologue: -1, operation: 0, world: 1, shop: 2, ambient: 3 };
+  const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, ambient: 4 };
   const key2 = (n) => n.kind === "operation" ? "operation:" + n.room : n.kind;
-  const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
+  const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
   function stop() {
     if (timer2 !== null) clearTimer(timer2);
     timer2 = null;
@@ -11145,8 +11163,8 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       fresh.push(e);
       stats.received++;
     }
-    const groups = { prologue: [], operation: [], world: [], shop: [], ambient: [] };
-    for (const e of fresh) groups[e.kind === "prologue" ? "prologue" : e.kind === "shop" ? "shop" : e.kind === "ambient" ? "ambient" : e.id.startsWith("town:") ? "world" : "operation"].push(e);
+    const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], ambient: [] };
+    for (const e of fresh) groups[e.id === "first-three-years" ? "milestone" : e.kind === "prologue" ? "prologue" : e.kind === "shop" ? "shop" : e.kind === "ambient" ? "ambient" : e.id.startsWith("town:") ? "world" : "operation"].push(e);
     if(groups.prologue.length) {
       const e=groups.prologue.at(-1);
       if(current && current.kind!=="prologue") {
@@ -11155,7 +11173,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       }
       retain2({kind:"prologue",events:[e],room:room2(),serial:++serial,duration:e.hold?Infinity:Math.max(6500,e.text.length*125)});
     }
-    for (const kind2 of ["operation", "world", "shop"]) if (groups[kind2].length) {
+    for (const kind2 of ["operation", "world", "shop", "milestone"]) if (groups[kind2].length) {
       const entries = kind2 === "operation" ? groups[kind2] : [groups[kind2].at(-1)];
       stats.discarded += groups[kind2].length - entries.length;
       const length = noticeText(entries).length;
@@ -11207,6 +11225,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
 var NOTIFICATION_MOTION = Object.freeze({ ambient: "ambient", news: "news", operation: "operation", important: "important" });
 function noticePresentation(events) {
   const item = Array.isArray(events) && events.length === 1 ? events[0] : null;
+  if (item?.id === "first-three-years") return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
   if (item?.kind === "prologue") return {motion:"prologue",heading:""};
   if (item?.kind === "message" && item.id?.startsWith("daily-display:")) return { motion: "ambient", heading: item.sourceLabel ?? "\u84B8\u7559\u6240のつぶやき" };
   if (item?.id?.startsWith("world-display:")) return { motion: "news", heading: "\u753A\u306E\u77E5\u3089\u305B" };
@@ -11435,16 +11454,20 @@ function createDistilleryPresentation(storage, key, fresh) {
   const stored = fresh ? null : load();
   const lineage = typeof stored?.lineage === "string" ? stored.lineage : crypto.randomUUID();
   const ids = Array.isArray(stored?.ids) ? stored.ids.filter(id => DAILY_EVENT_TEXT.some(row => row.id === id)).slice(-20) : [];
+  let matureSeen = stored?.matureSeen === true;
   let draft = stored?.draft && typeof stored.draft.name === "string" ? {
     name: stored.draft.name,
     bottle: IDENTITY_BOTTLES.some(row => row.id === stored.draft.bottle) ? stored.draft.bottle : "round",
     label: IDENTITY_LABELS.some(row => row.id === stored.draft.label) ? stored.draft.label : "cream"
   } : null;
   function write() {
-    try { storage?.setItem(key, JSON.stringify({ lineage, ids, draft })); } catch {}
+    try { storage?.setItem(key, JSON.stringify({ lineage, ids, draft, matureSeen })); } catch {}
   }
   if (!stored) write();
-  return { ids, get draft() { return draft; }, setDraft(value) {
+  return { ids, get matureSeen() { return matureSeen; }, rememberMature() {
+    matureSeen = true;
+    if (load()?.lineage === lineage) write();
+  }, get draft() { return draft; }, setDraft(value) {
     draft = value;
     if (load()?.lineage === lineage) write();
   }, remember(id) {
@@ -11893,11 +11916,11 @@ function glass(wood = 0, { sample = false } = {}) {
   const outline = cells(glassEdge, [[3, 0, 4, 1], [2, 1, 1, 3], [7, 1, 1, 3], [1, 4, 1, 5], [8, 4, 1, 5], [2, 9, 1, 1], [7, 9, 1, 1], [3, 10, 4, 1], [4, 11, 2, 2], [2, 13, 6, 1]]) + rect2(3, 2, 1, 2, "#e3d9bc");
   return svg("glass", 10, 14, (sample ? '<g class="sample-liquid" data-liquid-bottom="10">' + liquid + "</g>" : liquid) + outline);
 }
-function bottleArt(wood = 0, priceTier = "standard") {
-  return codeaBottle("standard", { label: "cream", priceTier });
+function bottleArt(wood = 0, priceTier = "standard", ageMonths = null) {
+  return codeaBottle("standard", { label: "cream", priceTier, ageMonths });
 }
-function brandArt(wood = 0, brand = {}, priceTier = "standard") {
-  return codeaBottle(bottleShape(brand), { label: brand?.label === "dark" ? "dark" : "cream", priceTier });
+function brandArt(wood = 0, brand = {}, priceTier = "standard", ageMonths = null) {
+  return codeaBottle(bottleShape(brand), { label: brand?.label === "dark" ? "dark" : "cream", priceTier, ageMonths });
 }
 
 // run18/src/ambertime/canvas-scene.mjs
@@ -12480,7 +12503,7 @@ var CanvasScene = class {
       items2.forEach((item, i) => {
         const pos = slots[v.room === "warehouse" ? caskSlotIndex(item, i) : i];
         if (!pos) return;
-        const image = sprite(v.room === "warehouse" ? codeaCask(item.type, item.ageMonths) : item.brand ? brandArt(item.wood, item.brand, item.priceTier) : bottleArt(item.wood, item.priceTier));
+        const image = sprite(v.room === "warehouse" ? codeaCask(item.type, item.ageMonths) : item.brand ? brandArt(item.wood, item.brand, item.priceTier, item.ageMonths) : bottleArt(item.wood, item.priceTier, item.ageMonths));
         const x = Math.round((pos.x + pos.w / 2) / 3 - image.width / 2), y = pos.base / 3 - image.contentBottom;
         const arrival = this.arrival, identity2 = v.room === "warehouse" ? item.id : item.releaseId, belongs = arrival.room === v.room && arrival.ids.includes(identity2);
         if (!(belongs && arrival.blinkId === identity2 && arrival.hidden)) c.drawImage(image, x, y);
@@ -12773,7 +12796,7 @@ var CanvasScene = class {
       const phase = sampleSalesGlint(item.id, now);
       delays.push(phase.nextMs);
       if (phase.index < 0) continue;
-      const markup = item.brand ? brandArt(item.wood, item.brand, item.priceTier) : bottleArt(item.wood, item.priceTier);
+      const markup = item.brand ? brandArt(item.wood, item.brand, item.priceTier, item.ageMonths) : bottleArt(item.wood, item.priceTier, item.ageMonths);
       const cell = salesGlintCells(markup)[phase.index];
       if (!cell) continue;
       const image = sprite(markup);
@@ -13169,6 +13192,7 @@ __export(partner_orders_exports, {
   departmentStatus: () => departmentStatus,
   distillStep: () => distillStep3,
   enableBottlingScope: () => enableBottlingScope,
+  enableRealityAging: () => enableRealityAging,
   enableAutoSupply: () => enableAutoSupply,
   enableAlleyBar: () => enableAlleyBar,
   enableAroma: () => enableAroma,
@@ -14804,6 +14828,17 @@ var newBottlingAssignmentDistillery = (seed2) => enableBottlingScope(enableAutoS
 function bottlingScopeMode(s) {
   return s?.bottlingScope?.version === 1;
 }
+// The journal boundary leaves earlier batches, releases and receipts under their original terms.
+function enableRealityAging(s, premium = 5, litres = 34) {
+  if (s.realityAging) return s;
+  assert17(premium === 5 && litres === 34, "熟成設定が不正です。");
+  assert17(s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "帳面がいっぱいです。");
+  const next = clone8(s);
+  const alreadyMature = [s.core.casks, s.core.archive, s.releases, s.records].some(list => list?.some(item => matureWhisky(item.age)));
+  next.realityAging = { version: 1, firstNewId: s.core.nextId, premium, litres, matureMonth: alreadyMature ? -1 : null };
+  next.operations.push({ key: "enable-reality-aging", value: { premium, litres, progress: shopProgress(s) } });
+  return next;
+}
 function enableBottlingScopeTransaction(s, value = null) {
   if (bottlingScopeMode(s)) {
     assert17(value === null, "担当者の設定記録が重複しています。");
@@ -16377,6 +16412,10 @@ function stopWithModel(s) {
   const d = s.still.distillation;
   if (d.labChoice) assert17(collectionState(s).canStop, "\u3082\u3046\u5C11\u3057\u63A1\u53D6\u3057\u3066\u304B\u3089\u6B62\u3081\u307E\u3059\u3002");
   const fullRange = d.collectionVersion === 2, j = fullRange ? stopRangeDistillation(s) : stopDistillation2(s);
+  if (s.realityAging && j.core.spirit.id >= s.realityAging.firstNewId) {
+    j.core.spirit.initialLitres = j.core.spirit.litres = s.realityAging.litres;
+    j.still.distillation.litres = j.still.batch.initialLitres = s.realityAging.litres;
+  }
   if (d.labChoice) {
     const choice = { ...d.labChoice, cask: "refill", start: fullRange ? d.collectStart / 99 : (d.collectStart - 30) / 69, end: fullRange ? d.progress / 99 : (d.progress - 30) / 69, ...fullRange ? { collectionVersion: 2 } : {} };
     j.core.spirit = attachFlavor(j.core.spirit, choice);
@@ -17036,6 +17075,7 @@ function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false,
   if (empty2 && s.core.cash - upkeep2(s) < canStart6(s).minimum) return hasBottles ? s : generationStalled(s);
   const timing = monthlyTimingMode(s) ? { eligibleProductIds: s.core.products.filter((p) => salesEligible(s, p.id, expectedMonth + 1)).map((p) => p.id), heldCounts: Object.fromEntries(s.core.products.map((p) => [p.id, placementMode(s) ? p.stock - Math.min(placementInventory(s, p.id).retail, Math.max(0, p.stock - heldDepartmentCount(s, p.id))) : heldDepartmentCount(s, p.id)])) } : void 0;
   const orders = shopDemandMode(s) && !storeMarketMode(s) ? normalShopOrders(s, expectedMonth + 1, s.shopDemand.mode) : void 0;
+  const reachesThree = s.realityAging?.matureMonth === null && s.core.casks.some(c => c.age === 35);
   let j = economicMonthly(s, expectedMonth, reputationMode(s) ? retailReputationFactors(s) : null, timing);
   if (placementMode(j)) for (const sale of j.core.lastMonth.sales) j.placement.retailByProduct[sale.id] = Math.max(0, (j.placement.retailByProduct[sale.id] ?? 0) - sale.sold);
   if (monthlyTimingMode(j)) j.automation.lastShipments = [];
@@ -17066,6 +17106,7 @@ function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false,
     maybeOffer4(j);
     maybeShopOffer(j, monthlyTimingMode(s) ? { ...s, core: { ...s.core, month: j.core.month } } : j);
   }
+  if (reachesThree && j.core.month === expectedMonth + 1) j.realityAging.matureMonth = j.core.month;
   return action6(j, "month", { progress: s.still.phase === "distilling" ? s.still.distillation.progress : null, ...(salesMonth ? { fundsSales: true } : {}), ...(finishRemainders && j.automation?.lastBottlings?.some(b => b.mode === "age" && j.automation.reservations.some(r => r.caskId === b.caskId && r.status === "active")) ? { finishRemainders: true } : {}) });
 }
 function progress4(s, value) {
@@ -17106,6 +17147,9 @@ function applyOperation(s, o, context) {
         s = sampleDistillery5(s, id3);
       }
       return enableWorldNetworkTransaction(s, o.value);
+    case "enable-reality-aging":
+      if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
+      return enableRealityAging(s, o.value.premium, o.value.litres);
     case "enable-bottling-scope":
       if (o.value?.progress !== null && o.value?.progress !== void 0) s = progress4(s, o.value.progress);
       return enableBottlingScopeTransaction(s, o.value);
@@ -18803,7 +18847,7 @@ var entryDiagnostic = null;
 var entryOperation = "title-inspect";
 var debugSkipJob = null;
 var debugSkipFeedback = "";
-var newNativeGame = () => enableBottlingScope(enableAutoSupply(enableBottlingAssignment(newWorldNetworkDistillery(seed))));
+var newNativeGame = (initialSeed = seed) => enableRealityAging(newBottlingAssignmentDistillery(initialSeed));
 var marketEditing = false;
 var marketMessageId = 0;
 var placementUI = placementEnabled ? createPlacementUI({ document, model: D, state: () => game, art: (p) => productArt(p), icon: symbolMarkup("store"), commit: commitPlacement, render: () => {
@@ -18964,6 +19008,7 @@ var automaticNews = scopedNotices({
       el.textContent = visibleText;
       if (noticeTarget(entries)) appendNoticeChevron(el);
       el.hidden = false;
+      if (kind2 === "milestone" && firstDisplay) distilleryPresentation.rememberMature();
       if (kind2 === "ambient" && firstDisplay) distilleryPresentation.remember(entries[0].eventId);
       scene2.positionAutomaticNews(el, $2("automatic-news-close"));
       el.style.animation = "none";
@@ -19385,7 +19430,7 @@ function comparisonSourceActions(item) {
   return button(saved ? "\u88FD\u6CD5\u3092\u4FDD\u5B58\u6E08\u307F" : "\u88FD\u6CD5\u3092\u6B8B\u3059", "recipe-save", item.caskId, saved ? "disabled" : "");
 }
 function staffArt(item) {
-  return item?.brandId !== null && item?.brandId !== void 0 ? releaseArt(item.productId, item.profile?.wood ?? 0, item.brandId) : codeaCask(item?.type ?? "bourbon");
+  return item?.brandId !== null && item?.brandId !== void 0 ? releaseArt(item.productId, item.profile?.wood ?? 0, item.brandId) : codeaCask(item?.type ?? "bourbon", item?.age);
 }
 function staffTitle(item) {
   return (item?.brandName ? item.brandName + "\n" + caskName(item.caskId) : caskName(item?.caskId)) + (item?.productId != null ? "\n" + releaseTag(item.productId) : "");
@@ -19587,7 +19632,7 @@ function releaseComparisonView() {
 function recipeSourceView() {
   const item = sourceDetails(game, modal.caskId);
   if (!item) return "<p>\u5143\u306E\u8A18\u9332\u306F\u3042\u308A\u307E\u305B\u3093\u3002</p>";
-  return '<div class="nearby-source"><span class="nearby-art">' + (item.kind === "cask" || item.kind === "source" && item.productId === null ? codeaCask(item.type) : releaseArt(item.productId, item.profile?.wood ?? 0, item.brandId)) + "</span><h3>" + esc12(item.brandName ?? pastCaskName(item.caskId, item)) + "</h3><p>" + copyFacts([["\u305F\u308B", caskType(item)], ["\u62BD\u51FA", finiteText(item.stopAt, (n) => n + " / " + extractionMaximum)]]) + "</p><details><summary>\u5143\u306E\u8A18\u9332</summary><p>" + pastCaskName(item.caskId, item) + "<br>" + finiteText(item.filledMonth, monthLabel) + "\u4ED5\u8FBC\u307F" + (item.productId != null ? "<br>" + releaseTag(item.productId) : "") + (item.generationId ? "<br>" + generationName(item.generationId) : "") + "</p></details>" + comparisonSourceActions(item) + (item.commissionedFrom ? "<p>" + button("\u4F9D\u983C\u5143\u306E\u8A18\u9332", "recipe-source", item.commissionedFrom.caskId) + "</p>" : "") + "</div>";
+  return '<div class="nearby-source"><span class="nearby-art">' + (item.kind === "cask" || item.kind === "source" && item.productId === null ? codeaCask(item.type, item.age) : releaseArt(item.productId, item.profile?.wood ?? 0, item.brandId)) + "</span><h3>" + esc12(item.brandName ?? pastCaskName(item.caskId, item)) + "</h3><p>" + copyFacts([["\u305F\u308B", caskType(item)], ["\u62BD\u51FA", finiteText(item.stopAt, (n) => n + " / " + extractionMaximum)]]) + "</p><details><summary>\u5143\u306E\u8A18\u9332</summary><p>" + pastCaskName(item.caskId, item) + "<br>" + finiteText(item.filledMonth, monthLabel) + "\u4ED5\u8FBC\u307F" + (item.productId != null ? "<br>" + releaseTag(item.productId) : "") + (item.generationId ? "<br>" + generationName(item.generationId) : "") + "</p></details>" + comparisonSourceActions(item) + (item.commissionedFrom ? "<p>" + button("\u4F9D\u983C\u5143\u306E\u8A18\u9332", "recipe-source", item.commissionedFrom.caskId) + "</p>" : "") + "</div>";
 }
 function recipesView() {
   return ledgerRecipeList();
@@ -19867,7 +19912,7 @@ var releaseArt = (id3, wood = 0, brandId = null, snapshot = null) => releasePack
 var productArt = (p) => releaseArt(p.id, p.wood);
 var brandDisplay = (brand) => {
   const release3 = game.releases.findLast((r) => r.brandId === brand.id);
-  return release3 ? brandArt(0, brand, releasePriceTier(game, release3.productId)) : "";
+  return release3 ? brandArt(0, brand, releasePriceTier(game, release3.productId), release3.age) : "";
 };
 var ledgerSnapshot = null;
 var ledgerProjection = null;
@@ -20059,7 +20104,7 @@ function recipeRows() {
 }
 var caskEntry = (id3) => caskData().casks.find((c) => c.caskId === id3);
 var ledgerType = (c) => uiText(ECONOMY_PARAMETERS.casks[c?.type]?.short) ?? "\u8A18\u9332\u306A\u3057";
-var ledgerBarrel = (c) => ECONOMY_PARAMETERS.casks[c?.type] ? codeaCask(c.type) : "";
+var ledgerBarrel = (c) => ECONOMY_PARAMETERS.casks[c?.type] ? codeaCask(c.type, c.age) : "";
 var cooledCask = (c) => game.notesById[c.caskId]?.cooled === true || (c.choices ?? []).some((x) => x.key === "cool") || (c.observations ?? []).some((x) => x.eventId === "manual-cool");
 var ledgerCaskStatus = (c) => c.status === "aging" ? "\u719F\u6210\u4E2D" : c.status === "ended" ? "\u719F\u6210\u7D42\u4E86" : ["bottled", "bottled-out", "finished"].includes(c.status) ? "\u30D3\u30F3\u8A70\u3081\u6E08\u307F" : "\u72B6\u614B\u306E\u8A18\u9332\u306A\u3057";
 function ledgerPaged(rows2, renderRow) {
@@ -21276,14 +21321,14 @@ function firstBrandDraft() {
   if (!distilleryPresentation.draft) distilleryPresentation.setDraft({ ...identityDefaults(), name: sampleBrandName() });
   return distilleryPresentation.draft;
 }
-function brandSetupView() {
+function brandSetupView(ageMonths) {
   if (!D.needsBrandSetup(game)) {
     const brand = game.brands[0];
-    return '<div class="brand-readout">' + brandArt(0, brand) + "<span>" + esc12(brand.name) + "</span></div>";
+    return '<div class="brand-readout">' + brandArt(0, brand, "standard", ageMonths) + "<span>" + esc12(brand.name) + "</span></div>";
   }
   const draft = firstBrandDraft();
-  if (modal.brandDraftConfirmed) return '<div class="brand-readout">' + brandArt(0, draft) + "<span>" + esc12(draft.name.trim()) + "</span>" + button("\u5909\u66F4", "brand-edit") + "</div>";
-  return firstBrandEditor(draft, { art: (b) => brandArt(0, b), esc: esc12, button, error: brandNameError });
+  if (modal.brandDraftConfirmed) return '<div class="brand-readout">' + brandArt(0, draft, "standard", ageMonths) + "<span>" + esc12(draft.name.trim()) + "</span>" + button("\u5909\u66F4", "brand-edit") + "</div>";
+  return firstBrandEditor(draft, { art: (b) => brandArt(0, b, "standard", ageMonths), esc: esc12, button, error: brandNameError });
 }
 function bottleSelection(id3) {
   const c = D.currentCask(game, id3), q = D.quote(game, id3), fee = q.count > 0 ? q.cost / q.count : 0;
@@ -21625,10 +21670,10 @@ function syncModal() {
     const q = bottleSelection(id3);
     title = D.needsBrandSetup(game) && !modal.brandDraftConfirmed ? "\u6700\u521D\u306E\u30D3\u30F3" : "\u30D3\u30F3\u8A70\u3081";
     if (D.needsBrandSetup(game) && !modal.brandDraftConfirmed) {
-      body = brandSetupView();
+      body = brandSetupView(c.age);
       actions = button("\u6B21\u3078", "brand-next", id3, brandNameError(firstBrandDraft().name) ? "disabled" : "") + button("\u623B\u308B", "cancel");
     } else {
-      body = brandSetupView() + "<p>" + esc12(caskLabel(c)) + " " + ageLabel(c.age) + "<br>" + c.litres.toFixed(2) + " L \xB7 " + q.max + '\u672C\u307E\u3067</p><label for="bottle-count">\u672C\u6570</label><div class="bottle-count-controls">' + button("\u2212", "bottle-less", id3, 'aria-label="\u524D\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) <= 0 ? " disabled" : "")) + '<select id="bottle-count"' + (q.affordable < 1 ? " disabled" : "") + ">" + q.choices.map((n) => '<option value="' + n + '"' + (n === q.count ? " selected" : "") + ">" + n + "\u672C" + (n === Math.floor(q.max / 2) && n > 1 ? "\uFF08\u534A\u5206\uFF09" : "") + "</option>").join("") + "</select>" + button("\uFF0B", "bottle-more", id3, 'aria-label="\u6B21\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) >= q.choices.length - 1 ? " disabled" : "")) + button("\u6B8B\u308A\u5168\u90E8", "bottle-all", id3, q.max < 1 || q.affordable < q.max ? "disabled" : "") + '</div><p class="quote-numbers"><span id="bottle-cost">\u8CBB\u7528 ' + money(q.cost) + '</span></p><p id="bottle-remainder">' + bottleRemainder(q) + '</p><p id="bottle-cash">\u30D3\u30F3\u8A70\u3081\u5F8C ' + money(game.core.cash - q.cost) + '</p><p id="bottle-count-reason" class="quiet" role="status">' + esc12(displayReason(q.reason) || (q.affordable < q.max ? "\u4ECA\u306E\u8CC7\u91D1\u3067 " + q.affordable + "\u672C\u307E\u3067" : "")) + "</p>";
+      body = brandSetupView(c.age) + "<p>" + esc12(caskLabel(c)) + " " + ageLabel(c.age) + "<br>" + c.litres.toFixed(2) + " L \xB7 " + q.max + '\u672C\u307E\u3067</p><label for="bottle-count">\u672C\u6570</label><div class="bottle-count-controls">' + button("\u2212", "bottle-less", id3, 'aria-label="\u524D\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) <= 0 ? " disabled" : "")) + '<select id="bottle-count"' + (q.affordable < 1 ? " disabled" : "") + ">" + q.choices.map((n) => '<option value="' + n + '"' + (n === q.count ? " selected" : "") + ">" + n + "\u672C" + (n === Math.floor(q.max / 2) && n > 1 ? "\uFF08\u534A\u5206\uFF09" : "") + "</option>").join("") + "</select>" + button("\uFF0B", "bottle-more", id3, 'aria-label="\u6B21\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) >= q.choices.length - 1 ? " disabled" : "")) + button("\u6B8B\u308A\u5168\u90E8", "bottle-all", id3, q.max < 1 || q.affordable < q.max ? "disabled" : "") + '</div><p class="quote-numbers"><span id="bottle-cost">\u8CBB\u7528 ' + money(q.cost) + '</span></p><p id="bottle-remainder">' + bottleRemainder(q) + '</p><p id="bottle-cash">\u30D3\u30F3\u8A70\u3081\u5F8C ' + money(game.core.cash - q.cost) + '</p><p id="bottle-count-reason" class="quiet" role="status">' + esc12(displayReason(q.reason) || (q.affordable < q.max ? "\u4ECA\u306E\u8CC7\u91D1\u3067 " + q.affordable + "\u672C\u307E\u3067" : "")) + "</p>";
       body += D.bottlingReservation(game, id3) ? '<p class="bottling-reservation" role="status">' + esc12(reservationLabel(id3)) + "</p>" : "";
       if (D.needsBrandSetup(game)) body += '<p class="first-brand-warning">\u540D\u524D\u30FB\u30D3\u30F3\u30FB\u30E9\u30D9\u30EB\u306F\u3001\u3042\u3068\u304B\u3089\u5909\u66F4\u3067\u304D\u307E\u305B\u3093\u3002</p>';
       actions = button("\u30D3\u30F3\u8A70\u3081", "bottle", id3, q.ok ? "" : "disabled") + button("\u623B\u308B", "cancel");
@@ -21639,7 +21684,7 @@ function syncModal() {
       return dismissDialog(dialog);
     }
     title = "\u6700\u521D\u306E\u4E00\u672C";
-    body = firstBottleCompletion(brand, modal.productId, releasePriceTier(game, modal.productId), { esc: esc12 }, !!modal.ceremonyStarted, releaseFor2(modal.productId)?.profile);
+    body = firstBottleCompletion(brand, modal.productId, releasePriceTier(game, modal.productId), { esc: esc12 }, !!modal.ceremonyStarted, releaseFor2(modal.productId)?.profile, releaseFor2(modal.productId)?.age);
   } else if (kind2 === "bottling-plan" && c) {
     title = "\u30D3\u30F3\u8A70\u3081";
     body = "<p>" + esc12(caskLabel(c)) + " " + ageLabel(c.age) + "</p>" + bottlingChoiceView(id3);
@@ -21842,7 +21887,7 @@ function renderSpirit() {
   const panel = $2("spirit-readout");
   if (!panel) return;
   const view = distillationReadout(game);
-  const cutInProgress = game?.still.phase === "distilling" && !!game.still.distillation?.labChoice;
+  const cutInProgress = game?.still.phase === "distilling" && (!!game.still.distillation?.labChoice || !!game.realityAging);
   const display = spiritReadoutView(view, { cutInProgress, modalKind: modal?.kind, collectionVersion: game?.still?.distillation?.collectionVersion });
   if (panel.hidden !== display.hidden) panel.hidden = display.hidden;
   if (display.hidden) return;
@@ -22127,7 +22172,7 @@ function render2() {
     staffBrief: room === "distill" && (staff.hired || reservation) ? staffBrief : "",
     notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : !banner.hidden && !topImportantShown ? banner.textContent : exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : "",
     casks: slotCasks().filter(Boolean).map((c) => ({ id: c.id, slot: caskSlots.indexOf(c.id) + 1, type: c.type, wood: c.wood, name: caskName(c.id).replace(/^たる /, ""), flavorName: c.flavor?.label ?? null, age: ageLabel(c.age), ageMonths: c.age, reservationIcon: reservationSymbol(c.id), cooled: game.notesById[c.id]?.cooled === true, selected: c.id === warehouseRoom.selectedId })),
-    products: shelfProducts.slice(shelfStart, shelfStart + 4).map((p) => ({ id: p.id, releaseId: releaseFor2(p.id)?.id ?? null, wood: p.wood, brand: brandFor(p.id), priceTier: releasePriceTier(game, p.id), name: (brandFor(p.id)?.name ?? "AmberTime") + "\n" + releaseTag(p.id).replace(" \xB7 \u305F\u308B No.", " No.").replace(" \xB7 ", " "), state: placementEnabled ? displayProductStock(p) + "\u672C" : displayProductStock(p) + "\u672C \xB7 " + productSaleState(p), releaseDate: placementEnabled ? placementShelfLabel(p) : releaseTag(p.id).split(" \xB7 ")[0], stock: displayProductStock(p), saleState: placementEnabled ? placementShelfRelease(p) : productSaleState(p), selected: p.id === selectedProductId })),
+    products: shelfProducts.slice(shelfStart, shelfStart + 4).map((p) => ({ id: p.id, releaseId: releaseFor2(p.id)?.id ?? null, ageMonths: p.age, wood: p.wood, brand: brandFor(p.id), priceTier: releasePriceTier(game, p.id), name: (brandFor(p.id)?.name ?? "AmberTime") + "\n" + releaseTag(p.id).replace(" \xB7 \u305F\u308B No.", " No.").replace(" \xB7 ", " "), state: placementEnabled ? displayProductStock(p) + "\u672C" : displayProductStock(p) + "\u672C \xB7 " + productSaleState(p), releaseDate: placementEnabled ? placementShelfLabel(p) : releaseTag(p.id).split(" \xB7 ")[0], stock: displayProductStock(p), saleState: placementEnabled ? placementShelfRelease(p) : productSaleState(p), selected: p.id === selectedProductId })),
     pageCount: shelfPageCount,
     pageLabel: shelfPage + 1 + " / " + shelfPageCount
   });
@@ -23407,6 +23452,16 @@ async function installSession(session, { fresh = false } = {}) {
       saveFailure(error, "担当者の設定の更新");
     }
   }
+  if (!barMigrationFailed && !game.realityAging && !fundsExhausted(game)) {
+    try {
+      const next = D.enableRealityAging(game);
+      if (await saveCandidate(next)) game = next;
+      else barMigrationFailed = true;
+    } catch (error) {
+      barMigrationFailed = true;
+      saveFailure(error, "熟成設定の更新");
+    }
+  }
   if (!barMigrationFailed && expiredDepartmentOfferIds(game).length) {
     try {
       const next = D.expireDepartmentOffers(game);
@@ -23425,6 +23480,10 @@ async function installSession(session, { fresh = false } = {}) {
   }
   mapConnectionMotion.reset(game);
   mapDailyCue.reset(game.seed);
+  const reached = game.realityAging?.matureMonth;
+  if (!barMigrationFailed && Number.isInteger(reached) && reached >= 0 && !distilleryPresentation.matureSeen) {
+    automaticNews.push([threeYearNotice()]);
+  }
   render2();
   schedule();
 }
@@ -23518,7 +23577,7 @@ async function startNew() {
   entryOperation = sessionActive ? "new-menu" : "new-title";
   if (preview) {
     if (!confirm("\u8A66\u904A\u3092\u6700\u521D\u304B\u3089\u3084\u308A\u76F4\u3057\u307E\u3059\u304B\uFF1F")) return false;
-    const session = createFreshSession(partner_orders_exports, seed);
+    const session = createFreshSession(partner_orders_exports, seed, newNativeGame);
     await installSession(session, { fresh: true });
     return true;
   }
@@ -23579,7 +23638,7 @@ function cancelEntry() {
 }
 var sessionEntry = createSessionEntry({
   storage: () => versionedStorage,
-  create: () => createFreshSession(partner_orders_exports, seed),
+  create: () => createFreshSession(partner_orders_exports, seed, newNativeGame),
   encode: (session) => sessionText(session.game, session.userPaused, session.elapsed, session.caskSlots, session.recentLedger, session.historyRecord, session.recallRecord),
   read: (raw) => readSession(raw, { ...sessionOptions, enabled: true }),
   write: writeCandidate,
