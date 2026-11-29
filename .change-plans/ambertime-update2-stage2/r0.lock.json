@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d5b3b5f56fc2a20ce679249092c82701d96443ee9102894b688627f38a1cbd88",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "15fbbbb336df1a49bd9170ea17346082b2456222",
+    "changeId": "ambertime-update2-stage2",
+    "revision": 0,
+    "change": "Apply the AmberTime wording rules, sample a first brand independently and diversify shown whispers",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-update2-stage2/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/tests/v69-update2-stage2.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Use the author’s vocabulary for display-only game copy, keeping stored and authored strings intact.",
+      "Choose a stable editable brand draft uniformly from 24 names without gameplay RNG.",
+      "Select season/weather eligible whispers without animation priority and maintain the latest 20 actually shown per distillery."
+    ],
+    "ownerDecisions": [
+      "Update 2 items 03–05 approved by the author for staging."
+    ],
+    "hqDecisions": [
+      "Reuse existing rendering, notification lifecycle, local metadata and formal-save contract."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone Safari glyphs and line wrapping, touch naming flow, notification/animation timing."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR; existing records retain their format.",
+    "outOfScope": [
+      "Other stages, shared code and production."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Bulk replacement, separate name categories or reroll button, seasonal mismatches or map-priority draw."
+    ],
+    "boundaryCases": [
+      "Past narrative and custom names, edited name and cancel/reopen, first game vs existing brands, absent/short candidate pools, interrupted or preempted notifications and reload."
+    ],
+    "testPlan": [
+      "Display/legacy-data regression, editable stable defaults, 100-year multi-seed whisper distribution, shown-history accounting, earlier stage and applicable browser regressions."
+    ],
+    "problem": "Dense terms, a fixed first name and map-favored whisper draws affect readability and variety.",
+    "currentContract": "Established display dictionary, saved free text and user-entered names, seasonal whispers and important notifications.",
+    "whyExistingIsInsufficient": "Static first brand and performance bias do not reflect intended variation, and the UI mixes terms.",
+    "design": "Restrict spelling changes to authored UI and new live copy, isolate first-choice randomness and account for event identity only on actual display.",
+    "migration": "Retain historical records and confirmed brands; use compatible optional state if needed.",
+    "compatibility": "Preserve stored barrel IDs, balance, PCG state, delivered counts, release and recall history, generation handoff and formal supported imports.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}
