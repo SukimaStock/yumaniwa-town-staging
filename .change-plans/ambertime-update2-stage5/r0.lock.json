@@ -1,0 +1,98 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "93605f73ad2aadc684ad2902e1397cdc3ec8b51dd323843ba194dfa75177a25d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "environment": "staging",
+    "baseSha": "e7aa143f52e40f3215c5c5d4cf5bf8128720201b",
+    "changeId": "ambertime-update2-stage5",
+    "revision": 0,
+    "change": "Scope scene focus and limit redundant distillation-time updates",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "canonicalSources": [
+      "AGENTS.md",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-update2-stage5/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-distill-progress-browser.test.mjs",
+      "works/ambertime/tests/v69-update2-focus.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**"
+    ],
+    "expectedChanges": [
+      "Track valid selection/focus per visible room and overlay, preserving keyboard focus-visible and touch input.",
+      "Measure actual display/save costs separately and remove redundant work while preserving clock and save frequency."
+    ],
+    "ownerDecisions": [
+      "Approved update 2 stage 5 specification in the author request."
+    ],
+    "hqDecisions": [
+      "Use existing v69 runtime, coordinates and save/economic contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Physical iPhone Safari stutter, touch selection, accessibility focus and audio during long runs."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the stage-specific Staging PR; retain existing saves.",
+    "outOfScope": [
+      "Changes outside the assigned update stage, production."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari interaction, device audio and background recovery."
+    ],
+    "alternativesRejected": [
+      "Changing game rules, redesigning shared systems, removing existing controls or work."
+    ],
+    "boundaryCases": [
+      "Room/overlay/notification/recall transitions via touch and keyboard.",
+      "Opening, 30-year and 100-year equivalent distillation measurements for rendering and saves.",
+      "Record comparison of frame workload, distillation progression, save counts, economics and recall."
+    ],
+    "testPlan": [
+      "Earlier stages and existing related regressions",
+      "Room/overlay/notification/recall transitions via touch and keyboard.",
+      "Opening, 30-year and 100-year equivalent distillation measurements for rendering and saves.",
+      "Record comparison of frame workload, distillation progression, save counts, economics and recall."
+    ],
+    "problem": "Focus can persist across windows and regular distillation progress rebuilds unrelated room UI.",
+    "currentContract": "Existing 100ms tick, monthly advancement, formal save validation and timing, handover and recall, visuals and audio.",
+    "whyExistingIsInsufficient": "Focus can persist across windows and regular distillation progress rebuilds unrelated room UI.",
+    "design": "Gate updates on visible state and actual changes, reuse existing art caches, validate current focus targets and guard restoration.",
+    "migration": "No schema migration. Preserve formal saves, historical records and simulation results.",
+    "compatibility": "Preserve stored barrel IDs, balance, PCG state, delivered counts, release and recall history, generation handoff and formal supported imports.",
+    "promotionRisk": "Staging only. Public production release requires separate approval."
+  }
+}

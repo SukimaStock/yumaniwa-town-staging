@@ -9103,12 +9103,10 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     return element?.closest?.(".market-partners")?.getBoundingClientRect() ?? root2.getBoundingClientRect();
   }
   function restoreFocus(saved) {
-    if (!saved) return;
+    if (!saved || pointerInteraction || !visible) return;
     let target = saved.id ? doc.getElementById(saved.id) : query2(`[data-market-${saved.key}="${saved.value}"]`);
     if (!target || target.disabled) target = query2(`[data-market-place="${saved.key === "stock" ? saved.value.split(":")[0] : "retail"}"]`) ?? query2(`[data-market-release="${selected}"]`);
-    if (target && !target.disabled) {
-      target.focus({ preventScroll: true });
-    }
+    restoreKeyboardFocus(target, root2);
   }
   function cancel() {
     epoch++;
@@ -9646,7 +9644,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         signature = "";
         setEditing(true);
         update({ visible, sessionActive: sessionActive2 });
-        query2("[data-market-confirm]")?.focus({ preventScroll: true });
+        restoreKeyboardFocus(query2("[data-market-confirm]"), root2);
       }
       return;
     }
@@ -9672,7 +9670,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         signature = "";
         setEditing(true);
         update({ visible, sessionActive: sessionActive2 });
-        query2('[data-market-confirm="deliver"]')?.focus({ preventScroll: true });
+        restoreKeyboardFocus(query2('[data-market-confirm="deliver"]'), root2);
         return;
       }
       if (shopId4 !== "retail" && !regional2 && !directStore(s, shopId4)) {
@@ -9822,7 +9820,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
       onModeChange(shown);
     }
   }
-  let zoom = 1, pan = { x: 0, y: 0 }, paintKey = "", pinKey = "", shelfState = null, shelfShop = null, animationEpoch = 0;
+  let zoom = 1, pan = { x: 0, y: 0 }, paintKey = "", pinKey = "", renderedPinStage = null, shelfState = null, shelfShop = null, animationEpoch = 0;
   let placementKey = "", squareKey = "", suppressPinClick = false;
   const pointers = /* @__PURE__ */ new Map();
   let gesture = null;
@@ -9903,13 +9901,16 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     mapConnectionMotion.sync(sceneryLayer, scenery);
     const bounds = mapObservationBounds(level2);
     const entries = [...bounds.retail ? [{ id: "retail", name: "\u84B8\u7559\u6240", bounds: bounds.retail }] : [], ...projection.partners].filter((x) => x.bounds);
-    const next = JSON.stringify([level2, selected, entries.map((p) => [p.id, p.name, p.status, p.bounds])]);
+    const next = JSON.stringify([level2, entries.map((p) => [p.id, p.name, p.status, p.bounds])]);
     if (pinKey !== next) {
       const percent = (value) => value / SIZE * 100 + "%";
+      const focusedPin = pins.contains(doc.activeElement) ? doc.activeElement.dataset.m0Shop : null;
       pins.innerHTML = entries.map(({ id: id3, name: name2, bounds: [x, y, w, h] }) => {
         const [left, top, width, height] = mapCornerRect([x, y, w, h]);
         return `<span class="m0-corners${id3 === selected ? " m0-selected" : ""}" data-m0-corners="${esc9(id3)}" aria-hidden="true" style="left:${percent(left)};top:${percent(top)};width:${percent(width)};height:${percent(height)}"></span><button type="button" class="m0-pin" data-m0-shop="${esc9(id3)}" style="left:${percent(x + w / 2)};top:${percent(y + h / 2)}" aria-label="${esc9(name2)}"></button>`;
       }).join("");
+      if (focusedPin && renderedPinStage === level2) restoreKeyboardFocus(pins.querySelector('[data-m0-shop="' + CSS.escape(focusedPin) + '"].m0-pin'), pins);
+      renderedPinStage = level2;
       pinKey = next;
     }
     for (const btn of pins.querySelectorAll(".m0-pin")) btn.setAttribute("aria-pressed", String(btn.dataset.m0Shop === selected));
@@ -9970,7 +9971,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     outer.hidden = true;
     sceneryLayer.dataset.active = "false";
     notifyMode();
-    if (restoreFocus) doc.getElementById("open-world-map")?.focus({ preventScroll: true });
+    if (restoreFocus) restoreKeyboardFocus(doc.getElementById("open-world-map"));
   }
   function update() {
     const blocked6 = !!modal2(), hasGame = !!state();
@@ -10402,6 +10403,7 @@ function createPlacementUI({ document: doc, model: D2, state, art, icon: icon2, 
       return false;
     }
     if (kind2 === "confirm") {
+      const ownerDialog = b.closest("dialog"), ownerScope = ownerDialog?.dataset.focusScope;
       const hadFocus = doc.activeElement === b;
       c.receipt = "";
       text2("placement-receipt", "");
@@ -10415,7 +10417,7 @@ function createPlacementUI({ document: doc, model: D2, state, art, icon: icon2, 
         current.receipt = receipt;
         current.changed = !!result2.changed;
         render3();
-        if (hadFocus) doc.querySelector('[data-action="placement-confirm"]')?.focus({ preventScroll: true });
+        if (hadFocus && ownerDialog?.dataset.focusScope === ownerScope) restoreKeyboardFocus(ownerDialog?.querySelector('[data-action="placement-confirm"]'), ownerDialog);
         if (result2.changed && !reduced.matches) {
           const e2 = $3("placement-receipt");
           if (e2?.animate) {
@@ -12322,16 +12324,21 @@ var CanvasScene = class {
     clearTimeout(this.motionTimer);
     this.queue();
   }
-  update(view) {
+  update(view, distillProgress = false) {
     if (view.room !== "distill" || view.phase !== "filling" || !view.tools?.visible) this.cancelDistillCompletion();
     const old = this.view;
     if (view.tools?.arrow && (!old?.tools?.arrow || view.tools.guideLevel !== old.tools.guideLevel)) this.toolGuideSince = performance.now();
     if (old?.room === "distill" && view.room === "distill" && old.tools?.leverDown && !view.tools?.leverDown && view.phase === "filling") this.toolReturn = { start: performance.now() };
     if (view.room !== "distill" || !view.tools?.visible) this.toolReturn = null;
-    this.motion.observe(view.motionIds);
+    if (!distillProgress) this.motion.observe(view.motionIds);
     if (!!view.pauseHint !== !!this.view?.pauseHint) this.idleSince = performance.now();
     if (view.tools && this.view?.tools && view.tools.glassPosition !== this.view.tools.glassPosition) this.toolSlide = { from: this.toolPaintX ?? (this.view.tools.glassPosition ? TOOL_GEOMETRY.waitX : TOOL_GEOMETRY.collectX), to: view.tools.glassPosition ? TOOL_GEOMETRY.waitX : TOOL_GEOMETRY.collectX, start: performance.now() };
     this.view = view;
+    if (distillProgress && old.tools.glassPosition === view.tools.glassPosition) {
+      this.queue();
+      this.updateProgress(view.monthProgress);
+      return;
+    }
     this.layout = layoutScene(view);
     this.root.dataset.room = view.room;
     this.root.setAttribute("aria-label", { distill: "\u84B8\u7559\u5BA4", warehouse: "\u8CAF\u8535\u5EAB", sales: "\u8CA9\u58F2\u5BA4" }[view.room]);
@@ -12398,7 +12405,31 @@ var CanvasScene = class {
   drawWorld() {
     const c = this.worldCtx, v = this.view, l = this.layout;
     const items = v.room === "warehouse" ? v.casks : v.room === "sales" && !v.marketMode ? v.products : [];
-    const key2 = JSON.stringify([v.room, l, items, v.inspectId, this.reducedMotion.matches, this.arrival, v.room === "distill" ? [v.collection, v.phase, v.tools, this.toolGesture?.leverStep, this.toolPaintX, this.toolArrowBright, this.toolArrowOffset, this.toolPaintLeverStep, this.completionStep ?? 0] : null]);
+    const toolsVisible = v.room === "distill" && !!v.tools;
+    if (toolsVisible) {
+      if (!this.toolLayer) {
+        this.toolLayer = document.createElement("canvas");
+        this.toolLayer.width = this.world.width;
+        this.toolLayer.height = this.world.height;
+        this.toolLayerCtx = this.toolLayer.getContext("2d");
+      }
+      const toolsKey = JSON.stringify([v.tools, this.toolPaintLeverStep, this.toolPaintX, this.toolArrowBright,
+        this.toolArrowOffset, this.completionStep ?? 0]);
+      if (toolsKey !== this.toolsKey) {
+        this.toolsKey = toolsKey;
+        const context = this.toolLayerCtx;
+        context.clearRect(0, 0, this.toolLayer.width, this.toolLayer.height);
+        drawDistillTools(context, v.tools, { leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX,
+          arrowBright: this.toolArrowBright, arrowOffset: this.toolArrowOffset });
+        this.paintDistillCompletion(context);
+        const dataset = JSON.stringify({ ...v.tools, leverStep: this.toolPaintLeverStep, arrowOffset: this.toolArrowOffset, glassX: this.toolPaintX });
+        if (this.root.dataset.distillTools !== dataset) this.root.dataset.distillTools = dataset;
+      }
+      // The room geometry and interactive still sprite are fixed at native resolution.
+      if (this.worldKey === "distill-tools") return;
+    }
+    const key2 = toolsVisible ? "distill-tools" : JSON.stringify([v.room, l, items, v.inspectId,
+      this.reducedMotion.matches, this.arrival, v.room === "distill" ? v.collection : null]);
     if (key2 === this.worldKey) return;
     this.worldKey = key2;
     c.clearRect(0, 0, 120, 214);
@@ -12472,11 +12503,6 @@ var CanvasScene = class {
       rail(72, e.benchY, 216);
       const image = sprite(stillArt({ interactive: !!v.tools }), v.tools ? 1 : v.collection);
       c.drawImage(image, e.x / 3, e.y / 3);
-      if (v.tools) {
-        drawDistillTools(c, v.tools, { leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX, arrowBright: this.toolArrowBright, arrowOffset: this.toolArrowOffset });
-        this.paintDistillCompletion(c);
-        this.root.dataset.distillTools = JSON.stringify({ ...v.tools, leverStep: this.toolPaintLeverStep, arrowOffset: this.toolArrowOffset, glassX: this.toolPaintX });
-      }
     }
   }
   phasePanelLayout() {
@@ -12853,7 +12879,13 @@ var CanvasScene = class {
       if (this.toolGesture?.leverStep != null) this.toolPaintLeverStep = this.toolGesture.leverStep;
     }
     const completionNext = this.sampleDistillCompletion(now, visible);
-    this.controls();
+    // A full render or resize replaces the layout/viewport. Glass movement also
+    // changes the hit rectangle. Other distilling frames share the existing controls.
+    if (this.view.room !== "distill" || this.layout !== this.controlLayout || this.viewport !== this.controlViewport) {
+      this.controls();
+      this.controlLayout = this.layout;
+      this.controlViewport = this.viewport;
+    }
     this.drawWorld();
     const resume2 = this.activeControls.find((a) => a.key === "toggle-time"), hintEligible = this.view.pauseHint && visible && !this.reducedMotion.matches && resume2 && !resume2.node.disabled;
     const idle = performance.now() - this.idleSince, hintBright = hintEligible && idle >= 12e3 && Math.floor((idle - 12e3) / 1200) % 2 === 0;
@@ -12864,6 +12896,7 @@ var CanvasScene = class {
     c.fillRect(0, 0, v.width, v.height);
     c.imageSmoothingEnabled = false;
     c.drawImage(this.world, 0, 0, 120, 640 / 3, v.offsetX, v.offsetY, 360 * v.scale, 640 * v.scale);
+    if (view.room === "distill" && view.tools) c.drawImage(this.toolLayer, 0, 0, 120, 640 / 3, v.offsetX, v.offsetY, 360 * v.scale, 640 * v.scale);
     this.recordDistillCompletionFrame(now);
     c.save();
     c.translate(v.offsetX, v.offsetY);
@@ -18377,7 +18410,9 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   function restoreFocus() {
     const target = returnFocus;
     returnFocus = null;
-    target?.focus?.({ preventScroll: true });
+    if (!target) return;
+    // Native dialog.close() may already have restored the opener.
+    if (!restoreKeyboardFocus(target) && document2.activeElement === target) target.blur();
   }
   function close() {
     stopRecallAnimation();
@@ -18940,6 +18975,8 @@ var automaticNews = scopedNotices({
     });
   },
   hide: () => {
+    const target = document.activeElement;
+    if (target?.closest("#automatic-news,#shop-dialogue-notice,#automatic-news-close")) target.blur();
     $2("automatic-news-close").hidden = true;
     $2("automatic-news").hidden = true;
     $2("automatic-news").textContent = "";
@@ -19246,6 +19283,31 @@ function showInitialMapNotice() {
   noteMapReach();
   return tryShowMapReveal();
 }
+// Keyboard focus belongs to the visible surface. Game selections remain in
+// their room controllers, independent of pointer or keyboard navigation.
+function focusableOnSurface(node, scope) {
+  if (!node?.isConnected || node.disabled || node.closest("[hidden],[inert],dialog:not([open])")) return false;
+  const doc = node.ownerDocument;
+  const front = doc.querySelector(".at-recall-player[open]") || doc.querySelector("#action-dialog[open]");
+  if ((front && !front.contains(node)) || (scope && !scope.contains(node))) return false;
+  return !!node.getClientRects().length && doc.defaultView.getComputedStyle(node).visibility === "visible";
+}
+function restoreKeyboardFocus(node, scope) {
+  if (pointerInteraction || !focusableOnSurface(node, scope)) return false;
+  node.focus({ preventScroll: true });
+  return true;
+}
+function dialogFocusReference(node, dialog) {
+  if (pointerInteraction || !node || !dialog.contains(node)) return null;
+  if (node.id) return {selector: "#" + CSS.escape(node.id)};
+  if (node.matches("summary")) return {selector: "summary", label: node.textContent};
+  const identity = node.hasAttribute("data-action") ? ["data-action", "data-id", "data-shop-id", "data-choice", "data-count"]
+    : node.matches("select,input,textarea") ? node.getAttributeNames().filter(key => key === "name" || key.startsWith("data-")) : [];
+  const selector = identity.filter(key => node.hasAttribute(key))
+    .map(key => "[" + CSS.escape(key) + '="' + CSS.escape(node.getAttribute(key)) + '"]').join("");
+  return selector ? {selector:node.localName + selector} : null;
+}
+var modalReturnRoom = null;
 var modalReturnFocus = null;
 var modalReturnObject = null;
 var pointerInteraction = false;
@@ -19828,17 +19890,16 @@ function rememberLedger() {
   return modal;
 }
 function restoreLedger(focusId) {
-  if (!modal?.openDetails) {
-    if (focusId) queueMicrotask(() => $2(focusId)?.focus({ preventScroll: true }));
-    return;
-  }
+  const parent = modal;
   queueMicrotask(() => {
-    const body = $2("dialog-body");
-    body.querySelectorAll("details").forEach((d, i) => {
-      d.open = modal?.openDetails?.includes(i) ?? false;
-    });
-    ($2(focusId || modal?.focusId) ?? (modal?.focusAction ? body.querySelector('[data-action="' + CSS.escape(modal.focusAction) + '"][data-id="' + CSS.escape(modal.focusTarget ?? "") + '"]') : null))?.focus({ preventScroll: true });
-    body.scrollTop = modal?.scrollTop ?? 0;
+    const dialog = $2("action-dialog"), body = $2("dialog-body");
+    if (!parent || modal !== parent || !dialog.open) return;
+    if (parent.openDetails) {
+      body.querySelectorAll("details").forEach((node, index) => { node.open = parent.openDetails.includes(index); });
+      body.scrollTop = parent.scrollTop ?? 0;
+    }
+    const savedAction = parent.focusAction && body.querySelector('[data-action="' + CSS.escape(parent.focusAction) + '"][data-id="' + CSS.escape(parent.focusTarget ?? "") + '"]');
+    restoreKeyboardFocus($2(focusId || parent.focusId) ?? savedAction, dialog);
   });
 }
 var known2 = (n, format = String) => Number.isFinite(n) ? format(n) : "\u8A18\u9332\u306A\u3057";
@@ -20483,7 +20544,7 @@ function schedule(continuing = false) {
     if (blocked5() || fundsExhausted(game)) return;
     try {
       const beforeStep = game;
-      let saved = true, completionSaved = false;
+      let saved = true, completionSaved = false, newNotice = false;
       if (D.canBeginUsual(game).ok) {
         game = D.beginUsual(game);
         if (!await save()) return;
@@ -20554,12 +20615,18 @@ function schedule(continuing = false) {
         const advancedMonth = game.core.month === beforeStep.core.month + 1;
         const dailyAllowed = advancedMonth && !notices.some((e) => e.id.startsWith("town:")) && dialogueProjection.read(game)?.month !== game.core.month && !game.shop.offer && !game.trade.offer && !game.decisions.length;
         const visibleMessages = addDailyEvent(notices, beforeStep, game, { allow: dailyAllowed, recent: distilleryPresentation.ids }).map((e) => e.kind === "ambient" ? { ...e, sourceLabel: generationName(generationState()?.id ?? 1) + "のつぶやき" } : e);
+        newNotice = visibleMessages.length > 0;
         automaticNews.push(visibleMessages);
         noteMapReach();
         marketUI.consume(beforeStep, game);
         m0.consume(beforeStep, game);
       }
-      if (!modal && !blocked5() && beforeStep.operations.length === game.operations.length && beforeStep.still.phase === game.still.phase && (room !== "distill" || game.still.phase !== "distilling")) renderProgress();
+      const progressOnly = !modal && !blocked5() && !newNotice &&
+        beforeStep.core.month === game.core.month && beforeStep.operations.length === game.operations.length &&
+        beforeStep.still.phase === game.still.phase;
+      if (!progressOnly) render2();
+      else if (room !== "distill" || game.still.phase !== "distilling") renderProgress();
+      else if (scene2.view?.room === room && scene2.view.phase === "distilling" && scene2.view.running && !m0.isOpen) renderDistillProgress();
       else render2();
       schedule(true);
     } catch (e) {
@@ -20725,9 +20792,9 @@ function finishDistillation() {
     }
   });
 }
-function currentDistillTools() {
+function currentDistillTools(collection = game && D.collectionState(game)) {
   if (!game) return { visible: false };
-  return distillToolsView({ phase: game.still.phase, collection: { ...D.collectionState(game), canStop: D.collectionState(game).enabled ? D.collectionState(game).canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
+  return distillToolsView({ phase: game.still.phase, collection: { ...collection, canStop: collection.enabled ? collection.canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
 }
 function startFromLever() {
   const tools = currentDistillTools();
@@ -20762,6 +20829,11 @@ async function selectRoom(next) {
   if (!await endTaste()) {
     render2();
     return;
+  }
+  if (next !== room) {
+    scene2.pressed = null;
+    const control = document.activeElement;
+    if (control !== document.body && (pointerInteraction || control.dataset.room !== next)) control.blur();
   }
   if (next === "distill") shownFillSpiritId = null;
   if (next === "sales" && m0.isOpen) {
@@ -21061,7 +21133,7 @@ function closeModal() {
     modal = null;
     render2();
     schedule();
-    $2("open-world-map").focus({ preventScroll: true });
+    restoreKeyboardFocus($2("open-world-map"));
     return;
   }
   placementUI?.reset();
@@ -21071,7 +21143,7 @@ function closeModal() {
     const fromMenu = modal.source === "menu";
     modal = fromMenu ? modal.parent ?? { kind: "aux-panel" } : null;
     render2();
-    if (fromMenu) $2("open-world-map").focus({ preventScroll: true });
+    if (fromMenu) restoreKeyboardFocus($2("open-world-map"));
     else schedule();
     return;
   }
@@ -21189,6 +21261,17 @@ function bottlingChoiceView(id3) {
   const active = D.bottlingReservation(game, id3)?.status === "active";
   return bottlingSwitch(id3) + button("ビン詰めする", "bottling-manual", id3, active ? "disabled" : "");
 }
+const FIRST_BRAND_NAMES = Object.freeze([
+  "AmberTime", "山ノ音", "Old Brook", "石蔵", "Oak Mist", "朝霧", "麦日和", "Copper Hill",
+  "月ノ森", "Stillwood", "風待ち", "Silver Creek", "雪解", "Quiet Malt", "時ノ庭", "North Glen",
+  "水ノ音", "Golden Field", "夕凪", "Stone Bridge", "木漏れ日", "Oak Valley", "琥珀", "Misty Hill"
+]);
+function sampleBrandName() {
+  const value = new Uint32Array(1);
+  const limit = 2 ** 32 - (2 ** 32 % FIRST_BRAND_NAMES.length);
+  do { crypto.getRandomValues(value); } while (value[0] >= limit);
+  return FIRST_BRAND_NAMES[value[0] % FIRST_BRAND_NAMES.length];
+}
 function firstBrandDraft() {
   if (!distilleryPresentation.draft) distilleryPresentation.setDraft({ ...identityDefaults(), name: sampleBrandName() });
   return distilleryPresentation.draft;
@@ -21248,14 +21331,19 @@ function dismissDialog(dialog) {
   $2("dialog-context").textContent = "";
   vaultPanels();
   if (dialog.open) {
-    const origin = modalReturnFocus, reference = modalReturnObject;
+    const origin = modalReturnFocus, reference = modalReturnObject, originRoom = modalReturnRoom;
+    modalReturnFocus = modalReturnObject = modalReturnRoom = null;
     dialog.close();
     queueMicrotask(() => {
-      if (dialog.open) return;
-      const object3 = reference ? document.querySelector("[" + reference.attribute + '="' + CSS.escape(reference.id) + '"]') : null;
-      const available = (n) => n?.isConnected && n.getClientRects().length && !n.disabled;
-      const target = available(origin) ? origin : available(object3) ? object3 : $2("room-nav").querySelector('[aria-pressed="true"]');
-      target?.focus({ preventScroll: true });
+      if (dialog.open || !sessionActive || room !== originRoom) return;
+      if (pointerInteraction) {
+        if (document.activeElement === origin) origin?.blur();
+        return;
+      }
+      if (restoreKeyboardFocus(origin)) return;
+      const object = reference && Array.from(document.querySelectorAll("[" + reference.attribute + '="' + CSS.escape(reference.id) + '"]'))
+        .find(node => focusableOnSurface(node));
+      if (!restoreKeyboardFocus(object)) restoreKeyboardFocus($2("room-nav").querySelector('[aria-pressed="true"]'));
     });
   }
 }
@@ -21265,12 +21353,15 @@ function syncModal() {
     for (const layer of document.querySelectorAll(".map-scenery-butterflies")) if (!layer.closest("#m0-observation")) layer.dataset.active = "false";
   }
   let mapScenery = null;
-  const dialog = $2("action-dialog"), previousKind = dialog.dataset.kind;
+  const dialog = $2("action-dialog"), previousScope = dialog.dataset.focusScope;
+  const previousControl = dialog.open ? dialogFocusReference(document.activeElement, dialog) : null;
   if (!preview && !canSave) {
     recoveryAccess();
     return;
   }
   if (!dialog.open && modal) {
+    scene2.pressed = null;
+    modalReturnRoom = room;
     modalReturnFocus = document.activeElement;
     const object3 = modalReturnFocus?.closest("[data-product-id],[data-cask-id]");
     modalReturnObject = object3 ? { attribute: object3.hasAttribute("data-product-id") ? "data-product-id" : "data-cask-id", id: object3.dataset.productId ?? object3.dataset.caskId } : null;
@@ -21676,6 +21767,8 @@ function syncModal() {
   }
   dialog.dataset.recallPreparing = String(kind2 === "generation-review" && !!modal.preparePending);
   dialog.dataset.kind = kind2;
+  const scope = [room, kind2, modal.id ?? modal.caskId ?? modal.shopId ?? modal.key ?? modal.job ?? ""].join("/");
+  dialog.dataset.focusScope = scope;
   $2("close-dialog").hidden = kind2 === "decision" || kind2 === "generation-review" || kind2 === "first-bottle-complete" || kind2 === "world-map" && modal.source === "unlock";
   if (!dialog.open) {
     $2("dialog-title").removeAttribute("tabindex");
@@ -21689,12 +21782,25 @@ function syncModal() {
       $2("dialog-title").tabIndex = -1;
       $2("dialog-title").focus({ preventScroll: true });
     }
-  } else if (previousKind !== kind2 && ["stockists", "stockist", "stockist-delivery", "staff-opportunity", "staff-manager", "staff-panel", "bottler-panel", "supply-staff-panel"].includes(kind2)) {
-    if (pointerInteraction) {
-      $2("dialog-title").tabIndex = -1;
-      $2("dialog-title").focus({ preventScroll: true });
-    } else document.querySelector("#dialog-body button:not(:disabled), #dialog-actions button")?.focus({ preventScroll: true });
-  } else if (previousKind !== kind2 && kind2 === "first-bottle-complete") $2("dialog-body").querySelector('[data-action="first-bottle-proceed"]')?.focus({ preventScroll: true });
+  } else if (previousScope !== scope) {
+    const titleNode = $2("dialog-title");
+    const first = [...dialog.querySelectorAll("#dialog-body button, #dialog-actions button")]
+      .find(node => focusableOnSurface(node, dialog));
+    if (!restoreKeyboardFocus(first, dialog)) {
+      const heading = titleNode.hidden ? dialog : titleNode;
+      heading.tabIndex = -1;
+      if (focusableOnSurface(heading, dialog)) heading.focus({ preventScroll: true });
+    }
+  } else if (previousControl) {
+    queueMicrotask(() => {
+      if (!dialog.open || dialog.dataset.focusScope !== scope) return;
+      const current = document.activeElement;
+      if (current !== document.body && current !== dialog && focusableOnSurface(current, dialog)) return;
+      const candidates = [...dialog.querySelectorAll(previousControl.selector)]
+        .filter(node => previousControl.label === undefined || node.textContent === previousControl.label);
+      if (candidates.length === 1) restoreKeyboardFocus(candidates[0], dialog);
+    });
+  }
   acknowledgeStaffOpportunity();
   acknowledgeDecisionNotice();
   if (kind2 === "world-map") {
@@ -21709,18 +21815,42 @@ function syncModal() {
     mapLabelObserver = null;
   }
 }
+function setTextWhenChanged(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+function setAttributeWhenChanged(node, name, value) {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+function renderCollectionControls(collection) {
+  const access = $2("collection-access");
+  if (access.hidden !== (room !== "distill")) access.hidden = room !== "distill";
+  setAttributeWhenChanged(access, "aria-valuenow", String(Math.round(100 * Math.max(0, collection.current))));
+  setAttributeWhenChanged(access, "aria-valuetext", collection.enabled ? "\u73FE\u5728 " + Math.round(Math.max(0, collection.current) * 100) + "\uFF05" + (collection.start === null ? " \xB7 グラスを置く前" : " \xB7 \u958B\u59CB " + Math.round(collection.start * 100) + "\uFF05") + (collection.end === null ? "" : " \xB7 \u7D42\u4E86 " + Math.round(collection.end * 100) + "\uFF05") : "グラスを置く前");
+  const stop = $2("stop-distill");
+  setTextWhenChanged(stop, collection.expired ? "\u3084\u308A\u76F4\u3059" : collection.enabled && !collection.collected ? "\u3053\u3053\u304B\u3089\u53D6\u308B" : "\u3053\u3053\u307E\u3067\u53D6\u308B");
+  const disabled = collection.expired ? false : collection.enabled ? collection.collected ? !collection.canStop : !collection.canStart : (game.still.distillation?.progress ?? 0) < PARALLEL_PARAMETERS2.minimumStop;
+  if (stop.disabled !== disabled) stop.disabled = disabled;
+}
+
+function canvasSpirit(phase) {
+  return $2("spirit-readout").hidden ? null : { compact: phase === "distilling", kind: $2("spirit-kind").textContent, volume: $2("spirit-volume").textContent, phrase: $2("spirit-phrase").textContent, axes: $2("spirit-gauges").hidden ? [] : [["roughness", "\u30B7\u30B2\u30AD"], ["character", "\u304B\u304A\u308A"]].map(([id3, label]) => ({ label, ratio: Number($2("spirit-" + id3).style.getPropertyValue("--flavor-fill")) })) };
+}
+function currentCutRange(collection) {
+  return collection.enabled ? collection : D.stage4Mode(game) ? { enabled: true, fullRange: true, current: 0, start: null, end: null } : { current: 0, start: null, end: null };
+}
 function renderSpirit() {
   const panel = $2("spirit-readout");
   if (!panel) return;
   const view = distillationReadout(game);
   const cutInProgress = game?.still.phase === "distilling" && !!game.still.distillation?.labChoice;
   const display = spiritReadoutView(view, { cutInProgress, modalKind: modal?.kind, collectionVersion: game?.still?.distillation?.collectionVersion });
-  panel.hidden = display.hidden;
-  if (panel.hidden) return;
-  $2("spirit-kind").textContent = display.kind;
-  $2("spirit-phrase").textContent = display.phrase;
-  $2("spirit-gauges").hidden = display.gaugesHidden;
-  $2("spirit-volume").textContent = display.volume;
+  if (panel.hidden !== display.hidden) panel.hidden = display.hidden;
+  if (display.hidden) return;
+  setTextWhenChanged($2("spirit-kind"), display.kind);
+  setTextWhenChanged($2("spirit-phrase"), display.phrase);
+  const gauges = $2("spirit-gauges");
+  if (gauges.hidden !== display.gaugesHidden) gauges.hidden = display.gaugesHidden;
+  setTextWhenChanged($2("spirit-volume"), display.volume);
   for (const axis of display.axes) {
     const meter = $2("spirit-" + axis.id);
     meter.setAttribute("aria-valuenow", axis.value);
@@ -21741,6 +21871,24 @@ function staffDisplayStatus() {
 function renderProgress() {
   document.body.style.setProperty("--month-progress", elapsed / PARALLEL_PARAMETERS2.monthMs);
   scene2.updateProgress(elapsed / PARALLEL_PARAMETERS2.monthMs);
+}
+// This path runs only between committed model boundaries in an already visible distillation.
+function renderDistillProgress() {
+  const monthProgress = elapsed / PARALLEL_PARAMETERS2.monthMs;
+  const distillation = game.still.distillation;
+  const level = distillation.litres / 40 || 0;
+  document.body.style.setProperty("--month-progress", monthProgress);
+  document.body.style.setProperty("--extraction-progress", distillation.progress / extractionMaximum);
+  document.body.style.setProperty("--collection", level);
+  const collection = D.collectionState(game);
+  renderCollectionControls(collection);
+  renderSpirit();
+  const tools = currentDistillTools(collection);
+  syncDistillTools(tools);
+  syncPrologue();
+  scene2.update({ ...scene2.view, tools, monthProgress, collection: Math.max(0, Math.min(1, level)),
+    cutRange: currentCutRange(collection), spirit: canvasSpirit("distilling") }, true);
+  dialogueNotice.update();
 }
 function render2() {
   if (!sessionActive) return;
@@ -21809,12 +21957,7 @@ function render2() {
   $2("start-distill").textContent = "\u4ED5\u8FBC\u307F " + money(ECONOMY_PARAMETERS.distillationCost) + (confirmedChoice ? "\u30FB" + { plain: "\u3075\u3064\u3046", peat: "\u30D4\u30FC\u30C8" }[confirmedChoice.malt] + "\u30FB" + { short: "\u77ED\u3081", long: "\u9577\u3081" }[confirmedChoice.ferment] : "");
   const collection = D.collectionState(game);
   $2("stop-distill").hidden = true;
-  const access = $2("collection-access");
-  access.hidden = room !== "distill";
-  access.setAttribute("aria-valuenow", String(Math.round(100 * Math.max(0, collection.current))));
-  access.setAttribute("aria-valuetext", collection.enabled ? "\u73FE\u5728 " + Math.round(Math.max(0, collection.current) * 100) + "\uFF05" + (collection.start === null ? " \xB7 グラスを置く前" : " \xB7 \u958B\u59CB " + Math.round(collection.start * 100) + "\uFF05") + (collection.end === null ? "" : " \xB7 \u7D42\u4E86 " + Math.round(collection.end * 100) + "\uFF05") : "グラスを置く前");
-  $2("stop-distill").textContent = collection.expired ? "\u3084\u308A\u76F4\u3059" : collection.enabled && !collection.collected ? "\u3053\u3053\u304B\u3089\u53D6\u308B" : "\u3053\u3053\u307E\u3067\u53D6\u308B";
-  $2("stop-distill").disabled = collection.expired ? false : collection.enabled ? collection.collected ? !collection.canStop : !collection.canStart : (game.still.distillation?.progress ?? 0) < PARALLEL_PARAMETERS2.minimumStop;
+  renderCollectionControls(collection);
   $2("collection").hidden = true;
   renderSpirit();
   $2("distill-caption").hidden = phase !== "ready" || start.ok;
@@ -21944,10 +22087,10 @@ function render2() {
   feedbackButton.hidden = feedbackHidden;
   feedbackButton.textContent = roomFeedback?.text ?? "";
   feedbackButton.disabled = !!modal;
-  const spirit = $2("spirit-readout").hidden ? null : { compact: phase === "distilling", kind: $2("spirit-kind").textContent, volume: $2("spirit-volume").textContent, phrase: $2("spirit-phrase").textContent, axes: $2("spirit-gauges").hidden ? [] : [["roughness", "\u30B7\u30B2\u30AD"], ["character", "\u304B\u304A\u308A"]].map(([id3, label]) => ({ label, ratio: Number($2("spirit-" + id3).style.getPropertyValue("--flavor-fill")) })) };
+  const spirit = canvasSpirit(phase);
   const brewing = D.stage4Mode(game) ? brewingPanelState(game, distillRoom.confirmation) : null;
   if (brewing && countdown.active) brewing.editable = false;
-  const tools = currentDistillTools();
+  const tools = currentDistillTools(collection);
   if (phase === "filling" && game.core.spirit?.flavor?.version === 1) {
     const tint2 = glassColor2(game.core.spirit.flavor.profile);
     Object.assign(tools, { liquidColor: tint2.color, liquidHighlight: tint2.highlight, liquidFamily: tint2.family });
@@ -21977,7 +22120,7 @@ function render2() {
     feedback: feedbackHidden ? null : roomFeedback,
     collection: Math.max(0, Math.min(1, game.still.distillation?.litres / 40 || 0)),
     spirit: countdown.active || modal?.kind === "fill" ? null : spirit,
-    cutRange: collection.enabled ? collection : D.stage4Mode(game) ? { enabled: true, fullRange: true, current: 0, start: null, end: null } : { current: 0, start: null, end: null },
+    cutRange: currentCutRange(collection),
     cutCondition: game.still.distillation?.labChoice ?? game.core.spirit?.flavor?.choice ?? (D.stage4Mode(game) ? manualCards(game) : null),
     staffAvailable: !$2("open-staff-panel").hidden,
     phaseSummary: phase === "distilling" && collection.enabled && !collection.fullRange ? "\u4EE5\u524D\u306E\u84B8\u7559\u3092\u7D9A\u3051\u3066\u3044\u307E\u3059\u3002" : !reservation && !start.ok && phase === "ready" ? displayReason(start.reason) : staffWaitReason,
@@ -22501,7 +22644,10 @@ async function handleModal(e) {
     modal.deliveryCount = n;
     deliveryNotice = "";
     render2();
-    if (!pointerInteraction) queueMicrotask(() => document.querySelector('[data-action="delivery-select"][data-count="' + n + '"]')?.focus({ preventScroll: true }));
+    const origin = modal, ownerDialog = $2("action-dialog");
+    if (!pointerInteraction) queueMicrotask(() => {
+      if (modal === origin) restoreKeyboardFocus(ownerDialog.querySelector('[data-action="delivery-select"][data-count="' + n + '"]'), ownerDialog);
+    });
     return;
   }
   if (a === "market-retail-product" && kind2 === "market-retail-info" && game.core.products.some((p) => p.id === id3)) {
@@ -23836,12 +23982,14 @@ var toolInput = new DistillToolInput({ root: scene2.root, lever: $2("distill-lev
 function syncDistillTools(tools) {
   toolInput.update(tools);
   const lever = $2("distill-lever"), glass2 = $2("distill-glass");
-  lever.hidden = glass2.hidden = room !== "distill";
-  lever.disabled = !tools.leverEnabled;
-  glass2.disabled = !tools.glassEnabled;
-  lever.setAttribute("aria-label", tools.leverDown ? "\u30EC\u30D0\u30FC\uFF1A\u4E0B\u3052\u305F\u72B6\u614B" : "\u30EC\u30D0\u30FC\u3092\u4E0B\u306B\u5F15\u304F\uFF08\u30AD\u30FC\u30DC\u30FC\u30C9\u306F\u4E0B\u30AD\u30FC2\u56DE\u3001Enter\uFF09");
-  glass2.setAttribute("aria-label", tools.glassMode === "start" ? "\u30B0\u30E9\u30B9\u3067\u53D7\u3051\u308B" : tools.glassMode === "stop" ? "グラスを戻す" : "\u30B0\u30E9\u30B9");
-  guide.textContent = tools.hint ?? "";
+  const hidden = room !== "distill";
+  if (lever.hidden !== hidden) lever.hidden = hidden;
+  if (glass2.hidden !== hidden) glass2.hidden = hidden;
+  if (lever.disabled !== !tools.leverEnabled) lever.disabled = !tools.leverEnabled;
+  if (glass2.disabled !== !tools.glassEnabled) glass2.disabled = !tools.glassEnabled;
+  setAttributeWhenChanged(lever, "aria-label", tools.leverDown ? "\u30EC\u30D0\u30FC\uFF1A\u4E0B\u3052\u305F\u72B6\u614B" : "\u30EC\u30D0\u30FC\u3092\u4E0B\u306B\u5F15\u304F\uFF08\u30AD\u30FC\u30DC\u30FC\u30C9\u306F\u4E0B\u30AD\u30FC2\u56DE\u3001Enter\uFF09");
+  setAttributeWhenChanged(glass2, "aria-label", tools.glassMode === "start" ? "\u30B0\u30E9\u30B9\u3067\u53D7\u3051\u308B" : tools.glassMode === "stop" ? "グラスを戻す" : "\u30B0\u30E9\u30B9");
+  setTextWhenChanged(guide, tools.hint ?? "");
 }
 boot();
 if (debugEnabled && query.get("recall-preview") === "1") queueMicrotask(() => {
