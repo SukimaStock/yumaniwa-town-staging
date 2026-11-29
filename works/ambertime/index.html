@@ -1886,7 +1886,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=stage6-recall-1"></script>
+<script src="./v69/game.js?rev=update2-stage1-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
@@ -1947,7 +1947,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
   const decoded = new Map(), inFlight = new Map(), lastPlayed = new Map();
   const activeSources = new Set(), timers = new Set();
   let lastScheduled = null; // read-only regression diagnostics, if requested in the URL
-  const active = () => document.body.dataset.entry === 'false' && !document.hidden;
+  const active = () => document.body.dataset.entry === 'false' && !document.hidden && !pageAway;
   let recallActive = false;
   const musicAllowed = () => !recallActive && active() && bgmOn && bgmVolume > 0;
   const effectsAllowed = () => active() && sfxOn && sfxVolume > 0;
@@ -1964,11 +1964,64 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     }
     return data;
   }
+  // Check the sample clock once after each return. A running state alone can
+  // outlive the device audio route, and resume() may never settle on iOS.
+  let recoveryTimer = null, recoveryToken = 0, resumeOwner = null;
+  let needsRebuild = false, pageAway = false;
+  function cancelRecovery() {
+    clearTimeout(recoveryTimer);
+    ++recoveryToken;
+    resumeOwner = null;
+  }
+  function checkClock(owner) {
+    const token = ++recoveryToken, start = owner.currentTime;
+    clearTimeout(recoveryTimer);
+    recoveryTimer = setTimeout(() => {
+      if (token !== recoveryToken || owner !== ctx || !active()) return;
+      needsRebuild = owner.state !== 'running' || owner.currentTime <= start;
+      resumeOwner = null;
+    }, 750);
+  }
+  function resumeAudio(fromGesture = false) {
+    const owner = ctx;
+    if (!owner || pageAway || document.hidden) return;
+    if (owner.state === 'running') {
+      if (musicAllowed()) startMusicWhenReady();
+      return;
+    }
+    // A gesture may unlock a request blocked by browser autoplay policy.
+    if (resumeOwner === owner && !fromGesture) return;
+    resumeOwner = owner;
+    checkClock(owner);
+    const token = recoveryToken;
+    try {
+      Promise.resolve(owner.resume()).then(() => {
+        if (owner !== ctx || token !== recoveryToken || pageAway || document.hidden) return;
+        resumeOwner = null;
+        if (owner.state === 'running' && musicAllowed()) startMusicWhenReady();
+      }).catch(() => {
+        if (owner === ctx && token === recoveryToken) needsRebuild = true;
+      });
+    } catch (_) { needsRebuild = true; }
+  }
   function makeContextOnGesture() {
+    if (ctx && (needsRebuild || ctx.state === 'closed')) {
+      const previous = ctx;
+      cancelRecovery();
+      stopMusic();
+      cancelPending();
+      cancelEffects();
+      previous.onstatechange = null;
+      musicGain.disconnect();
+      sfxMaster.disconnect();
+      if (previous.state !== 'closed') previous.close().catch(() => {});
+      ctx = null;
+      needsRebuild = false;
+    }
     if (!ctx) {
       const AudioCtor = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtor) { status('このブラウザでは音声を再生できません。'); return false; }
-      ctx = new AudioCtor();
+      try { ctx = new AudioCtor(); } catch (_) { return false; }
       musicGain = ctx.createGain();
       duckGain = ctx.createGain();
       sfxMaster = ctx.createGain();
@@ -1978,11 +2031,21 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
       duckGain.connect(musicGain);
       musicGain.connect(ctx.destination);
       sfxMaster.connect(ctx.destination);
+      const owner = ctx;
+      owner.onstatechange = () => {
+        if (owner !== ctx || !active()) return;
+        if (owner.state === 'running') {
+          needsRebuild = false;
+          checkClock(owner);
+          if (musicAllowed()) startMusicWhenReady();
+        } else {
+          stopMusic();
+          if (owner.state === 'closed') needsRebuild = true;
+          else resumeAudio();
+        }
+      };
     }
-    // Call resume directly inside pointer/keyboard interaction for iOS Safari.
-    if (ctx.state !== 'running') {
-      try { const promise = ctx.resume(); if (promise && promise.catch) promise.catch(() => {}); } catch (_) {}
-    }
+    resumeAudio(true);
     return true;
   }
   function updateBgmVolume() {
@@ -2011,12 +2074,14 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
   function stopMusic() {
     if (!musicSrc) return;
     musicOffset = positionAt(ctx.currentTime);
-    try { musicSrc.stop(); musicSrc.disconnect(); } catch (_) {}
+    musicSrc.onended = null;
+    try { musicSrc.stop(); } catch (_) {}
+    musicSrc.disconnect();
     musicSrc = null;
     musicVersion++;
   }
   function beginMusic() {
-    if (!musicAllowed() || !musicBuf || !ctx || !duckGain || musicSrc) return;
+    if (!musicAllowed() || !musicBuf || !ctx || ctx.state !== 'running' || !duckGain || musicSrc) return;
     const src = ctx.createBufferSource();
     src.buffer = musicBuf;
     src.loop = true;
@@ -2026,9 +2091,16 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     musicStart = ctx.currentTime + .014;
     musicStartOffset = musicOffset;
     musicSrc = src;
-    src.start(musicStart, musicStartOffset);
+    src.onended = () => {
+      if (musicSrc !== src) return;
+      musicOffset = positionAt(ctx.currentTime);
+      musicSrc = null;
+      src.disconnect();
+      if (musicAllowed()) startMusicWhenReady();
+    };
+    try { src.start(musicStart, musicStartOffset); }
+    catch (_) { src.onended = null; src.disconnect(); musicSrc = null; needsRebuild = true; return; }
     updateBgmVolume();
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     status('');
   }
   function loadMusic() {
@@ -2094,7 +2166,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     for (const id of ids) void getBuffer(id).catch(() => {});
   }
   function unlock() {
-    if (document.hidden || (!bgmOn && !sfxOn)) return;
+    if (pageAway || document.hidden || (!bgmOn && !sfxOn)) return;
     if (!makeContextOnGesture()) return;
     predecodeEffects();
     if (musicAllowed()) startMusicWhenReady();
@@ -2138,7 +2210,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     if (ctx.state !== 'running') {
       // The first gesture after an iOS interruption may resume asynchronously.
       // Resumption was already requested synchronously by unlock().
-      void ctx.resume().then(() => { if (effectsAllowed()) playBuffer(id, buffer); }).catch(() => {});
+      void ctx.resume().then(() => { if (effectsAllowed() && ctx?.state === 'running') playBuffer(id, buffer); }).catch(() => {});
       return;
     }
     const now = ctx.currentTime + .002;
@@ -2313,6 +2385,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     updateSfxVolume();
   });
   function suspend() {
+    cancelRecovery();
     musicVersion++;
     stopMusic();
     cancelPending(); cancelEffects(); restoreDucking();
@@ -2321,21 +2394,20 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
   function syncLifecycle() {
     if (!active()) { suspend(); return; }
     if (!ctx) return; // A real user gesture is required on iPhone.
-    ctx.resume().then(() => {
-      if (musicAllowed()) startMusicWhenReady();
-      predecodeEffects();
-    }).catch(() => {});
+    checkClock(ctx);
+    resumeAudio();
+    predecodeEffects();
   }
   new MutationObserver(syncLifecycle).observe(document.body, {attributes: true, attributeFilter:['data-entry']});
   document.addEventListener('visibilitychange', syncLifecycle);
-  window.addEventListener('pagehide', suspend);
-  window.addEventListener('pageshow', syncLifecycle);
+  window.addEventListener('pagehide', () => { pageAway = true; suspend(); });
+  window.addEventListener('pageshow', () => { pageAway = false; syncLifecycle(); });
   renderSettings();
   const query = new URLSearchParams(location.search);
   if (stagingPage && query.get('debug') === '1' && query.has('audio-test')) {
     Object.defineProperty(window, '__amberAudioDiagnostics', {value:Object.freeze({
       get mode() { return 'C'; },
-      get musicPlaying() { return !!musicSrc; },
+      get musicPlaying() { return !!musicSrc && ctx?.state === 'running' && !needsRebuild; },
       get bgmDuration() { return musicBuf?.duration || 0; },
       get decodedCount() { return decoded.size; },
       get clipCount() { return ids.length; },

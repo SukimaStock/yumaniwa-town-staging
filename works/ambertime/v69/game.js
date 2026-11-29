@@ -18794,7 +18794,16 @@ var marketUI = createMarketUI({
 });
 var distillRoom = createDistillRoomController();
 var warehouseRoom = createWarehouseRoomController();
-var countdown = new StartCountdown({ canRun: () => sessionActive && !!game && !document.hidden && room === "distill" && !modal && (preview || canSave) && D.canStart(game).ok, onChange: (value) => {
+// A successful manual start clears only the player's pause. Check forced
+// holds again during the countdown so an outstanding decision wins the race.
+function manualStartAvailable() {
+  return sessionActive && !!game && room === "distill" && !document.hidden &&
+    (preview || canSave) && !versionedStorage.pending && !runtimeHalted &&
+    !fundsExhausted(game) && !game.decisions.length && !game.trade.offer &&
+    game.tastingId === null && generationState()?.phase !== "review" &&
+    !marketEditing && !m0.isOpen;
+}
+var countdown = new StartCountdown({ canRun: () => manualStartAvailable() && !modal && D.canStart(game).ok, onChange: (value) => {
   if (value !== null) {
     if (game) render2();
   } else queueMicrotask(() => {
@@ -18802,7 +18811,7 @@ var countdown = new StartCountdown({ canRun: () => sessionActive && !!game && !d
   });
 } });
 function prepareDistillation(start) {
-  if (countdown.active || !game || document.hidden || room !== "distill" || !D.canStart(game).ok || modal && modal.kind !== "flavor-cards") return;
+  if (countdown.active || !manualStartAvailable() || !D.canStart(game).ok || modal && modal.kind !== "flavor-cards") return;
   stopClock();
   modal = null;
   countdown.start((finishCountdown) => act(start, () => distillRoom.clearPrepared(), null, { finishCountdown, paused: false, ...(openingClockPending(game) ? { time: 0 } : {}) }));
@@ -20659,7 +20668,7 @@ function finishDistillation() {
 }
 function currentDistillTools() {
   if (!game) return { visible: false };
-  return distillToolsView({ phase: game.still.phase, collection: { ...D.collectionState(game), canStop: D.collectionState(game).enabled ? D.collectionState(game).canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok, countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) });
+  return distillToolsView({ phase: game.still.phase, collection: { ...D.collectionState(game), canStop: D.collectionState(game).enabled ? D.collectionState(game).canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
 }
 function startFromLever() {
   const tools = currentDistillTools();
