@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "cdb7a667dab6aec9c431cd6ffd7a9bc01e86e13ada8bfacff8aaa99cde6cb3d6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "alley-oden-staging-sync",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restore the published oden cart to the staging alley.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "6c43b5be7436c37187bea3f809d6585890194694",
+    "canonicalSources": [
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "CHANGE-PLAN.md",
+      "production PRs 85 through 87",
+      "data/town-maps.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/alley-oden-staging-sync/r0.lock.json",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "main.js",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Load the cart in the alley and register only its lighting material and contact shadow."
+    ],
+    "ownerDecisions": [
+      "User requested staging sync of the published cart."
+    ],
+    "hqDecisions": [
+      "Use the current staging town and the exact released cart revision."
+    ],
+    "rulesApplied": [
+      "Staging only, locked scope, trusted CI."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iphone-safari-visual-touch-performance",
+      "author-visual-adoption"
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review",
+      "surface.shared",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging PR.",
+    "outOfScope": [
+      "Production and CI configuration"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari timing, thermal behavior and touch feel",
+      "Author visual acceptance"
+    ],
+    "problem": "Production cart absent on staging.",
+    "currentContract": "Town scene props and registered materials.",
+    "whyExistingIsInsufficient": "Staging has no cart registration.",
+    "design": "Load released script before validation and add its material to the local registry.",
+    "alternativesRejected": [
+      "Copying the complete production index."
+    ],
+    "migration": "No saved data change.",
+    "compatibility": "Keep staging-only controls and existing town scripts.",
+    "boundaryCases": [
+      "Area title, collision while moving, reduced motion, nighttime lantern."
+    ],
+    "testPlan": [
+      "Check source parity, scene validation, syntax, staging PR checks and Pages."
+    ],
+    "promotionRisk": "Staging only."
+  }
+}

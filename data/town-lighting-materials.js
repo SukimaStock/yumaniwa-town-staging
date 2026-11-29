@@ -54,6 +54,17 @@
     // On the bottom row each window has a small dark object on its sill.
     const commonSill = [[47, 5], [53, 6], [60, 3], [67, 4], [72, 2]];
     const objects = {
+        alley_oden_cart: {
+            width: 128, height: 108,
+            shapes: [
+                wall(15, 29, 96, 58),
+                roof([[4, 29], [12, 9], [115, 9], [124, 29]]),
+                { kind: 'lantern', shape: 'ellipse', cx: 114, cy: 47, rx: 5, ry: 9, emissionValue: 238 },
+                footprint(64, 101, 48, 2)
+            ],
+            fixtures: [fixture(109, 38, 10, 18, redLantern, 9, 0.19)],
+            pools: [pool(111, 101, 24, 13, 0.24, redLantern)]
+        },
         station_building_01: {
             width: 128, height: 128,
             shapes: [
@@ -145,6 +156,7 @@
     }
 
     const noonContacts = {
+        alley_oden_cart: contacts(128, 108, footprint(32, 101, 9, 1.5), footprint(96, 101, 9, 1.5)),
         // The platform stands slightly above the ground on four visible piers.
         station_building_01: contacts(128, 128,
             footprint(12, 124.5, 6.5, 2), footprint(45.5, 124.5, 5.5, 2),
