@@ -1260,8 +1260,7 @@ html[data-font-uniform="1"] :is(#save-choice,#storage-notice,#recovery,#automati
 #m0-observation{position:fixed;z-index:20;color:#f0e6c8;box-sizing:border-box;pointer-events:none;font:inherit}
 #m0-observation[hidden],#m0-observation [hidden]{display:none!important}
 #m0-observation *{box-sizing:border-box}
-#m0-observation{--m0-summary-height:0px}
-#m0-observation:has(.m0-rows[data-shop-count="1"]){--m0-summary-height:clamp(48px,16%,80px)}
+#m0-observation{--m0-summary-height:clamp(44px,13%,64px)}
 #m0-observation .m0-top{position:absolute;inset:0 0 auto;height:var(--m0-summary-height);overflow:hidden;pointer-events:auto}
 #m0-observation[data-mode=closed] .m0-top{visibility:hidden}
 #m0-observation .m0-rows{height:100%}
@@ -1280,7 +1279,7 @@ html[data-font-uniform="1"] :is(#save-choice,#storage-notice,#recovery,#automati
 #m0-observation .market-count{grid-row:1;grid-column:2;margin:0}
 #m0-observation .market-date{grid-column:1/3;grid-row:2}
 #m0-observation .market-target,#m0-observation .market-sale-slot,#m0-observation .market-place-label{display:none!important}
-#m0-observation .m0-drawer{position:absolute;inset:var(--m0-summary-height,32%) 0 0;background:#879b77;display:flex;flex-direction:column;min-height:0;pointer-events:auto;border-top:3px solid #858995;transition:top 240ms steps(4,end)}
+#m0-observation .m0-drawer{position:absolute;inset:var(--m0-summary-height,32%) 0 0;background:#303638;display:flex;flex-direction:column;min-height:0;pointer-events:auto;border-top:3px solid #858995;transition:top 240ms steps(4,end)}
 #m0-observation[data-mode=closed] .m0-drawer{top:100%}
 #m0-observation[data-mode=full] .m0-drawer{top:var(--m0-summary-height)}
 #m0-observation .m0-handle{height:42px;flex:none;background:#3f3e45;display:grid;grid-template-columns:minmax(0,1fr) minmax(136px,158px) minmax(88px,1fr);align-items:stretch;border-bottom:3px solid #252630;touch-action:none}
@@ -1291,8 +1290,9 @@ html[data-font-uniform="1"] :is(#save-choice,#storage-notice,#recovery,#automati
 #m0-observation .m0-window-icon{display:block;width:17px;height:15px;border:2px solid #f0e6c8}
 #m0-observation[data-mode=full] .m0-window-icon{width:17px;height:2px;border:0;border-bottom:2px solid #f0e6c8}
 #m0-observation .m0-handle button:focus-visible{outline:2px dotted #f7cd58;outline-offset:-3px}
-#m0-observation .m0-map{min-height:0;flex:1;display:flex;flex-direction:column;position:relative;padding:3px 5px 3px;overflow:hidden}
-#m0-observation .m0-map-window{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;touch-action:manipulation}
+#m0-observation .m0-map{min-height:0;flex:1;display:grid;grid-template-rows:minmax(0,1fr) clamp(84px,25%,110px);position:relative;padding:3px 5px;overflow:hidden}
+#m0-observation .m0-map-slot{position:relative;min-height:0;grid-row:1}
+#m0-observation .m0-map-window{position:absolute;overflow:clip;outline:2px solid #858995;touch-action:manipulation}
 #m0-observation[data-mode=full] .m0-map-window{touch-action:none}
 #m0-observation .m0-map-layer{position:absolute;image-rendering:pixelated}
 #m0-observation .m0-map-layer canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -1310,7 +1310,7 @@ linear-gradient(currentColor,currentColor) right bottom/3px 9px no-repeat}
 #m0-observation .m0-corners{color:#899b99}
 #m0-observation .m0-corners.m0-selected{color:#f6cd70}
 #m0-observation .m0-pin:focus-visible{outline:2px dotted #f7cd58;outline-offset:0}
-#m0-observation .m0-report{flex:0 0 auto;min-height:110px;height:110px;max-height:110px;width:100%;overflow:hidden;background:#273535;border:2px solid #d6b77a;padding:5px 8px;line-height:1.2}
+#m0-observation .m0-report{grid-row:2;min-height:0;width:100%;overflow:auto;background:#273535;border:2px solid #d6b77a;padding:5px 8px;line-height:1.2}
 #m0-observation .m0-report-heading{display:flex;justify-content:space-between;gap:6px;align-items:baseline;min-width:0;white-space:nowrap}
 #m0-observation .m0-report-heading strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #m0-observation .m0-report-heading span{flex:none;font-size:.85em}
@@ -1697,9 +1697,6 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #automatic-news[data-motion="prologue"]{background:#30363a;border-color:#b9a177;animation:amber-top-appear 180ms steps(3,end) both;white-space:pre-line}
 @media(prefers-reduced-motion:reduce){#automatic-news[data-motion="prologue"]{animation:none!important}}
 #m0-observation .m0-report[hidden]{display:none!important}
-#action-dialog.daily-map.v59-observing-map .world-map-surface{width:min(100%,var(--v59-map-size,222px));height:auto;aspect-ratio:1}
-#action-dialog.daily-map.v59-observing-map .world-map-view{justify-content:center}
-#action-dialog.daily-map.v59-observing-map .map-browse-row{flex:1 1 auto;justify-content:center;min-height:0}
 #action-dialog.daily-map.v59-observing-map .map-shop-label{display:none}
 /* Local v62: one amber accent for the protagonist's existing inner voice. */
 #action-dialog #dialog-context:not([hidden]){color:#e6c77a;line-height:1.45;overflow-wrap:anywhere;border-left:var(--pixel,3px) solid #b9a177;padding-inline-start:8px}
@@ -1886,7 +1883,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=update2-stage2-1"></script>
+<script src="./v69/game.js?rev=update2-stage3-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
