@@ -1747,7 +1747,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 <div id="scene-controls"><button id="open-aux-menu" type="button" aria-haspopup="dialog">メニュー</button><div id="management-controls" role="group" aria-label="蒸留所の管理"><button id="open-staff-panel" type="button" hidden>担当者</button><button id="open-m0-map" type="button" hidden>地図をひらく</button><button id="open-world-map" type="button" aria-haspopup="dialog" hidden disabled>地図</button></div></div>
 <button id="automatic-news-close" type="button" aria-label="知らせを閉じる" hidden>閉じる</button>
 <div id="automatic-news" class="automatic-news" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-<div id="scene-access" class="scene-sr"><h1>AmberTime</h1><p id="scene-summary"></p><span id="month-progress" role="progressbar" aria-label="今月の進み" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><span id="collection-access" role="progressbar" aria-label="蒸留の採取範囲" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><p id="scene-notice" role="status" aria-live="polite"></p></div>
+<div id="scene-access" class="scene-sr"><h1>AmberTime</h1><p id="scene-summary"></p><span id="month-progress" role="progressbar" aria-label="今月の進み" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><span id="collection-access" role="progressbar" aria-label="グラスで受ける範囲" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><p id="scene-notice" role="status" aria-live="polite"></p></div>
 </div>
 <div class="page" id="legacy-interface" hidden>
 <div class="clock-dock"><header>
@@ -1820,13 +1820,13 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </div><div class="inspection-facts"><div class="amount"><span id="amount"></span></div><p id="change" class="change"></p><p id="cask-feedback" class="quiet" hidden></p><div id="connected-profile" hidden></div></div></div>
 <section id="tasting-panel" class="tasting-panel" aria-label="試飲" role="region" hidden>
 <h2 id="taste-date"></h2><div id="taste-current"></div><div id="taste-previous" class="taste-previous" hidden></div>
-<div id="tasting-actions" class="free-actions"><button id="compare-tasting" type="button">比べる</button><button id="taste-bottle" type="button">ビン詰め</button><button id="cool-tasting" type="button" hidden>冷暗所へ</button><button id="end-tasting" data-return="true" type="button">戻る</button></div>
+<div id="tasting-actions" class="free-actions"><button id="compare-tasting" type="button">比べる</button><button id="taste-bottle" type="button">ビン詰め</button><button id="cool-tasting" type="button" hidden>涼しい棚へ</button><button id="end-tasting" data-return="true" type="button">戻る</button></div>
 </section>
 </section>
 <div id="cask-bottling-modes" hidden></div>
 <p id="bottling-status" class="quiet" role="status"></p>
 <details id="cask-details"><summary>詳細</summary><p id="cask-provenance"></p><p id="loss"></p><p id="last-taste" class="quiet"></p></details>
-<div id="free-actions" class="free-actions"><button id="compare-cask" type="button">比べる</button><button id="taste-button" class="taste-button" type="button">試す</button><button id="open-bottle" type="button">ビン詰め</button><button id="cool-cask" type="button" hidden>冷暗所へ</button></div>
+<div id="free-actions" class="free-actions"><button id="compare-cask" type="button">比べる</button><button id="taste-button" class="taste-button" type="button">試す</button><button id="open-bottle" type="button">ビン詰め</button><button id="cool-cask" type="button" hidden>涼しい棚へ</button></div>
 </div>
 </section>
 <button id="room-feedback" type="button" hidden></button>
@@ -1886,7 +1886,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=update2-stage1-1"></script>
+<script src="./v69/game.js?rev=update2-stage2-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

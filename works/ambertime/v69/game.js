@@ -7519,8 +7519,8 @@ var phrases2 = Object.freeze([
   ["\u53E3\u5F53\u305F\u308A\u306E\u5909\u5316\u3092\u5F85\u3064", "\u5F85\u3064"],
   ["\u62BD\u51FA\u3092\u7D42\u3048\u308B", "\u304A\u308F\u308B"],
   ["\u84B8\u7559\u3059\u308B", "\u84B8\u7559"],
-  ["\u679C\u5B9F\u3068\u6A3D\u9999\u304C\u91CD\u306A\u308B", "\u679C\u5B9F\u3068\u6728\u306E\u304B\u304A\u308A"],
-  ["\u6A3D\u9999\u304C\u8C4A\u304B", "\u6728\u306E\u304B\u304A\u308A\u8C4A\u304B"],
+  ["\u679C\u5B9F\u3068\u6A3D\u9999\u304C\u91CD\u306A\u308B", "果実とたるのかおり"],
+  ["\u6A3D\u9999\u304C\u8C4A\u304B", "たるのかおり豊か"],
   ["\u679C\u5B9F\u9999\u304C\u8C4A\u304B", "\u679C\u5B9F\u306E\u304B\u304A\u308A\u8C4A\u304B"],
   ["\u523A\u6FC0\u3068\u9999\u308A\u304C\u91CD\u306A\u308B", "\u523A\u6FC0\u3068\u304B\u304A\u308A\u304C\u91CD\u306A\u308B"],
   ["\u6DE1\u3044\u6728\u306E\u9999\u308A", "\u307B\u306E\u304B\u306A\u6728\u306E\u304B\u304A\u308A"],
@@ -7541,6 +7541,7 @@ function applyPresentationSpacing(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let item;
   while ((item = walker.nextNode())) {
+    if (item.parentElement?.closest(".first-brand, .brand-readout, .record-text")) continue;
     if (/[·・]/.test(item.nodeValue)) item.nodeValue = presentationSpacing(item.nodeValue);
   }
   for (const el of root.querySelectorAll("[aria-label]")) {
@@ -7548,10 +7549,21 @@ function applyPresentationSpacing(root) {
     if (name && /[·・]/.test(name)) el.setAttribute("aria-label", presentationSpacing(name));
   }
 }
+// Display copy only. Keep names, record text and model comparison keys verbatim.
+const uiVocabulary = [
+  ["樽の香り", "たるのかおり"], ["樽香", "たるのかおり"], ["果実香", "果実のかおり"],
+  ["香り", "かおり"], ["穏やか", "おだやか"], ["渋み", "しぶみ"], ["控えめ", "ひかえめ"],
+  ["穀物", "こくもつ"], ["琥珀色", "こはく色"], ["冷暗所", "涼しい棚"], ["給与", "給料"],
+  ["納品不可", "今は届けられない"], ["売上累計", "これまでの売上"], ["次代", "次の代"],
+  ["未完成の原酒", "造りかけの原酒"],
+  ["今月の買取枠を使い切りました。", "今月はもう買い取れません。"],
+  ["今月の買取枠を超えています。手元へ戻すと、枠に収まる本数を納品できます。", "今月買い取れる本数を超えています。一部を手元へ戻してください。"]
+];
 function uiText(value) {
   if (value === null || value === void 0) return value;
   let text2 = String(value);
   for (const [from, to] of phrases2) text2 = text2.split(from).join(to);
+  for (const [from, to] of uiVocabulary) text2 = text2.replaceAll(from, to);
   return text2.replaceAll("\u9298\u67C4", "\u30D6\u30E9\u30F3\u30C9").replaceAll("\u6A3D", "\u305F\u308B").replaceAll("\u74F6", "\u30D3\u30F3").replaceAll("\u523A\u6FC0", "\u30B7\u30B2\u30AD").replaceAll("\u6A19\u6E96", "\u3075\u3064\u3046").replaceAll("\u30D0\u30FC\u30DC\u30F3\u305F\u308B", "\u30D0\u30FC\u30DC\u30F3").replaceAll("\u30EA\u30D5\u30A3\u30EB\u305F\u308B", "\u30EA\u30D5\u30A3\u30EB");
 }
 function previousAgingSample(cask2, notes = {}) {
@@ -7563,8 +7575,8 @@ function previousAgingSample(cask2, notes = {}) {
 }
 var agingTitles = /* @__PURE__ */ new Map([["wood", "\u539F\u9152\u306E\u8272\u304C\u6DF1\u304F\u306A\u3063\u3066\u304D\u305F"], ["fading", "\u9999\u308A\u306E\u79FB\u308A\u5909\u308F\u308A"], ["rough", "\u82E5\u3044\u539F\u9152\u306E\u307E\u307E\u3001\u5C11\u3057\u5148\u3078"], ["fruit", "\u539F\u9152\u306E\u9999\u308A\u304C\u5E83\u304C\u308B\u9803"], ["rounded", "\u53E3\u5F53\u305F\u308A\u304C\u5909\u308F\u308B\u9803"], ["loss", "\u5C11\u3057\u305A\u3064\u3001\u6E1B\u3063\u3066\u3044\u304F"]]);
 function agingEventText(event2, cask2, notes = {}) {
-  const fallback = { title: uiText(event2.title), text: uiText(event2.text) };
-  if ((event2.id ?? event2.eventId) === "funds" && event2.title === "\u74F6\u8A70\u3081\u306E\u8CBB\u7528\u3092\u6B8B\u3059") return { title: "\u6B21\u6708\u306E\u8CC7\u91D1\u4E0D\u8DB3\u3067\u505C\u6B62", text: uiText(String(event2.text ?? "").replace(/^(所持金 £[\d,.]+ · )瓶詰め予約 (?=£)/, "$1\u5FC5\u8981\u8CC7\u91D1 ")) };
+  const fallback = { title: event2.title, text: event2.text };
+  if ((event2.id ?? event2.eventId) === "funds" && event2.title === "\u74F6\u8A70\u3081\u306E\u8CBB\u7528\u3092\u6B8B\u3059") return { title: "\u6B21\u6708\u306E\u8CC7\u91D1\u4E0D\u8DB3\u3067\u505C\u6B62", text: String(event2.text ?? "").replace(/^(所持金 £[\d,.]+ · )瓶詰め予約 (?=£)/, "$1必要資金 ") };
   const id3 = event2.id ?? event2.eventId;
   if (!cask2 || agingTitles.get(id3) !== event2.title) return fallback;
   const recent2 = previousAgingSample(cask2, notes);
@@ -9226,12 +9238,12 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       <p>今月の買取残り ${deliveryQuote2?.monthlyRemaining ?? 0}本</p>
       <p>入金 £${(Math.round(editing.count * (deliveryQuote2?.unitPrice ?? 0) * 100) / 100).toFixed(2)}</p>
       <div class="market-buttons">${button2("納品する", "confirm", "deliver", deliveryQuote2?.ok === false ? "disabled" : "")}${button2("やめる", "cancel", "delivery")}</div>
-    </section>` : `<section class="market-return" role="group" aria-label="未納品の瓶を扱う">
+    </section>` : `<section class="market-return" role="group" aria-label="未納品のビンを扱う">
       <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)} ${esc7(releaseDate(s, editing.productId))} ${editing.count}本${editing.regional ? " 未納品" : ""}</p>
-      ${editing.regional && deliveryQuote2?.deliveryReason ? `<p>${esc7(deliveryQuote2.deliveryReason)}</p>` : ""}
+      ${editing.regional && deliveryQuote2?.deliveryReason ? `<p>${esc7(uiText(deliveryQuote2.deliveryReason))}</p>` : ""}
       <div class="market-buttons">${editing.regional ? button2("納品する", "confirm", "deliver", deliveryQuote2?.canDeliver === false ? "disabled" : "") : ""}${button2("手元へ戻す", "confirm", "return")}${button2("やめる", "cancel", "return")}</div>
     </section>` : "";
-    root2.innerHTML = `<div class="market-content" ${editing ? "inert" : ""}><div class="market-stage-switch" role="group" aria-label="販売室の取引範囲"><button type="button" data-market-stage="-1" aria-label="小さい取引範囲へ" ${stageIndex <= 0 ? "disabled" : ""}><span class="v42-arrow-left">${symbolMarkup("chevronRight")}</span></button><span class="market-stage-label" aria-live="polite">${esc7(mapStageLabel)}</span><button type="button" data-market-stage="1" aria-label="広い取引範囲へ" ${stageIndex >= allowedStages.length - 1 ? "disabled" : ""}>${symbolMarkup("chevronRight")}</button></div>${notice ? `<p class="market-notice" role="status" aria-live="polite" tabindex="0">${esc7(notice)}</p>` : ""}<div class="market-releases" aria-label="\u624B\u5143\u306E\u74F6"><span class="market-hand">\u624B\u5143</span><div class="market-hand-list" id="market-shelf-hand" role="group" tabindex="0" aria-label="\u624B\u5143\u306E\u74F6\u68DA\u3002\u6A2A\u306B\u9001\u308C\u307E\u3059">${productsMarkup}</div></div><div class="market-portions" role="group" aria-label="\u4E00\u5EA6\u306B\u6E21\u3059\u672C\u6570">${[["1", "1\u672C"], ["5", "5\u672C"], ["all", "\u5168\u90E8"]].map(([value, label]) => button2(label, "portion", value, `aria-pressed="${portion2 === value}" ${handTotal > 0 ? "" : "disabled"}`)).join("")}</div><div class="market-shops">${shops3.map((shop, index) => {
+    root2.innerHTML = `<div class="market-content" ${editing ? "inert" : ""}><div class="market-stage-switch" role="group" aria-label="販売室の取引範囲"><button type="button" data-market-stage="-1" aria-label="小さい取引範囲へ" ${stageIndex <= 0 ? "disabled" : ""}><span class="v42-arrow-left">${symbolMarkup("chevronRight")}</span></button><span class="market-stage-label" aria-live="polite">${esc7(mapStageLabel)}</span><button type="button" data-market-stage="1" aria-label="広い取引範囲へ" ${stageIndex >= allowedStages.length - 1 ? "disabled" : ""}>${symbolMarkup("chevronRight")}</button></div>${notice ? `<p class="market-notice" role="status" aria-live="polite" tabindex="0">${esc7(notice)}</p>` : ""}<div class="market-releases" aria-label="\u624B\u5143\u306Eビン"><span class="market-hand">\u624B\u5143</span><div class="market-hand-list" id="market-shelf-hand" role="group" tabindex="0" aria-label="\u624B\u5143\u306Eビン\u68DA\u3002\u6A2A\u306B\u9001\u308C\u307E\u3059">${productsMarkup}</div></div><div class="market-portions" role="group" aria-label="\u4E00\u5EA6\u306B\u6E21\u3059\u672C\u6570">${[["1", "1\u672C"], ["5", "5\u672C"], ["all", "\u5168\u90E8"]].map(([value, label]) => button2(label, "portion", value, `aria-pressed="${portion2 === value}" ${handTotal > 0 ? "" : "disabled"}`)).join("")}</div><div class="market-shops">${shops3.map((shop, index) => {
       return `${index === 1 ? '<div class="market-partners" id="market-partners" role="region" tabindex="0" aria-label="\u53D6\u6271\u5E97\u4E00\u89A7">' + (scopeLabel ? '<h3 class="market-scope-heading">' + esc7(scopeLabel) + "</h3>" : "") : ""}<section class="market-shop${mapSelected === shop.id ? " market-map-selected" : ""}" data-market-shop="${shop.id}" aria-label="${shop.name}"><header class="market-shop-heading">${button2(`<span class="market-store-icon" aria-hidden="true">${iconMarkup(shop.id)}</span><span class="market-shop-title">${marketNameMarkupV43(shop.name)}</span><span aria-hidden="true">${symbolMarkup("chevronRight")}</span>`, "details", shop.id, `class="market-shop-name" ${mapSelected === shop.id ? 'aria-current="true"' : ""} aria-label="${shop.name}\u306E\u5E97\u60C5\u5831"`)}</header><div class="market-shelf-body"><div class="market-stock-list" id="market-shelf-${shop.id}" role="group" tabindex="0" aria-label="${shop.name}\u306E\u5546\u54C1\u4E00\u89A7">${rows2[index].map((row) => {
         const item = s.core.products.find((x) => x.id === row.productId);
         if (!item) return "";
@@ -9574,7 +9586,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
           if (!delivering) return s;
           const q = D2.regionalDeliveryQuote(s, target.productId, target.shopId);
           if (!q.ok || q.contractId !== target.contractId || target.count > q.maxCount)
-            throw Error(q.reason || "手元の瓶を確認してください。");
+            throw Error(q.reason || "手元のビンを確認してください。");
           return shipRegionalWithObservers(s, { partnerId: target.shopId, productId: target.productId, count: target.count });
         }
         if (target.regional) {
@@ -9634,7 +9646,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         notice = regionalQuote.reason;
         signature = "";
         update({ visible, sessionActive: sessionActive2 });
-        announce(regionalQuote.reason);
+        announce(uiText(regionalQuote.reason));
         return;
       }
       if (regional2) {
@@ -10436,7 +10448,7 @@ var observationCopy = /* @__PURE__ */ new Map([
 ]);
 var observationText = (observation2) => {
   const copy16 = observationCopy.get(observation2.eventId);
-  return copy16 && observation2.title === copy16[0] ? copy16[1] : uiText(observation2.title);
+  return copy16 && observation2.title === copy16[0] ? copy16[1] : observation2.title;
 };
 var comparisonCopy = /* @__PURE__ */ new Map([["\u9999\u308A\u304C\u843D\u3061\u7740\u3044\u305F", "\u304B\u304A\u308A\u304C\u5F31\u304F\u306A\u3063\u305F"], ["\u9999\u308A\u304C\u3075\u304F\u3089\u3093\u3060", "\u304B\u304A\u308A\u304C\u5F37\u304F\u306A\u3063\u305F"]]);
 var comparisonText = (change2) => uiText(change2.split(" \xB7 ").map((text2) => comparisonCopy.get(text2) ?? text2).join(" \xB7 "));
@@ -10471,7 +10483,7 @@ function caskFeedback(game2, cask2) {
   for (let i = 1; validHistory && i < history5.length; i++) {
     const h = history5[i], month = Number.isInteger(cask2.filledMonth) && Number.isInteger(h.months) ? cask2.filledMonth + h.months : null;
     if (!recent(game2, month) || typeof h.label !== "string" || !h.label || typeof history5[i - 1].label !== "string" || h.months <= after || h.months > cask2.age || h.label === history5[i - 1].label) continue;
-    candidates.push({ kind: "name", age: h.months, month, text: "\u300C" + uiText(h.label) + "\u300D\u306B\u5909\u5316", priority: 3, tie: "name:" + i });
+    candidates.push({ kind: "name", age: h.months, month, text: "\u300C" + h.label + "\u300D\u306B\u5909\u5316", priority: 3, tie: "name:" + i });
   }
   for (const [i, o] of (notes.observations ?? []).entries()) {
     if (!recent(game2, o.month) || !Number.isInteger(o.age) || typeof o.title !== "string" || !o.title || o.age <= after || o.age > cask2.age || !["wood", "fading", "rough", "fruit", "rounded", "loss"].includes(o.eventId)) continue;
@@ -11008,7 +11020,7 @@ function noticeText(events) {
 // Local v59: prologue is a presentation of already committed milestones.
 const PROLOGUE_TEXT = Object.freeze({
   prepared: "よし、蒸留の準備ができた。",
-  distilling: "採取するタイミングで、原酒のかおりが変わるらしい。",
+  distilling: "グラスを置くタイミングで、原酒のかおりが変わるらしい。",
   spirit: "原酒ができた。たるに詰めて熟成させてみよう。",
   filled: "初めてのたる詰めが終わった。",
   warehouse: "時間が経つと、どんなかおりに変わっていくんだろう。",
@@ -11100,7 +11112,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
     if (!next.resuming) stats.displayed++;
     const entries = next.kind === "world" ? [{ ...next.events[0], id: "world-display:" + next.serial }] : next.kind === "ambient" ? [{ ...next.events[0], kind: "message", id: "daily-display:" + next.serial }] : next.events;
     const remaining2 = next.remaining ?? next.duration;
-    show(noticeText(entries), entries, remaining2, next.kind);
+    show(noticeText(entries), entries, remaining2, next.kind, !next.resuming);
     if(Number.isFinite(remaining2)) timer2 = setTimer(() => {
       stop();
       update();
@@ -11398,40 +11410,54 @@ function pool(month, seed) {
     return seasonal && dailyWeatherMatches(row.id,seed,month);
   });
 }
-// One quarter of daily notices prefer an existing visible scene, not an
-// extra event. All other catalogue entries remain eligible in the usual draw.
-const MAP_DAILY_VISIBLE = new Set(["E001","E002","E014","E015","E021","E025","E026","E027","E112","E114","E117","E122"]);
-function dailyChoices(seed2, month) {
-  const all=pool(month,seed2);
-  const visible=all.filter(row=>MAP_DAILY_VISIBLE.has(row.id));
-  return hash2(seed2,month,57)%4===0 && visible.length ? { preferred:visible,all } : {preferred:all,all};
+function createDistilleryPresentation(storage, key, fresh) {
+  function load() {
+    try { return JSON.parse(storage?.getItem(key) || "null"); } catch { return null; }
+  }
+  const stored = fresh ? null : load();
+  const lineage = typeof stored?.lineage === "string" ? stored.lineage : crypto.randomUUID();
+  const ids = Array.isArray(stored?.ids) ? stored.ids.filter(id => DAILY_EVENT_TEXT.some(row => row.id === id)).slice(-20) : [];
+  let draft = stored?.draft && typeof stored.draft.name === "string" ? {
+    name: stored.draft.name,
+    bottle: IDENTITY_BOTTLES.some(row => row.id === stored.draft.bottle) ? stored.draft.bottle : "round",
+    label: IDENTITY_LABELS.some(row => row.id === stored.draft.label) ? stored.draft.label : "cream"
+  } : null;
+  function write() {
+    try { storage?.setItem(key, JSON.stringify({ lineage, ids, draft })); } catch {}
+  }
+  if (!stored) write();
+  return { ids, get draft() { return draft; }, setDraft(value) {
+    draft = value;
+    if (load()?.lineage === lineage) write();
+  }, remember(id) {
+    ids.push(id);
+    if (ids.length > 20) ids.shift();
+    // An older open tab must not write into a newly opened distillery's history.
+    if (load()?.lineage === lineage) write();
+  } };
 }
-function rawCandidate(seed2, month) {
-  const {preferred:choices}=dailyChoices(seed2,month);
-  return choices[hash2(seed2, month, 2) % choices.length];
+let distilleryPresentation;
+function chooseDailyRow(eligible, recent, draw) {
+  if (!eligible.length) return null;
+  let offset = 0;
+  for (;;) {
+    const blocked = new Set(recent.slice(offset));
+    const choices = eligible.filter(row => !blocked.has(row.id));
+    if (choices.length) return choices[draw % choices.length];
+    // All eligible rows were seen. Allow the oldest first, preserving weather and season.
+    offset++;
+  }
 }
-function dailyEventForMonth(seed2, month) {
+function dailyEventForMonth(seed2, month, recent = []) {
   if (!Number.isInteger(seed2) || !Number.isInteger(month) || month < 1 || seed2 < 1 || seed2 > 4294967295) return null;
   if (hash2(seed2, month, 1) % DAILY_FREQUENCY !== 0) return null;
-  const {preferred,all} = dailyChoices(seed2,month), recent2 = /* @__PURE__ */ new Set();
-  for (let m = Math.max(1, month - 24); m < month; m++) {
-    if (hash2(seed2, m, 1) % DAILY_FREQUENCY === 0) recent2.add(rawCandidate(seed2, m).id);
-  }
-  const choices = preferred.some(row=>!recent2.has(row.id)) ? preferred : all;
-  const start = hash2(seed2, month, 2) % choices.length;
-  let selected = choices[start];
-  for (let i = 0; i < choices.length; i++) {
-    const row = choices[(start + i) % choices.length];
-    if (!recent2.has(row.id)) {
-      selected = row;
-      break;
-    }
-  }
-  return Object.freeze({ id: `daily:${month}:${selected.id}`, kind: "ambient", eventId: selected.id, month, text: selected.text });
+  const selected = chooseDailyRow(pool(month, seed2), recent, hash2(seed2, month, 2));
+  if (!selected) return null;
+  return Object.freeze({ id: `daily:${month}:${selected.id}`, kind: "ambient", eventId: selected.id, month, text: uiText(selected.text) });
 }
-function addDailyEvent(events, before2, after, { allow = true } = {}) {
+function addDailyEvent(events, before2, after, { allow = true, recent = [] } = {}) {
   if (!allow || !Array.isArray(events) || !before2?.core || !after?.core || before2.seed !== after.seed || after.core.month !== before2.core.month + 1) return events;
-  const daily = dailyEventForMonth(after.seed, after.core.month);
+  const daily = dailyEventForMonth(after.seed, after.core.month, recent);
   return daily ? [...events, daily] : events;
 }
 
@@ -12844,7 +12870,7 @@ var CanvasScene = class {
         this.text(status, mid, statusY, BODY_SIZE, "center", status === "\u8CA9\u58F2\u4E2D" ? "#efae95" : ["\u4FDD\u7BA1", "\u4FDD\u7BA1\u4E2D"].includes(status) ? "#c0bfbb" : ink);
         salesText.push({ id: item.id, stock, status, count: { x: countX, y: countY, align: "right", size: 16 }, date: { text: date2, lines: dateLines, x: mid, y: dateY, size: BODY_SIZE }, statusLabel: { x: mid, y: statusY, align: "center", size: BODY_SIZE }, bottle: { x: mid - 18, y: p.base - 33, w: 36, h: 33 } });
       } else {
-        const titleY = p.base + 27, lines = this.lines(uiText(item.name), mid, titleY, 132, BODY_SIZE, item.flavorName ? 2 : 1, "center"), detailY = titleY + lines * (this.uniformTypography ? this.uniformTypography.metrics.lineLogical : Math.max(26, this.textMetrics().logical + 4));
+        const titleY = p.base + 27, lines = this.lines(item.name, mid, titleY, 132, BODY_SIZE, item.flavorName ? 2 : 1, "center"), detailY = titleY + lines * (this.uniformTypography ? this.uniformTypography.metrics.lineLogical : Math.max(26, this.textMetrics().logical + 4));
         this.text(item.age, mid, detailY, BODY_SIZE, "center");
         if (item.cooled) {
           const x = mid - 45, y = p.base - 33;
@@ -18493,7 +18519,7 @@ function distillationView(s) {
   if (!Number.isFinite(d.variation) || d.variation <= 0) return null;
   let f = previewForDistillation(d);
   if (d.labChoice) {
-    if (d.collectStart === null || d.progress - d.collectStart < 9) return { phase: "collecting", litres: d.litres, phrase: "\u63A1\u53D6\u3092\u59CB\u3081\u308B\u4F4D\u7F6E\u3092\u9078\u3073\u307E\u3059\u3002", axes: [] };
+    if (d.collectStart === null || d.progress - d.collectStart < 9) return { phase: "collecting", litres: d.litres, phrase: "グラスを置く位置を選びます。", axes: [] };
     f = attachFlavor(f, { ...d.labChoice, cask: "refill", start: (d.collectStart - 30) / 69, end: (d.progress - 30) / 69 });
   }
   const profile4 = spiritProfile({ litres: f.litres, roughness: f.flavor ? f.roughness : Math.min(1, f.roughness * d.variation), character: f.flavor ? f.character : Math.min(1, f.character * d.variation), ...f.flavor ? { flavor: f.flavor } : {} });
@@ -18535,7 +18561,7 @@ var profile3 = (c) => ({ roughness: c.roughness, character: c.character, wood: c
 var sourceFields = (state, caskId, f) => ({ caskId, batchId: f?.batchId ?? null, distilledMonth: f?.distilledMonth ?? null, filledMonth: f?.filledMonth ?? null, stopAt: f?.stopAt ?? null, manual: f?.manual ?? null, manualSource: copy10(f?.manualSource ?? null), commissionedFrom: copy10(f?.commissionedFrom ?? null), finalGeneration: [...state.generations?.completed ?? [], ...state.generations?.active ? [state.generations.active] : []].find((x) => x.lastCaskId === caskId)?.id ?? null });
 function nearbyCasks(state) {
   const ids = state.core.casks.map((c) => c.id), facts = nearbyComparisonFacts(state, { caskIds: ids }), fills = new Map(facts.casks.map((x) => [x.caskId, x]));
-  return state.core.casks.map((c, i) => ({ key: `cask:${c.id}`, kind: "cask", label: `\u6A3D ${c.id}`, position: i + 1, ...sourceFields(state, c.id, fills.get(c.id)), batchId: c.batchId, type: c.type, age: c.age, profile: profile3(c), litres: c.litres, initialLitres: c.initialLitres, filledMonth: c.filledMonth, status: "aging" }));
+  return state.core.casks.map((c, i) => ({ key: `cask:${c.id}`, kind: "cask", label: `たる ${c.id}`, position: i + 1, ...sourceFields(state, c.id, fills.get(c.id)), batchId: c.batchId, type: c.type, age: c.age, profile: profile3(c), litres: c.litres, initialLitres: c.initialLitres, filledMonth: c.filledMonth, status: "aging" }));
 }
 function previousRelease(state, id3) {
   const current = state.releases?.find((r) => r.id === id3);
@@ -18559,7 +18585,7 @@ function releaseView(state, r, facts) {
   const complete = receipt?.complete === true;
   const regional2 = regionalProductTotals(state, r.productId), shopCount = shops3.reduce((n, x) => n + x.count, 0), stock = p?.stock ?? receipt?.stock ?? (complete || facts.coverage.complete ? Math.max(0, r.bottles - r.sold - shopCount - regional2.count) : r.status === "sold-out" ? 0 : null);
   const listed = p ? !!state.productsById[p.id]?.listed : receipt?.listed ?? r.listed ?? null;
-  return { key: `release:${r.id}`, kind: "release", label: `${brand?.name ?? "\u9298\u67C4"}\u30FB\u7B2C${number2}\u56DE`, brandName: brand?.name ?? null, brand: copy10(brand ?? null), brandId: r.brandId, releaseId: r.id, releaseNumber: number2, productId: r.productId, ...sourceFields(state, r.caskId, fill2), batchId: r.batchId, type: r.type, age: r.age, profile: copy10(r.profile), bottledMonth: r.bottledMonth, bottles: r.bottles, stock, status: stock === 0 ? "sold-out" : listed === true ? "selling" : listed === false ? "stored" : null, currentPrice: p?.price ?? receipt?.currentPrice ?? r.price ?? null, listedMonth: receipt?.listedMonth ?? null, retailActiveMonths: complete ? receipt.retailActiveMonths : null, firstSaleMonth: complete ? receipt.firstSaleMonth : null, lastSaleMonth: receipt?.lastSaleMonth ?? null, priceChanges: copy10(receipt?.priceChanges ?? []), retailPriceTotals: copy10(receipt?.retailPriceTotals ?? []), retail: { count: r.sold, revenue: r.revenue }, shops: shops3, shopCount, ...regional2.count ? { regional: { ...regional2, customerSales: null } } : {}, retailTargetCount: complete || facts.coverage.complete ? r.bottles - shopCount - regional2.count : null, salesComplete: complete, coverage: copy10(facts.coverage) };
+  return { key: `release:${r.id}`, kind: "release", label: `${brand?.name ?? "ブランド"}\u30FB\u7B2C${number2}\u56DE`, brandName: brand?.name ?? null, brand: copy10(brand ?? null), brandId: r.brandId, releaseId: r.id, releaseNumber: number2, productId: r.productId, ...sourceFields(state, r.caskId, fill2), batchId: r.batchId, type: r.type, age: r.age, profile: copy10(r.profile), bottledMonth: r.bottledMonth, bottles: r.bottles, stock, status: stock === 0 ? "sold-out" : listed === true ? "selling" : listed === false ? "stored" : null, currentPrice: p?.price ?? receipt?.currentPrice ?? r.price ?? null, listedMonth: receipt?.listedMonth ?? null, retailActiveMonths: complete ? receipt.retailActiveMonths : null, firstSaleMonth: complete ? receipt.firstSaleMonth : null, lastSaleMonth: receipt?.lastSaleMonth ?? null, priceChanges: copy10(receipt?.priceChanges ?? []), retailPriceTotals: copy10(receipt?.retailPriceTotals ?? []), retail: { count: r.sold, revenue: r.revenue }, shops: shops3, shopCount, ...regional2.count ? { regional: { ...regional2, customerSales: null } } : {}, retailTargetCount: complete || facts.coverage.complete ? r.bottles - shopCount - regional2.count : null, salesComplete: complete, coverage: copy10(facts.coverage) };
 }
 function releasePair(state, id3) {
   const current = state.releases?.find((r) => r.id === id3), previous = previousRelease(state, id3);
@@ -18572,12 +18598,12 @@ function sourceDetails(state, caskId) {
   const facts = nearbyComparisonFacts(state, { caskIds: [caskId], productIds: r ? [r.productId] : [] });
   if (c) {
     const fill3 = facts.casks[0];
-    return { key: `cask:${c.id}`, kind: "cask", label: `\u6A3D ${c.id}`, ...sourceFields(state, c.id, fill3), batchId: c.batchId, type: c.type, age: c.age, profile: profile3(c), litres: c.litres, filledMonth: c.filledMonth, status: "aging" };
+    return { key: `cask:${c.id}`, kind: "cask", label: `たる ${c.id}`, ...sourceFields(state, c.id, fill3), batchId: c.batchId, type: c.type, age: c.age, profile: profile3(c), litres: c.litres, filledMonth: c.filledMonth, status: "aging" };
   }
   if (r) return releaseView(state, r, facts);
   const fill2 = facts.casks[0];
   if (!record && !fill2) return null;
-  return { key: `source:${caskId}`, kind: "source", label: record?.name ?? `\u6A3D ${caskId}`, ...sourceFields(state, caskId, fill2), type: record?.type ?? fill2?.type ?? null, age: record?.age ?? null, profile: copy10(record?.profile ?? null), productId: record?.productId ?? null, releaseId: record?.releaseId ?? null, bottledMonth: record?.bottledMonth ?? null, bottles: record?.bottles ?? null };
+  return { key: `source:${caskId}`, kind: "source", label: record?.name ?? `たる ${caskId}`, ...sourceFields(state, caskId, fill2), type: record?.type ?? fill2?.type ?? null, age: record?.age ?? null, profile: copy10(record?.profile ?? null), productId: record?.productId ?? null, releaseId: record?.releaseId ?? null, bottledMonth: record?.bottledMonth ?? null, bottles: record?.bottles ?? null };
 }
 
 // run18/src/ambertime/shop-app.mjs
@@ -18865,7 +18891,7 @@ var automaticNews = scopedNotices({
     return !!(MAP_DAILY_WEATHER[e.eventId]||MAP_DAILY_SEASONS[e.eventId]) && (game.core.month>e.month+1 || !dailySceneMatches(e.eventId,game.seed,game.core.month));
   },
   eligible: (n) => n.kind !== "shop" || game.still.phase === "ready" && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry),
-  show: (text2, entries, lifetime, kind2) => {
+  show: (text2, entries, lifetime, kind2, firstDisplay) => {
     if (kind2 === "shop") {
       const entry = entries[0].entry;
       dialogueElement.innerHTML = dialogueMarkup(entry, committedSession?.game ?? game, { heading: true });
@@ -18887,6 +18913,7 @@ var automaticNews = scopedNotices({
       el.textContent = visibleText;
       if (noticeTarget(entries)) appendNoticeChevron(el);
       el.hidden = false;
+      if (kind2 === "ambient" && firstDisplay) distilleryPresentation.remember(entries[0].eventId);
       scene2.positionAutomaticNews(el, $2("automatic-news-close"));
       el.style.animation = "none";
       void el.offsetWidth;
@@ -19338,7 +19365,7 @@ function staffCostView(kind2) {
   const status = jobStatus(kind2);
   const job = staffJobs[kind2];
   const costs = status.hired ? [] : [["採用費", money(status.hireCost)]];
-  costs.push(["給与", money(status.salary) + job.unit]);
+  costs.push(["給料", money(status.salary) + job.unit]);
   const reason = status.hired || status.canHire ? "" : '<p class="quiet">' + esc12(uiText(status.reason || "採用費が足りません。")) + "</p>";
   return "<p>" + copyFacts(costs) + '</p><p class="quiet">' + job.payment + "。待機中は無料</p>" + reason;
 }
@@ -19392,12 +19419,12 @@ function staffRequestView() {
   out += '<details class="v26-optional-details"><summary>造り方を確認</summary><p>'
     + copyFacts([["抽出", q.stopAt + " / " + extractionMaximum], ["たる", uiText(ECONOMY_PARAMETERS.casks[q.type].short)]]) + '</p></details>';
   if (!status.hired && !(status.legacy && modal.caskId === null)) return out
-    + '<p>採用費 ' + money(status.hireCost) + ' 給与 ' + money(status.salary) + '／仕込み</p>'
+    + '<p>採用費 ' + money(status.hireCost) + ' 給料 ' + money(status.salary) + '／仕込み</p>'
     + (status.canHire ? '' : '<p class="quiet">' + esc12(uiText(status.reason)) + '</p>');
   if (status.hired) out += '<div class="staff-modes" role="group" aria-label="任せる範囲">'
     + [["once", "今回だけ"], ["continuous", "続ける"]].map(([mode,label]) =>
       button(label, "staff-mode", mode, 'aria-pressed="' + (modal.requestMode === mode) + '"')).join('') + '</div>';
-  out += '<p class="quiet">給与 ' + money(q.salary) + '／仕込み</p>';
+  out += '<p class="quiet">給料 ' + money(q.salary) + '／仕込み</p>';
   const wait = [];
   if (game.core.casks.length >= 4) wait.push('貯蔵庫が満杯');
   const minimum = q.minimum - (status.hired ? 0 : q.salary);
@@ -19425,7 +19452,7 @@ function caskComparisonView() {
   let out = '<div class="nearby-pair">' + pair.map((c, i) => '<article><span class="nearby-art">' + codeaCask(c.type, c.age) + "</span><strong>" + ["\u3053\u306E\u305F\u308B", "\u6BD4\u3079\u308B\u305F\u308B"][i] + "</strong>" + caskIdentity(c) + "</article>").join("") + "</div>";
   out += compareFact("\u98A8\u5473", ...pair.map((c) => flavorTypeView3(c.profile) || "\u8A18\u9332\u306A\u3057"));
   for (const { label, key: key2 } of FLAVOR_AXES4) out += compareFact(label, ...pair.map((c) => flavorMeter3(c.profile, key2)));
-  out += '<details class="comparison-supplement"><summary>\u8A73\u7D30</summary>' + compareFact("\u62BD\u51FA\u4F4D\u7F6E", ...pair.map((c) => finiteText(c.stopAt, (n) => n + " / " + extractionMaximum))) + compareFact("\u4ED5\u8FBC\u307F", ...pair.map((c) => finiteText(c.filledMonth, monthLabel))) + compareFact("\u6B8B\u91CF", ...pair.map((c) => finiteText(c.litres, (n) => n.toFixed(1) + " L"))) + "</details>";
+  out += '<details class="comparison-supplement"><summary>\u8A73\u7D30</summary>' + compareFact("グラスを戻す位置", ...pair.map((c) => finiteText(c.stopAt, (n) => n + " / " + extractionMaximum))) + compareFact("\u4ED5\u8FBC\u307F", ...pair.map((c) => finiteText(c.filledMonth, monthLabel))) + compareFact("\u6B8B\u91CF", ...pair.map((c) => finiteText(c.litres, (n) => n.toFixed(1) + " L"))) + "</details>";
   if (items.length > 2) out += '<div class="nearby-change">' + button("\u76F8\u624B\u3092\u5909\u3048\u308B", "compare-cask-change") + "</div>";
   return out;
 }
@@ -19688,8 +19715,8 @@ function generationSummaryView(id3) {
   const directOffers = game.localDistribution?.offers ?? [];
   const storeName = offer => STORE_CANDIDATES.find(store => store.id === offer.storeId)?.name ?? offer.storeId;
   const newStores = generationNewStores(game, historyRecord?.events ?? [], id3);
-  out += "<h3>造った酒</h3><p>仕込み " + count3(g.totals.filled, "樽") + "／瓶詰め " + count3(bottled.length, "回") + "（" + count3(g.totals.bottled, "本") + "）</p>";
-  if (releases.length) out += '<details class="generation-releases"><summary>瓶詰めの記録</summary>' + ledgerPaged(releases.slice().reverse(), e =>
+  out += "<h3>造った酒</h3><p>仕込み " + count3(g.totals.filled, "たる") + "／ビン詰め " + count3(bottled.length, "回") + "（" + count3(g.totals.bottled, "本") + "）</p>";
+  if (releases.length) out += '<details class="generation-releases"><summary>ビン詰めの記録</summary>' + ledgerPaged(releases.slice().reverse(), e =>
     button(esc12(releaseTag(e.productId)) + "・" + e.count + "本", "ledger-release", "release:" + e.releaseId)) + "</details>";
   out += "<h3>売った酒</h3><p>販売・納品 合計" + count3(g.totals.sold, "本") + "</p>";
   const shipments = generationShipments(game, id3);
@@ -19701,7 +19728,7 @@ function generationSummaryView(id3) {
     out += "</details>";
   }
   out += "<h3>新しい取引先</h3>" + (newStores.length ? copyFacts(newStores.map(store => [store.name, monthLabel(store.month)])) : "<p>" + (g.coverage.complete ? "なし" : "記録なし") + "</p>");
-  out += "<h3>次の代へ渡すもの</h3><p>" + known2(g.estate.casks, n => n + "樽") + "／資金 " + esc12(known2(g.estate.cash, unit4)) + "</p>";
+  out += "<h3>次の代へ渡すもの</h3><p>" + known2(g.estate.casks, n => n + "たる") + "／資金 " + esc12(known2(g.estate.cash, unit4)) + "</p>";
   let events = "";
   const rumors = firstRegionalRumors(game, id3);
   if (rumors.length) {
@@ -19716,7 +19743,7 @@ function generationSummaryView(id3) {
   const completed = game.generations?.completed.some((era) => era.id === id3);
   if (completed || game.generations?.active.phase === "review") {
     const carried = carriedDirectOffers(game, id3);
-    if (carried.length) out += '<details class="generation-pending"><summary>' + (completed ? "\u6B21\u4EE3\u3078\u5F15\u304D\u7D99\u3044\u3060\u7533\u3057\u51FA" : "\u6B21\u4EE3\u3078\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA") + "</summary>" + carried.map((o) => {
+    if (carried.length) out += '<details class="generation-pending"><summary>' + (completed ? "次の代\u3078\u5F15\u304D\u7D99\u3044\u3060\u7533\u3057\u51FA" : "次の代\u3078\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA") + "</summary>" + carried.map((o) => {
       const store = STORE_CANDIDATES.find((c) => c.id === o.storeId), release3 = game.releases.find((r) => r.id === o.releaseId);
       return "<p>" + esc12(monthLabel(o.month)) + " \xB7 " + esc12(store.name) + "</p>" + (release3 ? button(esc12(releaseTag(release3.productId)) + " \u767A\u58F2\u306E\u9152", "ledger-release", "release:" + release3.id) : "");
     }).join("") + "</details>";
@@ -19725,7 +19752,7 @@ function generationSummaryView(id3) {
     const label = e.kind === "shop-start" ? "\u53D6\u6271\u958B\u59CB" : e.kind === "department-adoption" ? "\u7279\u5225\u53D6\u6271\u3044" : "\u521D\u306E\u9577\u671F\u719F\u6210", detail = e.kind === "mature-bottling" ? ageLabel(e.age) + "\u3067\u30D3\u30F3\u8A70\u3081" : shopName(e.shopId ?? "department");
     events += "<p>" + esc12(known2(e.month, monthLabel)) + " \xB7 " + esc12(label) + "<br>" + esc12(detail) + "</p>";
   }
-  const last = g.lastStatus === "filled" ? (g.lastCaskId !== null ? pastCaskName(g.lastCaskId) + " \xB7 " : "") + "\u305F\u308B\u8A70\u3081\u6E08\u307F" : g.lastStatus === "unfinished" ? "\u672A\u5B8C\u6210\u306E\u539F\u9152\u3092\u5F15\u304D\u3064\u304E" : g.lastStatus === "not-made" ? "\u898B\u9001\u308A" : "\u72B6\u614B\u306E\u8A18\u9332\u306A\u3057";
+  const last = g.lastStatus === "filled" ? (g.lastCaskId !== null ? pastCaskName(g.lastCaskId) + " \xB7 " : "") + "\u305F\u308B\u8A70\u3081\u6E08\u307F" : g.lastStatus === "unfinished" ? "造りかけの原酒\u3092\u5F15\u304D\u3064\u304E" : g.lastStatus === "not-made" ? "\u898B\u9001\u308A" : "\u72B6\u614B\u306E\u8A18\u9332\u306A\u3057";
   events += "<p>\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F<br>" + esc12(last) + "</p>";
   out += "<details><summary>この代の出来事</summary>" + events + "</details>";
   return out + "</article>";
@@ -19793,7 +19820,7 @@ function brandComparisonRecordView(id3) {
 function legacyTradeHistory() {
   const rows2 = game.trade?.history ?? [];
   if (!rows2.length) return "";
-  const labels = { offered: "\u7533\u3057\u51FA", accepted: "\u53D6\u5F15\u958B\u59CB", declined: "\u898B\u9001\u308A", assigned: "\u51FA\u8377\u4E88\u7D04", shipped: "\u5378\u58F2\u51FA\u8377", cancelled: "\u4E88\u7D04\u53D6\u6D88", completed: "\u53D6\u5F15\u5B8C\u4E86" };
+  const labels = { offered: "\u7533\u3057\u51FA", accepted: "\u53D6\u5F15\u958B\u59CB", declined: "\u898B\u9001\u308A", assigned: "\u51FA\u8377\u4E88\u7D04", shipped: "\u5378\u58F2\u51FA\u8377", cancelled: "予約を取り消した", completed: "\u53D6\u5F15\u5B8C\u4E86" };
   return '<details class="ledger-category"><summary>\u4EE5\u524D\u306E\u5378\u53D6\u5F15</summary>' + rows2.map((h) => "<p>" + esc12(known2(h.month, monthLabel)) + " " + esc12(labels[h.kind] ?? h.kind) + "<br>" + esc12(h.partner ?? "") + (Number.isFinite(h.caskId) ? "<br>" + esc12(pastCaskName(h.caskId)) : "") + (Number.isFinite(h.bottles) ? "<br>" + h.bottles + "\u672C" : "") + (Number.isFinite(h.net) ? "<br>\u5165\u91D1 " + money(h.net) : Number.isFinite(h.revenue) ? "<br>\u5165\u91D1 " + money(h.revenue) : "") + "</p>").join("") + "</details>";
 }
 function connectedTownView() {
@@ -19812,7 +19839,7 @@ function ledgerView() {
     body += data.entries.length ? '<div class="ledger-release-list">' + data.entries.slice().reverse().map(releaseRow).join("") + "</div>" : "<p>\u8A18\u9332\u306A\u3057</p>";
   } else if (section === "shops") {
     body = ledgerShopList() + legacyTradeHistory() + connectedTownView();
-  } else body = '<div class="ledger-totals"><p>\u58F2\u4E0A\u7D2F\u8A08 ' + money(game.core.totals.revenue) + "</p><p>\u7DAD\u6301\u8CBB\u7D2F\u8A08 " + money(game.core.totals.upkeep) + "</p></div>";
+  } else body = '<div class="ledger-totals"><p>これまでの売上 ' + money(game.core.totals.revenue) + "</p><p>\u7DAD\u6301\u8CBB\u7D2F\u8A08 " + money(game.core.totals.upkeep) + "</p></div>";
   return nav + body + "<p>" + button("\u6B69\u307F", "ledger-history") + "</p>";
 }
 var shopLedgerSnapshot = null;
@@ -19893,7 +19920,7 @@ function ledgerReleaseView() {
   // The first view is the bottle, its age and its current state. Numbers stay in the optional record.
   let out = '<article class="ledger-release-detail"><span class="release-bottle">' + releaseArt(e.productId, e.profile?.wood ?? 0, e.brandId, e.profile) + "</span><h3>" + esc12(brand?.name ?? e.name ?? "この酒") + (e.productId != null ? " " + esc12(releaseTag(e.productId)) : "") + "</h3><p>" + esc12(known2(e.age, ageLabel)) + " · " + esc12(comparisonStatus(e)) + "</p>";
   out += '<details class="ledger-release-archive"><summary>詳しい記録</summary>';
-  out += copyFacts([["瓶詰め", known2(e.date, monthLabel)], ["元のたる", ledgerCask(e)], ["瓶詰め本数", known2(e.bottles, (n) => n + "本")], ["在庫", known2(e.stock, (n) => n + "本")], ["価格", known2(e.price, (n) => unit4(n) + "／本")], ["自家販売", known2(e.retail.count, (n) => n + "本")], ["売上", known2(e.retail.revenue, money)], [e.deliveryComplete ? "取扱店へ納品" : "確認できた納品", known2(e.deliveries.count, (n) => n + "本")], [e.deliveryComplete ? "入金" : "確認できた入金", known2(e.deliveries.revenue, money)]]);
+  out += copyFacts([["ビン詰め", known2(e.date, monthLabel)], ["元のたる", ledgerCask(e)], ["ビン詰め本数", known2(e.bottles, (n) => n + "本")], ["在庫", known2(e.stock, (n) => n + "本")], ["価格", known2(e.price, (n) => unit4(n) + "／本")], ["自家販売", known2(e.retail.count, (n) => n + "本")], ["売上", known2(e.retail.revenue, money)], [e.deliveryComplete ? "取扱店へ納品" : "確認できた納品", known2(e.deliveries.count, (n) => n + "本")], [e.deliveryComplete ? "入金" : "確認できた入金", known2(e.deliveries.revenue, money)]]);
   if (e.profile) out += flavorTypeView3(e.profile);
   if (comments.length) out += '<section class="release-comments" aria-label="客の感想">' + comments.map((x) => '<p class="quiet">' + esc12(monthLabel(x.month)) + "</p><p>" + esc12(x.text) + "</p>").join("") + "</section>";
   if (e.wholesale) out += "<p>卸売出荷 " + esc12(e.wholesale.partner ?? "") + "</p>" + copyFacts([["出荷", known2(e.wholesale.count, (n) => n + "本")], ["入金", known2(e.wholesale.revenue, money)]]);
@@ -19956,7 +19983,7 @@ function ledgerCaskList() {
   const waiting = caskLoadingView();
   if (waiting) return waiting;
   const rows2 = caskData().casks.slice().sort((a, b) => (a.status === "aging" ? 0 : 1) - (b.status === "aging" ? 0 : 1) || (a.status === "aging" ? caskSlotMap(caskSlots).get(a.caskId) - caskSlotMap(caskSlots).get(b.caskId) : 0));
-  return rows2.length ? '<div class="ledger-release-list">' + rows2.map((c) => '<button type="button" class="ledger-release-row" id="ledger-cask-' + c.caskId + '" data-action="ledger-cask-open" data-id="' + c.caskId + '"><span class="ledger-bottle">' + ledgerBarrel(c) + "</span><span>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + " \xB7 " + esc12(ledgerType(c)) + "<br>" + esc12(known2(c.filledMonth, monthLabel)) + "<br>" + esc12(ledgerCaskStatus(c)) + (cooledCask(c) ? " \xB7 \u51B7\u6697\u6240" : "") + " \xB7 " + esc12(known2(c.age, ageLabel)) + "</span></button>").join("") + "</div>" : "<p>\u8A18\u9332\u306A\u3057</p>";
+  return rows2.length ? '<div class="ledger-release-list">' + rows2.map((c) => '<button type="button" class="ledger-release-row" id="ledger-cask-' + c.caskId + '" data-action="ledger-cask-open" data-id="' + c.caskId + '"><span class="ledger-bottle">' + ledgerBarrel(c) + "</span><span>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + " \xB7 " + esc12(ledgerType(c)) + "<br>" + esc12(known2(c.filledMonth, monthLabel)) + "<br>" + esc12(ledgerCaskStatus(c)) + (cooledCask(c) ? " \xB7 涼しい棚" : "") + " \xB7 " + esc12(known2(c.age, ageLabel)) + "</span></button>").join("") + "</div>" : "<p>\u8A18\u9332\u306A\u3057</p>";
 }
 function openLedgerDetail(kind2, caskId, focusId) {
   const parent = rememberLedger();
@@ -19979,7 +20006,7 @@ function ledgerRecipeDetail() {
   if (!r) return "<p>\u8A18\u9332\u306A\u3057</p>";
   const retained = caskEntry(modal.caskId), c = { ...r, ...retained, initialProfile: r.initialProfile ?? retained?.initialProfile, manualSource: r.source };
   const latest = caskData().recipes.latestManual?.caskId === r.caskId, selected = game.recipeBook?.selectedId ?? null;
-  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(r.savedRecipes.map((x) => x.name).filter(Boolean).join("\uFF0F") || "\u624B\u52D5\u4ED5\u8FBC\u307F") + "</h3><p>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</p>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(r.filledMonth, monthLabel)], ["\u63A1\u53D6", rangeText(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)], ["\u305F\u308B", ledgerType(r)]]) + recipeCardFacts(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice) + "<details><summary>\u539F\u9152</summary>" + ledgerProfile(c.initialProfile) + "</details>";
+  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(r.savedRecipes.map((x) => x.name).filter(Boolean).join("\uFF0F") || "\u624B\u52D5\u4ED5\u8FBC\u307F") + "</h3><p>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</p>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(r.filledMonth, monthLabel)], ["グラスで受ける範囲", rangeText(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)], ["\u305F\u308B", ledgerType(r)]]) + recipeCardFacts(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice) + "<details><summary>\u539F\u9152</summary>" + ledgerProfile(c.initialProfile) + "</details>";
   for (const saved of r.savedRecipes) out += button(selected === saved.id ? "\u4FDD\u5B58\u88FD\u6CD5\u3092\u9078\u629E\u4E2D" : "\u4F7F\u3046", "recipe-select", saved.id, 'aria-pressed="' + (selected === saved.id) + '"');
   if (latest) out += button(selected === null ? "\u524D\u56DE\u306E\u4ED5\u8FBC\u307F\u3092\u9078\u629E\u4E2D" : "\u524D\u56DE\u306E\u4ED5\u8FBC\u307F\u3092\u4F7F\u3046", "recipe-select", "latest", 'aria-pressed="' + (selected === null) + '"');
   if (!r.savedRecipes.length && c.manualSource) out += button("\u88FD\u6CD5\u3092\u6B8B\u3059", "recipe-save", c.caskId, (game.recipeBook?.entries.length ?? 0) >= 64 ? "disabled" : "");
@@ -19994,14 +20021,14 @@ function ledgerRecipeComparison() {
   const rows2 = recipeRows(), a = rows2.find((r) => r.caskId === modal.caskId), b = rows2.find((r) => r.caskId === modal.otherId);
   if (!a || !b) return "<p>\u8A18\u9332\u306A\u3057</p>";
   const pair = [a, b];
-  return '<label for="ledger-compare-choice">\u6BD4\u3079\u308B\u4ED5\u8FBC\u307F</label><select id="ledger-compare-choice">' + rows2.filter((r) => r.caskId !== a.caskId).map((r) => '<option value="' + r.caskId + '"' + (r.caskId === b.caskId ? " selected" : "") + ">" + esc12(pastCaskName(r.caskId, r) + " " + (r.savedRecipes[0]?.name ?? ledgerType(r))) + "</option>").join("") + '</select><div class="nearby-pair">' + pair.map((r) => '<article><span class="nearby-art">' + ledgerBarrel(r) + "</span><strong>" + esc12(pastCaskName(r.caskId, r)) + "</strong></article>").join("") + "</div>" + compareFact("\u63A1\u53D6", ...pair.map((r) => esc12(rangeText(r.initialProfile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)))) + compareFact("\u305F\u308B", ...pair.map((r) => esc12(ledgerType(r)))) + compareFact("\u4ED5\u8FBC\u307F", ...pair.map((r) => esc12(known2(r.filledMonth, monthLabel)))) + FLAVOR_AXES4.map(({ label, key: key2 }) => compareFact(label, ...pair.map((r) => flavorMeter3(r.initialProfile, key2)))).join("");
+  return '<label for="ledger-compare-choice">\u6BD4\u3079\u308B\u4ED5\u8FBC\u307F</label><select id="ledger-compare-choice">' + rows2.filter((r) => r.caskId !== a.caskId).map((r) => '<option value="' + r.caskId + '"' + (r.caskId === b.caskId ? " selected" : "") + ">" + esc12(pastCaskName(r.caskId, r) + " " + (r.savedRecipes[0]?.name ?? ledgerType(r))) + "</option>").join("") + '</select><div class="nearby-pair">' + pair.map((r) => '<article><span class="nearby-art">' + ledgerBarrel(r) + "</span><strong>" + esc12(pastCaskName(r.caskId, r)) + "</strong></article>").join("") + "</div>" + compareFact("グラスで受ける範囲", ...pair.map((r) => esc12(rangeText(r.initialProfile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)))) + compareFact("\u305F\u308B", ...pair.map((r) => esc12(ledgerType(r)))) + compareFact("\u4ED5\u8FBC\u307F", ...pair.map((r) => esc12(known2(r.filledMonth, monthLabel)))) + FLAVOR_AXES4.map(({ label, key: key2 }) => compareFact(label, ...pair.map((r) => flavorMeter3(r.initialProfile, key2)))).join("");
 }
 function ledgerCaskDetail() {
   const waiting = caskLoadingView();
   if (waiting) return waiting;
   const c = caskEntry(modal.caskId);
   if (!c) return "<p>\u8A18\u9332\u306A\u3057</p>";
-  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</h3>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(c.filledMonth, monthLabel)], ["\u305F\u308B", ledgerType(c)], ["\u72B6\u614B", ledgerCaskStatus(c) + (cooledCask(c) ? " \xB7 \u51B7\u6697\u6240" : "")], ["\u719F\u6210", known2(c.age, ageLabel)], ["\u539F\u9152", known2(c.litres, (n) => n.toFixed(1) + " L")]]);
+  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</h3>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(c.filledMonth, monthLabel)], ["\u305F\u308B", ledgerType(c)], ["\u72B6\u614B", ledgerCaskStatus(c) + (cooledCask(c) ? " \xB7 涼しい棚" : "")], ["\u719F\u6210", known2(c.age, ageLabel)], ["\u539F\u9152", known2(c.litres, (n) => n.toFixed(1) + " L")]]);
   if (c.status === "aging") {
     out += button("\u8A66\u3059", "ledger-cask-taste", c.caskId);
     if (game.core.casks.length > 1) out += button("\u6BD4\u3079\u308B", "ledger-cask-compare", c.caskId);
@@ -20025,9 +20052,9 @@ function brandSummary(id3) {
   return "<p>" + esc12(brandReputation(game, id3).label) + '</p><p class="quiet">\u767A\u58F2 ' + stats.releases + "\u56DE<br>\u81EA\u5BB6\u8CA9\u58F2 " + stats.sold + "\u672C<br>\u5B8C\u58F2 " + stats.soldOut + "\u56DE<br>\u7D2F\u8A08\u58F2\u4E0A " + money(stats.revenue) + "<br>\u8CA9\u58F2\u4E2D\u306E\u5728\u5EAB " + stats.sellingStock + "\u672C</p>";
 }
 var shopTerms = (id3) => {
-  if (id3 === "department") return "24\u304B\u6708\u4EE5\u4E0A\uFF0F\u30B7\u30B2\u30AD\u304C\u7A4F\u3084\u304B\uFF0F\u7279\u90785\u672C";
+  if (id3 === "department") return "24\u304B\u6708\u4EE5\u4E0A\uFF0Fシゲキがおだやか\uFF0F\u7279\u90785\u672C";
   const s = SHOPS4.find((x) => x.id === id3);
-  return s ? [s.minAge ? s.minAge + "\u304B\u6708\u4EE5\u4E0A" : "", s.maxRoughness !== null ? "\u30B7\u30B2\u30AD\u304C\u7A4F\u3084\u304B" : "", s.minQuantity + "\u672C\u304B\u3089", "\u6708" + s.monthlyLimit + "\u672C\u307E\u3067"].filter(Boolean).join("\uFF0F") : "";
+  return s ? [s.minAge ? s.minAge + "\u304B\u6708\u4EE5\u4E0A" : "", s.maxRoughness !== null ? "シゲキがおだやか" : "", s.minQuantity + "\u672C\u304B\u3089", "\u6708" + s.monthlyLimit + "\u672C\u307E\u3067"].filter(Boolean).join("\uFF0F") : "";
 };
 var shopName = (id3) => SHOPS4.find((s) => s.id === id3)?.name ?? "\u53D6\u6271\u5E97";
 var offerTarget = (o) => 'data-shop-id="' + esc12(o.shopId) + '" data-offer-id="' + o.id + '"';
@@ -20328,7 +20355,7 @@ function autoWelcomeConnections(state) {
 function shipRegionalWithObservers(s, { partnerId, productId, count, autoSupply = false }) {
   const quote = D.regionalDeliveryQuote(s, productId, partnerId);
   if (!quote.ok || !Number.isInteger(count) || count < 1 || count > quote.maxCount)
-    throw Error(quote.reason || "届ける本数と手元の瓶を確認してください。");
+    throw Error(quote.reason || "届ける本数と手元のビンを確認してください。");
   if (s.operations.length + 2 > PARALLEL_PARAMETERS2.maxOperations)
     throw Error("帳面がいっぱいです。");
   const reserved = D.assignRegionalProduct(s, {
@@ -20494,7 +20521,7 @@ function schedule(continuing = false) {
         const notices = automaticEvents(beforeStep, game, caskName, (id3) => soldOutLabel(game, id3, beforeStep));
         const advancedMonth = game.core.month === beforeStep.core.month + 1;
         const dailyAllowed = advancedMonth && !notices.some((e) => e.id.startsWith("town:")) && dialogueProjection.read(game)?.month !== game.core.month && !game.shop.offer && !game.trade.offer && !game.decisions.length;
-        const visibleMessages = addDailyEvent(notices, beforeStep, game, { allow: dailyAllowed }).map((e) => e.kind === "ambient" ? { ...e, sourceLabel: generationName(generationState()?.id ?? 1) + "のつぶやき" } : e);
+        const visibleMessages = addDailyEvent(notices, beforeStep, game, { allow: dailyAllowed, recent: distilleryPresentation.ids }).map((e) => e.kind === "ambient" ? { ...e, sourceLabel: generationName(generationState()?.id ?? 1) + "のつぶやき" } : e);
         automaticNews.push(visibleMessages);
         noteMapReach();
         marketUI.consume(beforeStep, game);
@@ -20737,15 +20764,15 @@ function autoSupplyControls(shopId, shopName = "") {
     ? button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open") : "");
   let stateLabel = "自分で補充する設定";
   if (enabled) {
-    if (game.core.cash < SUPPLY_STAFF.salary) stateLabel = "待機中（給与不足）";
-    else if (kind === "regional" && wholesaleCapacity(game, shopId)?.remaining === 0) stateLabel = "待機中（今月の買取枠なし）";
+    if (game.core.cash < SUPPLY_STAFF.salary) stateLabel = "待機中（給料不足）";
+    else if (kind === "regional" && wholesaleCapacity(game, shopId)?.remaining === 0) stateLabel = "待機中（今月はもう買い取れない）";
     else if (kind === "regional" && D.regionalDeliveryRows(game, shopId).some((row) => row.count > 0)) stateLabel = "未納品分を優先";
     else if (kind !== "regional" && autoSupplyShelfCount(game, shopId, kind) > 0) stateLabel = "棚に在庫あり・待機中";
     else {
       const products = autoSupplyReleaseCandidates(game, source);
       const inHand = products.some((pid) => autoSupplyHandCount(game, pid) > 0);
       const canRefill = products.some((pid) => autoSupplyEligibleProduct(game, shopId, kind, pid));
-      stateLabel = canRefill ? "次の月に補充予定" : inHand ? "待機中（取扱条件に合う瓶なし）" : "待機中（手元に補充できる瓶なし）";
+      stateLabel = canRefill ? "次の月に補充予定" : inHand ? "待機中（取扱条件に合うビンなし）" : "待機中（手元に補充できるビンなし）";
     }
   }
   const name = kind === "regional" ? "納品" : "補充";
@@ -20760,7 +20787,7 @@ function shopOfferTerms(shopId4) {
   return [store.minAge ? store.minAge + "\u304B\u6708\u4EE5\u4E0A" : "", "1\u672C\u304B\u3089", D.marketRulesMode(game) ? "" : "\u6708" + store.monthlyLimit + "\u672C\u307E\u3067"].filter(Boolean).join("\uFF0F");
 }
 function shopOfferNext(shopId4) {
-  if (D.storeMarketMode(game)) return "\u624B\u5143\u306E\u74F6\u3092\u5E97\u306B\u7F6E\u304F\u3068\u3001\u7FCC\u6708\u304B\u3089\u8CA9\u58F2\u3055\u308C\u307E\u3059\u3002";
+  if (D.storeMarketMode(game)) return "\u624B\u5143\u306Eビン\u3092\u5E97\u306B\u7F6E\u304F\u3068\u3001\u7FCC\u6708\u304B\u3089\u8CA9\u58F2\u3055\u308C\u307E\u3059\u3002";
   return D.shopDemandMode(game) && !(placementEnabled && shopId4 === "town-liquor") ? "\u53D6\u6271\u958B\u59CB\u5F8C\u306F\u6BCE\u6708\u81EA\u52D5\u3067\u767A\u9001" : "\u8CA9\u58F2\u5BA4\u304B\u3089\u5546\u54C1\u3092\u5C4A\u3051\u3089\u308C\u307E\u3059\u3002";
 }
 function shopStartedText(shopId4, brandId) {
@@ -20826,7 +20853,7 @@ function stockistStatus(shopId4) {
   if (shopId4 === "department" && D.departmentInterests(game).some((i) => i.pendingDelivery)) return "\u7FCC\u67085\u672C\u7D0D\u54C1";
   if (shopOffers().some((o) => o.shopId === shopId4)) return "\u7533\u3057\u51FA\u3042\u308A";
   if (stockistProducts(shopId4).some((x) => x.q.ok)) return "\u53D6\u6271\u4E2D";
-  return game.shop.relations.some((r) => (r.shopId ?? "town-liquor") === shopId4) || shopId4 === "department" && D.departmentInterests(game).length ? "\u73FE\u5728\u306F\u7D0D\u54C1\u4E0D\u53EF" : "\u53D6\u6271\u524D";
+  return game.shop.relations.some((r) => (r.shopId ?? "town-liquor") === shopId4) || shopId4 === "department" && D.departmentInterests(game).length ? "今は届けられない" : "\u53D6\u6271\u524D";
 }
 function stockistDirectory() {
   const offers = [], trading = [], upcoming = [];
@@ -20859,7 +20886,7 @@ function departmentOfferInventory(offer) {
   const r = game.releases.find((entry) => entry.id === offer.sourceReleaseId);
   const p = game.core.products.find((entry) => entry.id === r?.productId);
   modal.productId = p?.id ?? null;
-  if (!p || !r) return "<p>この発売回の瓶が見つかりません。別の酒をビン詰めしても、今回の申し出には使えません。</p>";
+  if (!p || !r) return "<p>この発売回のビンが見つかりません。別の酒をビン詰めしても、今回の申し出には使えません。</p>";
   const q = D.shopOfferQuote(game, p.id, "department");
   const hand = D.storeMarketMode(game) ? D.storeMarketInventory(game, p.id).hand : p.stock;
   const opening = "<p>" + esc12(releaseTag(p.id)) + " " + ageLabel(r.age) + "　手元 " + hand + "本</p>";
@@ -20870,7 +20897,7 @@ function departmentOfferInventory(offer) {
       button("販売を始める", "shop-start-sale", p.id, offerTarget(offer));
   }
   if (q.reason === "5本以上の在庫が必要です。") {
-    return opening + "<p>デパートには手元の瓶が5本必要です。店に置いた瓶を戻すか、同じ発売回の瓶を用意してください。</p>" +
+    return opening + "<p>デパートには手元のビンが5本必要です。店に置いたビンを戻すか、同じ発売回のビンを用意してください。</p>" +
       button("販売室で確認", "shop-offer-sales", p.id);
   }
   return opening + '<p>' + esc12(displayReason(q.reason) || "今は納品できません。") + '</p>' +
@@ -20886,7 +20913,7 @@ function departmentDestination(p, release3, invitation) {
     if (!pending && !game.productsById[p.id]?.listed)
       body += button("販売を始める", "list", p.id);
     else if (!pending && !q.ok && D.storeMarketMode(game) && D.storeMarketInventory(game, p.id).hand < 5)
-      body += "<p>店に置いた瓶を販売室で手元に戻せます。</p>";
+      body += "<p>店に置いたビンを販売室で手元に戻せます。</p>";
     body += button(pending ? "\u53D6\u6D88" : "\u76F8\u8AC7\u3092\u7D42\u3048\u308B", "department-cancel", p.id, 'data-selection-id="' + esc12(interest.selectionId) + '"');
   } else if (invitation) body += button("\u76F8\u8AC7", "shop-open-offer", "", offerTarget(invitation));
   else body += "<p>" + (adopted ? "\u4ECA\u56DE\u306E\u4F01\u753B\u306F\u5B8C\u4E86" : adoptions.length ? "\u904E\u53BB\u306B\u63A1\u7528\u5B9F\u7E3E\u3042\u308A" : "\u7533\u3057\u51FA\u5F85\u3061") + "</p><p>5\u672C " + unit4(q.unitPrice) + '/\u672C</p><p class="quiet">' + esc12(displayReason(q.reason) ?? shopTerms("department")) + "</p>";
@@ -21132,8 +21159,20 @@ function bottlingChoiceView(id3) {
   const r = D.bottlingReservation(game, id3), policy = D.commonBottlingPolicy(game);
   return '<div class="bottling-modes" role="group" aria-label="ビン詰めの方法">' + button("自分で行う", "bottling-manual", id3, 'aria-pressed="' + (r?.status !== "active") + '"') + button("任せる", "bottling-delegate", id3, r?.status === "active" ? 'disabled aria-pressed="true"' : 'aria-pressed="false"') + "</div>" + (r ? '<p class="bottling-reservation" role="status">' + esc12(reservationLabel(id3)) + "</p>" : '<p class="quiet">' + esc12(policyLabel(v26BottlingPlan(game))) + "</p>");
 }
+const FIRST_BRAND_NAMES = Object.freeze([
+  "AmberTime", "山ノ音", "Old Brook", "石蔵", "Oak Mist", "朝霧", "麦日和", "Copper Hill",
+  "月ノ森", "Stillwood", "風待ち", "Silver Creek", "雪解", "Quiet Malt", "時ノ庭", "North Glen",
+  "水ノ音", "Golden Field", "夕凪", "Stone Bridge", "木漏れ日", "Oak Valley", "琥珀", "Misty Hill"
+]);
+function sampleBrandName() {
+  const value = new Uint32Array(1);
+  const limit = 2 ** 32 - (2 ** 32 % FIRST_BRAND_NAMES.length);
+  do { crypto.getRandomValues(value); } while (value[0] >= limit);
+  return FIRST_BRAND_NAMES[value[0] % FIRST_BRAND_NAMES.length];
+}
 function firstBrandDraft() {
-  return modal.brandDraft ?? (modal.brandDraft = identityDefaults());
+  if (!distilleryPresentation.draft) distilleryPresentation.setDraft({ ...identityDefaults(), name: sampleBrandName() });
+  return distilleryPresentation.draft;
 }
 function brandSetupView() {
   if (!D.needsBrandSetup(game)) {
@@ -21330,7 +21369,7 @@ function syncModal() {
       return dismissDialog(dialog);
     }
     title = generationName(g.id) + (kind2 === "generation-review" ? "" : "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F");
-    body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>\u305F\u308B\u8A70\u3081\u671F\u9650 " + monthLabel(g.fixedMonth + 12) + "<br>\u672A\u5B8C\u6210\u306E\u539F\u9152\u3082\u5F15\u304D\u3064\u304E</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "\u7E70\u308A\u8FD4\u3057\u4F9D\u983C\u306F\u5F15\u304D\u3064\u304E\u6642\u306B\u7D42\u4E86" : "\u4ED5\u8FBC\u307F\u4E88\u7D04\u306F\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u3064\u304E") + "</p>" : "");
+    body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>\u305F\u308B\u8A70\u3081\u671F\u9650 " + monthLabel(g.fixedMonth + 12) + "<br>造りかけの原酒\u3082\u5F15\u304D\u3064\u304E</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "\u7E70\u308A\u8FD4\u3057\u4F9D\u983C\u306F\u5F15\u304D\u3064\u304E\u6642\u306B\u7D42\u4E86" : "\u4ED5\u8FBC\u307F\u4E88\u7D04\u306F\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u3064\u304E") + "</p>" : "");
     actions = kind2 === "generation-review" ? (recallPreview?.scenes.length ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
   } else if (kind2 === "history" || kind2 === "history-brand" || kind2 === "history-shop") {
     title = kind2 === "history" ? "\u6B69\u307F" : kind2 === "history-brand" ? game.brands.find((b) => b.id === modal.brandId)?.name ?? "\u30D6\u30E9\u30F3\u30C9" : shopName(modal.shopId) + "\u306E\u8A18\u9332";
@@ -21403,7 +21442,7 @@ function syncModal() {
       body += "<p>" + esc12(releaseTag(d.productId)) + "　" + d.count + "本確保<br>" + esc12(monthLabel(d.dueMonth)) + " 納品予定</p>";
     }
     if (modal.shopId !== "department" || departmentContacts.some(i => !i.pendingDelivery) || !offers.length && !reservations.length && !D.departmentAdoptions(game).length)
-      body += modal.shopId !== "department" ? "<p>" + (placementEnabled && modal.shopId === "town-liquor" ? "\u81EA\u5206\u3067\u5C4A\u3051\u308B" : game.shop.relations.some((r) => (r.shopId ?? "town-liquor") === modal.shopId) ? "\u81EA\u52D5\u767A\u9001" : "\u53D6\u6271\u958B\u59CB\u5F8C\u306F\u81EA\u52D5\u767A\u9001") + " \xB7 \u6708" + SHOPS4.find((s) => s.id === modal.shopId).monthlyLimit + "\u672C\u307E\u3067</p>" : items.length ? '<div class="stockist-list">' + items.map(({ p, r, q }) => button(esc12(brandFor(p.id)?.name ?? "\u30A6\u30A4\u30B9\u30AD\u30FC") + "<small>" + releaseTag(p.id) + " \xB7 " + esc12(releaseSource(p.id)) + "<br>\u5728\u5EAB " + p.stock + "\u672C<br>\u8CB7\u53D6 " + unit4(q.unitPrice) + "/\u672C" + (q.ok ? "" : "<br>" + esc12(displayReason(q.reason))) + "</small>", q.ok ? "stockist-product" : "department-product", p.id)).join("") + "</div>" : '<p>\u73FE\u5728\u306F\u7D0D\u54C1\u4E0D\u53EF</p><p class="quiet">' + (modal.shopId === "department" && !D.departmentInterests(game).length ? "\u9650\u5B9A\u53D6\u6271\u3044\u306E\u76F8\u8AC7\u304C\u5FC5\u8981" : "\u7D0D\u54C1\u3067\u304D\u308B\u5728\u5EAB\u306A\u3057") + "</p>";
+      body += modal.shopId !== "department" ? "<p>" + (placementEnabled && modal.shopId === "town-liquor" ? "\u81EA\u5206\u3067\u5C4A\u3051\u308B" : game.shop.relations.some((r) => (r.shopId ?? "town-liquor") === modal.shopId) ? "\u81EA\u52D5\u767A\u9001" : "\u53D6\u6271\u958B\u59CB\u5F8C\u306F\u81EA\u52D5\u767A\u9001") + " \xB7 \u6708" + SHOPS4.find((s) => s.id === modal.shopId).monthlyLimit + "\u672C\u307E\u3067</p>" : items.length ? '<div class="stockist-list">' + items.map(({ p, r, q }) => button(esc12(brandFor(p.id)?.name ?? "\u30A6\u30A4\u30B9\u30AD\u30FC") + "<small>" + releaseTag(p.id) + " \xB7 " + esc12(releaseSource(p.id)) + "<br>\u5728\u5EAB " + p.stock + "\u672C<br>\u8CB7\u53D6 " + unit4(q.unitPrice) + "/\u672C" + (q.ok ? "" : "<br>" + esc12(displayReason(q.reason))) + "</small>", q.ok ? "stockist-product" : "department-product", p.id)).join("") + "</div>" : '<p>今は届けられない</p><p class="quiet">' + (modal.shopId === "department" && !D.departmentInterests(game).length ? "\u9650\u5B9A\u53D6\u6271\u3044\u306E\u76F8\u8AC7\u304C\u5FC5\u8981" : "\u7D0D\u54C1\u3067\u304D\u308B\u5728\u5EAB\u306A\u3057") + "</p>";
     if (modal.shopId === "department" && !departmentContacts.length && !offers.length && D.departmentAdoptions(game).length) {
       const last = D.departmentAdoptions(game).at(-1);
       body += "<p>" + esc12(monthLabel(last.month)) + "　" + last.count + "本納品済み</p>";
@@ -21495,7 +21534,7 @@ function syncModal() {
     title = "\u30D3\u30F3\u8A70\u3081";
     body = "<p>" + esc12(caskLabel(c)) + " " + ageLabel(c.age) + "</p>" + bottlingChoiceView(id3);
     const r = D.bottlingReservation(game, id3);
-    actions = (modal.staffContext && r && r.status !== "completed" ? button(r.status === "paused" ? "\u518D\u958B" : "\u505C\u6B62", r.status === "paused" ? "bottling-resume" : "bottling-pause", id3) : "") + (modal.staffContext && r ? button("\u4E88\u7D04\u53D6\u6D88", "bottling-cancel", id3) : "") + button("\u623B\u308B", modal.staffContext ? "bottling-staff-back" : "cancel");
+    actions = (modal.staffContext && r && r.status !== "completed" ? button(r.status === "paused" ? "\u518D\u958B" : "\u505C\u6B62", r.status === "paused" ? "bottling-resume" : "bottling-pause", id3) : "") + (modal.staffContext && r ? button("予約を取り消す", "bottling-cancel", id3) : "") + button("\u623B\u308B", modal.staffContext ? "bottling-staff-back" : "cancel");
   } else if (kind2 === "product" && D.storeMarketMode(game)) {
     const p = game.core.products.find((x) => x.id === id3), r = releaseFor2(id3), meta = game.productsById[id3];
     if (!p || !r || !meta) {
@@ -21754,7 +21793,7 @@ function render2() {
   const access = $2("collection-access");
   access.hidden = room !== "distill";
   access.setAttribute("aria-valuenow", String(Math.round(100 * Math.max(0, collection.current))));
-  access.setAttribute("aria-valuetext", collection.enabled ? "\u73FE\u5728 " + Math.round(Math.max(0, collection.current) * 100) + "\uFF05" + (collection.start === null ? " \xB7 \u63A1\u53D6\u524D" : " \xB7 \u958B\u59CB " + Math.round(collection.start * 100) + "\uFF05") + (collection.end === null ? "" : " \xB7 \u7D42\u4E86 " + Math.round(collection.end * 100) + "\uFF05") : "\u63A1\u53D6\u524D");
+  access.setAttribute("aria-valuetext", collection.enabled ? "\u73FE\u5728 " + Math.round(Math.max(0, collection.current) * 100) + "\uFF05" + (collection.start === null ? " \xB7 グラスを置く前" : " \xB7 \u958B\u59CB " + Math.round(collection.start * 100) + "\uFF05") + (collection.end === null ? "" : " \xB7 \u7D42\u4E86 " + Math.round(collection.end * 100) + "\uFF05") : "グラスを置く前");
   $2("stop-distill").textContent = collection.expired ? "\u3084\u308A\u76F4\u3059" : collection.enabled && !collection.collected ? "\u3053\u3053\u304B\u3089\u53D6\u308B" : "\u3053\u3053\u307E\u3067\u53D6\u308B";
   $2("stop-distill").disabled = collection.expired ? false : collection.enabled ? collection.collected ? !collection.canStop : !collection.canStart : (game.still.distillation?.progress ?? 0) < PARALLEL_PARAMETERS2.minimumStop;
   $2("collection").hidden = true;
@@ -21776,15 +21815,15 @@ function render2() {
   $2("hire-staff").hidden = !staff.unlocked || staff.hired;
   $2("hire-staff").disabled = !staff.canHire || tasting2 || !!modal && modal.kind !== "staff-panel" || game.decisions.length > 0 || !!game.trade.offer;
   $2("hire-staff").textContent = "\u63A1\u7528";
-  $2("staff-terms").innerHTML = copyFacts([...staff.hired ? [] : [["\u63A1\u7528\u8CBB", money(staff.hireCost)]], ["\u7D66\u4E0E", money(reservation ? reservation.salary ?? 0 : staff.salary) + "\uFF0F\u4ED5\u8FBC\u307F"]]);
+  $2("staff-terms").innerHTML = copyFacts([...staff.hired ? [] : [["\u63A1\u7528\u8CBB", money(staff.hireCost)]], ["給料", money(reservation ? reservation.salary ?? 0 : staff.salary) + "\uFF0F\u4ED5\u8FBC\u307F"]]);
   $2("staff-legacy").hidden = !staffMigrationNotice || !staff.legacy || staff.hired;
-  $2("staff-legacy").textContent = "\u65E7\u4E88\u7D04\u306F\u7D99\u7D9A\u3002\u65B0\u898F\u4F9D\u983C\u304B\u3089\u7D66\u4E0E\u304C\u304B\u304B\u308A\u307E\u3059\u3002";
+  $2("staff-legacy").textContent = "\u65E7\u4E88\u7D04\u306F\u7D99\u7D9A\u3002\u65B0\u898F\u4F9D\u983C\u304B\u3089給料\u304C\u304B\u304B\u308A\u307E\u3059\u3002";
   $2("staff-hire-reason").textContent = !staff.hired && !staff.canHire ? uiText(staff.reason) : "";
   $2("manual-reference").hidden = true;
-  $2("manual-reference").textContent = chosen ? "\u53C2\u7167 " + (chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5") + " \xB7 \u62BD\u51FA\u4F4D\u7F6E " + chosen.stopAt + " / " + extractionMaximum + " \xB7 " + uiText(ECONOMY_PARAMETERS.casks[chosen.type].short) : "";
+  $2("manual-reference").textContent = chosen ? "\u53C2\u7167 " + (chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5") + " \xB7 グラスを戻す位置 " + chosen.stopAt + " / " + extractionMaximum + " \xB7 " + uiText(ECONOMY_PARAMETERS.casks[chosen.type].short) : "";
   $2("open-recipes").hidden = !!reservation;
   $2("open-recipes").disabled = !!reservation || !!modal && modal.kind !== "staff-panel";
-  $2("usual-recipe").innerHTML = recipe ? copyFacts([["\u88FD\u6CD5", reservation?.source ? pastCaskName(reservation.source.caskId, reservation.source) : chosen ? chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5" : "\u524D\u56DE\u306E\u624B\u52D5\u4ED5\u8FBC\u307F"], ["\u63A1\u53D6", rangeText(recipe.flavorChoice, recipe.stopAt)], ["\u305F\u308B", uiText(ECONOMY_PARAMETERS.casks[recipe.type].short)]]) : "";
+  $2("usual-recipe").innerHTML = recipe ? copyFacts([["\u88FD\u6CD5", reservation?.source ? pastCaskName(reservation.source.caskId, reservation.source) : chosen ? chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5" : "\u524D\u56DE\u306E\u624B\u52D5\u4ED5\u8FBC\u307F"], ["グラスで受ける範囲", rangeText(recipe.flavorChoice, recipe.stopAt)], ["\u305F\u308B", uiText(ECONOMY_PARAMETERS.casks[recipe.type].short)]]) : "";
   $2("reserve-usual").hidden = !!reservation || !staff.hired;
   $2("reserve-usual").disabled = !recipe || phase !== "ready" || tasting2 || !!modal && modal.kind !== "staff-panel" || gen?.phase !== "working";
   $2("cancel-usual").hidden = !reservation || automatic && (!reservation.mode || reservation.stopAfter);
@@ -21794,7 +21833,7 @@ function render2() {
   $2("usual-status").textContent = uiText(staffView.detail);
   const rk = JSON.stringify([caskSlots, game.core.casks.map((c) => [c.id, c.age, c.litres, game.notesById[c.id]?.cooled, reservationLabel(c.id)]), warehouseRoom.selectedId, game.generations]);
   if (rk !== rackKey) {
-    $2("cask-rack").innerHTML = slotCasks().map((c, i) => c ? '<button type="button" data-cask-id="' + c.id + '" aria-label="' + esc12(caskLabel(c) + " \xB7 " + ageLabel(c.age) + " \xB7 " + c.litres.toFixed(1) + " L" + (game.notesById[c.id]?.cooled ? " \xB7 \u51B7\u6697\u6240" : "")) + '" aria-pressed="' + (warehouseRoom.selectedId === c.id) + '"><span class="shelf-art" aria-hidden="true">' + codeaCask(c.type, c.age) + "</span><strong>" + caskName(c.id) + "</strong><small>" + ageLabel(c.age) + "</small></button>" : '<span class="shelf-space" aria-label="\u305F\u308B' + (i + 1) + ' \u7A7A\u304D"></span>').join("");
+    $2("cask-rack").innerHTML = slotCasks().map((c, i) => c ? '<button type="button" data-cask-id="' + c.id + '" aria-label="' + esc12(caskLabel(c) + " \xB7 " + ageLabel(c.age) + " \xB7 " + c.litres.toFixed(1) + " L" + (game.notesById[c.id]?.cooled ? " \xB7 涼しい棚" : "")) + '" aria-pressed="' + (warehouseRoom.selectedId === c.id) + '"><span class="shelf-art" aria-hidden="true">' + codeaCask(c.type, c.age) + "</span><strong>" + caskName(c.id) + "</strong><small>" + ageLabel(c.age) + "</small></button>" : '<span class="shelf-space" aria-label="\u305F\u308B' + (i + 1) + ' \u7A7A\u304D"></span>').join("");
     rackKey = rk;
   }
   const contracted = false;
@@ -21821,7 +21860,7 @@ function render2() {
     }
     $2("cask-kind").textContent = caskLabel(c) + (provenanceLabel(c.id) ? " \xB7 " + provenanceLabel(c.id) : "");
     $2("cask-provenance").textContent = provenanceLabel(c.id);
-    $2("age").textContent = ageLabel(c.age) + (n.cooled ? " \xB7 \u51B7\u6697\u6240" : "");
+    $2("age").textContent = ageLabel(c.age) + (n.cooled ? " \xB7 涼しい棚" : "");
     const gk = c.id + ":" + c.wood;
     if (glassKey !== gk) {
       $2("glass").innerHTML = glass(c.wood, { sample: true });
@@ -22139,7 +22178,7 @@ function updateBottleDraft(e) {
     return;
   }
   if (modal?.kind === "quote" && e.target.id === "brand-name" && D.needsBrandSetup(game)) {
-    firstBrandDraft().name = e.target.value;
+    distilleryPresentation.setDraft({ ...firstBrandDraft(), name: e.target.value });
     const label = $2("first-brand-preview-name");
     if (label) label.textContent = e.target.value.trim();
     if (!e.isComposing) {
@@ -22213,7 +22252,7 @@ async function handleModal(e) {
   if (kind2 === "quote" && D.needsBrandSetup(game) && ["brand-bottle", "brand-label"].includes(a)) {
     const field = a === "brand-bottle" ? "bottle" : "label", choices = field === "bottle" ? IDENTITY_BOTTLES : IDENTITY_LABELS;
     if (choices.some((x) => x.id === b.dataset.id)) {
-      firstBrandDraft()[field] = b.dataset.id;
+      distilleryPresentation.setDraft({ ...firstBrandDraft(), [field]: b.dataset.id });
       render2();
     }
     return;
@@ -23070,6 +23109,9 @@ async function installSession(session, { fresh = false } = {}) {
   countdown.cancel();
   stopClock();
   game = session.game;
+  let whisperStorage;
+  try { if (!preview) whisperStorage = localStorage; } catch {}
+  distilleryPresentation = createDistilleryPresentation(whisperStorage, saveScope + SAVE_KEY + ".presentation.v1", fresh);
   caskSlots = session.caskSlots;
   recentLedger = session.recentLedger;
   historyRecord = session.historyRecord;
@@ -23782,7 +23824,7 @@ function syncDistillTools(tools) {
   lever.disabled = !tools.leverEnabled;
   glass2.disabled = !tools.glassEnabled;
   lever.setAttribute("aria-label", tools.leverDown ? "\u30EC\u30D0\u30FC\uFF1A\u4E0B\u3052\u305F\u72B6\u614B" : "\u30EC\u30D0\u30FC\u3092\u4E0B\u306B\u5F15\u304F\uFF08\u30AD\u30FC\u30DC\u30FC\u30C9\u306F\u4E0B\u30AD\u30FC2\u56DE\u3001Enter\uFF09");
-  glass2.setAttribute("aria-label", tools.glassMode === "start" ? "\u30B0\u30E9\u30B9\u3067\u53D7\u3051\u308B" : tools.glassMode === "stop" ? "\u30B0\u30E9\u30B9\u3092\u623B\u3057\u3066\u63A1\u53D6\u3092\u7D42\u3048\u308B" : "\u30B0\u30E9\u30B9");
+  glass2.setAttribute("aria-label", tools.glassMode === "start" ? "\u30B0\u30E9\u30B9\u3067\u53D7\u3051\u308B" : tools.glassMode === "stop" ? "グラスを戻す" : "\u30B0\u30E9\u30B9");
   guide.textContent = tools.hint ?? "";
 }
 boot();
