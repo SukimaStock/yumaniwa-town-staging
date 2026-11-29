@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "53e53d3527ca5d3a649a5f0265f7dd9f0e25f3cdfe614223f30fc59d05d698cf",
+  "plan": {
+    "allowedPaths": [
+      "engine/town-lighting.js",
+      "index.html",
+      "tests/test-town-lighting.cjs"
+    ],
+    "alternativesRejected": [
+      "Global brightness adjustment would brighten the ground",
+      "Shared renderer modification would affect other consumers"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "baseSha": "5d99a689724debca9f05a9aa7a0eee45131348a3",
+    "boundaryCases": [
+      "Ground versus object and player using same source",
+      "Mapped and ambient-only objects",
+      "All five outdoor scenes and indoor exclusion",
+      "Evening transition to night and cache identity"
+    ],
+    "canonicalSources": [
+      "engine/town-lighting.js",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "tests/test-town-lighting.cjs"
+    ],
+    "change": "Keep evening ground unchanged and brighten outdoor actors and props",
+    "changeId": "town-evening-readability-20261129",
+    "classes": [
+      "SYSTEM"
+    ],
+    "compatibility": "No API, saved state, materials, engine version, layout or time boundary changes",
+    "conditionalPaths": [],
+    "currentContract": "Town adapter chooses exposure by period and object ID; night already separates ground, objects and player",
+    "design": "Add immutable evening object/player states using existing renderer periods and choose them only when objectId is present; preserve ground shadow state and other periods",
+    "environment": "staging",
+    "expectedChanges": [
+      "Evening-only ambient exposure 0.90 for objects and 0.98 for player; ground and cast shadows unchanged",
+      "Bump town-lighting script cache revision and add role-specific regression coverage"
+    ],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "data/**",
+      "assets/**",
+      "works/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "hqDecisions": [
+      "Reviewed existing night role separation; reuse adapter state without changing renderer contract or other periods"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "manualChecks": [
+      "Compare outdoor scenes at evening on iPhone",
+      "Check morning noon night and off unchanged"
+    ],
+    "migration": "None",
+    "ownerDecisions": [
+      "2026-11-29 user request: keep ground dark and brighten everything else at the pictured evening time; staging trial only"
+    ],
+    "planLevel": "full",
+    "previousPlanDigest": null,
+    "problem": "Evening currently applies 0.65 ambient to ground and all sprites, reducing legibility",
+    "promotion": "none",
+    "promotionRisk": "No production change; visual adoption requires owner review",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "revision": 0,
+    "revisionReason": null,
+    "rollback": "Revert this PR on staging only",
+    "schema": "yumaniwa-change-plan/0.2",
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "status": "READY",
+    "testPlan": [
+      "node --test tests/test-town-lighting.cjs",
+      "Required PR checks and exact diff review",
+      "Physical iPhone visual check remains unverified until observed"
+    ],
+    "whyExistingIsInsufficient": "Evening has no role-specific exposure"
+  }
+}
