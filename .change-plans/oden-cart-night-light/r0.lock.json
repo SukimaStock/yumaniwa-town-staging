@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "fb0ebc53f609619b90872c98c76c1b699884326d071f058a2a1839577d503aa3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-cart-night-light",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Add subtle night reflection to the alley oden cart.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "5d99a689724debca9f05a9aa7a0eee45131348a3",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "data/alley-oden-cart.js",
+      "engine/town-lighting.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-cart-night-light/r0.lock.json",
+      "data/town-lighting-materials.js",
+      "tests/test-town-lighting.cjs",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "main.js",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Adjust the existing cart fixture locally and invalidate the material script cache.",
+      "Add night color and daytime parity regression coverage."
+    ],
+    "ownerDecisions": [
+      "User explicitly requested this night lighting adjustment on staging."
+    ],
+    "hqDecisions": [
+      "Use the existing fixture and unchanged runtime contract."
+    ],
+    "rulesApplied": [
+      "Staging only, locked scope, trusted CI."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iphone-safari-visual-touch-performance",
+      "author-visual-adoption"
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review",
+      "surface.shared",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging PR.",
+    "outOfScope": [
+      "Production and CI configuration"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari timing, thermal behavior and touch feel",
+      "Author visual acceptance"
+    ],
+    "problem": "Noren and food tray receive little of the existing lantern spill.",
+    "currentContract": "Town scene props and registered materials.",
+    "whyExistingIsInsufficient": "The fixture bounds only cover the lantern.",
+    "design": "Limit the existing fixture to the serving opening and the lantern, with no change to ground pools or emissive masks.",
+    "alternativesRejected": [
+      "Adding a pavement pool for a reflection on opaque art."
+    ],
+    "migration": "No saved data change.",
+    "compatibility": "Keep staging-only controls and existing town scripts.",
+    "boundaryCases": [
+      "Night brightness ordering, unchanged off and daylight, unchanged ground pool and lantern core."
+    ],
+    "testPlan": [
+      "Run town lighting tests, scene validation and the staging PR gate."
+    ],
+    "promotionRisk": "Staging only."
+  }
+}
