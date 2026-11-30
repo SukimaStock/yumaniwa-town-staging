@@ -1,0 +1,76 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1a2597a129b7effd3a4da8ff244289e59fcd5f11d0d4cdebf716e7e9a5f2b9aa",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-control-clarity-20261130",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "AmberTime controls and per-shop restock quantity",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "47da019a8e7a35d0d5878db5eda9eaec99ff9420",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-control-clarity-20261130/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Compact delegation switches; preserve touch targets",
+      "Six-second playback hint in existing Canvas timer",
+      "Semantic action, selection, disabled, secondary and destructive styles across Canvas, dialogs, market and recall; preserve market direct tap and neutral choices",
+      "Optional per-shop restock quantity 1-5 within existing cap, old saves retain prior automatic quantity until configured; replay records explicit changes using existing operation type",
+      "Update bundle cache revision and document button convention"
+    ],
+    "ownerDecisions": [
+      "2026-11-30 user approves four stock items and sets resume hint to six seconds; staging only"
+    ],
+    "rulesApplied": [
+      "Keep production unchanged; preserve existing sale limits, payment and monthly timing, operation history and save version; preserve market direct-tap contract"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone all button roles, choice and disabled transitions, 6s hint",
+      "Staff quantity change, reload and actual automatic restock, old save and zero stock/wholesale capacity"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert UI changes on staging; do not revert optional restock replay reader after generating saves with new count",
+    "outOfScope": [
+      "Production, shared runtime, economic caps, release promotion, save schema version, new dependencies"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone and save replay regression until tested"
+    ]
+  }
+}
