@@ -12729,8 +12729,8 @@ var CanvasScene = class {
     const b = this.view.brewing;
     if (!b) return;
     this.ctx.save();
-    if (disabled) this.ctx.globalAlpha = 0.45;
-    this.window(a.x, a.y, a.w, a.h, pressed ? "#292623" : "#38332b", editable ? "#ae8d60" : "#6c707b");
+    if (disabled) this.ctx.globalAlpha = 0.65;
+    this.window(a.x, a.y, a.w, a.h, disabled ? "#242735" : pressed ? "#19141e" : "#303547", disabled ? "#484b59" : editable ? "#d3ad68" : "#6c707b");
     const labels = [b.malt, b.ferment].map((value) => ({ plain: "\u3075\u3064\u3046", peat: "\u30D4\u30FC\u30C8", short: "\u77ED\u3081", long: "\u9577\u3081" })[value]);
     const unit5 = this.viewport.scale * this.viewport.dpr, measure = (text2) => this.runs(text2, BODY_SIZE).reduce((sum3, run2) => sum3 + run2.width, 0) / unit5;
     const widths = labels.map((label) => Math.ceil(measure(label) / 3) * 3), groups = widths.map((width) => 51 + width), first = a.x + 6, costLeft = a.x + a.w - 30 - measure(this.view.brewingCost ?? "");
@@ -12911,8 +12911,8 @@ var CanvasScene = class {
     }
     this.drawWorld();
     const resume2 = this.activeControls.find((a) => a.key === "toggle-time"), hintEligible = this.view.pauseHint && visible && !this.reducedMotion.matches && resume2 && !resume2.node.disabled;
-    const idle = performance.now() - this.idleSince, hintBright = hintEligible && idle >= 12e3 && Math.floor((idle - 12e3) / 1200) % 2 === 0;
-    this.root.dataset.playbackHint = hintEligible ? idle < 12e3 ? "waiting" : hintBright ? "bright" : "quiet" : "off";
+    const idle = performance.now() - this.idleSince, hintBright = hintEligible && idle >= 6e3 && Math.floor((idle - 6e3) / 1200) % 2 === 0;
+    this.root.dataset.playbackHint = hintEligible ? idle < 6e3 ? "waiting" : hintBright ? "bright" : "quiet" : "off";
     const c = this.ctx, v = this.viewport, view = this.view, l = this.layout;
     c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
     c.fillStyle = shadow;
@@ -13068,7 +13068,7 @@ var CanvasScene = class {
         continue;
       }
       const primary = ["start-distill", "stop-distill", "open-fill", "go-distill"].includes(a.key), quiet = ["open-staff-panel", "shop-offer", "shelf-prev", "shelf-next"].includes(a.key);
-      if (!quiet) this.window(a.x, a.y + (a.key === "toggle-time" ? 3 : 0), a.w, a.h - (a.key === "toggle-time" ? 6 : 0), pressed ? "#19141e" : primary ? "#685038" : "#292b39", primary ? "#ae8d60" : a.key === "toggle-time" ? hintBright ? "#f0e6c8" : "#d8d5df" : "#858995");
+      if (!quiet) this.window(a.x, a.y + (a.key === "toggle-time" ? 3 : 0), a.w, a.h - (a.key === "toggle-time" ? 6 : 0), a.node.disabled ? "#242735" : pressed ? "#19141e" : primary ? "#685038" : "#303547", a.node.disabled ? "#484b59" : primary ? "#d3ad68" : a.key === "toggle-time" ? hintBright ? "#d3ad68" : "#d8d5df" : "#858995");
       else if (pressed) {
         c.fillStyle = "#414350";
         c.fillRect(a.x, a.y, a.w, a.h);
@@ -13101,7 +13101,7 @@ var CanvasScene = class {
     }
     c.restore();
     clearTimeout(this.hintTimer);
-    if (hintEligible) this.hintTimer = setTimeout(() => this.queue(), idle < 12e3 ? 12e3 - idle : 1200 - (idle - 12e3) % 1200);
+    if (hintEligible) this.hintTimer = setTimeout(() => this.queue(), idle < 6e3 ? 6e3 - idle : 1200 - (idle - 6e3) % 1200);
     clearTimeout(this.motionTimer);
     const delays = [this.stillAtmosphere?.nextMs, this.arrival.nextMs, this.warehouseMouse?.nextMs, this.salesShelfGlint?.nextMs, tools?.glassArrowBlink && !this.reducedMotion.matches ? 900 - performance.now() % 900 : null, this.toolGuideMoving ? 120 : null, this.toolReturning ? 30 : null, this.toolSliding ? 16 : null, completionNext].filter((n) => Number.isFinite(n) && n > 0);
     if (delays.length && visible) this.motionTimer = setTimeout(() => {
@@ -15113,23 +15113,33 @@ function payAutoSupplyStaffTransaction(s, value = null) {
   next.operations.push({ key: "auto-supply-staff-pay", value: stamp });
   return next;
 }
+function autoSupplyConfiguredCount(s, shopId) {
+  const count = s.autoSupply?.counts?.[shopId];
+  return Number.isInteger(count) && count >= 1 && count <= 5 ? count : null;
+}
 function autoSupplyPolicyTransaction(s, value) {
   assert17(autoSupplyMode(s) && typeof value?.shopId === "string" && typeof value?.enabled === "boolean", "補充設定を確認してください。");
-  if (value.staffRequired === true && value.enabled) assert17(autoSupplyStaffHired(s), "先に補充担当を雇ってください。");
+  const count = value.count;
+  assert17(count === undefined || Number.isInteger(count) && count >= 1 && count <= 5, "補充本数を確認してください。");
+  if (value.staffRequired === true && (value.enabled || count !== undefined)) assert17(autoSupplyStaffHired(s), "先に補充担当を雇ってください。");
   const kind = autoSupplyKind(s, value.shopId);
-  assert17(kind && (!value.enabled || autoSupplyManualSource(s, value.shopId)), "先に一度、自分で酒を届けてください。");
-  if (!!s.autoSupply.choices[value.shopId] === value.enabled) return s;
+  assert17(kind && (!value.enabled && count === undefined || autoSupplyManualSource(s, value.shopId)), "先に一度、自分で酒を届けてください。");
+  if (!!s.autoSupply.choices[value.shopId] === value.enabled && (count === undefined || autoSupplyConfiguredCount(s, value.shopId) === count)) return s;
   assert17(s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "帳面がいっぱいです。");
   const next = clone8(s);
   if (value.enabled) next.autoSupply.choices[value.shopId] = true;
   else delete next.autoSupply.choices[value.shopId];
-  next.operations.push({ key: "set-auto-supply", value: { shopId: value.shopId, enabled: value.enabled, progress: shopProgress(s), ...value.staffRequired === true ? { staffRequired: true } : {} } });
+  if (count !== undefined) {
+    next.autoSupply.counts ??= {};
+    next.autoSupply.counts[value.shopId] = count;
+  }
+  next.operations.push({ key: "set-auto-supply", value: { shopId: value.shopId, enabled: value.enabled, progress: shopProgress(s), ...value.staffRequired === true ? { staffRequired: true } : {}, ...count === undefined ? {} : { count } } });
   return next;
 }
-function setAutoSupplyPolicy(s, shopId, enabled) {
+function setAutoSupplyPolicy(s, shopId, enabled, count) {
   validateDistillery4(s);
   if (enabled) assert17(autoSupplyStaffHired(s), "先に補充担当を雇ってください。");
-  const next = autoSupplyPolicyTransaction(s, { shopId, enabled, staffRequired: true });
+  const next = autoSupplyPolicyTransaction(s, { shopId, enabled, staffRequired: true, ...count === undefined ? {} : { count } });
   if (next !== s) validateDistillery4(next);
   return next;
 }
@@ -18259,8 +18269,8 @@ var STYLES = `
 .at-recall-player header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
 .at-recall-player h2,.at-recall-player p{margin:0;font:inherit}
 .at-recall-player h2{font-weight:400}
-.at-recall-player button{font:inherit;color:inherit;background:#282832;border:2px solid #5a5a64;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:manipulation}
-.at-recall-player button:disabled{opacity:.4;cursor:default}
+.at-recall-player button{font:inherit;color:inherit;background:#303547;border:2px solid #858995;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+.at-recall-player button:disabled{opacity:1;color:#898b97;background:#242735;border-color:#484b59;cursor:default}
 .at-recall-player button:hover:not(:disabled){background:#282832;border-color:#f0e6c8}
 .at-recall-player button:focus-visible{outline:2px solid #dca050;outline-offset:3px}
 .at-recall-player [data-recall-action=close]{width:44px;flex:none;padding:4px;font-size:24px}
@@ -18279,7 +18289,7 @@ var STYLES = `
 .at-recall-player nav [data-recall-action=next]{grid-column:3;justify-self:start}
 .at-recall-player nav [data-recall-action=toggle]:disabled{visibility:hidden}
 .at-recall-player [data-recall-counter]{margin-left:auto;white-space:nowrap;font-size:.85em;color:#c1bdb0}
-.at-recall-player nav [data-recall-action=next].is-final{border-color:#a0785a;background:#282832}
+.at-recall-player nav [data-recall-action=next].is-final:not(:disabled){border-color:#d3ad68;background:#685038}
 @media(max-height:480px){.at-recall-player .at-recall-caption{padding-block:12px;min-height:0}}
 .at-recall-player [data-recall-beat-cue]{color:#b9a680;min-height:0;font-size:.84em}
 .at-recall-player [data-recall-beat-cue]:empty{display:none}
@@ -20518,6 +20528,7 @@ function applyAutoSupplyBeforeMonth(s) {
     const source = autoSupplyManualSource(next, shopId);
     if (!source) continue;
     const beforeOpCount = next.operations.length;
+    const configuredCount = autoSupplyConfiguredCount(next, shopId);
     try {
       if (source.kind === "regional") {
         // A manual delivery consumes capacity but does not use the staff visit.
@@ -20527,7 +20538,7 @@ function applyAutoSupplyBeforeMonth(s) {
         const rows = D.regionalDeliveryRows(next, shopId).filter((row) => row.count > 0).sort((a, b) => a.productId - b.productId);
         if (rows.length) {
           const row = rows[0], q = D.regionalDeliveryQuote(next, row.productId, shopId);
-          const count = Math.min(5, row.count, q.monthlyRemaining);
+          const count = Math.min(configuredCount ?? 5, row.count, q.monthlyRemaining);
           if (count < 1 || !q.allocationIds.length) continue;
           next = D.deliverRegionalProduct(next, {
             partnerId: shopId, productId: row.productId, contractId: q.contractId,
@@ -20538,7 +20549,7 @@ function applyAutoSupplyBeforeMonth(s) {
           for (const productId of autoSupplyReleaseCandidates(next, source)) {
             if (!autoSupplyEligibleProduct(next, shopId, "regional", productId)) continue;
             const q = D.regionalDeliveryQuote(next, productId, shopId);
-            const count = Math.min(5, source.count, q.maxCount);
+            const count = Math.min(configuredCount ?? Math.min(5, source.count), q.maxCount);
             if (count < 1) continue;
             const recallBeforeDelivery = pendingRecall;
             try {
@@ -20555,7 +20566,7 @@ function applyAutoSupplyBeforeMonth(s) {
       }
       // Refill a shop only once ALL releases on its shelf have sold out.
       if (autoSupplyShelfCount(next, shopId, source.kind) > 0) continue;
-      const target = Math.min(5, source.count);
+      const target = configuredCount ?? Math.min(5, source.count);
       for (const productId of autoSupplyReleaseCandidates(next, source)) {
         if (!autoSupplyEligibleProduct(next, shopId, source.kind, productId)) continue;
         try {
@@ -20926,7 +20937,14 @@ function autoSupplyControls(shopId, shopName = "") {
     }
   }
   const toggle = delegationSwitch("auto-supply-toggle", "", shopName + " " + name, enabled, 'data-shop-id="' + esc12(shopId) + '"');
-  return '<div class="v42-supply-state"><strong>' + name + '</strong>' + toggle
+  const configured = autoSupplyConfiguredCount(game, shopId);
+  const count = configured ?? (kind === "regional" && D.regionalDeliveryRows(game, shopId).some((row) => row.count > 0) ? 5 : Math.min(5, source.count));
+  const attrs = 'data-shop-id="' + esc12(shopId) + '"';
+  const countControls = '<div class="auto-supply-count" role="group" aria-label="' + name + '本数">'
+    + button("−", "auto-supply-less", "", attrs + ' aria-label="本数を減らす"' + (count <= 1 ? " disabled" : ""))
+    + '<output>' + count + '本</output>'
+    + button("＋", "auto-supply-more", "", attrs + ' aria-label="本数を増やす"' + (count >= 5 ? " disabled" : "")) + '</div>';
+  return '<div class="v42-supply-state"><strong>' + name + '</strong>' + toggle + countControls
     + (stateLabel ? '<p class="quiet">' + esc12(stateLabel) + '</p>' : "") + "</div>";
 }
 function shopOfferTerms(shopId4) {
@@ -23064,11 +23082,16 @@ async function handleModal(e) {
     render2();
     return;
   }
-  if (a === "auto-supply-toggle") {
-    const shopId = b.dataset.shopId;
-    if (!(kind2 === "supply-staff-panel" || kind2 === "stockist" && modal.shopId === shopId) || !autoSupplyStaffHired(game) || !autoSupplyManualSource(game, shopId)) return;
-    const enabled = !game.autoSupply.choices[shopId];
-    await act((s) => D.setAutoSupplyPolicy(s, shopId, enabled));
+  if (["auto-supply-toggle", "auto-supply-less", "auto-supply-more"].includes(a)) {
+    const shopId = b.dataset.shopId, source = autoSupplyManualSource(game, shopId);
+    if (!(kind2 === "supply-staff-panel" || kind2 === "stockist" && modal.shopId === shopId) || !autoSupplyStaffHired(game) || !source) return;
+    const enabled = !!game.autoSupply.choices[shopId];
+    if (a === "auto-supply-toggle") await act((s) => D.setAutoSupplyPolicy(s, shopId, !enabled));
+    else {
+      const count = autoSupplyConfiguredCount(game, shopId) ?? (source.kind === "regional" && D.regionalDeliveryRows(game, shopId).some((row) => row.count > 0) ? 5 : Math.min(5, source.count));
+      const nextCount = Math.min(5, Math.max(1, count + (a === "auto-supply-more" ? 1 : -1)));
+      if (nextCount !== count) await act((s) => D.setAutoSupplyPolicy(s, shopId, enabled, nextCount));
+    }
     return;
   }
   if (a === "shop-accept" || a === "shop-decline") {

@@ -875,7 +875,7 @@ html[data-font-state=ready] #action-dialog .ui-number{font-size:inherit!importan
 #action-dialog .staff-casks{display:grid;grid-template-columns:1fr;gap:12px}
 .staff-cask-row{min-width:0;padding:3px 0 9px;border-bottom:3px solid #69717d}
 .staff-cask-row p{margin:3px 0 6px}
-#action-dialog .delegation-switch{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;width:100%;text-align:left}
+#action-dialog .delegation-switch{display:flex;align-items:center;justify-content:flex-start;justify-self:start;align-self:start;gap:12px;min-height:48px;width:max-content;max-width:100%;text-align:left}
 .switch-track{display:inline-block;position:relative;flex:0 0 48px;height:24px;background:#292a34;border:3px solid #8c8c96}
 .switch-track:after{content:"";position:absolute;width:15px;height:12px;left:3px;top:3px;background:#c0bfbb}
 [role=switch][aria-checked=true] .switch-track:after{left:24px;background:#a8bbb0}
@@ -1727,6 +1727,33 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 /* Notice links use the same pixel symbol as room controls and map buttons. */
 :is(#automatic-news,#shop-dialogue-notice) .notice-chevron{display:inline-block;vertical-align:middle;margin-inline-start:calc(var(--icon-cell,3px)*2);white-space:nowrap;pointer-events:none}
 </style>
+<style id="amber-control-roles-20261130">
+/* Action = amber fill; selection = yellow outline; normal = slate;
+   unavailable = flat muted. Equal alternatives never recommend a choice. */
+:root{--at-normal:#303547;--at-line:#858995;--at-primary:#685038;--at-primary-line:#d3ad68;--at-selected:#e4bc66;--at-disabled:#242735;--at-disabled-line:#484b59;--at-disabled-ink:#898b97;--at-danger:#533b3b;--at-danger-line:#b48a7e}
+#action-dialog button:where(:not([role=switch]):not(.map-shop-hit):not(:disabled):not([aria-pressed=true])){background:var(--at-normal);border-color:var(--at-line)}
+#action-dialog button:where(:not([role=switch]):not(.map-shop-hit):not(:disabled))[aria-pressed=true],
+#action-dialog .first-brand :is(.brand-bottles,.brand-labels) button:not(:disabled)[aria-pressed=true],
+#action-dialog .ledger-sections button:not(:disabled)[aria-pressed=true]{background:var(--at-normal);border-color:var(--at-selected);box-shadow:inset 0 0 0 var(--pixel) var(--at-selected),var(--pixel) var(--pixel) #19141e}
+#action-dialog button:not(:disabled):is([data-action=flavor-start],[data-action=fill],[data-action=brand-next],[data-action=bottle],[data-action=placement-confirm],[data-action=shop-deliver],[data-action=shop-accept-deliver],[data-action=regional-deliver],[data-action=stockist-deliver],[data-action=bottling-policy-save],[data-action=generation-handover],[data-action=generation-continue],[data-action=map-continue]),
+#entry-begin:not(:disabled),#entry-continue:not(:disabled),.entry-panel:has(#entry-continue[hidden]) #entry-new:not(:disabled){background:var(--at-primary);border-color:var(--at-primary-line);color:var(--ink)}
+#action-dialog button:not(:disabled):is([data-action=direct-accept],[data-action=direct-decline],[data-action=shop-accept],[data-action=shop-later],[data-action=regional-accept],[data-action=regional-later],[data-action=staff-opportunity-hire],[data-action=staff-opportunity-later],[data-action=choose],[data-action=quote]){background:var(--at-normal);border-color:var(--at-line)}
+#action-dialog .delivery-options button:not(:disabled){background:var(--at-normal);border-color:var(--at-line)}
+#action-dialog button:not(:disabled):is([data-close=true],[data-return=true],#close-dialog){background:#2c2f3f;border-color:#656978;box-shadow:none}
+#action-dialog button:not(:disabled):is([data-action=end-trade],[data-action=cancel-contract],[data-action=cancel-order],[data-action=department-cancel],[data-action=bottling-cancel],[data-action=close-distillery],[data-action=settings-reset]){background:var(--at-danger);border-color:var(--at-danger-line)}
+#action-dialog button:disabled:not(.map-shop-hit),.entry-panel button:disabled{opacity:1;background:var(--at-disabled);border-color:var(--at-disabled-line);color:var(--at-disabled-ink);box-shadow:none;cursor:default}
+#action-dialog .delegation-switch[aria-checked=true]:not(:disabled){border-color:var(--at-selected)}
+#action-dialog .auto-supply-count{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;max-width:100%;width:max-content}
+#action-dialog .auto-supply-count output{text-align:center;white-space:nowrap;min-width:3em}
+#action-dialog .auto-supply-count button{min-width:44px;min-height:44px;padding:3px 8px}
+#market-board button[aria-pressed=true]:not(.market-release):not(:disabled){background:#3f3e45;border-color:var(--at-selected)}
+#market-board .market-release[aria-pressed=true]:not(:disabled){border-color:var(--at-selected);background:transparent}
+#market-board button:disabled:not(.market-stock):not(.market-target){opacity:1;color:var(--at-disabled-ink);border-color:var(--at-disabled-line);box-shadow:none}
+#market-board .market-stock:disabled{opacity:.55;text-decoration:none}
+#market-board .market-target:disabled .market-place-label{color:var(--at-disabled-ink);opacity:.55}
+#market-board .market-target:disabled{cursor:default}
+#market-board .market-target:not(:disabled) .market-place-label{color:var(--ink)}
+</style>
 </head>
 <body data-room="distill" data-entry="true">
 <section id="entry-screen" aria-label="AmberTime タイトル"><div class="entry-layout">
@@ -1882,7 +1909,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=mature-whisky-1"></script>
+<script src="./v69/game.js?rev=control-clarity-20261130-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
