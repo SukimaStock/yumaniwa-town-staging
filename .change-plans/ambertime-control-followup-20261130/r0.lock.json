@@ -1,0 +1,78 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "44821a10a93cc53ef587427fbaa9dbb78efae22b28ae4d2a3062136a45516a1f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-control-followup-20261130",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "AmberTime six follow-up fixes: staff offer gate, copy, selection outline, switch layout, glass gesture and department offer",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "3775f5f8f83aa91b2545d5eb45ff2180e8d0075a",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-control-followup-20261130/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/tests/v69-control-followup.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Require actual staff offer eligibility or previously noticed offer for new hires in UI; preserve existing model replay and hired staff",
+      "Shorten range label; single-pixel-unit selection outline; prevent switch label wrap while preserving touch height",
+      "Latch valid horizontal glass intent, commit once and animate toward saved position without intermediate rollback; preserve tap, lever and cancellation",
+      "Remove redundant department consultation step where possible; one explicit five-bottle confirmation can list and queue using existing atomic save, preserving stock guards and next-month settlement",
+      "Update cache revision, local rules and focused regression tests"
+    ],
+    "ownerDecisions": [
+      "User 2026-11-30 requests six follow-up fixes after device review; staging only"
+    ],
+    "rulesApplied": [
+      "Keep old replay and save version unchanged; no new operation type or economic rule; retain explicit department consent, inventory reservation, cancellation, payment timing and existing staff offer thresholds"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone staff before and after actual offer, switch one line and outline thickness",
+      "Glass both directions, short intentional swipe, reverse/vertical/cancel, slow save and tap",
+      "Department offer listed/unlisted, insufficient stock and cancellation; old save reload"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this work-only PR; existing operation shapes and old save reader remain unchanged",
+    "outOfScope": [
+      "Production, town shared runtime, staff thresholds, save format, prices and other stores"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone and full browser/replay regression until observed"
+    ]
+  }
+}
