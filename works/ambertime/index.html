@@ -875,8 +875,8 @@ html[data-font-state=ready] #action-dialog .ui-number{font-size:inherit!importan
 #action-dialog .staff-casks{display:grid;grid-template-columns:1fr;gap:12px}
 .staff-cask-row{min-width:0;padding:3px 0 9px;border-bottom:3px solid #69717d}
 .staff-cask-row p{margin:3px 0 6px}
-#action-dialog .delegation-switch{display:inline-flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;justify-self:start;align-self:start;gap:12px;min-height:48px;width:max-content;min-width:max-content;max-width:100%;text-align:left;white-space:nowrap;overflow-wrap:normal}
-#action-dialog .delegation-switch>span:last-child{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;writing-mode:horizontal-tb}
+#action-dialog .delegation-switch{display:inline-grid;grid-template-columns:48px max-content;align-items:center;justify-content:start;justify-self:start;align-self:start;gap:12px;min-height:48px;box-sizing:border-box;padding-inline:12px;width:max-content;min-width:calc(48px + 12px + 3em + 24px + 2 * var(--pixel));max-width:100%;text-align:left;white-space:nowrap;overflow-wrap:normal}
+#action-dialog .delegation-switch>span:last-child{min-width:3em;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;writing-mode:horizontal-tb}
 .switch-track{display:inline-block;position:relative;flex:0 0 48px;height:24px;background:#292a34;border:3px solid #8c8c96}
 .switch-track:after{content:"";position:absolute;width:15px;height:12px;left:3px;top:3px;background:#c0bfbb}
 [role=switch][aria-checked=true] .switch-track:after{left:24px;background:#a8bbb0}
@@ -1910,7 +1910,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=control-followup-20261130-1"></script>
+<script src="./v69/game.js?rev=save-recovery-20261201-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

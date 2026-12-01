@@ -60,20 +60,22 @@ async function run(bundle,html,assert) {
   await check('department: single confirmation, no preview mutation, insufficient stock blocks',()=>{
     const source=extract('function departmentOfferCandidate(s, productId)','function departmentDestination(');
     const game={releases:[{id:1,productId:2,age:36}],core:{products:[{id:2,stock:6}]},productsById:{2:{listed:false}}},modal={};
-    const D={listBottles:(s,id)=>({...s,productsById:{...s.productsById,[id]:{listed:true}}}),shopOfferQuote:(s,id)=>({ok:s.productsById[id].listed&&s.core.products[0].stock>=5,reason:'5本以上の在庫が必要です。',selectionId:'one'}),storeMarketMode:()=>false};
+    let observed=0;
+    const native={listBottles:(s,id)=>({...s,productsById:{...s.productsById,[id]:{listed:true}}})};
+    const D={listBottles:(s,id)=>{observed++;return native.listBottles(s,id);},shopOfferQuote:(s,id)=>({ok:s.productsById[id].listed&&s.core.products[0].stock>=5,reason:'5本以上の在庫が必要です。',selectionId:'one'}),storeMarketMode:()=>false};
     const button=(label,action)=>'<button data-action="'+action+'">'+label+'</button>';
-    const f=new Function('D','game','modal','button','esc12','releaseTag','ageLabel','offerTarget','displayReason',source+'return {departmentOfferCandidate,departmentOfferInventory};')(D,game,modal,button,String,String,String,()=>'',String);
+    const f=new Function('D','partner_orders_exports','game','modal','button','esc12','releaseTag','ageLabel','offerTarget','displayReason',source+'return {departmentOfferCandidate,departmentOfferInventory};')(D,native,game,modal,button,String,String,String,()=>'',String);
     const offer={sourceReleaseId:1};let markup=f.departmentOfferInventory(offer);
     eq((markup.match(/shop-accept-deliver/g)||[]).length,1,'one confirm');assert(!markup.includes('shop-start-sale'),'no separate list');
-    eq(game.productsById[2].listed,false,'no mutation');eq(f.departmentOfferCandidate(game,2).productsById[2].listed,true,'candidate');
+    eq(game.productsById[2].listed,false,'no mutation');eq(observed,0,'quote not observed');eq(f.departmentOfferCandidate(game,2).productsById[2].listed,true,'candidate');eq(observed,1,'confirmed operation observed');
     game.productsById[2].listed=true;eq(f.departmentOfferCandidate(game,2),game,'listed unchanged');game.core.products[0].stock=4;
     markup=f.departmentOfferInventory(offer);assert(!markup.includes('shop-accept-deliver'),'blocked');assert(markup.includes('shop-offer-sales'),'recovery');
     assert(bundle.includes('D.acceptShopDelivery(departmentOfferCandidate(s, id3), id3, n, target.shopId, target.offerId)'),'atomic path');
   });
   await check('CSS outline, switch and short label',()=>{
     assert(!html.includes('box-shadow:inset 0 0 0 var(--pixel) var(--at-selected)'),'single outline');
-    assert(html.includes('min-width:max-content;max-width:100%;text-align:left;white-space:nowrap'),'compact switch');
-    assert(html.includes('.delegation-switch>span:last-child{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;writing-mode:horizontal-tb}'),'nowrap label');
+    assert(html.includes('min-width:calc(48px + 12px + 3em + 24px + 2 * var(--pixel));max-width:100%;text-align:left;white-space:nowrap'),'compact switch');
+    assert(html.includes('.delegation-switch>span:last-child{min-width:3em;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;writing-mode:horizontal-tb}'),'nowrap label');
     assert(!bundle.includes('["グラスで受ける範囲",'),'short labels');
   });
   return results;
