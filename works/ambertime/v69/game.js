@@ -7948,6 +7948,7 @@ var DistillToolInput = class {
   } }) {
     Object.assign(this, { root: root2, lever, glass: glass2, read, onAction, onChange });
     this.gesture = null;
+    this.glassCommitPending = false;
     this.keyboardStep = null;
     this.disposers = [];
     this.destroyed = false;
@@ -7990,7 +7991,7 @@ var DistillToolInput = class {
     listen(win?.visualViewport, "scroll", () => this.cancel());
   }
   allowed(kind2, v = this.read()) {
-    return !this.destroyed && !!v?.visible && (kind2 === "lever" ? v.leverEnabled && !v.leverDown : v.glassEnabled && ["start", "stop"].includes(v.glassMode));
+    return !this.destroyed && !!v?.visible && (kind2 === "lever" ? v.leverEnabled && !v.leverDown : !this.glassCommitPending && v.glassEnabled && ["start", "stop"].includes(v.glassMode));
   }
   emit(leverStep = null, glassOffset = null) {
     this.onChange({ leverStep, glassOffset });
@@ -8041,24 +8042,50 @@ var DistillToolInput = class {
     e.preventDefault();
     g.dx = e.clientX - g.start.x;
     g.dy = e.clientY - g.start.y;
-    g.drag ||= Math.hypot(g.dx, g.dy) > pointerCss.drag;
+    g.drag ||= Math.hypot(g.dx, g.dy) >= pointerCss.drag;
     if (g.kind === "lever") this.emit(g.dy >= pointerCss.leverDown ? 2 : g.dy >= pointerCss.leverMiddle ? 1 : 0, null);
-    else this.emit(null, g.mode === "start" ? clamp6(g.dx, -g.travel, 0) : clamp6(g.dx, 0, g.travel));
+    else {
+      const direction = g.mode === "start" ? -g.dx : g.dx;
+      this.emit(null, g.mode === "start" ? clamp6(g.dx, -g.travel, 0) : clamp6(g.dx, 0, g.travel));
+      // A short intentional horizontal movement is enough. Finish from that
+      // position after the saved action resolves, rather than snapping back.
+      if (direction >= pointerCss.drag && direction > Math.abs(g.dy)) this.commitGlass(g);
+    }
+  }
+  commitGlass(g = null) {
+    if (!this.allowed("glass") || g && (this.gesture !== g || stateKey(this.read()) !== g.key)) return;
+    this.glassCommitPending = true;
+    this.gesture = null;
+    this.release(g);
+    const finish = () => {
+      this.glassCommitPending = false;
+      if (!this.destroyed) this.emit();
+    };
+    try {
+      Promise.resolve(this.onAction("glass")).then(finish, finish);
+    } catch (error) {
+      finish();
+      throw error;
+    }
   }
   up(e) {
     const g = this.gesture;
     if (!g || g.id !== e.pointerId) return;
     this.move(e);
     if (this.gesture !== g) return;
-    const direction = g.mode === "start" ? -g.dx : g.dx;
-    const valid3 = g.kind === "lever" ? g.dy >= pointerCss.leverDown && g.dy > Math.abs(g.dx) : !g.drag || direction >= Math.min(pointerCss.glassCommitMax, g.travel * pointerCss.glassCommitRatio) && Math.abs(g.dx) > Math.abs(g.dy);
+    if (g.kind === "glass" && !g.drag) {
+      this.commitGlass(g);
+      return;
+    }
+    const valid3 = g.kind === "lever" && g.dy >= pointerCss.leverDown && g.dy > Math.abs(g.dx);
     this.gesture = null;
     this.release(g);
     this.emit();
     if (valid3 && this.allowed(g.kind) && stateKey(this.read()) === g.key) this.onAction(g.kind);
   }
   commit(kind2) {
-    if (this.allowed(kind2)) this.onAction(kind2);
+    if (kind2 === "glass") this.commitGlass();
+    else if (this.allowed(kind2)) this.onAction(kind2);
   }
   key(kind2, e) {
     if (kind2 !== "lever" || !this.allowed("lever") || this.gesture) return;
@@ -19462,6 +19489,22 @@ var staffJobs = {
 };
 var jobName = (kind2) => staffJobs[kind2].name;
 var jobStatus = (kind2) => staffJobs[kind2].status(game);
+function staffOfferNoticed(s, job) {
+  return job === "supply" ? s.autoSupply?.opportunityNoticed === true : s.staffProgression?.[job]?.noticed === true;
+}
+function staffOfferAvailable(s, job) {
+  return staffOfferNoticed(s, job) || D.staffOpportunities(s).some(o => o.kind === job);
+}
+function roomStaffAccessForGame(room2, statuses) {
+  const job = room2 === "distill" ? "distill" : room2 === "warehouse" ? "bottling" : room2 === "sales" ? "supply" : null;
+  if (!job || !statuses[job] || !(statuses[job].hired || staffOfferAvailable(game, job))) return null;
+  return roomStaffAccess(room2, { ...statuses, [job]: { ...statuses[job], unlocked: true } });
+}
+function staffOfferModal(job, returnModal = null, source = null) {
+  if (!staffOfferAvailable(game, job) || jobStatus(job).hired) return null;
+  const pending = !staffOfferNoticed(game, job);
+  return { kind: "staff-opportunity", job, returnModal, source, encounter: pending, noticePending: pending };
+}
 function showStaffOpportunity(returnModal = null) {
   if (!game || game.tastingId !== null || game.decisions.length || !preview && !canSave) return false;
   const opportunity = D.staffOpportunities(game)[0];
@@ -19478,6 +19521,7 @@ async function acknowledgeStaffOpportunity() {
     if (!await saveCandidate(next)) return;
     game = next;
     target.noticePending = false;
+    if (modal === target) render2();
   } catch (e) {
     runtimeHalted = true;
     storageNotice(e.message);
@@ -19485,13 +19529,12 @@ async function acknowledgeStaffOpportunity() {
 }
 function openRoomStaff() {
   if (!game || modal || !preview && !canSave) return;
-  const access = roomStaffAccess(room, { distill: D.staffStatus(game), bottling: D.bottlingStaffStatus(game), supply: autoSupplyStaffStatus(game) });
+  const access = roomStaffAccessForGame(room, { distill: D.staffStatus(game), bottling: D.bottlingStaffStatus(game), supply: autoSupplyStaffStatus(game) });
   if (!access) return;
   countdown.cancel();
   stopClock();
   deliveryNotice = "";
-  const pending = access.kind === "staff-opportunity" && D.staffOpportunities(game).some((o) => o.kind === access.job);
-  modal = access.kind === "staff-opportunity" ? { kind: access.kind, job: access.job, source: "room", returnModal: null, encounter: pending, noticePending: pending } : { kind: access.kind };
+  modal = access.kind === "staff-opportunity" ? staffOfferModal(access.job, null, "room") : { kind: access.kind };
   render2();
 }
 function staffCostView(kind2) {
@@ -19503,7 +19546,7 @@ function staffCostView(kind2) {
   return "<p>" + copyFacts(costs) + "</p>" + (status.hired ? "" : '<p class="quiet">' + job.payment + "。待機中は無料</p>") + reason;
 }
 function staffManagerView() {
-  return Object.keys(staffJobs).filter((job) => jobStatus(job).unlocked || jobStatus(job).hired).map((job) => {
+  return Object.keys(staffJobs).filter((job) => jobStatus(job).hired || staffOfferAvailable(game, job)).map((job) => {
     const status = jobStatus(job);
     return '<section class="staff-job"><h3>' + jobName(job) + "</h3>" + staffCostView(job)
       + (status.hired ? button("詳細設定", "staff-job-open", job) : button("採用 " + money(status.hireCost), "staff-job-hire", job)) + "</section>";
@@ -20154,7 +20197,7 @@ function ledgerRecipeDetail() {
   if (!r) return "<p>\u8A18\u9332\u306A\u3057</p>";
   const retained = caskEntry(modal.caskId), c = { ...r, ...retained, initialProfile: r.initialProfile ?? retained?.initialProfile, manualSource: r.source };
   const latest = caskData().recipes.latestManual?.caskId === r.caskId, selected = game.recipeBook?.selectedId ?? null;
-  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(r.savedRecipes.map((x) => x.name).filter(Boolean).join("\uFF0F") || "\u624B\u52D5\u4ED5\u8FBC\u307F") + "</h3><p>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</p>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(r.filledMonth, monthLabel)], ["グラスで受ける範囲", rangeText(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)], ["\u305F\u308B", ledgerType(r)]]) + recipeCardFacts(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice) + "<details><summary>\u539F\u9152</summary>" + ledgerProfile(c.initialProfile) + "</details>";
+  let out = '<article class="ledger-cask-detail"><span class="release-bottle">' + ledgerBarrel(c) + "</span><h3>" + esc12(r.savedRecipes.map((x) => x.name).filter(Boolean).join("\uFF0F") || "\u624B\u52D5\u4ED5\u8FBC\u307F") + "</h3><p>" + esc12(c.status === "aging" ? caskName(c.caskId) : pastCaskName(c.caskId, c)) + "</p>" + copyFacts([["\u4ED5\u8FBC\u307F", known2(r.filledMonth, monthLabel)], ["範囲", rangeText(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice, r.stopAt)], ["\u305F\u308B", ledgerType(r)]]) + recipeCardFacts(c.initialProfile?.flavor?.choice ?? c.profile?.flavor?.choice ?? r.source?.flavorChoice) + "<details><summary>\u539F\u9152</summary>" + ledgerProfile(c.initialProfile) + "</details>";
   for (const saved of r.savedRecipes) out += button(selected === saved.id ? "\u4FDD\u5B58\u88FD\u6CD5\u3092\u9078\u629E\u4E2D" : "\u4F7F\u3046", "recipe-select", saved.id, 'aria-pressed="' + (selected === saved.id) + '"');
   if (latest) out += button(selected === null ? "\u524D\u56DE\u306E\u4ED5\u8FBC\u307F\u3092\u9078\u629E\u4E2D" : "\u524D\u56DE\u306E\u4ED5\u8FBC\u307F\u3092\u4F7F\u3046", "recipe-select", "latest", 'aria-pressed="' + (selected === null) + '"');
   if (!r.savedRecipes.length && c.manualSource) out += button("\u88FD\u6CD5\u3092\u6B8B\u3059", "recipe-save", c.caskId, (game.recipeBook?.entries.length ?? 0) >= 64 ? "disabled" : "");
@@ -20822,14 +20865,14 @@ function finishDistillation() {
   const manual2 = game?.usual?.reservation?.status !== "active";
   const collection = D.collectionState(game);
   if (collection.expired) {
-    act(D.restartRangeDistillation, () => message(""));
+    return act(D.restartRangeDistillation, () => message(""));
     return;
   }
   if (collection.enabled && !collection.collected) {
-    if (collection.canStart) act(D.beginCollection);
-    return;
+    if (collection.canStart) return act(D.beginCollection);
+    return false;
   }
-  if (game?.still.phase === "distilling" && !modal && (collection.enabled ? collection.canStop : game.still.distillation.progress >= PARALLEL_PARAMETERS2.minimumStop)) act(D.stopDistillation, null, () => {
+  if (game?.still.phase === "distilling" && !modal && (collection.enabled ? collection.canStop : game.still.distillation.progress >= PARALLEL_PARAMETERS2.minimumStop)) return act(D.stopDistillation, null, () => {
     message("");
     const spiritId = game.core.spirit?.id;
     if (manual2) {
@@ -20921,7 +20964,7 @@ function autoSupplyControls(shopId, shopName = "") {
   if (!kind) return "";
   const name = kind === "regional" ? "納品" : "補充";
   if (!source) return '<p class="quiet">最初の納品後に' + name + 'を任せられます。</p>';
-  if (!autoSupplyStaffHired(game)) return '<div class="v42-supply-state"><p class="quiet">補充担当者は未採用です。</p></div>' + (autoSupplyStaffStatus(game).unlocked
+  if (!autoSupplyStaffHired(game)) return '<div class="v42-supply-state"><p class="quiet">補充担当者は未採用です。</p></div>' + (staffOfferAvailable(game, "supply")
     ? button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open") : "");
   let stateLabel = "";
   if (enabled) {
@@ -21048,20 +21091,22 @@ function stockistDirectory() {
   return section("届いた申し出", offers, "directory-offers") + section("取引中", trading) +
     section("取扱前", upcoming) || "<p>取扱店なし</p>";
 }
+function departmentOfferCandidate(s, productId) {
+  return s.productsById[productId]?.listed ? s : D.listBottles(s, productId);
+}
 function departmentOfferInventory(offer) {
   const r = game.releases.find((entry) => entry.id === offer.sourceReleaseId);
   const p = game.core.products.find((entry) => entry.id === r?.productId);
   modal.productId = p?.id ?? null;
   if (!p || !r) return "<p>この発売回のビンが見つかりません。別の酒をビン詰めしても、今回の申し出には使えません。</p>";
-  const q = D.shopOfferQuote(game, p.id, "department");
+  const listed = game.productsById[p.id]?.listed === true;
+  let q;
+  try { q = D.shopOfferQuote(departmentOfferCandidate(game, p.id), p.id, "department"); }
+  catch (error) { q = { ok: false, reason: error?.message }; }
   const hand = D.storeMarketMode(game) ? D.storeMarketInventory(game, p.id).hand : p.stock;
   const opening = "<p>" + esc12(releaseTag(p.id)) + " " + ageLabel(r.age) + "　手元 " + hand + "本</p>";
-  if (q.ok) return opening + "<p>この発売回から5本を預けると、翌月デパートに納品されます。</p>" +
+  if (q.ok) return opening + (listed ? "<p>この発売回から5本を預けると、翌月デパートに納品されます。</p>" : "<p>販売を始め、この発売回から5本を預けます。翌月デパートに納品されます。</p>") +
     button("翌月5本を納品", "shop-accept-deliver", p.id, offerTarget(offer) + ' data-count="5" data-selection-id="' + esc12(q.selectionId ?? "") + '"');
-  if (!game.productsById[p.id]?.listed && q.reason === "販売を始めると承認できます。") {
-    return opening + "<p>まだ販売を始めていないため、納品を承認できません。先にこの酒の販売を始めてください。</p>" +
-      button("販売を始める", "shop-start-sale", p.id, offerTarget(offer));
-  }
   if (q.reason === "5本以上の在庫が必要です。") {
     return opening + "<p>デパートには手元のビンが5本必要です。店に置いたビンを戻すか、同じ発売回のビンを用意してください。</p>" +
       button("販売室で確認", "shop-offer-sales", p.id);
@@ -21492,7 +21537,7 @@ function syncModal() {
     title = jobName(modal.job);
     const status = jobStatus(modal.job);
     body = (modal.encounter ? staffEncounterMarkup(modal.job) : "") + staffCostView(modal.job);
-    actions = button("\u63A1\u7528\u3059\u308B", "staff-opportunity-hire", modal.job, status.canHire ? "" : "disabled") + button(modal.encounter ? "見送る" : "戻る", "staff-opportunity-later");
+    actions = button("\u63A1\u7528\u3059\u308B", "staff-opportunity-hire", modal.job, status.canHire && staffOfferNoticed(game, modal.job) && !modal.noticePending ? "" : "disabled") + button(modal.encounter ? "見送る" : "戻る", "staff-opportunity-later");
   } else if (kind2 === "bottler-panel") {
     title = "\u30D3\u30F3\u8A70\u3081\u62C5\u5F53\u8005";
     body = bottlerManagerView();
@@ -21525,7 +21570,7 @@ function syncModal() {
     const status = D.staffStatus(game), mayUse = status.hired;
     title = "\u4ED5\u8FBC\u307F";
     body = staffRequestView();
-    actions = mayUse ? delegationSwitch("staff-confirm", "", "仕込み", false, staffCanRequest() ? "" : "disabled") : button("\u63A1\u7528 " + money(status.hireCost), "staff-hire-request", "", status.canHire && !game.decisions.length && !game.trade.offer ? "" : "disabled");
+    actions = mayUse ? delegationSwitch("staff-confirm", "", "仕込み", false, staffCanRequest() ? "" : "disabled") : button("\u63A1\u7528 " + money(status.hireCost), "staff-hire-request", "", staffOfferNoticed(game, "distill") && status.canHire && !game.decisions.length && !game.trade.offer ? "" : "disabled");
     if (!staffCanRequest()) body += '<p class="quiet">' + (generationState()?.phase !== "working" ? "\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F\u306F\u81EA\u5206\u3067\u884C\u3044\u307E\u3059\u3002" : game.usual.reservation ? "\u4F9D\u983C\u6E08\u307F" : "\u4ECA\u306E\u4F5C\u696D\u304C\u7D42\u308F\u3063\u3066\u304B\u3089") + "</p>";
     actions += button("\u623B\u308B", "staff-back");
   } else if (kind2 === "history-generation") {
@@ -21552,7 +21597,7 @@ function syncModal() {
     title = "\u53D6\u6271\u5E97";
     body = stockistDirectory();
     if (autoSupplyStaffHired(game)) body += '<p class="quiet">補充担当がいます。店ごとに任せる範囲を選べます。</p>';
-    else if (autoSupplyStaffStatus(game).unlocked) body += button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open");
+    else if (staffOfferAvailable(game, "supply")) body += button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open");
     actions = button("\u623B\u308B", "cancel");
   } else if (kind2 === "stockist" && game.localDistribution?.offers.some((o) => o.storeId === modal.shopId && o.status !== "declined")) {
     const direct = game.localDistribution.offers.find((o) => o.storeId === modal.shopId && o.status !== "declined");
@@ -22029,7 +22074,7 @@ function render2() {
   $2("distill-direction").textContent = "";
   const quote2 = D.usualQuote(game), reference = D.selectedUsualRecipe(game), recipe = reservation?.recipe ?? reference, staff = staffDisplayStatus();
   const chosen = game.recipeBook?.entries.find((r) => r.id === game.recipeBook.selectedId);
-  const bottler = D.bottlingStaffStatus(game), staffAccess = roomStaffAccess(room, { distill: staff, bottling: bottler, supply: autoSupplyStaffStatus(game) });
+  const bottler = D.bottlingStaffStatus(game), staffAccess = roomStaffAccessForGame(room, { distill: staff, bottling: bottler, supply: autoSupplyStaffStatus(game) });
   $2("staff-panel").hidden = !staff.unlocked;
   $2("open-staff-panel").hidden = !staffAccess;
   $2("open-staff-panel").textContent = staffAccess?.label ?? "\u62C5\u5F53\u8005";
@@ -22037,8 +22082,8 @@ function render2() {
   $2("open-staff-panel").setAttribute("aria-label", (staffAccess?.label ?? "\u62C5\u5F53\u8005") + "\u3092\u958B\u304F" + (staffWaiting ? " \u7533\u3057\u51FA\u3042\u308A" : ""));
   $2("open-staff-panel").toggleAttribute("data-pending-opportunity", staffWaiting);
   $2("staff-heading").innerHTML = '<span class="staff-person" aria-hidden="true"></span>\u84B8\u7559\u62C5\u5F53\u8005';
-  $2("hire-staff").hidden = !staff.unlocked || staff.hired;
-  $2("hire-staff").disabled = !staff.canHire || tasting2 || !!modal && modal.kind !== "staff-panel" || game.decisions.length > 0 || !!game.trade.offer;
+  $2("hire-staff").hidden = !staffOfferNoticed(game, "distill") || staff.hired;
+  $2("hire-staff").disabled = !staffOfferNoticed(game, "distill") || !staff.canHire || tasting2 || !!modal && modal.kind !== "staff-panel" || game.decisions.length > 0 || !!game.trade.offer;
   $2("hire-staff").textContent = "\u63A1\u7528";
   $2("staff-terms").innerHTML = copyFacts([...staff.hired ? [] : [["\u63A1\u7528\u8CBB", money(staff.hireCost)]], ["給料", money(reservation ? reservation.salary ?? 0 : staff.salary) + "\uFF0F\u4ED5\u8FBC\u307F"]]);
   $2("staff-legacy").hidden = !staffMigrationNotice || !staff.legacy || staff.hired;
@@ -22048,7 +22093,7 @@ function render2() {
   $2("manual-reference").textContent = chosen ? "\u53C2\u7167 " + (chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5") + " \xB7 グラスを戻す位置 " + chosen.stopAt + " / " + extractionMaximum + " \xB7 " + uiText(ECONOMY_PARAMETERS.casks[chosen.type].short) : "";
   $2("open-recipes").hidden = !!reservation;
   $2("open-recipes").disabled = !!reservation || !!modal && modal.kind !== "staff-panel";
-  $2("usual-recipe").innerHTML = recipe ? copyFacts([["\u88FD\u6CD5", reservation?.source ? pastCaskName(reservation.source.caskId, reservation.source) : chosen ? chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5" : "\u524D\u56DE\u306E\u624B\u52D5\u4ED5\u8FBC\u307F"], ["グラスで受ける範囲", rangeText(recipe.flavorChoice, recipe.stopAt)], ["\u305F\u308B", uiText(ECONOMY_PARAMETERS.casks[recipe.type].short)]]) : "";
+  $2("usual-recipe").innerHTML = recipe ? copyFacts([["\u88FD\u6CD5", reservation?.source ? pastCaskName(reservation.source.caskId, reservation.source) : chosen ? chosen.name || pastCaskName(chosen.source.caskId, chosen.source) + "\u306E\u88FD\u6CD5" : "\u524D\u56DE\u306E\u624B\u52D5\u4ED5\u8FBC\u307F"], ["範囲", rangeText(recipe.flavorChoice, recipe.stopAt)], ["\u305F\u308B", uiText(ECONOMY_PARAMETERS.casks[recipe.type].short)]]) : "";
   const controls = $2("distill-delegation");
   if (modal?.kind === "staff-panel") {
     const locked = reservation ? reservation.stopAfter || reservation.status === "active" && !reservation.mode : !staff.hired || !recipe || !staffCanRequest();
@@ -22291,7 +22336,7 @@ $2("records-body").addEventListener("click", (e) => {
   if (b && !modal) openReleaseComparison(Number(b.dataset.id));
 });
 $2("hire-staff").addEventListener("click", () => {
-  if (!game || modal && modal.kind !== "staff-panel") return;
+  if (!game || !staffOfferNoticed(game, "distill") || versionedStorage.pending || modal && modal.kind !== "staff-panel") return;
   act(D.hireStaff, () => message("\u63A1\u7528\u3057\u307E\u3057\u305F"));
 });
 $2("start-distill").addEventListener("click", () => {
@@ -22520,13 +22565,14 @@ async function handleModal(e) {
   }
   if (a === "staff-opportunity-hire" && kind2 === "staff-opportunity" && b.dataset.id === modal.job) {
     const job = modal.job, target = modal.source === "room" ? { kind: staffJobs[job].panel } : modal.returnModal ?? null;
+    if (versionedStorage.pending || !staffOfferNoticed(game, job) || modal.noticePending || !jobStatus(job).canHire) return;
     await act(staffJobs[job].hire, () => {
       modal = target;
     });
     return;
   }
-  if (a === "staff-job-hire" && kind2 === "staff-manager" && Object.hasOwn(staffJobs, b.dataset.id) && jobStatus(b.dataset.id).unlocked && !jobStatus(b.dataset.id).hired) {
-    modal = { kind: "staff-opportunity", job: b.dataset.id, returnModal: modal };
+  if (a === "staff-job-hire" && kind2 === "staff-manager" && Object.hasOwn(staffJobs, b.dataset.id) && staffOfferAvailable(game, b.dataset.id) && !jobStatus(b.dataset.id).hired) {
+    modal = staffOfferModal(b.dataset.id, modal);
     render2();
     return;
   }
@@ -22660,6 +22706,11 @@ async function handleModal(e) {
   }
   if (a === "stockist-open" && kind2 === "stockists" && knownStockists().some((s) => s.id === b.dataset.id)) {
     deliveryNotice = "";
+    const offers = b.dataset.id === "department" ? shopOffers().filter(o => o.shopId === "department") : [];
+    if (offers.length === 1) {
+      await openTargetShopOffer("department", offers[0].id, null, { kind: "stockists" });
+      return;
+    }
     modal = { kind: "stockist", shopId: b.dataset.id, fromDirectory: true };
     render2();
     return;
@@ -22728,6 +22779,7 @@ async function handleModal(e) {
     return;
   }
   if (a === "staff-hire-request" && kind2 === "staff-request") {
+    if (!staffOfferNoticed(game, "distill") || versionedStorage.pending) return;
     await act((s) => D.hireStaff(D.endTasting(s)), () => message("\u63A1\u7528\u3057\u307E\u3057\u305F"));
     return;
   }
@@ -23064,11 +23116,6 @@ async function handleModal(e) {
     if (kind2 === "product") openTargetShopOffer(b.dataset.shopId, Number(b.dataset.offerId), modal.id);
     return;
   }
-  if (a === "shop-start-sale" && kind2 === "shop-offer" && modal.shopId === "department" &&
-      modal.productId === id3 && game.productsById[id3] && !game.productsById[id3].listed) {
-    await act((s) => D.listBottles(s, id3));
-    return;
-  }
   if (a === "shop-offer-sales" && kind2 === "shop-offer" && modal.shopId === "department") {
     if (Number.isInteger(id3)) selectedProductId = id3;
     modal = null;
@@ -23077,8 +23124,8 @@ async function handleModal(e) {
     schedule();
     return;
   }
-  if (a === "auto-supply-hire-open" && ["stockist", "stockists", "staff-manager", "supply-staff-panel"].includes(kind2) && autoSupplyStaffStatus(game).unlocked && !autoSupplyStaffHired(game)) {
-    modal = { kind: "staff-opportunity", job: "supply", returnModal: modal };
+  if (a === "auto-supply-hire-open" && ["stockist", "stockists", "staff-manager", "supply-staff-panel"].includes(kind2) && staffOfferAvailable(game, "supply") && !autoSupplyStaffHired(game)) {
+    modal = staffOfferModal("supply", modal);
     render2();
     return;
   }
@@ -23119,7 +23166,8 @@ async function handleModal(e) {
       const n = Number(b.dataset.count);
       if (modal.shopId !== "department") return;
       const target = { ...modal };
-      await act((s) => D.acceptShopDelivery(s, id3, n, target.shopId, target.offerId), () => {
+      if (versionedStorage.pending || n !== 5) return;
+      await act((s) => D.acceptShopDelivery(departmentOfferCandidate(s, id3), id3, n, target.shopId, target.offerId), () => {
         modal = target.returnModal ?? (target.returnProductId !== null ? { kind: "product", id: target.returnProductId } : null);
         room = "sales";
       }, () => {
@@ -24056,9 +24104,11 @@ var toolInput = new DistillToolInput({ root: scene2.root, lever: $2("distill-lev
     const tools = currentDistillTools();
     if (!tools.glassEnabled) return;
     const before3 = game;
-    finishDistillation();
-    if (game !== before3)
-      document.dispatchEvent(new CustomEvent("ambertime:interaction-sfx", { detail: tools.glassMode === "stop" ? "glass_back" : "glass_out" }));
+    return Promise.resolve(finishDistillation()).then(saved => {
+      if (saved && game !== before3)
+        document.dispatchEvent(new CustomEvent("ambertime:interaction-sfx", { detail: tools.glassMode === "stop" ? "glass_back" : "glass_out" }));
+      return saved;
+    });
   }
 } });
 function syncDistillTools(tools) {
