@@ -1,0 +1,78 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e060394b7f74a90cb26263e5fc9b1c444cd654ce23ed7cbb846ebff78fb1f0bd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-save-recovery-20261201",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "AmberTime: prevent department preview from modifying recall; protect saved session on failure and correct delegation copy and switch sizing",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "1650f438a91f9c91a7d3cccafdbe99949b81e3b2",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-save-recovery-20261201/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-control-followup.test.mjs",
+      "works/ambertime/tests/v69-department-save-recovery.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Quote unlisted department products through the unobserved native model only; actual consent uses observed operations and same atomic save, no format or operation change",
+      "Prefer recovery and retain last committed record on save failure; do not encourage reset when a current session is available",
+      "Distinguish staff hire eligibility from a shop's first manual delivery; prevent switch label overflow with explicit content width floor and 48px touch height",
+      "Update cache revision and focused regression tests; preserve earlier controls"
+    ],
+    "ownerDecisions": [
+      "User 2026-12-01 requests investigation and resolution of reported save failure, stale staff explanation and switch overflow; Staging only"
+    ],
+    "rulesApplied": [
+      "Preserve existing save v8, IndexedDB database and keys, operation history, staff offer thresholds, manual source, department inventory, five-bottle consent, cancellation and next-month payment. No new save mechanism or production changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone staff switches at 360/375/390/430 widths; hiring copy before and after offer/hire",
+      "Real formal fixture: open/close department offer repeatedly, list and accept five bottles once, formal save and cold reload, next-month shipment; listed and unlisted",
+      "Failure retains last committed session; recovery retry without reset; physical iPhone report not treated as PASS"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this work-local PR; save schema, keys, operation records and previous valid records unchanged",
+    "outOfScope": [
+      "Production, shared runtime, save format, staff thresholds, prices, new game design"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Actual user device record, physical iPhone/Safari and full browser suite until observed"
+    ]
+  }
+}
