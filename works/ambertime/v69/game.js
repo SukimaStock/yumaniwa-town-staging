@@ -20301,7 +20301,9 @@ function recoveryAccess() {
   if (dialog.open) dialog.close();
   $2("recovery").hidden = false;
   $2("recovery-export").hidden = !debugEnabled || lastSavedText === null && legacyRecord === null;
-  $2("retry-save").hidden = !game || !isCurrentSession(lastSavedText);
+  const recoverable = !!game && isCurrentSession(lastSavedText);
+  $2("retry-save").hidden = !recoverable;
+  $2("recovery-new").hidden = recoverable;
 }
 function recordSaveError(error, phase) {
   lastSaveError = { phase, code: error?.code ?? error?.name ?? "error", message: error?.message ?? String(error) };
@@ -20318,7 +20320,8 @@ function saveFailure(error, phase = "\u4FDD\u5B58") {
   runtimeHalted = true;
   stopClock();
   recoveryAccess();
-  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "\u5225\u306E\u753B\u9762\u3067\u4FDD\u5B58\u304C\u5909\u308F\u308A\u307E\u3057\u305F\u3002\u518D\u8AAD\u307F\u8FBC\u307F\u3057\u3066\u304F\u3060\u3055\u3044\u3002" : error?.name === "QuotaExceededError" ? "\u4FDD\u5B58\u5BB9\u91CF\u304C\u8DB3\u308A\u307E\u305B\u3093\u3002\u65B0\u3057\u3044\u8A18\u9332\u3082\u4FDD\u5B58\u3067\u304D\u306A\u3044\u5834\u5408\u304C\u3042\u308A\u307E\u3059\u3002" : "\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3002\u65B0\u3057\u304F\u59CB\u3081\u308B\u3053\u3068\u304C\u3067\u304D\u307E\u3059\u3002");
+  const recoverable = !!game && isCurrentSession(lastSavedText);
+  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "別の画面で保存が変わりました。記録を再確認してください。" : error?.name === "QuotaExceededError" ? "保存容量が足りません。記録を再確認してください。" : recoverable ? "保存できません。直前の記録から保存を再確認してください。" : "保存できません。記録を確認してください。");
   $2("save-status").textContent = "\u672A\u4FDD\u5B58";
 }
 var initializeLedger = (next) => migrateRecentLedger(next, { replay: (observer) => D.replayDistilleryOperations(next, observer) });
@@ -20963,9 +20966,9 @@ function autoSupplyControls(shopId, shopName = "") {
   const source = autoSupplyManualSource(game, shopId), kind = autoSupplyKind(game, shopId), enabled = !!game.autoSupply.choices[shopId];
   if (!kind) return "";
   const name = kind === "regional" ? "納品" : "補充";
-  if (!source) return '<p class="quiet">最初の納品後に' + name + 'を任せられます。</p>';
   if (!autoSupplyStaffHired(game)) return '<div class="v42-supply-state"><p class="quiet">補充担当者は未採用です。</p></div>' + (staffOfferAvailable(game, "supply")
     ? button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open") : "");
+  if (!source) return '<p class="quiet">この店への' + name + 'を一度行うと、担当者に任せられます。</p>';
   let stateLabel = "";
   if (enabled) {
     if (game.core.cash < SUPPLY_STAFF.salary) stateLabel = "待機中（給料不足）";
@@ -21094,6 +21097,11 @@ function stockistDirectory() {
 function departmentOfferCandidate(s, productId) {
   return s.productsById[productId]?.listed ? s : D.listBottles(s, productId);
 }
+// Rendering a quote must not advance pendingRecall. Only the explicitly
+// confirmed candidate above is allowed to use the observed model D.
+function departmentOfferQuoteCandidate(s, productId) {
+  return s.productsById[productId]?.listed ? s : partner_orders_exports.listBottles(s, productId);
+}
 function departmentOfferInventory(offer) {
   const r = game.releases.find((entry) => entry.id === offer.sourceReleaseId);
   const p = game.core.products.find((entry) => entry.id === r?.productId);
@@ -21101,7 +21109,7 @@ function departmentOfferInventory(offer) {
   if (!p || !r) return "<p>この発売回のビンが見つかりません。別の酒をビン詰めしても、今回の申し出には使えません。</p>";
   const listed = game.productsById[p.id]?.listed === true;
   let q;
-  try { q = D.shopOfferQuote(departmentOfferCandidate(game, p.id), p.id, "department"); }
+  try { q = D.shopOfferQuote(departmentOfferQuoteCandidate(game, p.id), p.id, "department"); }
   catch (error) { q = { ok: false, reason: error?.message }; }
   const hand = D.storeMarketMode(game) ? D.storeMarketInventory(game, p.id).hand : p.stock;
   const opening = "<p>" + esc12(releaseTag(p.id)) + " " + ageLabel(r.age) + "　手元 " + hand + "本</p>";
