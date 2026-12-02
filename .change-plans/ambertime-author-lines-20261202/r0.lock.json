@@ -1,0 +1,72 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7a55d477edb0dae095e08cd5e1f6653cd83d1b49b7842ccaf75767039560320e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-author-lines-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply 34 populated author workbook copy choices to AmberTime narration, recall and the keepsake.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "4f7b9ce99ea6d0ba969bf6d60433f1ff83fc4716",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-author-lines-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-succession-narrative.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Reflect populated author choices verbatim, retain evidence-based eligibility and unchanged state, refresh the game cache revision.",
+      "Adjust the linked regression to the author’s selected wording."
+    ],
+    "ownerDecisions": [
+      "Author supplied a workbook with 34 populated editorial decisions and approved staging implementation."
+    ],
+    "rulesApplied": [
+      "Scope is copy only: retain saved data, state transitions and trading rules."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check replaced and intentionally removed lines against the author workbook. Record browser and physical iPhone observations separately."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this wording PR.",
+    "outOfScope": [
+      "Production, save format, business rules, unrelated dialogues and shared assets."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari text fit"
+    ]
+  }
+}
