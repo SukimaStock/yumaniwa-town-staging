@@ -33,6 +33,10 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await page.addInitScript(on => {
       localStorage.setItem('ambertime-bgm-preferences-v1',JSON.stringify({on,volume:32}));
       window.phases=[];
+      new MutationObserver(records=>{
+        if (!window.lastCaskShown && records.some(r=>r.target.matches('.at-recall-player[data-intro="last"]')))
+          window.lastCaskShown=performance.now();
+      }).observe(document,{attributes:true,attributeFilter:['data-intro'],subtree:true});
       document.addEventListener('amber-recall-audio',e => window.phases.push([e.detail.phase,performance.now()]));
     },bgmOn);
     await page.goto(origin+'?debug=1&audio-test=1');
@@ -42,7 +46,8 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await player.waitFor();
     const intro = player.locator('.at-recall-picture');
     await page.waitForFunction(() => document.querySelector('.at-recall-player[open]')?.dataset.intro === 'last');
-    const started = await page.evaluate(() => performance.now());
+    const started = await page.evaluate(() => window.lastCaskShown);
+    assert.ok(Number.isFinite(started));
     const savedOperations = await page.evaluate(() => window.amberPlacement.snapshot().operations.length);
     assert.equal(await intro.getAttribute('data-intro-cask'), '20');
     await page.waitForFunction(() => document.querySelector('.at-recall-player[open]')?.dataset.intro === 'first');
@@ -67,6 +72,45 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     const total=Number((await player.locator('[data-recall-counter]').innerText()).split('/')[1]);
     for(let n=1;n<total;n++)await next.click();
     assert.equal(await next.innerText(),'次の代へ');
+    const plaque=player.locator('.at-keepsake');
+    assert.equal(await plaque.locator('h3').innerText(),'初代の歩み');
+    const text=await plaque.innerText(), image=await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL());
+    const facts=JSON.parse(record).historyRecord.generations.find(row=>row.id===1);
+    const values=await plaque.locator('dd').allTextContents();
+    assert.equal(values.length,5);
+    assert.deepEqual([values[0],values[1],values[2],values[4]],
+      [facts.totals.filled+'たる',facts.totals.bottled.toLocaleString('ja-JP')+'本',
+        facts.totals.sold.toLocaleString('ja-JP')+'本',facts.estate.casks+'たる']);
+    for (const [width,height] of [[360,568],[375,620],[390,680],[430,740]]) {
+      await page.setViewportSize({width,height});
+      const box=await plaque.boundingBox();
+      assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=width+1 && box.y+box.height<=height+1);
+      assert.equal(await plaque.locator('dt,dd').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1)),true);
+    }
+    assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().operations.length),savedOperations);
+    if (!bgmOn) {
+      // Fail exactly the formal write, after review and all its notices were saved.
+      await page.evaluate(key=>{
+        const put=IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put=function(value,id) {
+          if(this.name==='records' && id===key) {
+            IDBObjectStore.prototype.put=put;
+            throw new DOMException('full','QuotaExceededError');
+          }
+          return put.apply(this,arguments);
+        };
+      },saveKey);
+      await next.click();
+      await page.locator('#retry-save').waitFor();
+      const restored=await page.evaluate(()=>window.amberPlacement.snapshot());
+      assert.equal(restored.generations.active.id,1);
+      assert.equal(restored.operations.length,savedOperations);
+      await page.reload();
+      await tap('#entry-continue');
+      await next.waitFor();
+      for (let n=1;n<total;n++) await next.click();
+      assert.equal(await plaque.innerText(),text);
+    }
     await next.click();
     await player.waitFor({state:'hidden'});
     await page.waitForFunction(()=>window.amberPlacement.snapshot().generations.active.id===2);
@@ -77,6 +121,20 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await tap('#entry-continue');
     await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.generations?.active.id===2);
     assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().generations.completed.length),1);
+    for(let i=0;i<6 && await page.locator('#action-dialog').isVisible();i++) {
+      const more=page.locator('[data-action="map-continue"]');
+      await (await more.isVisible()?more:page.locator('#close-dialog')).click();
+    }
+    const beforeReplay=await page.evaluate(()=>window.amberPlacement.snapshot().operations.length);
+    await tap('#open-ledger');
+    await tap('[data-action="ledger-history"]');
+    await tap('[data-action="history-generation"][data-id="1"]');
+    await tap('[data-action="history-keepsake"]');
+    assert.equal(await plaque.innerText(),text);
+    assert.equal(await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL()),image);
+    assert.equal(await next.innerText(),'閉じる');
+    await next.click();
+    assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().operations.length),beforeReplay);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
@@ -147,4 +205,23 @@ ${boundary}`),sandbox);
     await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.generations.active.noticedPhase==='last-batch');
     assert.deepEqual(await page.evaluate(()=>window.amberPlacement.snapshot()),before);
   } finally {await browser.close();}
+});
+
+test('a completed era without an archived film can still open its own partially observed keepsake', async()=>{
+  const bundle=await readFile(new URL('v69/game.js',root),'utf8');
+  const functions=bundle.slice(bundle.indexOf('function generationKeepsake('),bundle.indexOf('function finalCaskPortraits('));
+  const generation={id:2,startedMonth:360,endedMonth:372};
+  const game={core:{month:1090},generations:{completed:[generation],active:{id:4}}};
+  const historyRecord={generations:[{id:2,coverage:{complete:false},totals:{filled:2,bottled:12000,sold:0},estate:{casks:null}}],events:[]};
+  let options;
+  const context={game,historyRecord,hasCompletedRecall:()=>false,generationName:()=>'二代',
+    generationNewStores:()=>[],monthLabel:n=>'月'+n,recallScenePlayer:{open:value=>{options=value;}}};
+  assert.equal(vm.runInNewContext(functions+';openCompletedRecall(2,true)',context),true);
+  assert.equal(options.mode,'history');
+  assert.equal(options.resumeLast,true);
+  assert.equal(options.scenes.length,0);
+  assert.equal(options.keepsake.period,'月360 ～ 月372');
+  assert.equal(options.keepsake.portrait.art,'quiet');
+  assert.deepEqual(Array.from(options.keepsake.figures,row=>row[1]),['2たる以上','12,000本以上','不明','不明','不明']);
+  assert.equal(vm.runInNewContext('openCompletedRecall(9,true)',context),false);
 });
