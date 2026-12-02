@@ -1,0 +1,77 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "93676d8708a957102eadad38a453e483edb8e5103cb97298d4416a48fbcde9d0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-generation-save-overlap-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "AmberTime: defer automatic notice acknowledgement until rendering and any in-flight formal save have completed, including the final batch and succession",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "17fdb00cf347379123bd9183623072030ba968b0",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/tests/v69-recall-browser.test.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-generation-save-overlap-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-notice-save-overlap.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Render notice dialogs without initiating synchronous writes; acknowledge once in a later browser task only when the current session is visible, valid and not writing",
+      "Rearm notice scheduling after a successful commit if a notice is still pending; preserve current modal identity and recall preparation",
+      "Add focused regression for a room transition with pending generation review, repeated rendering, in-flight save and stale/hidden session; preserve previous department fix and cross-tab CAS",
+      "Bump game.js cache revision"
+    ],
+    "ownerDecisions": [
+      "User reports new conflict warning after first generation's final batch while moving between screens on 2026-12-02, following request to investigate and resolve save errors. Staging only."
+    ],
+    "rulesApplied": [
+      "Do not weaken IndexedDB revision checks, change save format or keys, replay operations, or overwrite a newer record. No gameplay or shared runtime change."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Final batch -> review -> recall -> successor, repeat room transitions/visibility changes and reload from valid save on iPhone",
+      "True second-tab writes must still halt stale session; recovery must not reset data"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this PR; unchanged storage and save schema",
+    "outOfScope": [
+      "Production, save schema and storage algorithm, game economy, staff and department mechanics"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "User's exact device error source, physical iPhone, full browser suite unless observed"
+    ]
+  }
+}
