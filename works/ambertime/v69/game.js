@@ -18068,7 +18068,7 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       shopCounts.get(id).push(row);
     }
     const familiar = [...shopCounts.values()].sort((a,b) => b.length-a.length)[0];
-    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','同じ店に、また酒を届けた。',{shopId:familiar[0].value.shopId});
+    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','同じ店に、また酒を届けた。',{shopId:familiar[0].value.shopId},{deliveryCount:familiar.length});
     const moved = ops('store-return').find(row => timeline.returns.has(row.index) && inEra(row.index+1));
     if (moved) add('shelf-return', moved,'delivery','店から引き取ったビンを、自分の棚へ。',{shopId:moved.value.shopId,returned:true});
     const regional = ops('regional-deliver').filter(row => {
@@ -18079,7 +18079,7 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       const region = {'trial-region':'地方','national-network':'全国','overseas-network':'海外'}[r.value.receipt.regionId];
       add('regional-delivery',r,'delivery',region ? region+'へ酒を届けた。' : '卸先に酒を届けた。',{},{receiptId:r.value.receipt.id});
     }
-    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','また、送り出す日が来た。');
+    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','また、送り出す日が来た。',{},{deliveryCount:regional.length});
     const levels = once(events.filter(e => e.kind === 'region-reached'),e => level.get(e.regionId));
     for (const e of levels) {
       const place = NODES3.find(n => n.id === e.regionId);
@@ -18258,6 +18258,21 @@ var STYLES = `
 .at-recall-player [data-recall-beat-cue]{color:#b9a680;min-height:0;font-size:.84em}
 .at-recall-player [data-recall-beat-cue]:empty{display:none}
 .at-recall-player .at-recall-caption.is-silent{min-height:46px;padding-block:14px}
+.at-recall-player .at-keepsake{margin:0 12px 10px;padding:10px 14px 12px;color:#453023;background:#efdfb9;border:6px solid #795038;outline:2px solid #423128;box-shadow:inset 0 0 0 2px #c39b68,inset 0 0 0 4px #f9ebcb;text-align:center;line-height:1.25;font-size:min(1em,20px)}
+.at-recall-player .at-keepsake[hidden],.at-recall-player[data-keepsake] .at-recall-picture,.at-recall-player[data-keepsake] .at-recall-caption{display:none}
+.at-keepsake .keepsake-title{font-size:1.1em;color:#704823;letter-spacing:.04em}
+.at-keepsake h3{font:inherit;font-size:1.18em;margin:2px 0}
+.at-keepsake .keepsake-period{font-size:.86em}
+.at-keepsake canvas{margin:9px auto;border:3px solid #725437;box-sizing:content-box;background:#302a28}
+.at-keepsake dl{margin:0 auto 8px;border-block:2px solid #ab8b60;padding:4px 0;text-align:left}
+.at-keepsake dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px;padding:2px 0}
+.at-keepsake dt,.at-keepsake dd{margin:0;overflow-wrap:anywhere}
+.at-keepsake dd{text-align:right;font-variant-numeric:tabular-nums}
+.at-keepsake .keepsake-line{color:#634a35}
+.at-recall-player[data-keepsake] header{padding-block:3px}
+.at-recall-player[data-keepsake] nav{padding-block:2px 5px}
+.at-recall-player[data-keepsake] [data-recall-action=pending]{margin-bottom:5px}
+@media(max-height:620px){.at-recall-player .at-keepsake{padding-block:7px}.at-keepsake canvas{margin-block:6px}}
 /* The player controls progression; animations only run inside the current cut. */
 .at-recall-player,.at-recall-player *{animation:none!important;transition:none!important}
 `;
@@ -18278,12 +18293,14 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span><button type="button" data-recall-action="close" aria-label="\u56DE\u60F3\u3092\u9589\u3058\u308B">\xD7</button></header>
  <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
+ <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><dl></dl><p class="keepsake-line"></p></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
  <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
+  const plaque = $3(".at-keepsake"), portrait = plaque.querySelector("canvas");
   let index = 0, playing = [], mode = "debug", onComplete = null, onPending = null, returnFocus = null, finishing = false;
   const toggle = $3('[data-recall-action="toggle"]');
   const requestFrame = window2.requestAnimationFrame?.bind(window2) ??
@@ -18420,6 +18437,13 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
           height = Math.max(1, Math.min(window2.innerHeight||640,window2.visualViewport?.height||640));
     const typography = uniformMetrics({ scale: Math.min(width / 360, height / 640), dpr: Math.max(1, Math.min(3, window2.devicePixelRatio || 1)) });
     dialog.style.fontSize = Math.max(16, typography.cssSize) + "px";
+    if (playing[index].keepsake && !dialog.hasAttribute("data-intro")) {
+      const dpr = window2.devicePixelRatio || 1;
+      const target = height <= 620 ? 96 : 128;
+      const pixels = Math.max(1, Math.floor(target * dpr / 32));
+      portrait.style.width = portrait.style.height = (32 * pixels / dpr) + "px";
+      return;
+    }
     const native = sceneDimensions(playing[index]);
     const viewport = computeViewport({width: window2.innerWidth || width, height, dpr: window2.devicePixelRatio || 1});
     const pixel = Math.max(1, Math.min(2 * Math.max(1, Math.round(3 * viewport.scale * viewport.dpr)),
@@ -18445,7 +18469,28 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     const native = sceneDimensions(view);
     canvas.width = native.width;
     canvas.height = native.height;
-    startRecallAnimation();
+    const keepsake = view.keepsake;
+    dialog.toggleAttribute("data-keepsake", !!keepsake);
+    plaque.hidden = !keepsake;
+    if (keepsake) {
+      stopRecallAnimation();
+      duration = elapsed = 0;
+      updateToggle();
+      plaque.querySelector("h3").textContent = keepsake.name;
+      plaque.querySelector(".keepsake-period").textContent = keepsake.period;
+      plaque.querySelector(".keepsake-line").textContent = keepsake.line;
+      const list = plaque.querySelector("dl");
+      list.replaceChildren();
+      for (const [label, value] of keepsake.figures) {
+        const row = document2.createElement("div"), term = document2.createElement("dt"), amount = document2.createElement("dd");
+        term.textContent = label;
+        amount.textContent = value;
+        row.append(term, amount);
+        list.append(row);
+      }
+      portrait.setAttribute("aria-label", keepsake.artLabel);
+      drawScene(portrait.getContext("2d"), keepsake.portrait, 1999);
+    } else startRecallAnimation();
     size();
   }
   function restoreFocus() {
@@ -18526,16 +18571,19 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   function open(options = {}) {
     if (dialog.open) return;
     const values = options.scenes ?? scenes, nextMode = options.mode ?? "debug";
-    if (!Array.isArray(values) || values.length === 0 || values.some((v) => typeof v?.date !== "string" || typeof v?.sentence !== "string" || typeof v?.scene !== "string")) throw Error("\u56DE\u60F3\u306E\u5834\u9762\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002");
+    if (!Array.isArray(values) || !values.length && !options.keepsake || values.some((v) => typeof v?.date !== "string" || typeof v?.sentence !== "string" || typeof v?.scene !== "string")) throw Error("\u56DE\u60F3\u306E\u5834\u9762\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002");
     if (!["debug", "handover", "history", "closing"].includes(nextMode) || nextMode === "handover" && typeof options.onComplete !== "function") throw Error("\u56DE\u60F3\u306E\u64CD\u4F5C\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093\u3002");
     playing = values.map((v) => ({ date: v.date, sentence: v.sentence, scene: v.scene,
       art: typeof v.art === "string" ? v.art : legacyArt[v.scene] ?? "neutral",
       beats:Array.isArray(v.beats)?v.beats:null, silent:v.silent===true,
       holdMs:Number.isFinite(v.holdMs)?Math.max(0,v.holdMs):null, role:v.role||'legacy' }));
+    if (options.keepsake) playing.push({date:"",sentence:"",scene:"neutral",keepsake:options.keepsake});
+    dialog.removeAttribute("data-keepsake");
+    plaque.hidden = true;
     mode = nextMode;
     onComplete = options.onComplete ?? null;
     onPending = typeof options.onPending === "function" ? options.onPending : null;
-    index = mode === "handover" && options.resumeLast === true ? playing.length - 1 : 0;
+    index = (mode === "handover" || mode === "history") && options.resumeLast === true ? playing.length - 1 : 0;
     paused = false;
     finishing = false;
     $3("#at-recall-title").textContent = options.title ?? "\u4E8C\u4EE3\u76EE\u306E\u56DE\u60F3";
@@ -19720,13 +19768,53 @@ function historyShopView(shopId4) {
 }
 var generationName = (id3) => id3 === 1 ? "\u521D\u4EE3" : { 2: "\u4E8C\u4EE3", 3: "\u4E09\u4EE3", 4: "\u56DB\u4EE3", 5: "\u4E94\u4EE3", 6: "\u516D\u4EE3", 7: "\u4E03\u4EE3", 8: "\u516B\u4EE3", 9: "\u4E5D\u4EE3", 10: "\u5341\u4EE3" }[id3] ?? id3 + "\u4EE3";
 var generationState = () => game ? D.generationStatus(game) : null;
-var hasCompletedRecall = (id3) => !!recallRecord?.completed?.some((r) => r.generation === id3 && Array.isArray(r.scenes) && r.scenes.length > 0);
-function openCompletedRecall(id3) {
-  if (!hasCompletedRecall(id3)) return false;
+var hasCompletedRecall = (id3) => !!recallRecord?.completed?.some((r) => r.generation === id3 && Array.isArray(r.scenes));
+function generationKeepsake(state, history, id, scenes) {
+  const record = history?.generations?.find(row => row.id === id);
+  const era = state.generations.completed.find(row => row.id === id) ??
+    (state.generations.active.id === id ? state.generations.active : null);
+  if (!era) return null;
+  const complete = record?.coverage?.complete === true;
+  function count(value, unit, exact = complete) {
+    return Number.isSafeInteger(value) && value >= 0 && (exact || value > 0)
+      ? value.toLocaleString("ja-JP") + unit + (exact ? "" : "以上") : "不明";
+  }
+  const artChoices = [
+    ["familiar-shop", "酒を届けた店"], ["regular-wholesale", "納品の風景"], ["aging", "熟成庫のたる"],
+    ["last-cask", "最後に仕込んだたる"], ["home-shelf", "蒸留所の販売棚"], ["first-bottle", "ビン詰めの風景"]
+  ];
+  let portrait = {art:"quiet"}, artLabel = "蒸留室";
+  const frequency = role => scenes.find(view => view.role === role)?.evidence?.[0]?.deliveryCount ?? 0;
+  if (frequency("regular-wholesale") > frequency("familiar-shop"))
+    [artChoices[0], artChoices[1]] = [artChoices[1], artChoices[0]];
+  for (const [role, label] of artChoices) {
+    const scene = scenes.find(view => view.role === role);
+    if (!scene) continue;
+    portrait = role === "familiar-shop" ? {art:"shop-start"} : (scene.beats?.[0] ?? scene);
+    artLabel = label;
+    break;
+  }
+  const stores = history ? generationNewStores(state, history.events, id).length : null;
+  return {
+    name:generationName(id) + "の歩み",
+    period:monthLabel(era.startedMonth) + " ～ " + monthLabel(era.endedMonth ?? state.core.month),
+    portrait, artLabel, line:"ここで過ごした日々。",
+    figures:[
+      ["仕込んだたる", count(record?.totals?.filled, "たる")],
+      ["ビンに詰めた酒", count(record?.totals?.bottled, "本")],
+      ["販売・納品した酒", count(record?.totals?.sold, "本")],
+      ["新しい取引先", count(stores, "軒")],
+      ["次の代に残したたる", count(record?.estate?.casks, "たる", true)]
+    ]
+  };
+}
+function openCompletedRecall(id3, showKeepsake = false) {
+  if (!game.generations.completed.some(era => era.id === id3)) return false;
   try {
-    const edition = readCompletedRecalls(recallRecord, id3);
-    if (!edition) return false;
-    recallScenePlayer.open({ scenes: buildBRecallViews(edition, game, historyRecord), mode: "history", title: generationName(id3) + "\u306E\u56DE\u60F3" });
+    const edition = hasCompletedRecall(id3) ? readCompletedRecalls(recallRecord, id3) : null;
+    if (!edition && !showKeepsake) return false;
+    const scenes = edition ? buildBRecallViews(edition, game, historyRecord) : [];
+    recallScenePlayer.open({ scenes, keepsake:generationKeepsake(game, historyRecord, id3, scenes), resumeLast:showKeepsake, mode: "history", title: generationName(id3) + "\u306E\u56DE\u60F3" });
     return true;
   } catch (error) {
     storageNotice(error.message);
@@ -19818,7 +19906,8 @@ function openGenerationRecall() {
   try {
     recallPreview ??= prepareRecall(pendingRecall, game, game.operations.length);
     const scenes = buildBRecallViews(recallPreview, game, historyRecord);
-    if (!scenes.length) return false;
+    const keepsake = generationKeepsake(game, historyRecord, g.id, scenes);
+    if (!scenes.length && !keepsake) return false;
     stopClock();
     const showPending = carriedDirectOffers(game, g.id).length ? () => {
       modal.recallAtLast = true;
@@ -19830,7 +19919,7 @@ function openGenerationRecall() {
         detail.scrollIntoView?.({ block: "nearest" });
       }
     } : null;
-    recallScenePlayer.open({ scenes, mode: "handover", casks: finalCaskPortraits(game, historyRecord, g), title: generationName(g.id) + "\u306E\u56DE\u60F3", resumeLast: modal.recallAtLast === true, onPending: showPending, onComplete: () => {
+    recallScenePlayer.open({ scenes, keepsake, mode: "handover", casks: finalCaskPortraits(game, historyRecord, g), title: generationName(g.id) + "\u306E\u56DE\u60F3", resumeLast: modal.recallAtLast === true, onPending: showPending, onComplete: () => {
       if (generationState()?.phase !== "review" || generationState()?.id !== g.id) return false;
       return act((s) => D.handoverGeneration(s, g.id), () => {
         modal = null;
@@ -19895,8 +19984,8 @@ async function acknowledgeDecisionNotice() {
     if (target.preparePending) {
       target.preparePending = false;
       if (pendingRecall) recallPreview = prepareRecall(pendingRecall, game, game.operations.length);
-      if (!recallPreview?.scenes.length) dialog.removeAttribute("data-recall-preparing");
-      if (recallPreview?.scenes.length) {
+      if (!recallPreview) dialog.removeAttribute("data-recall-preparing");
+      if (recallPreview && (recallPreview.scenes.length || historyRecord?.generations?.some(row => row.id === target.id))) {
         const expectedGame = game;
         queueMicrotask(() => {
           if (game === expectedGame && modal === target && !recallScenePlayer.isOpen()) {
@@ -21669,7 +21758,7 @@ function syncModal() {
   } else if (kind2 === "history-generation") {
     title = generationName(id3);
     body = generationSummaryView(id3);
-    actions = button("\u6B69\u307F\u3078\u623B\u308B", "comparison-back") + (hasCompletedRecall(id3) ? button("\u56DE\u60F3\u3092\u898B\u308B", "history-recall", id3) : "");
+    actions = button("\u6B69\u307F\u3078\u623B\u308B", "comparison-back") + (hasCompletedRecall(id3) ? button("\u56DE\u60F3\u3092\u898B\u308B", "history-recall", id3) : "") + button("記念額を見る", "history-keepsake", id3);
   } else if (comparisonKinds.includes(kind2)) {
     title = { "cask-picker": "\u6BD4\u3079\u308B\u305F\u308B\u3092\u9078\u3076", "cask-comparison": "\u305F\u308B\u3092\u6BD4\u3079\u308B", "release-comparison": "\u524D\u3068\u6BD4\u3079\u308B", "recipe-source": "\u5143\u306E\u4ED5\u8FBC\u307F", "recipes": "\u88FD\u6CD5", "comparison-brand-record": "\u8A18\u9332" }[kind2];
     body = kind2 === "cask-picker" ? caskPickerView() : kind2 === "cask-comparison" ? caskComparisonView() : kind2 === "release-comparison" ? releaseComparisonView() : kind2 === "recipe-source" ? recipeSourceView() : kind2 === "comparison-brand-record" ? brandComparisonRecordView(modal.brandId) : recipesView();
@@ -21681,7 +21770,7 @@ function syncModal() {
     }
     title = generationName(g.id) + (kind2 === "generation-review" ? "" : "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F");
     body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>\u305F\u308B\u8A70\u3081\u671F\u9650 " + monthLabel(g.fixedMonth + 12) + "<br>造りかけの原酒\u3082\u5F15\u304D\u3064\u304E</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "\u7E70\u308A\u8FD4\u3057\u4F9D\u983C\u306F\u5F15\u304D\u3064\u304E\u6642\u306B\u7D42\u4E86" : "\u4ED5\u8FBC\u307F\u4E88\u7D04\u306F\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u3064\u304E") + "</p>" : "");
-    actions = kind2 === "generation-review" ? (recallPreview?.scenes.length ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
+    actions = kind2 === "generation-review" ? (recallPreview ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
   } else if (kind2 === "history" || kind2 === "history-brand" || kind2 === "history-shop") {
     title = kind2 === "history" ? "\u6B69\u307F" : kind2 === "history-brand" ? game.brands.find((b) => b.id === modal.brandId)?.name ?? "\u30D6\u30E9\u30F3\u30C9" : shopName(modal.shopId) + "\u306E\u8A18\u9332";
     body = kind2 === "history" ? historyView() : kind2 === "history-brand" ? historyBrandView(modal.brandId) : historyShopView(modal.shopId);
@@ -23137,8 +23226,8 @@ async function handleModal(e) {
     openGenerationRecall();
     return;
   }
-  if (a === "history-recall" && ["history", "history-generation"].includes(kind2) && hasCompletedRecall(id3)) {
-    openCompletedRecall(id3);
+  if (["history-recall", "history-keepsake"].includes(a) && ["history", "history-generation"].includes(kind2)) {
+    openCompletedRecall(id3, a === "history-keepsake");
     return;
   }
   if (a === "generation-history" && kind2 === "generation-review" && generationState()?.id === id3) {
@@ -23164,7 +23253,7 @@ async function handleModal(e) {
     schedule();
     return;
   }
-  if (a === "generation-handover" && kind2 === "generation-review" && generationState()?.id === id3 && !recallPreview?.scenes.length) {
+  if (a === "generation-handover" && kind2 === "generation-review" && generationState()?.id === id3 && !recallPreview) {
     await act((s) => D.handoverGeneration(s, id3), () => {
       modal = null;
       runtimeHalted = false;

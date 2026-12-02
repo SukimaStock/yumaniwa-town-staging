@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "cf5024861de6b2beb7a24d1286e1c7d8a2476211f3d3e1fda15bb96fc47d4aca",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-generation-keepsake-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Display a stable, framed, five-measure memorial as the last recall scene and allow ledger rewatch.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "d676c50368ade8556c384888666ef4112975ffd0",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-generation-keepsake-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Use the existing work art and deterministic generation records to render the emblem, title, period, five tallies and closing phrase in one phone shot.",
+      "Retain explicit next-generation action with outstanding offers and safe save retry. Archived views stay read-only.",
+      "Exercise current and old generations, missing records and small screens; capture screenshots."
+    ],
+    "ownerDecisions": [
+      "Attached instructions, 2026-12-02 stage 4, decisions 08, staging-only. Current v69 entrance acceptance is approved for historic modular-entry differences."
+    ],
+    "rulesApplied": [
+      "Use existing records and art, maintain historical uncertainty and authored language. No new save fields, model updates, save operations or economic changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect screenshot at several phone sizes and large counts, archived display, save failure and explicit succession."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this stage through the existing staging procedure.",
+    "outOfScope": [
+      "Production, shared engine, save format, balance and unrelated stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}
