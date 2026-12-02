@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "952a9f40a659992f0ea04c3efe7297028041b554ee71db96e97553614043ab0d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-recall-film-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Expand existing-generation recollections into a four-chapter film from dated milestones, habits and ordinary evidence. Display measured totals on the matching scene.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "e126164fd44533df8145208a0005f732cd1b89a6",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-recall-film-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-film.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Read the pre-existing generation range and recorded operation order; aggregate once and keep chronology and multiple distribution channels.",
+      "Keep unsupported facts absent and never use the present state for archived careers. Retain manual controls, pause and end confirmation.",
+      "Test styles, mixed histories, same-month generation handoff and retired career replay."
+    ],
+    "ownerDecisions": [
+      "Attached instructions, 2026-12-02 stage 3, decisions 05–07, staging-only. Current v69 entrance acceptance is approved for historic modular-entry differences."
+    ],
+    "rulesApplied": [
+      "Use existing records and art, maintain historical uncertainty and authored language. No new save fields, model updates, save operations or economic changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check beginning, middle and ending, duration per style, controls, archival rewatch, audio and long play."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this stage through the existing staging procedure.",
+    "outOfScope": [
+      "Production, shared engine, save format, balance and unrelated stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}
