@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5e13c0b1cd343f88510db577c366eaf0d05c7aaab425ff754796875b1fdc1888",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-sales-truck-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Animate one delivery truck at the wholesale destination after a successful dispatch and the bottle flight.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "05457830710681ada3263c259af6356f5ba6daef",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-sales-truck-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/market-rules-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Single read-only presentation for regional, national and overseas wholesale rows after a successful delivery; reuse current map truck design and preserve bottle flight.",
+      "Release transient effects on view/session change, hidden document or reduced motion. Keep interaction and layout stable.",
+      "Test post-save behavior, motion cleanup, screen sizes, and ordinary market behavior."
+    ],
+    "ownerDecisions": [
+      "Attached implementation brief dated 2026-12-02, stage 1, direction 01 C. Staging only."
+    ],
+    "rulesApplied": [
+      "No additional saves or mutation, no balance change, no additional assets, existing store rows and map animation preserved."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify truck enters left and leaves right aligned to target after bottles, no layout change, scroll/touch work; verify four requested phone sizes."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the stage 1 implementation and lock only.",
+    "outOfScope": [
+      "Production, shared engine, save schema, balance, recall and subsequent stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}
