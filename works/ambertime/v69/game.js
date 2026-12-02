@@ -17899,7 +17899,7 @@ function playbackScenes(edition) {
     if (!item || typeof item.sentence !== "string" || !Number.isInteger(item.month) || item.month < 0 || typeof item.event?.kind !== "string") throw Error("\u56DE\u60F3\u306E\u5834\u9762\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002");
     return {
       date: monthLabel(item.month),
-      sentence: item.sentence,
+      sentence: item.event.kind === "inquiry" ? item.sentence.replace(/問い合わせが届いた$/u, "問い合わせが来た") : item.sentence,
       scene: artFor[item.event.kind] ?? "distant"
     };
   });
@@ -18015,18 +18015,18 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     // Opening and ordinary work; never substitute a current barrel for a missing record.
     add('manual-mash', starts[0], 'distillation', '蒸留機の前に立った。');
     if (fills[0] && fills[0] !== lastCask)
-      addFill('first-fill',fills[0],complete && fills.length === totals?.filled ? 'はじめて詰めたたる。' : 'たるに原酒を詰めた。');
+      addFill('first-fill',fills[0],complete && fills.length === totals?.filled ? '初めてたるに詰めた。' : 'たるに原酒を詰めた。');
     const inherited = bottles.find(e => Number.isInteger(e.sourceGeneration) && e.sourceGeneration < gen);
-    if (inherited) addBottle('inherit',inherited,inherited.sourceGeneration === gen-1 ? '先代のたるをビンに詰めた。' : '前の代から残っていたたる。');
+    if (inherited) addBottle('inherit',inherited,inherited.sourceGeneration === gen-1 ? '先代が仕込んだお酒をビンに詰めた。' : '前の代から残っていたたる。');
     if (bottles[0] !== inherited)
       addBottle('first-bottle',bottles[0],complete ? '最初のビンが並んだ。' : 'ビンに詰めた。');
     const funds = ops('choose').find(row => row.value?.key === 'review-funds');
     if (funds) {
       const resumed = starts.find(row => row.index > funds.index);
-      add('after-funds',resumed,'distillation','また、仕込みを始められた。',{},{fundsOperationIndex:funds.index});
+      add('after-funds',resumed,'distillation','また仕込みを始めた。',{},{fundsOperationIndex:funds.index});
     }
     const sample = ops('sample')[0];
-    add('sample',sample,'cask','少し、味をみた。');
+    add('sample',sample,'cask','少し味をみた。');
     if (starts.length >= 3) add('lever',starts[Math.floor(starts.length/2)],'distillation','今日もレバーを引いた。');
     if (bottles.length >= 3) {
       const middle = bottles[Math.floor(bottles.length/2)];
@@ -18041,7 +18041,7 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       recipes.get(key).push(row);
     }
     const recipe = [...recipes.values()].sort((a,b) => b.length-a.length)[0];
-    if (recipe?.length >= 3 && recipe[2] !== lastCask) addFill('same-recipe',recipe[2],'この仕込みを、また繰り返した。');
+    if (recipe?.length >= 3 && recipe[2] !== lastCask) addFill('same-recipe',recipe[2],'また同じ仕込みをした。');
     const longest = bottles.filter(e => Number.isInteger(e.age) && e.age >= 24)
       .sort((a,b) => b.age-a.age || a.operationIndex-b.operationIndex)[0];
     if (longest) add('aging',atEvent(longest),'cask',ageText(longest.age)+'寝かせた原酒。',artCask(longest),{eventId:longest.id});
@@ -18052,18 +18052,18 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     if (shelf) {
       const release = sourceGame.releases?.find(r => r.productId === shelf.value.productId);
       const brand = sourceGame.brands?.find(b => b.id === release?.brandId);
-      add('home-shelf',shelf,'home-shelf','自分の棚にも、酒を置いた。',
+      add('home-shelf',shelf,'home-shelf','自分の棚にもお酒を置いた。',
         {bottles:shelf.value.retail,bottleShape:brand?.bottle,label:brand?.label});
     }
     const retail = (sourceGame.labConnection?.town?.shipments || []).find(r =>
       Number.isSafeInteger(r.count) && r.count > 0 && typeof r.id === 'string' &&
       /^retail:\d+:\d+$/.test(r.id) && r.id.startsWith('retail:'+r.month+':') && inEra(timeline.monthTicks.get(r.month)));
     if (retail) add('home-sale',{index:timeline.monthTicks.get(retail.month),month:retail.month},'sale',
-      '蒸留所の酒が売れた。',{},{receiptId:retail.id});
+      'お酒が売れた。',{},{receiptId:retail.id});
     const startsByShop = once(events.filter(e => e.kind === 'shop-start' && e.shopId !== 'department'), e => e.shopId);
     for (const e of startsByShop) add('new-shop',atEvent(e),'shop-start',shopName(e.shopId)+'と取引が始まった。',{shopId:e.shopId},{eventId:e.id});
     const shelfRows = [...ops('store-assign'),...ops('local-shelf')].filter(row => row.value?.count > 0).sort((a,b) => a.index-b.index);
-    if (shelfRows.length) add('shop-shelf',shelfRows[0],'delivery','店の棚に酒を届けた。',{shopId:shelfRows[0].value.shopId});
+    if (shelfRows.length) add('shop-shelf',shelfRows[0],'delivery','お店に届けた。',{shopId:shelfRows[0].value.shopId});
     const shopCounts = new Map();
     for (const row of shelfRows) {
       const id=row.value.shopId;
@@ -18071,25 +18071,25 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       shopCounts.get(id).push(row);
     }
     const familiar = [...shopCounts.values()].sort((a,b) => b.length-a.length)[0];
-    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','同じ店に、また酒を届けた。',{shopId:familiar[0].value.shopId},{deliveryCount:familiar.length});
+    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','また同じお店に届けた。',{shopId:familiar[0].value.shopId},{deliveryCount:familiar.length});
     const moved = ops('store-return').find(row => timeline.returns.has(row.index) && inEra(row.index+1));
-    if (moved) add('shelf-return', moved,'delivery','店から引き取ったビンを、自分の棚へ。',{shopId:moved.value.shopId,returned:true});
+    if (moved) add('shelf-return', moved,'delivery','お店から引き取ったビンを自分の棚に並べた。',{shopId:moved.value.shopId,returned:true});
     const regional = ops('regional-deliver').filter(row => {
       const r = row.value?.receipt;
       return r && r.month === row.month && r.partnerId === row.value.partnerId && Number.isInteger(r.count) && r.count > 0;
     });
     for (const r of once(regional,row => row.value.receipt.regionId)) {
       const region = {'trial-region':'地方','national-network':'全国','overseas-network':'海外'}[r.value.receipt.regionId];
-      add('regional-delivery',r,'delivery',region ? region+'へ酒を届けた。' : '卸先に酒を届けた。',{},{receiptId:r.value.receipt.id});
+      add('regional-delivery',r,'delivery',region ? region+'へお酒を届けた。' : '卸先に届けた。',{},{receiptId:r.value.receipt.id});
     }
-    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','また、送り出す日が来た。',{},{deliveryCount:regional.length});
+    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','またお酒を届けた。',{},{deliveryCount:regional.length});
     const levels = once(events.filter(e => e.kind === 'region-reached'),e => level.get(e.regionId));
     for (const e of levels) {
       const place = NODES3.find(n => n.id === e.regionId);
-      if (place) add('region',atEvent(e),'arrival',place.name+'にも酒の話が届いた。',{},{eventId:e.id});
+      if (place) add('region',atEvent(e),'arrival',place.name+'にも口コミが届いた。',{},{eventId:e.id});
     }
-    for (const [kind,art,line] of [['inquiry','inquiry','酒について、問い合わせが来た。'],['visit','visit','蒸留所を訪ねてくれた。'],
-      ['department-adoption','delivery','デパートへ酒を届けた。'],['shop-anniversary','shop-start','長い付き合いになった。']]) {
+    for (const [kind,art,line] of [['inquiry','inquiry','問い合わせが来た。'],['visit','visit','蒸留所を訪ねてくれた。'],
+      ['department-adoption','delivery','デパートに届けた。'],['shop-anniversary','shop-start','長い付き合いになった。']]) {
       const e = events.find(event => event.kind === kind);
       if (e) add(kind,atEvent(e),art,line,{},{eventId:e.id});
     }
@@ -18107,14 +18107,14 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       if (Number.isSafeInteger(n) && n > 0) add(role,finish,art,label+n+suffix);
     };
     counted('fills-total','distillation',totals?.filled,'仕込んだたる　','個');
-    counted('bottles-total','bottling',totals?.bottled,'ビンに詰めた酒は、','本。');
-    counted('sales-total','sale',totals?.sold,'販売と納品で','本。');
+    counted('bottles-total','bottling',totals?.bottled,'ビン詰め　','本');
+    counted('sales-total','sale',totals?.sold,'販売・納品　','本');
     if (complete) {
       const stores = generationNewStores(sourceGame, sourceHistory.events, gen);
-      counted('stores-total','shop-start',stores.length,'新しくつながった取引先　','軒');
+      counted('stores-total','shop-start',stores.length,'新しい取引先　','軒');
     }
     if (era.lastStatus === 'filled' && lastCask) add('last-cask',finish,'cask','最後に詰めたたる。',artCask(ownCask(lastCask)),{fillIndex:lastCask.index});
-    if (end > start) add('tenure',finish,'quiet','この蒸留所で、'+ageText(end-start)+'。');
+    if (end > start) add('tenure',finish,'quiet','この蒸留所で'+ageText(end-start)+'過ごした。');
     add('quiet-return',finish,'quiet','');
     film.at(-1).silent = true;
     return film;
@@ -18271,7 +18271,6 @@ var STYLES = `
 .at-keepsake dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px;padding:2px 0}
 .at-keepsake dt,.at-keepsake dd{margin:0;overflow-wrap:anywhere}
 .at-keepsake dd{text-align:right;font-variant-numeric:tabular-nums}
-.at-keepsake .keepsake-line{color:#634a35}
 .at-recall-player[data-keepsake] header{padding-block:3px}
 .at-recall-player[data-keepsake] nav{padding-block:2px 5px}
 .at-recall-player[data-keepsake] [data-recall-action=pending]{margin-bottom:5px}
@@ -18296,7 +18295,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span><button type="button" data-recall-action="close" aria-label="\u56DE\u60F3\u3092\u9589\u3058\u308B">\xD7</button></header>
  <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
- <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><dl></dl><p class="keepsake-line"></p></article>
+ <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
  <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>`;
@@ -18481,7 +18480,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       updateToggle();
       plaque.querySelector("h3").textContent = keepsake.name;
       plaque.querySelector(".keepsake-period").textContent = keepsake.period;
-      plaque.querySelector(".keepsake-line").textContent = keepsake.line;
       const list = plaque.querySelector("dl");
       list.replaceChildren();
       for (const [label, value] of keepsake.figures) {
@@ -19849,7 +19847,7 @@ function generationKeepsake(state, history, id, scenes) {
       ? value.toLocaleString("ja-JP") + unit + (exact ? "" : "以上") : "不明";
   }
   const artChoices = [
-    ["familiar-shop", "酒を届けた店"], ["regular-wholesale", "納品の風景"], ["aging", "熟成庫のたる"],
+    ["familiar-shop", "お酒を届けた店"], ["regular-wholesale", "納品の風景"], ["aging", "熟成庫のたる"],
     ["last-cask", "最後に仕込んだたる"], ["home-shelf", "蒸留所の販売棚"], ["first-bottle", "ビン詰めの風景"]
   ];
   let portrait = {art:"quiet"}, artLabel = "蒸留室";
@@ -19867,11 +19865,11 @@ function generationKeepsake(state, history, id, scenes) {
   return {
     name:generationName(id) + "の歩み",
     period:monthLabel(era.startedMonth) + " ～ " + monthLabel(era.endedMonth ?? state.core.month),
-    portrait, artLabel, line:"ここで過ごした日々。",
+    portrait, artLabel,
     figures:[
       ["仕込んだたる", count(record?.totals?.filled, "たる")],
-      ["ビンに詰めた酒", count(record?.totals?.bottled, "本")],
-      ["販売・納品した酒", count(record?.totals?.sold, "本")],
+      ["ビン詰め", count(record?.totals?.bottled, "本")],
+      ["販売・納品", count(record?.totals?.sold, "本")],
       ["新しい取引先", count(stores, "軒")],
       ["次の代に残したたる", count(record?.estate?.casks, "たる", true)]
     ]
@@ -19913,12 +19911,12 @@ function hasCustomerSale(state) {
 function inheritedTasteLine(history, era, caskId) {
   const owner = history?.caskOrigins?.find(row => row.caskId === caskId)?.generationId;
   if (!Number.isSafeInteger(owner) || owner < 1 || owner >= era) return "";
-  return owner === era - 1 ? "あの人が造った酒か。" : "まだ残っていたんだな。";
+  return owner === era - 1 ? "あの人が造ったお酒か。" : "まだ残っていたんだな。";
 }
 
 const foundingAnniversaries = Object.freeze({
   360:"いつの間にか、古い蒸留所になったな。", 600:"昔から飲んでくれている人もいるんだろうな。",
-  1200:"100年前も、ここで酒を造っていたのか。", 2400:"ここだけは、あまり変わらないな。"
+  1200:"100年前も、ここでお酒を造っていたのか。", 2400:"ここだけは、あまり変わらないな。"
 });
 function committedHistoryLine(before, next, history) {
   const era = next.generations?.active;
@@ -20265,10 +20263,10 @@ function generationSummaryView(id3) {
   const directOffers = game.localDistribution?.offers ?? [];
   const storeName = offer => STORE_CANDIDATES.find(store => store.id === offer.storeId)?.name ?? offer.storeId;
   const newStores = generationNewStores(game, historyRecord?.events ?? [], id3);
-  out += "<h3>造った酒</h3><p>仕込み " + count3(g.totals.filled, "たる") + "／ビン詰め " + count3(bottled.length, "回") + "（" + count3(g.totals.bottled, "本") + "）</p>";
+  out += "<h3>造ったお酒</h3><p>仕込み " + count3(g.totals.filled, "たる") + "／ビン詰め " + count3(bottled.length, "回") + "（" + count3(g.totals.bottled, "本") + "）</p>";
   if (releases.length) out += '<details class="generation-releases"><summary>ビン詰めの記録</summary>' + ledgerPaged(releases.slice().reverse(), e =>
     button(esc12(releaseTag(e.productId)) + "・" + e.count + "本", "ledger-release", "release:" + e.releaseId)) + "</details>";
-  out += "<h3>売った酒</h3><p>販売・納品 合計" + count3(g.totals.sold, "本") + "</p>";
+  out += "<h3>売ったお酒</h3><p>販売・納品 合計" + count3(g.totals.sold, "本") + "</p>";
   const shipments = generationShipments(game, id3);
   const sales = directOffers.filter(o => o.soldByGeneration?.[id3] > 0);
   if (shipments.length || sales.length) {
@@ -20285,7 +20283,7 @@ function generationSummaryView(id3) {
     events += '<details class="generation-rumors"><summary>\u53E3\u30B3\u30DF\u304C\u521D\u3081\u3066\u5C4A\u3044\u305F\u5730\u57DF</summary><ul>' + rumors.map(({ region, event: event2 }) => {
       const place2 = NODES3.find((node2) => node2.id === event2.to);
       const release3 = game.releases.find((row) => row.id === event2.mainReleaseId && row.productId === event2.productId);
-      const link = release3 ? button(esc12(releaseTag(release3.productId)) + "\u306E\u9152", "ledger-release", "release:" + release3.id) : "";
+      const link = release3 ? button(esc12(releaseTag(release3.productId)) + "のお酒", "ledger-release", "release:" + release3.id) : "";
       return "<li>" + esc12(monthLabel(event2.month)) + " \xB7 " + esc12(region) + (place2 ? " \xB7 " + esc12(place2.name) : "") + link + "</li>";
     }).join("") + "</ul></details>";
   }
@@ -20295,7 +20293,7 @@ function generationSummaryView(id3) {
     const carried = carriedDirectOffers(game, id3);
     if (carried.length) out += '<details class="generation-pending"><summary>' + (completed ? "次の代\u3078\u5F15\u304D\u7D99\u3044\u3060\u7533\u3057\u51FA" : "次の代\u3078\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA") + "</summary>" + carried.map((o) => {
       const store = STORE_CANDIDATES.find((c) => c.id === o.storeId), release3 = game.releases.find((r) => r.id === o.releaseId);
-      return "<p>" + esc12(monthLabel(o.month)) + " \xB7 " + esc12(store.name) + "</p>" + (release3 ? button(esc12(releaseTag(release3.productId)) + " \u767A\u58F2\u306E\u9152", "ledger-release", "release:" + release3.id) : "");
+      return "<p>" + esc12(monthLabel(o.month)) + " \xB7 " + esc12(store.name) + "</p>" + (release3 ? button(esc12(releaseTag(release3.productId)) + " 発売のお酒", "ledger-release", "release:" + release3.id) : "");
     }).join("") + "</details>";
   }
   for (const e of g.events ?? []) {
@@ -21964,7 +21962,7 @@ function syncModal() {
       return dismissDialog(dialog);
     }
     title = generationName(g.id) + (kind2 === "generation-review" ? "" : "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F");
-    body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>\u305F\u308B\u8A70\u3081\u671F\u9650 " + monthLabel(g.fixedMonth + 12) + "<br>造りかけの原酒\u3082\u5F15\u304D\u3064\u304E</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "\u7E70\u308A\u8FD4\u3057\u4F9D\u983C\u306F\u5F15\u304D\u3064\u304E\u6642\u306B\u7D42\u4E86" : "\u4ED5\u8FBC\u307F\u4E88\u7D04\u306F\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u3064\u304E") + "</p>" : "");
+    body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>たる詰め期限 " + monthLabel(g.fixedMonth + 12) + "<br>造りかけの原酒も引き継ぎます</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "繰り返しの依頼は交代すると終了します" : "仕込みの予約は次の代に引き継ぎます") + "</p>" : "");
     actions = kind2 === "generation-review" ? (recallPreview ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
   } else if (kind2 === "history" || kind2 === "history-brand" || kind2 === "history-shop") {
     title = kind2 === "history" ? "\u6B69\u307F" : kind2 === "history-brand" ? game.brands.find((b) => b.id === modal.brandId)?.name ?? "\u30D6\u30E9\u30F3\u30C9" : shopName(modal.shopId) + "\u306E\u8A18\u9332";
