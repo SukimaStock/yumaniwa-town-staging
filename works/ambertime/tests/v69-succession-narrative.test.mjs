@@ -26,7 +26,7 @@ test('same evidence gives the same succession line; relationships require corres
 });
 test('tasting distinguishes the previous, earlier, current and unknown cask owners',()=>{
   assert.equal(inheritedTasteLine(history,3,41),'まだ残っていたんだな。');
-  assert.equal(inheritedTasteLine(history,3,79),'あの人が造った酒か。');
+  assert.equal(inheritedTasteLine(history,3,79),'あの人が造ったお酒か。');
   for(const t of [inheritedTasteLine(history,2,79),inheritedTasteLine(history,3,81),inheritedTasteLine({},3,41)])
     assert.equal(t,'');
 });
@@ -48,7 +48,7 @@ test('only fresh committed releases and deliveries with sufficient provenance pr
 });
 test('anniversaries require a verified founding month and the actual transition',()=>{
   for(const [month,line] of [[360,'いつの間にか、古い蒸留所になったな。'],[600,'昔から飲んでくれている人もいるんだろうな。'],
-    [1200,'100年前も、ここで酒を造っていたのか。'],[2400,'ここだけは、あまり変わらないな。']]){
+    [1200,'100年前も、ここでお酒を造っていたのか。'],[2400,'ここだけは、あまり変わらないな。']]){
     const before={...state,core:{month:month-1}};
     const next={...state,operations:[{key:'month'}],marketRules:{ledgers:{retail:{result:{sold:1}}}},core:{month,totals:{bottlesSold:12}}};
     assert.equal(committedHistoryLine(before,next,history),line);
