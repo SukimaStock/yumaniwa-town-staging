@@ -19799,6 +19799,25 @@ function showGeneration() {
   modal = { kind: g.phase === "review" ? "generation-review" : "generation-notice", id: g.id, noticePending: g.needsNotice, preparePending: g.phase === "review", returnRoom: m0.isOpen ? room : null };
   return true;
 }
+// A render may run inside a room change or between two awaited commits.
+// Never begin an observed model operation on the render stack. The next
+// browser task runs after the caller has installed its committed game.
+var noticeAcknowledgementTimer = null;
+function queueNoticeAcknowledgement() {
+  if (noticeAcknowledgementTimer !== null || !sessionActive || !game || !preview && !canSave || document.hidden) return;
+  const needsNotice = target => target && (target.noticePending || target.preparePending) &&
+    ["staff-opportunity", "shop-offer", "generation-notice", "generation-review"].includes(target.kind);
+  if (!needsNotice(modal)) return;
+  noticeAcknowledgementTimer = setTimeout(() => {
+    noticeAcknowledgementTimer = null;
+    if (!sessionActive || !game || !preview && !canSave || document.hidden || versionedStorage.pending) return;
+    // Read the current dialog rather than retaining an obsolete modal/session.
+    const target = modal, dialog = $2("action-dialog");
+    if (!needsNotice(target) || !dialog.open || dialog.dataset.kind !== target.kind) return;
+    if (target.kind === "staff-opportunity") void acknowledgeStaffOpportunity();
+    else void acknowledgeDecisionNotice();
+  }, 0);
+}
 async function acknowledgeDecisionNotice() {
   const target = modal, dialog = $2("action-dialog");
   if (versionedStorage.pending || !target || document.hidden || !dialog.open || dialog.dataset.kind !== target.kind) return;
@@ -19810,6 +19829,7 @@ async function acknowledgeDecisionNotice() {
       game = next;
       target.noticePending = false;
     }
+    if (modal !== target || !sessionActive || document.hidden || !preview && !canSave) return;
     if (target.preparePending) {
       target.preparePending = false;
       if (pendingRecall) recallPreview = prepareRecall(pendingRecall, game, game.operations.length);
@@ -20344,6 +20364,7 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     caskSlots = reconcileCaskSlots(next, caskSlots);
     committedSession = { game: next, userPaused: paused, elapsed: time, caskSlots: [...caskSlots], recentLedger, historyRecord, recallRecord };
     noteDialogueCommit(dialogueBefore, next);
+    queueNoticeAcknowledgement();
     return true;
   }
   if (!sessionActive || !canSave) return false;
@@ -20367,6 +20388,8 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     $2("save-status").textContent = "\u4FDD\u5B58\u6E08\u307F";
     const committedDialogue = noteDialogueCommit(dialogueBefore, next);
     observeShadow(dialogueBefore, next, committedDialogue);
+    // A queued notice may have deferred because this transaction was pending.
+    queueNoticeAcknowledgement();
     return true;
   } catch (error) {
     saveFailure(error, phase);
@@ -21917,8 +21940,7 @@ function syncModal() {
       if (candidates.length === 1) restoreKeyboardFocus(candidates[0], dialog);
     });
   }
-  acknowledgeStaffOpportunity();
-  acknowledgeDecisionNotice();
+  queueNoticeAcknowledgement();
   if (kind2 === "world-map") {
     fitDailyMap(dialog);
     observeMapLabels();
