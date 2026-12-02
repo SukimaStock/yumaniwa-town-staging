@@ -119,3 +119,60 @@ test('actual stale storage is still rejected instead of overwritten',async()=>{
   assert.equal(h.state().disk,'external record');
   assert.equal(h.state().canSave,false);
 });
+
+test('final-batch lines use committed era evidence and preserve the author’s five phrases', () => {
+  const start = bundle.indexOf('function finalBatchLine(');
+  const end = bundle.indexOf('// Only the two transient lines', start);
+  assert.ok(start >= 0 && end > start);
+  const choose = new Function('GENERATIONS', bundle.slice(start, end) + ';return finalBatchLine;')(
+    {lateMonths:300, hardMonths:360, matureMonths:36});
+  const founder = {id:1, tenureMonths:360};
+  assert.equal(choose(founder, [], 0), '長いけど、あっという間だった。');
+  assert.equal(choose(founder, [], 3), 'いろんな人と出会えたな。');
+  assert.equal(choose(founder, [{kind:'bottling',age:36,generationNumber:1}], 3), 'ずっと待つのも悪くなかったな。');
+  assert.equal(choose({...founder,tenureMonths:312}, [], 0), 'もう少し造っていたかったな。');
+  assert.equal(choose({...founder,id:2}, [{kind:'bottling',age:72,generationNumber:1}], 0),
+    'あの人から受け継いだものを大事にしていこう');
+});
+
+test('missing, automatic-only, unfinished and mismatched casks use the dark entrance', () => {
+  const start = bundle.indexOf('function finalCaskPortraits(');
+  const end = bundle.indexOf('function finalBatchLine(', start);
+  const identify = new Function('verifiedTimeline', bundle.slice(start,end) + ';return finalCaskPortraits;')(
+    s => ({fillByIndex:new Map(s.operations.map((r,i)=>[i,r]))}));
+  const old = {generationId:1,caskId:1,batchId:1}, first = {generationId:2,caskId:5,batchId:4},
+    last = {generationId:2,caskId:12,batchId:11};
+  const era = {id:2,lastCaskId:12,lastBatchId:11,lastStatus:'filled',phase:'review'};
+  const state = {operations:[old,first,last]};
+  const history = {generations:[{id:2,coverage:{complete:true},totals:{filled:2}}]};
+  assert.deepEqual(identify(state,history,era), {first,last});
+  for (const partial of [null, {generations:[]}, {generations:[{id:2,coverage:{complete:false},totals:{filled:2}}]},
+    {generations:[{id:2,coverage:{complete:true},totals:{filled:3}}]}])
+    assert.equal(identify(state,partial,era), null);
+  for (const change of [{lastStatus:'unfinished'}, {lastStatus:'not-made'}, {lastBatchId:91}])
+    assert.equal(identify(state,history,{...era,...change}), null);
+});
+
+test('a last-batch thought resumes its remaining time after a room, dialog or tab interruption', () => {
+  const start = bundle.indexOf('let lastThoughtEra'), end = bundle.indexOf('function openGenerationRecall()',start);
+  const h = new Function(bundle.slice(start,end) + `
+    const era={id:1,phase:"last-batch",lastBatchId:null}, game={still:{phase:"ready"},decisions:[],trade:{}};
+    const countdown={active:false},sessionActive=true,canSave=true,preview=false,m0={isOpen:false},sessionEpoch=1;
+    let room="distill", modal=null, historyRecord=null, task=null, now=0;
+    const document={hidden:false}, $2=()=>({hidden:true}), generationState=()=>era;
+    const generationNewStores=()=>[], finalBatchLine=()=>"長いけど、あっという間だった。";
+    const performance={now:()=>now}, clearTimeout=()=>{task=null},setTimeout=(fn,ms)=>{task={fn,at:now+ms};return 1};
+    const render2=()=>finalBatchThought(era);
+    return {read:render2, room(v){room=v;return render2()},modal(v){modal=v;return render2()},
+      hidden(v){document.hidden=v;return render2()},started(){era.lastBatchId=9;return render2()},
+      time(n){const end=now+n;while(task && task.at<=end){now=task.at;const f=task.fn;task=null;f()}now=end}};
+  `)();
+  const first = '長いけど、あっという間だった。', second = 'さて、最後の仕込みか。';
+  assert.equal(h.read(),first);h.time(1000);
+  assert.equal(h.room('sales'),'');h.time(5000);assert.equal(h.room('distill'),first);
+  h.time(1000);assert.equal(h.modal({}),'');h.time(9000);assert.equal(h.modal(null),first);
+  h.time(999);assert.equal(h.read(),first);h.time(1);assert.equal(h.read(),second);
+  h.time(1000);assert.equal(h.hidden(true),'');h.time(10000);assert.equal(h.hidden(false),second);
+  h.time(1599);assert.equal(h.read(),second);h.time(1);assert.equal(h.read(),'');
+  assert.equal(h.started(),'');
+});

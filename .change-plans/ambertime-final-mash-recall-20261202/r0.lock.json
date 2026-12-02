@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ce3f6d2e4613672c8b2b060806328275d68dc5f1de1bae74d0815243c6617538",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-final-mash-recall-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show the outgoing generation’s authored lines before the last mash and bridge committed final barrel to the verified first barrel or existing fade.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "bb4795eee6eeb7a9d35fe848e66bbb3e88ec8dab",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-final-mash-recall-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-browser.test.mjs",
+      "works/ambertime/tests/v69-notice-save-overlap.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Read the outgoing generation’s existing record to choose exactly one authored pre-mash line followed by the common line; gate session-local display around the notice and ordinary controls.",
+      "Hold a successfully filled final barrel, fade sound, pause, switch to the first known barrel in the same composition and enter recall. Fall back to a fade for missing evidence or incomplete mash.",
+      "Keep operation counts, autosaves, succession and normal mash the same; stop stale callbacks on reload/visibility/exit and cover regressions."
+    ],
+    "ownerDecisions": [
+      "Attached instructions, 2026-12-02, stage 2 directions 02–04 B. After stage-specific testing, current v69 acceptance was approved for the historic fixture divergence."
+    ],
+    "rulesApplied": [
+      "Use only existing game records, no changes to saves, gameplay economy, automation or succession conditions. Keep authored phrases exact."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Observe normal, early and deadline succession, unfinished final mash, pre-recall reentry, audio pause and return, reload and save failure on the supported entry; record physical iPhone separately."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this stage’s change, without touching saves or other stages.",
+    "outOfScope": [
+      "Production, shared engine, save schema, balance, later recall expansion."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}
