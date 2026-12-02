@@ -17927,298 +17927,196 @@ function sceneViews(edition){
  */
 const recallTimelineCache = new WeakMap();
 function verifiedTimeline(source, limit) {
-  const previous = recallTimelineCache.get(source);
-  if (previous && previous.months.length >= limit) return previous;
+  const log = source.operations;
+  const cached = recallTimelineCache.get(source);
+  const signature = JSON.stringify(log), origin = JSON.stringify(source.origin);
+  if (cached && cached.seed === source.seed && cached.origin === origin && cached.signature === signature) return cached;
+  if (!Number.isInteger(limit) || limit < 0 || limit > log.length) throw Error("回想の境界を確認できません。");
+  // A formal session has already passed replay validation. All its generations
+  // share one index. Each film below still ends at its own exclusive boundary.
   let context;
-  if (checkpoint4?.length === source.operations.length &&
-      matchingPrefix(checkpoint4, source, JSON.stringify(source.origin))) {
+  if (checkpoint4?.length === log.length && matchingPrefix(checkpoint4, source, origin)) {
     context = checkpoint4.context;
   } else {
     let state = source.origin === null ? newDistillery5(source.seed) : upgraded3(source.origin);
     context = emptyReplayContext();
-    for (let i = 0; i < limit; i++) state = apply4(state, source.operations[i], context, i);
+    for (let i = 0; i < log.length; i++) state = apply4(state, log[i], context, i);
   }
-  const returns = new Set(), fillByIndex = new Map();
+  const fillByIndex = new Map(), monthTicks = new Map(), handovers = new Map();
+  for (const row of context.manualSources.values()) fillByIndex.set(row.operationIndex, row);
+  for (let i = 0; i < log.length; i++) {
+    if (log[i].key === "month") monthTicks.set(context.months[i], i);
+    if (log[i].key === "generation-handover") handovers.set(log[i].value.id, i);
+  }
+  const returns = new Set();
   for (const [index, retail] of context.returnCandidates) {
-    const current = source.operations[index], next = source.operations[index + 1];
-    if (next?.key === "product-allocation" && next.value.productId === current.value.productId && next.value.retail === retail)
+    const next = log[index+1];
+    if (next?.key === 'product-allocation' && next.value.productId === log[index].value.productId && next.value.retail === retail)
       returns.add(index);
   }
-  for (const row of context.manualSources.values()) fillByIndex.set(row.operationIndex, row);
-  const result = { months: context.months, shelfPlacements: context.shelfPlacements, returns, fillByIndex };
+  const result = {seed:source.seed, origin, signature, returns, months:context.months, shelfPlacements:context.shelfPlacements,
+    fillByIndex, monthTicks, handovers};
   recallTimelineCache.set(source, result);
   return result;
 }
 function buildBRecallViews(edition, sourceGame, sourceHistory) {
   const fallback = () => sceneViews(edition);
+  if (!edition || !Array.isArray(edition.scenes) || !Array.isArray(sourceGame?.operations)) return fallback();
+  const gen = edition.generation, start = edition.startMonth, end = edition.boundary?.month;
+  const limit = edition.boundary?.operationIndex, log = sourceGame.operations;
+  if (!Number.isInteger(gen) || !Number.isInteger(start) || !Number.isInteger(end) ||
+      end < start || !Number.isInteger(limit) || limit < 1 || limit > log.length) return fallback();
   try {
-    if (!edition || !Array.isArray(edition.scenes) || !Array.isArray(sourceGame?.operations)) return fallback();
-    const generationId = edition.generation;
-    const endMonth = edition.boundary?.month;
-    const startMonth = edition.startMonth;
-    const limit = edition.boundary?.operationIndex;
-    if (!Number.isInteger(generationId) || !Number.isInteger(startMonth) || !Number.isInteger(endMonth) ||
-        !Number.isInteger(limit) || limit < 0 || limit > sourceGame.operations.length || startMonth > endMonth) return fallback();
-
-    // Month is the result of applying all preceding month operations. The prior
-    // handover boundary is also essential: adjacent generations can share a month.
-    const operationLog = sourceGame.operations;
-    let firstIndex = 0;
-    if (generationId > 1) {
-      let prev = -1;
-      for (let i = 0; i < limit; i++) {
-        const op = operationLog[i];
-        if (op?.key === 'generation-handover' && op.value?.id === generationId - 1) prev = i;
-      }
-      if (prev < 0) return fallback();
-      firstIndex = prev + 1;
+    const timeline = verifiedTimeline(sourceGame,limit);
+    const prior = gen === 1 ? -1 : timeline.handovers.get(gen-1);
+    const boundary = timeline.handovers.get(gen);
+    const era = sourceGame.generations?.completed?.find(row => row.id === gen) ||
+      (sourceGame.generations?.active?.id === gen ? sourceGame.generations.active : null);
+    if (!Number.isInteger(prior) || !era || era.startedMonth !== start ||
+        (boundary === undefined ? limit !== log.length || sourceGame.generations.active.id !== gen : limit !== boundary) ||
+        timeline.months[limit-1] !== end) return fallback();
+    const inEra = index => Number.isInteger(index) && index > prior && index < limit;
+    const rows = new Map();
+    for (let i = prior+1; i < limit; i++) {
+      const op = log[i];
+      if (!rows.has(op.key)) rows.set(op.key,[]);
+      rows.get(op.key).push({index:i,month:timeline.months[i],value:op.value});
     }
-    const timeline = verifiedTimeline(sourceGame, limit);
-    const operations = [];
-    let month = 0;
-    for (let i = 0; i < limit; i++) {
-      const op = operationLog[i];
-      month = timeline.months[i];
-      if (i < firstIndex || !op || month < startMonth || month > endMonth) continue;
-      operations.push({ index: i, month, key: op.key, value: op.value });
-    }
-    if (month !== endMonth || !operations.length) return fallback();
-    const byKey = key => operations.filter(x => x.key === key);
-    const starts = byKey('start');
-    const fills = byKey('fill');
-    const shopAssignments = byKey('store-assign');
-    const localShelf = byKey('local-shelf');
-    const regional = byKey('regional-deliver').filter(x => x.value?.receipt &&
-      x.value.receipt.month === x.month && typeof x.value.receipt.partnerId === 'string');
-    const events = Array.isArray(sourceHistory?.events) ? sourceHistory.events.filter(e =>
-      e && e.generationNumber === generationId && Number.isInteger(e.month) &&
-      e.month >= startMonth && e.month <= endMonth && Number.isInteger(e.operationIndex) &&
-      e.operationIndex >= firstIndex && e.operationIndex < limit) : [];
-    const bottleEvents = events.filter(e => e.kind === 'bottling').sort((a,b) => a.month - b.month || a.operationIndex - b.operationIndex);
-    const bottleActions = operations.filter(x => x.key === 'bottle-branded' || x.key === 'bottle-counted-branded');
-    const bottleHistoryComplete = bottleActions.length === bottleEvents.length;
-    const visits = events.filter(e => e.kind === 'visit').sort((a,b) => a.month - b.month);
-    const casks = [...(sourceGame.core?.archive || []), ...(sourceGame.core?.casks || [])];
-    const caskById = new Map(casks.filter(c => Number.isInteger(c?.id)).map(c => [c.id, c]));
-    const matchingCask = (x) => {
-      const source = timeline.fillByIndex.get(x.index);
-      if (!source || source.generationId !== generationId || source.filledMonth !== x.month || source.type !== x.value) return null;
-      return {id: source.caskId, type: source.type, filledMonth: source.filledMonth, flavor: {choice: source.flavorChoice}};
-    };
-    const sceneDate = n => monthLabel(n);
-    const typeName = t => t === 'refill' ? 'リフィル' : t === 'bourbon' ? 'バーボン' : t === 'sherry' ? 'シェリー' : null;
-    const typeFor = c => c?.type || null;
-    const yearText = n => {
-      if (!Number.isInteger(n) || n <= 0) return null;
-      if (n % 12 === 0) return (n / 12) + '年';
-      return n + 'か月';
-    };
-    const beat = (m, art, extras={}) => ({ date: sceneDate(m), month:m, art, durationMs: 1150, ...extras });
+    const ops = key => rows.get(key) || [];
+    // A measured fact may have occurred slightly before its reporting operation.
+    // Require both pieces of evidence to belong to this generation.
+    const events = (sourceHistory?.events || []).filter(e => e.generationNumber === gen &&
+      inEra(e.operationIndex) && Number.isInteger(e.month) && e.month >= start && e.month <= end);
+    const summary = sourceHistory?.generations?.find(g => g.id === gen);
+    const complete = summary?.coverage?.complete === true;
+    const totals = complete ? summary.totals : null;
     const film = [];
-    const insert = (caption, beats, role, opts={}) => {
-      if (!beats.length || film.length >= 5) return;
-      film.push({date:beats[0].date, sentence:caption, scene:'neutral', art:beats[0].art, beats,
-        role, silent:false, holdMs: opts.holdMs ?? 650, evidence:opts.evidence ?? []});
+    const add = (role, point, art, sentence, extra = {}, evidence = {}) => {
+      if (!point) return;
+      const clip = {date:monthLabel(point.month), month:point.month, art, durationMs:1950, ...extra};
+      film.push({role, date:clip.date, sentence, scene:'neutral', art, beats:[clip], holdMs:400,
+        evidence:[{operationIndex:point.index, ...evidence}]});
     };
-    const choose = (rows,n) => {
-      if (rows.length <= n) return rows;
-      const indices = [...new Set(Array.from({length:n},(_,j) => Math.round(j*(rows.length-1)/(n-1))))];
-      return indices.map(i => rows[i]);
+    const atEvent = e => e && ({index:e.operationIndex,month:e.month});
+    const once = (list, key) => {
+      const seen = new Set();
+      return list.filter(row => {const id = key(row); if (!id || seen.has(id)) return false; seen.add(id); return true;});
     };
-    const fillBeat = (x,duration=1150) => {
-      const c = matchingCask(x);
-      return beat(x.month, 'fill', {durationMs:duration, caskType:c?.type || x.value,
-        ...(c?.id ? {caskId:c.id}: {})});
+    const starts = ops('start'), fills = ops('fill'), bottles = events.filter(e => e.kind === 'bottling');
+    const ownCask = row => {const c = timeline.fillByIndex.get(row?.index); return c?.generationId === gen ? c : null;};
+    const artCask = c => c ? {caskId:c.caskId,caskType:c.type} : {};
+    const lastCask = fills.find(row => ownCask(row)?.caskId === era.lastCaskId);
+    const addFill = (role,row,caption) => {if (row) add(role,row,'fill',caption,artCask(ownCask(row)));};
+    const addBottle = (role,e,caption) => {if (e) add(role,atEvent(e),'bottling',caption,artCask(e),{eventId:e.id});};
+    const ageText = months => months % 12 === 0 ? (months/12)+'年' : months+'か月';
+    // Opening and ordinary work; never substitute a current barrel for a missing record.
+    add('manual-mash', starts[0], 'distillation', '蒸留機の前に立った。');
+    if (fills[0] && fills[0] !== lastCask)
+      addFill('first-fill',fills[0],complete && fills.length === totals?.filled ? 'はじめて詰めたたる。' : 'たるに原酒を詰めた。');
+    const inherited = bottles.find(e => Number.isInteger(e.sourceGeneration) && e.sourceGeneration < gen);
+    if (inherited) addBottle('inherit',inherited,inherited.sourceGeneration === gen-1 ? '先代のたるをビンに詰めた。' : '前の代から残っていたたる。');
+    if (bottles[0] !== inherited)
+      addBottle('first-bottle',bottles[0],complete ? '最初のビンが並んだ。' : 'ビンに詰めた。');
+    const funds = ops('choose').find(row => row.value?.key === 'review-funds');
+    if (funds) {
+      const resumed = starts.find(row => row.index > funds.index);
+      add('after-funds',resumed,'distillation','また、仕込みを始められた。',{},{fundsOperationIndex:funds.index});
+    }
+    const sample = ops('sample')[0];
+    add('sample',sample,'cask','少し、味をみた。');
+    if (starts.length >= 3) add('lever',starts[Math.floor(starts.length/2)],'distillation','今日もレバーを引いた。');
+    if (bottles.length >= 3) {
+      const middle = bottles[Math.floor(bottles.length/2)];
+      if (middle !== inherited) addBottle('ordinary-bottling',middle,'ビンを一本ずつ並べた。');
+    }
+    const recipes = new Map();
+    for (const row of fills) {
+      const c = ownCask(row), choice = c?.flavorChoice;
+      if (!choice || !['malt','ferment','cask','start','end'].every(k => choice[k] != null)) continue;
+      const key = JSON.stringify([choice.malt,choice.ferment,choice.cask,choice.start,choice.end]);
+      if (!recipes.has(key)) recipes.set(key,[]);
+      recipes.get(key).push(row);
+    }
+    const recipe = [...recipes.values()].sort((a,b) => b.length-a.length)[0];
+    if (recipe?.length >= 3 && recipe[2] !== lastCask) addFill('same-recipe',recipe[2],'この仕込みを、また繰り返した。');
+    const longest = bottles.filter(e => Number.isInteger(e.age) && e.age >= 24)
+      .sort((a,b) => b.age-a.age || a.operationIndex-b.operationIndex)[0];
+    if (longest) add('aging',atEvent(longest),'cask',ageText(longest.age)+'寝かせた原酒。',artCask(longest),{eventId:longest.id});
+
+    // Shelf placement and paid sales are different experiences. Retail receipts
+    // are generated by the month tick; an allocation alone never proves a sale.
+    const shelf = ops('product-allocation').find(row => timeline.shelfPlacements.has(row.index));
+    if (shelf) {
+      const release = sourceGame.releases?.find(r => r.productId === shelf.value.productId);
+      const brand = sourceGame.brands?.find(b => b.id === release?.brandId);
+      add('home-shelf',shelf,'home-shelf','自分の棚にも、酒を置いた。',
+        {bottles:shelf.value.retail,bottleShape:brand?.bottle,label:brand?.label});
+    }
+    const retail = (sourceGame.labConnection?.town?.shipments || []).find(r =>
+      Number.isSafeInteger(r.count) && r.count > 0 && typeof r.id === 'string' &&
+      /^retail:\d+:\d+$/.test(r.id) && r.id.startsWith('retail:'+r.month+':') && inEra(timeline.monthTicks.get(r.month)));
+    if (retail) add('home-sale',{index:timeline.monthTicks.get(retail.month),month:retail.month},'sale',
+      '蒸留所の酒が売れた。',{},{receiptId:retail.id});
+    const startsByShop = once(events.filter(e => e.kind === 'shop-start' && e.shopId !== 'department'), e => e.shopId);
+    for (const e of startsByShop) add('new-shop',atEvent(e),'shop-start',shopName(e.shopId)+'と取引が始まった。',{shopId:e.shopId},{eventId:e.id});
+    const shelfRows = [...ops('store-assign'),...ops('local-shelf')].filter(row => row.value?.count > 0).sort((a,b) => a.index-b.index);
+    if (shelfRows.length) add('shop-shelf',shelfRows[0],'delivery','店の棚に酒を届けた。',{shopId:shelfRows[0].value.shopId});
+    const shopCounts = new Map();
+    for (const row of shelfRows) {
+      const id=row.value.shopId;
+      if (!shopCounts.has(id)) shopCounts.set(id,[]);
+      shopCounts.get(id).push(row);
+    }
+    const familiar = [...shopCounts.values()].sort((a,b) => b.length-a.length)[0];
+    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','同じ店に、また酒を届けた。',{shopId:familiar[0].value.shopId});
+    const moved = ops('store-return').find(row => timeline.returns.has(row.index) && inEra(row.index+1));
+    if (moved) add('shelf-return', moved,'delivery','店から引き取ったビンを、自分の棚へ。',{shopId:moved.value.shopId,returned:true});
+    const regional = ops('regional-deliver').filter(row => {
+      const r = row.value?.receipt;
+      return r && r.month === row.month && r.partnerId === row.value.partnerId && Number.isInteger(r.count) && r.count > 0;
+    });
+    for (const r of once(regional,row => row.value.receipt.regionId)) {
+      const region = {'trial-region':'地方','national-network':'全国','overseas-network':'海外'}[r.value.receipt.regionId];
+      add('regional-delivery',r,'delivery',region ? region+'へ酒を届けた。' : '卸先に酒を届けた。',{},{receiptId:r.value.receipt.id});
+    }
+    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','また、送り出す日が来た。');
+    const levels = once(events.filter(e => e.kind === 'region-reached'),e => level.get(e.regionId));
+    for (const e of levels) {
+      const place = NODES3.find(n => n.id === e.regionId);
+      if (place) add('region',atEvent(e),'arrival',place.name+'にも酒の話が届いた。',{},{eventId:e.id});
+    }
+    for (const [kind,art,line] of [['inquiry','inquiry','酒について、問い合わせが来た。'],['visit','visit','蒸留所を訪ねてくれた。'],
+      ['department-adoption','delivery','デパートへ酒を届けた。'],['shop-anniversary','shop-start','長い付き合いになった。']]) {
+      const e = events.find(event => event.kind === kind);
+      if (e) add(kind,atEvent(e),art,line,{},{eventId:e.id});
+    }
+    for (const [key,role,art,line] of [
+      ['staff-hire','distill-hire','distillation','仕込みを手伝ってくれる人が来た。'],
+      ['bottling-staff-hire','bottling-hire','bottling','ビン詰めを手伝ってくれる人が来た。'],
+      ['hire-auto-supply-staff','supply-hire','delivery','店への補充を手伝ってくれる人が来た。'],
+      ['complete-usual','usual-fill','fill','いつもの仕込みが終わった。']]) add(role,ops(key)[0],art,line);
+
+    // Keep facts in operation order, even when a handover and the next
+    // generation's first operation shared a calendar month.
+    film.sort((a,b) => a.beats[0].month-b.beats[0].month || a.evidence[0].operationIndex-b.evidence[0].operationIndex);
+    const finish = {month:end,index:limit-1};
+    const counted = (role,art,n,label,suffix) => {
+      if (Number.isSafeInteger(n) && n > 0) add(role,finish,art,label+n+suffix);
     };
-    const bottleBeat = (x,duration=1450) => beat(x.month,'bottling',{
-      durationMs:duration,caskType:x.type || caskById.get(x.caskId)?.type || undefined,
-      ...(Number.isInteger(x.caskId)?{caskId:x.caskId}:{})});
-    const firstInherited = bottleEvents.find(e => Number.isInteger(e.sourceGeneration) && e.sourceGeneration < generationId);
-    if (firstInherited) {
-      insert(firstInherited.sourceGeneration === generationId-1 ? '先代から引き継いだ樽。' : '前の世代から引き継いだ樽。',
-        [bottleBeat(firstInherited,1650)],'inherit', {evidence:[{eventId:firstInherited.id,caskId:firstInherited.caskId}]});
-    } else if (starts.length) {
-      insert('この蒸留機から始まった。', [beat(starts[0].month,'distillation',{durationMs:1800})], 'opening',
-        {evidence:[{operationIndex:starts[0].index}]});
-    } else if (fills.length) {
-      insert('はじめて造る自分のウイスキー。',[fillBeat(fills[0],1800)],'opening',
-        {evidence:[{operationIndex:fills[0].index}]});
-    } else if (bottleEvents.length) {
-      insert('最初の酒を瓶にした。',[bottleBeat(bottleEvents[0],1800)],'opening',
-        {evidence:[{eventId:bottleEvents[0].id}]});
+    counted('fills-total','distillation',totals?.filled,'仕込んだたる　','個');
+    counted('bottles-total','bottling',totals?.bottled,'ビンに詰めた酒は、','本。');
+    counted('sales-total','sale',totals?.sold,'販売と納品で','本。');
+    if (complete) {
+      const stores = generationNewStores(sourceGame, sourceHistory.events, gen);
+      counted('stores-total','shop-start',stores.length,'新しくつながった取引先　','軒');
     }
-
-    // First bottle of the generation, or the first self-made cask after an
-    // inherited bottle. "First" is never inferred merely from a selected H3 cut.
-    if (firstInherited && fills.length) {
-      insert('はじめて造る自分のウイスキー。',[fillBeat(fills[0],1650)],'own-first',
-        {evidence:[{operationIndex:fills[0].index}]});
-    } else if (bottleEvents.length && !firstInherited) {
-      const first=bottleEvents[0], age=yearText(first.age);
-      insert(bottleHistoryComplete ? (age ? `最初の瓶は${age}熟成した。` : '最初の酒を瓶にした。') : '瓶詰めしたウイスキー。',
-        [bottleBeat(first,1550)],'first-bottle', {evidence:[{eventId:first.id,caskId:first.caskId}]});
-    }
-
-    // Same cask, before and after a reliably recorded maturation interval.
-    const aged=bottleEvents.filter(e => e.sourceGeneration === generationId &&
-      Number.isInteger(e.age) && e.age >= 24 && Number.isInteger(e.filledMonth) &&
-      e.filledMonth >= startMonth && e.filledMonth < e.month).sort((a,b)=>b.age-a.age||a.month-b.month)[0];
-    if (aged && film.length < 3) {
-      const age=yearText(aged.age), cask=caskById.get(aged.caskId);
-      const previous = film.at(-1);
-      if (previous?.role === 'first-bottle' && previous.evidence[0]?.eventId === aged.id) {
-        previous.beats.unshift(beat(aged.filledMonth,'cask',{caskType:aged.type||cask?.type, caskId:aged.caskId, durationMs:1250}));
-        previous.date = previous.beats[0].date;
-        previous.art = previous.beats[0].art;
-      } else insert(`同じ樽を${age}も熟成した。`,[
-        beat(aged.filledMonth,'cask',{caskType:aged.type||cask?.type, caskId:aged.caskId, durationMs:1250}),
-        bottleBeat(aged,1550)],'aging',{evidence:[{eventId:aged.id,caskId:aged.caskId}]});
-    }
-
-    if (fills.length >= 3 && film.length < 3) {
-      // A repeated identical recipe can be a life motif. Only claim it when
-      // underlying cask records actually prove a long-running same recipe.
-      const recipes=new Map();
-      for (const c of fills.map(matchingCask).filter(Boolean)) {
-        const ch=c.flavor?.choice;
-        if (!ch || !['malt','ferment','cask','start','end'].every(k=>ch[k]!==undefined)) continue;
-        const id=JSON.stringify([ch.malt,ch.ferment,ch.cask,ch.start,ch.end]);
-        if(!recipes.has(id))recipes.set(id,[]);
-        recipes.get(id).push(c);
-      }
-      const same=[...recipes.values()].sort((a,b)=>b.length-a.length)[0];
-      const isSameRecipe = fills.length <= 5 && same?.length >= 3 &&
-        Math.max(...same.map(c=>c.filledMonth))-Math.min(...same.map(c=>c.filledMonth))>=60;
-      if (isSameRecipe) {
-        const rows=choose(same.sort((a,b)=>a.filledMonth-b.filledMonth),3);
-        insert('ひたすら作り続けたこのウイスキー。',rows.map(c=>beat(c.filledMonth,'fill',
-          {durationMs:1050,caskType:c.type,caskId:c.id})), 'same-recipe',
-          {evidence:rows.map(c=>({caskId:c.id,filledMonth:c.filledMonth}))});
-      } else {
-        const rows=choose(fills.slice(1,Math.max(2,fills.length-1)),3);
-        insert(`${fills.length}回も繰り返した樽詰め。`,rows.map(x=>fillBeat(x,980)),
-          'repetition',{evidence:rows.map(x=>({operationIndex:x.index}))});
-      }
-    }
-
-    // Aggregate delivery count from actual regional-deliver operations, not
-    // assignments; all selected examples are from this same generation.
-    const relations=Array.isArray(sourceHistory?.relationships)?sourceHistory.relationships:[];
-    const shops=relations.filter(r => r && Number.isInteger(r.deliveries) && r.deliveries >= 3 &&
-      r.firstMonth >= startMonth && r.lastMonth <= endMonth && r.firstMonth <= r.lastMonth &&
-      typeof r.shopId === 'string').sort((a,b)=>b.deliveries-a.deliveries);
-    // Actual delivery receipts can establish a relationship even if it spans
-    // the boundary between two generations. Group by shop and count only the
-    // receipts belonging to this generation.
-    const shopReceipts=Array.isArray(sourceGame.shop?.deliveries) ?
-      sourceGame.shop.deliveries.filter(r=>r && Number.isInteger(r.month) &&
-        r.month>=startMonth && r.month<=endMonth && typeof r.shopId==='string') : [];
-    const receiptsByShop=new Map();
-    for(const r of shopReceipts){
-      if(!receiptsByShop.has(r.shopId))receiptsByShop.set(r.shopId,[]);
-      receiptsByShop.get(r.shopId).push(r);
-    }
-    for (const [shopId,receipts] of receiptsByShop) {
-      const full=shops.find(s=>s.shopId===shopId);
-      if(!full && receipts.length>=3) shops.push({shopId,deliveries:receipts.length,
-        firstMonth:receipts[0].month,lastMonth:receipts.at(-1).month});
-    }
-    shops.sort((a,b)=>b.deliveries-a.deliveries);
-    const bestShop=shops[0];
-    const shopLinks = Array.isArray(sourceGame.shop?.relations) ? sourceGame.shop.relations : [];
-    const shopTitle = id => shopLinks.find(r=>r.shopId===id)?.name ||
-      ({supermarket:'ふたばマート',bar:'バー 灯','town-liquor':'井上酒店'})[id] || null;
-    const labelRegion = r => {
-      const reg=r.value.receipt.regionId;
-      if (reg === 'trial-region') return '地方へ';
-      if (reg === 'national-network') return '全国へ';
-      if (reg === 'overseas-network') return '海外へ';
-      return '地域へ';
-    };
-    const shopScore=bestShop?.deliveries??0;
-    const regionalScore=regional.length;
-    const ownShelf = operations.filter(x => timeline.shelfPlacements.has(x.index));
-    if (shopScore >= Math.max(3,regionalScore)) {
-      const name = shopTitle(bestShop.shopId);
-      const candidates=receiptsByShop.get(bestShop.shopId)||[];
-      // If all current/historical receipt objects are present, choose actual
-      // months. Otherwise show only verified first/last relationship bounds.
-      let months=candidates.length===bestShop.deliveries ? choose(candidates,4).map(r=>r.month) :
-        [bestShop.firstMonth,bestShop.lastMonth];
-      const priorMonth = film.at(-1)?.beats.at(-1)?.month ?? startMonth;
-      const completeReceipts = candidates.length === bestShop.deliveries;
-      const eligibleMonths = [...new Set((completeReceipts ? candidates.map(r=>r.month) : months)
-        .filter(m=>m>=priorMonth))];
-      months=choose(eligibleMonths.length ? eligibleMonths : [...new Set(months)],2);
-      const shopBeats=months.map((m,i)=>beat(m,'delivery',{shopId:bestShop.shopId,durationMs:i===0?950:750}));
-      const moved=operations.findLast(x=>x.key==='store-return' && x.value.shopId===bestShop.shopId && timeline?.returns.has(x.index) && x.index+1<limit);
-      if(moved && shopBeats.at(-1)?.month === moved.month) shopBeats.pop();
-      if(moved) shopBeats.push(beat(moved.month,'delivery',{shopId:bestShop.shopId,returned:true,durationMs:1800}));
-      shopBeats.sort((a,b)=>a.month-b.month);
-      insert(name?`お世話になった${name}。`:'何度も酒を届けた店。',
-        shopBeats, 'familiar-shop',
-        {evidence:[{shopId:bestShop.shopId,deliveries:bestShop.deliveries,firstMonth:bestShop.firstMonth,lastMonth:bestShop.lastMonth}]});
-    } else if (regional.length >= 2) {
-      const picked=[];
-      const groups=new Map();
-      for (const r of regional) {
-        const name=labelRegion(r);
-        if (!groups.has(name)) groups.set(name,[]);
-        groups.get(name).push(r);
-      }
-      for (const rs of groups.values()) picked.push(rs[0],rs[Math.floor((rs.length-1)/2)],rs.at(-1));
-      const rows=choose([...new Map(picked.map(r=>[r.index,r])).values()].sort((a,b)=>a.index-b.index),5);
-      const span=regional.length;
-      const countText=span>=5?`${span}回も`:`${span}回`;
-      insert(`地域には${countText}届けた。`,rows.map(r=>beat(r.month,'delivery',
-        {durationMs:1050,cue:labelRegion(r)})),'regional-delivery',
-        {evidence:[{regionalDeliveries:regional.map(r=>r.index)}]});
-    } else if (ownShelf.length >= 3) {
-      const previousMonth = film.at(-1)?.beats.at(-1)?.month ?? startMonth;
-      const later = ownShelf.filter(x => x.month >= previousMonth);
-      const choices = choose(later.length ? later : ownShelf, 3);
-      insert('', choices.map(x => {
-        const brand = sourceGame.brands?.find(b => b.id === x.value.brandId);
-        return beat(x.month, 'home-shelf', {durationMs:1100, bottles:x.value.retail, bottleShape:brand?.bottle, label:brand?.label});
-      }), 'home-shelf',
-        {evidence:choices.map(x => ({operationIndex:x.index, productId:x.value.productId}))});
-    } else if (visits.length >= 3) {
-      insert('この蒸留所を訪れてくれた人たち。',choose(visits,3).map(r=>beat(r.month,'visit',
-        {durationMs:1150})), 'visitors',{evidence:visits.map(r=>({eventId:r.id}))});
-    } else if (shopAssignments.length >= 3) {
-      // Avoid claiming a count of completed deliveries from allocations.
-      insert('何度も店へ酒を割り当てた。',choose(shopAssignments,3).map(x=>beat(x.month,'delivery',
-        {durationMs:1150})),'shop-assignments',{evidence:shopAssignments.map(x=>({operationIndex:x.index}))});
-    } else if (localShelf.length >= 3) {
-      insert('何度も、店の棚に酒を置いた。',choose(localShelf,3).map(x=>beat(x.month,'delivery',
-        {durationMs:1150})),'local-shelf',{evidence:localShelf.map(x=>({operationIndex:x.index}))});
-    }
-
-    // If the generational record says the last filled cask was left at the
-    // boundary, show that object. Do not rely on present-day stock for old lives.
-    const record=sourceGame.generations?.completed?.find(x=>x.id===generationId) ||
-      (sourceGame.generations?.active?.id===generationId ? sourceGame.generations.active:null);
-    const historyGen=sourceHistory?.generations?.find(x=>x.id===generationId);
-    const endedFilled = record?.lastStatus === 'filled' && Number.isInteger(record?.lastCaskId) &&
-      (historyGen?.estate?.casks > 0 || (record?.lastCaskId && sourceGame.core?.casks?.some(c=>c.id===record.lastCaskId)));
-    if (endedFilled) {
-      const c=caskById.get(record.lastCaskId), type=c?.type || fills.at(-1)?.value;
-      const cName=typeName(type);
-      const cap=generationId>1 ? `次代に残した${cName ? cName+'樽' : '樽'}${record.lastCaskId}。` :
-        `最後に詰めた${cName ? cName+'樽' : '樽'}。`;
-      insert(cap,[beat(endMonth,'cask',{caskType:type,caskId:record.lastCaskId,durationMs:1750})],
-        'last-cask',{holdMs:1100,evidence:[{lastCaskId:record.lastCaskId,lastStatus:record.lastStatus}]});
-    } else {
-      insert('この蒸留所を次の代へ。',[beat(endMonth,'quiet',{durationMs:1600}),beat(endMonth,'quiet',{fadeCaption:true,durationMs:1000})],
-        'handover-without-cask',{holdMs:1000,evidence:[{lastStatus:record?.lastStatus??'unknown'}]});
-    }
-    // The silent return is always last. The player, never a timer, advances
-    // to the next generation after this frame.
-    if(film.at(-1)?.role!=='handover-without-cask') film.push({date:'',sentence:'',scene:'neutral',art:'quiet',beats:[{date:'',month:endMonth,art:'quiet',durationMs:1600}],
-      role:'quiet-return',silent:true,holdMs:1600,evidence:[]});
-    return film.length>=2 ? film : fallback();
-  } catch (err) {
-    console.warn('B方式回想：旧方式へフォールバック',err);
+    if (era.lastStatus === 'filled' && lastCask) add('last-cask',finish,'cask','最後に詰めたたる。',artCask(ownCask(lastCask)),{fillIndex:lastCask.index});
+    if (end > start) add('tenure',finish,'quiet','この蒸留所で、'+ageText(end-start)+'。');
+    add('quiet-return',finish,'quiet','');
+    film.at(-1).silent = true;
+    return film;
+  } catch (error) {
+    console.warn('B方式回想：旧方式へフォールバック',error);
     return fallback();
   }
 }
