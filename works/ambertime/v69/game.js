@@ -18325,7 +18325,9 @@ var STYLES = `
 #action-dialog[data-recall-preparing=true],#action-dialog[data-recall-preparing=true]::backdrop{opacity:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
+.at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
 .at-recall-player[data-intro]::backdrop{animation:recall-curtain var(--recall-fade) linear both;background:#19141e}
+.at-recall-player[data-intro=last]::backdrop,.at-recall-player[data-intro=first]::backdrop,.at-recall-player[data-intro=quiet]::backdrop{animation:none;background:#19141e}
 @keyframes recall-curtain{from{opacity:0}to{opacity:1}}
 .at-recall-player nav svg{display:block;margin:auto}
 .at-recall-player::backdrop{background:#19141eee}
@@ -18389,7 +18391,28 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   const requestFrame = window2.requestAnimationFrame?.bind(window2) ??
     (callback => window2.setTimeout(() => callback(window2.performance.now()), 32));
   const cancelFrame = window2.cancelAnimationFrame?.bind(window2) ?? window2.clearTimeout.bind(window2);
-  let introTimer = null;
+  let introTimer = null, introNext = null, introRemaining = 0, introDeadline = 0;
+  function pauseIntro() {
+    if (introTimer === null) return;
+    window2.clearTimeout(introTimer);
+    introTimer = null;
+    introRemaining = Math.max(0, introDeadline - window2.performance.now());
+  }
+  function resumeIntro() {
+    if (!introNext || introTimer !== null || !dialog.open || parked || document2.hidden) return;
+    introDeadline = window2.performance.now() + introRemaining;
+    introTimer = window2.setTimeout(() => {
+      introTimer = null;
+      const next = introNext;
+      introNext = null;
+      next?.();
+    }, introRemaining);
+  }
+  function afterIntro(ms, next) {
+    introRemaining = ms;
+    introNext = next;
+    resumeIntro();
+  }
   const audioPhase = (phase, duration = 0) => document2.dispatchEvent(new window2.CustomEvent('amber-recall-audio', {detail:{phase, duration}}));
   previous.innerHTML = recallControlIcon('previous');
   previous.setAttribute('aria-label','前の場面');
@@ -18486,11 +18509,13 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     scheduleFrame();
   }
   document2.addEventListener('visibilitychange', () => {
+    if (document2.hidden) pauseIntro();
+    else resumeIntro();
     stopRecallAnimation();
     scheduleFrame();
   });
-  window2.addEventListener('pagehide', () => { parked = true; stopRecallAnimation(); });
-  window2.addEventListener('pageshow', () => { parked = false; scheduleFrame(); });
+  window2.addEventListener('pagehide', () => { parked = true; pauseIntro(); stopRecallAnimation(); });
+  window2.addEventListener('pageshow', () => { parked = false; resumeIntro(); scheduleFrame(); });
   function size() {
     if (!dialog.open || !playing.length) return;
     const width = Math.max(1, Math.min(360, window2.innerWidth || 360)),
@@ -18534,7 +18559,8 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   }
   function close() {
     stopRecallAnimation();
-    window2.clearTimeout(introTimer);
+    pauseIntro();
+    introNext = null;
     dialog.removeAttribute("data-intro");
     document2.getElementById("action-dialog")?.removeAttribute("data-recall-preparing");
     if (dialog.open) {
@@ -18560,7 +18586,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     }
   }
   dialog.addEventListener("click", (event2) => {
-    if (!dialog.open || finishing) return;
+    if (!dialog.open || finishing || dialog.hasAttribute("data-intro")) return;
     const target = event2.target.closest("[data-recall-action]");
     if (!target || !dialog.contains(target) || target.disabled) return;
     const action7 = target.dataset.recallAction;
@@ -18618,19 +18644,41 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     returnFocus = document2.activeElement;
     const start = () => {
       dialog.removeAttribute("data-intro");
+      picture.removeAttribute("data-intro-cask");
       render3();
       $3("#at-recall-title").focus({ preventScroll: true });
     };
-    if ((mode === "handover" || mode === "history") && !options.resumeLast) {
+    if (mode === "handover" && !options.resumeLast && options.casks) {
+      const drawCask = (phase, cask) => {
+        dialog.dataset.intro = phase;
+        picture.dataset.introCask = String(cask.caskId);
+        canvas.width = canvas.height = 32;
+        drawScene(canvas.getContext("2d"), {art:"cask", caskType:cask.type}, 1999);
+        size();
+      };
+      dialog.showModal();
+      drawCask("last", options.casks.last);
+      afterIntro(3000, () => {
+        audioPhase("fade", 2000);
+        afterIntro(2000, () => {
+          dialog.dataset.intro = "quiet";
+          audioPhase("quiet");
+          afterIntro(1000, () => {
+            drawCask("first", options.casks.first);
+            afterIntro(2000, start);
+          });
+        });
+      });
+    } else if ((mode === "handover" || mode === "history") && !options.resumeLast) {
       const fade = window2.matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 1100;
       dialog.setAttribute("data-intro", "");
       dialog.style.setProperty("--recall-fade", fade + "ms");
       dialog.showModal();
       audioPhase("fade", fade);
-      introTimer = window2.setTimeout(() => {
+      afterIntro(fade, () => {
         audioPhase("quiet");
-        introTimer = window2.setTimeout(start, 350);
-      }, fade);
+        afterIntro(350, start);
+      });
     } else {
       dialog.showModal();
       audioPhase("quiet");
@@ -19787,6 +19835,85 @@ function openCompletedRecall(id3) {
     return false;
   }
 }
+function finalCaskPortraits(state, history, era) {
+  if (era?.phase !== "review" || era.lastStatus !== "filled" || !Number.isInteger(era.lastCaskId)) return null;
+  const summary = history?.generations?.find(row => row.id === era.id);
+  if (!summary?.coverage?.complete || !(summary.totals.filled > 0)) return null;
+  let timeline;
+  try { timeline = verifiedTimeline(state, state.operations.length); }
+  catch { return null; }
+  const fills = [...timeline.fillByIndex.values()].filter(row => row.generationId === era.id);
+  // The timeline identifies manual fills. Never label one "first" if an
+  // automated or unobserved fill could have preceded it.
+  if (fills.length !== summary.totals.filled) return null;
+  const first = fills[0], last = fills.at(-1);
+  if (last.caskId !== era.lastCaskId || last.batchId !== era.lastBatchId) return null;
+  return {first, last};
+}
+
+function finalBatchLine(era, events, storeCount) {
+  if (era.trigger?.kind === "funds-stalled" || era.tenureMonths < GENERATIONS.lateMonths)
+    return "もう少し造っていたかったな。";
+  if (era.trigger?.kind === "mature-bottling" || events.some(e => e.generationNumber === era.id &&
+      e.kind === "bottling" && e.age >= GENERATIONS.matureMonths))
+    return "ずっと待つのも悪くなかったな。";
+  if (storeCount >= 3) return "いろんな人と出会えたな。";
+  if (era.tenureMonths < GENERATIONS.hardMonths) return "もう少し造っていたかったな。";
+  if (era.id > 1) return "あの人から受け継いだものを大事にしていこう";
+  return "長いけど、あっという間だった。";
+}
+
+// Only the two transient lines belong here. Rendering and timer expiry never
+// commit a notice or advance the game. A fresh session may repeat a line.
+let lastThoughtEra = null, lastThoughtTimer = null, lastThoughtText = "";
+let lastThoughtRemaining = 0, lastThoughtDeadline = 0;
+function pauseLastThought() {
+  if (lastThoughtTimer === null) return;
+  clearTimeout(lastThoughtTimer);
+  lastThoughtTimer = null;
+  lastThoughtRemaining = Math.max(0, lastThoughtDeadline - performance.now());
+}
+function clearLastThought() {
+  pauseLastThought();
+  lastThoughtRemaining = 0;
+  lastThoughtText = "";
+}
+function finalBatchThought(era) {
+  if (!era || era.phase !== "last-batch" || era.lastBatchId !== null ||
+      game.still.phase !== "ready" || countdown.active || !sessionActive) {
+    clearLastThought();
+    return "";
+  }
+  if (era.needsNotice || room !== "distill" || modal || document.hidden ||
+      !preview && !canSave || m0.isOpen || game.decisions.length || game.trade.offer ||
+      !$2("storage-notice").hidden) {
+    pauseLastThought();
+    return "";
+  }
+  if (lastThoughtEra !== era.id) {
+    clearLastThought();
+    lastThoughtEra = era.id;
+    const events = historyRecord?.events ?? [];
+    lastThoughtText = finalBatchLine(era, events, generationNewStores(game, events, era.id).length);
+    lastThoughtRemaining = 3000;
+  }
+  if (lastThoughtText && lastThoughtTimer === null) {
+    const epoch = sessionEpoch;
+    lastThoughtDeadline = performance.now() + lastThoughtRemaining;
+    lastThoughtTimer = setTimeout(() => {
+      lastThoughtTimer = null;
+      if (epoch !== sessionEpoch || !sessionActive || generationState()?.id !== era.id) return;
+      if (lastThoughtText === "さて、最後の仕込みか。") clearLastThought();
+      else {
+        lastThoughtText = "さて、最後の仕込みか。";
+        lastThoughtRemaining = 2600;
+      }
+      render2();
+    }, lastThoughtRemaining);
+  }
+  return lastThoughtText;
+}
+
 function openGenerationRecall() {
   const g = generationState();
   if (!game || g?.phase !== "review" || modal?.kind !== "generation-review" || modal.id !== g.id) return false;
@@ -19805,7 +19932,7 @@ function openGenerationRecall() {
         detail.scrollIntoView?.({ block: "nearest" });
       }
     } : null;
-    recallScenePlayer.open({ scenes, mode: "handover", title: generationName(g.id) + "\u306E\u56DE\u60F3", resumeLast: modal.recallAtLast === true, onPending: showPending, onComplete: () => {
+    recallScenePlayer.open({ scenes, mode: "handover", casks: finalCaskPortraits(game, historyRecord, g), title: generationName(g.id) + "\u306E\u56DE\u60F3", resumeLast: modal.recallAtLast === true, onPending: showPending, onComplete: () => {
       if (generationState()?.phase !== "review" || generationState()?.id !== g.id) return false;
       return act((s) => D.handoverGeneration(s, g.id), () => {
         modal = null;
@@ -22125,6 +22252,7 @@ function render2() {
   const banner = $2("generation-notice");
   banner.hidden = !gen || gen.phase === "working";
   banner.textContent = gen?.phase === "last-batch" ? generationName(gen.id) + "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F \xB7 " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
+  const thought = finalBatchThought(gen);
   const topImportantShown = updateImportantTop(gen);
   const start = D.canStart(game);
   $2("start-distill").disabled = countdown.active || !start.ok;
@@ -22300,7 +22428,7 @@ function render2() {
     staffAvailable: !$2("open-staff-panel").hidden,
     phaseSummary: phase === "distilling" && collection.enabled && !collection.fullRange ? "\u4EE5\u524D\u306E\u84B8\u7559\u3092\u7D9A\u3051\u3066\u3044\u307E\u3059\u3002" : !reservation && !start.ok && phase === "ready" ? displayReason(start.reason) : staffWaitReason,
     staffBrief: room === "distill" && (staff.hired || reservation) ? staffBrief : "",
-    notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : !banner.hidden && !topImportantShown ? banner.textContent : exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : "",
+    notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : thought || (!banner.hidden && !topImportantShown ? banner.textContent : "") || (exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : ""),
     casks: slotCasks().filter(Boolean).map((c) => ({ id: c.id, slot: caskSlots.indexOf(c.id) + 1, type: c.type, wood: c.wood, name: caskName(c.id).replace(/^たる /, ""), flavorName: c.flavor?.label ?? null, age: ageLabel(c.age), ageMonths: c.age, reservationIcon: reservationSymbol(c.id), cooled: game.notesById[c.id]?.cooled === true, selected: c.id === warehouseRoom.selectedId })),
     products: shelfProducts.slice(shelfStart, shelfStart + 4).map((p) => ({ id: p.id, releaseId: releaseFor2(p.id)?.id ?? null, ageMonths: p.age, wood: p.wood, brand: brandFor(p.id), priceTier: releasePriceTier(game, p.id), name: (brandFor(p.id)?.name ?? "AmberTime") + "\n" + releaseTag(p.id).replace(" \xB7 \u305F\u308B No.", " No.").replace(" \xB7 ", " "), state: placementEnabled ? displayProductStock(p) + "\u672C" : displayProductStock(p) + "\u672C \xB7 " + productSaleState(p), releaseDate: placementEnabled ? placementShelfLabel(p) : releaseTag(p.id).split(" \xB7 ")[0], stock: displayProductStock(p), saleState: placementEnabled ? placementShelfRelease(p) : productSaleState(p), selected: p.id === selectedProductId })),
     pageCount: shelfPageCount,
@@ -23387,11 +23515,13 @@ function resume() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    pauseLastThought();
     if (debugSkipJob) finishDebugSkip("\u30BF\u30D6\u304C\u975E\u8868\u793A\u306B\u306A\u3063\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
     suspend();
   } else resume();
 });
 window.addEventListener("pagehide", () => {
+  pauseLastThought();
   if (debugSkipJob) finishDebugSkip("\u30DA\u30FC\u30B8\u3092\u96E2\u308C\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
   suspend();
 });
@@ -23424,6 +23554,8 @@ function exportRaw(text2, name2 = "ambertime-save.json") {
 async function installSession(session, { fresh = false } = {}) {
   clearEntryDiagnostic();
   offerPresentation.reset();
+  clearLastThought();
+  lastThoughtEra = null;
   sessionEpoch++;
   sessionActive = true;
   entryView = "playing";
