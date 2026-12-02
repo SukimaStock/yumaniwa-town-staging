@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f11e14194f31e483dd4fa12ec1a010b896aa591c797b0d7cd66bf075a69a512c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-succession-narrative-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Introduce the successor after a successful handover and give occasional historically supported observations during play.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "97ea362e6bc7ab81a9c703f8382bcce5a6a11b52",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-succession-narrative-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-browser.test.mjs",
+      "works/ambertime/tests/v69-succession-narrative.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Play a stable history-supported arrival line and common second line after a successful formal save, preserving the distillery room and audio.",
+      "Present predecessor and earlier-generation observations only for recorded provenance, long-standing relationships, and supported sales history.",
+      "Detect 30, 50, 100 and 200 years on existing playable monthly crossings; bound frequency without persistent marks."
+    ],
+    "ownerDecisions": [
+      "Attached instructions, 2026-12-02 stage 5, decisions 09–11, staging-only. Current v69 entrance acceptance is approved for historic modular-entry differences."
+    ],
+    "rulesApplied": [
+      "Use existing records and art, maintain historical uncertainty and authored language. No new save fields, model updates, save operations or economic changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise failed succession, re-entry, three generations, inherited stock, dated relationships, threshold crossings and audio recovery."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this stage through the existing staging procedure.",
+    "outOfScope": [
+      "Production, shared engine, save format, balance and unrelated stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}
