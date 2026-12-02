@@ -5127,6 +5127,9 @@ function mapSceneryButterflies(scenery, weatherSeed=1) {
     return [`<span class="map-scenery-butterfly" data-scenery-partner="${esc8(partner.id)}" style="left:${x / SIZE * 100}%;top:${y / SIZE * 100}%;width:${8 / SIZE * 100}%;height:${8 / SIZE * 100}%"><svg viewBox="0 0 8 8" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="map-scenery-drift"><g class="map-scenery-wings"><path fill="#eac17c" d="M0 0h2v4H0zM2 2h2v4H2zM6 0h2v4H6z"/><path fill="#6e4560" d="M4 2h2v4H4z"/></g></g></svg></span>`];
   }).join("");
 }
+function dispatchTruckGroup(distance = 0) {
+  return `<g class="map-truck" style="--drive:${distance}px"><path fill="#715748" d="M0 0h4v3H0z"/><path fill="#e7c899" d="M4 1h2v2H4z"/><path fill="#353542" d="M1 3h1v1H1zM4 3h1v1H4z"/></g>`;
+}
 function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smokeActive = false) {
   if (!layer) return;
   const route = scenery?.truck;
@@ -5138,7 +5141,7 @@ function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smoke
       // A near view follows the departure longer. Wide maps show only the depot exit.
       const distance = scenery.stage === 4 ? 16 : 6;
       const cell = scenery.stage === 4 ? MAP_CELL : 1;
-      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell})"><g class="map-truck" style="--drive:${distance/cell}px"><path fill="#715748" d="M0 0h4v3H0z"/><path fill="#e7c899" d="M4 1h2v2H4z"/><path fill="#353542" d="M1 3h1v1H1zM4 3h1v1H4z"/></g></g></svg>`);
+      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell})">${dispatchTruckGroup(distance / cell)}</g></svg>`);
     }
     layer.dataset.shipment = shipment;
   }
@@ -9086,7 +9089,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let order2 = [], sessionActive2 = false, needsOrder = true, modalFocus = null, anchor2 = null, scrollTimer = null, scrolling = false, selected = null, portion2 = "1", visible = false, notice = "", signature = "", editing = null, feedback = [], feedbackTimer = null, epoch = 0, lastConsumed = null;
   const motions = /* @__PURE__ */ new Set(), deltaTimers = /* @__PURE__ */ new Map(), scrollTasks = /* @__PURE__ */ new Set(), positions = /* @__PURE__ */ new Map();
-  let regionalStage = null, priceSelection = null;
+  let regionalStage = null, priceSelection = null, truckLane = null;
   const query2 = (selector) => root2.querySelector(selector), all = (selector) => [...root2.querySelectorAll(selector)];
   const iconMarkup = (id3) => typeof icon2 === "function" ? icon2("store", id3) : icon2;
   const button2 = (label, key2, value, extra = "") => `<button type="button" data-market-${key2}="${esc7(value)}" ${extra}>${label}</button>`;
@@ -9149,6 +9152,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   }
   function cancel() {
     epoch++;
+    truckLane?.remove();
+    truckLane = null;
     if (regionalStage) {
       regionalStage.row.remove();
       if (regionalStage.empty) regionalStage.empty.hidden = false;
@@ -9357,6 +9362,35 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       deltaTimers.set(timer2, finish2);
     });
   }
+  async function driveDispatchTruck(shopId, token) {
+    if (token !== epoch || !visible || doc.hidden || reduced.matches) return;
+    const shop = query2(`[data-market-shop="${shopId}"]`);
+    if (!shop) return;
+    const row = shop.getBoundingClientRect(), clip = visibleBounds(shop);
+    const y = row.top + row.height / 2;
+    if (y < clip.top || y >= clip.bottom) return;
+    const scale = parseFloat(root2.style.getPropertyValue("--market-scale")) || 1;
+    const cell = Math.max(2, Math.round(4 * scale));
+    const width = cell * 6, height = cell * 4;
+    const board = root2.getBoundingClientRect();
+    const inset = 12 * scale; // The board sits 12 logical pixels inside each room edge.
+    const roadWidth = board.width + 2 * inset;
+    const lane = doc.createElement("span");
+    lane.className = "market-truck-lane";
+    lane.setAttribute("aria-hidden", "true");
+    lane.dataset.shopId = shopId;
+    Object.assign(lane.style, { left: (board.left - inset) + "px", top: Math.round(y - height / 2) + "px", width: roadWidth + "px", height: height + "px" });
+    lane.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 6 4" shape-rendering="crispEdges" focusable="false">${dispatchTruckGroup()}</svg>`;
+    truckLane?.remove();
+    truckLane = lane;
+    doc.body.append(lane);
+    try {
+      await animate(lane.firstElementChild, [{ transform: `translateX(-${width}px)` }, { transform: `translateX(${roadWidth}px)` }], { duration: 1700, easing: "linear", fill: "both" });
+    } finally {
+      lane.remove();
+      if (truckLane === lane) truckLane = null;
+    }
+  }
   function deliveryArrived(token) {
     if (token === epoch && visible && !doc.hidden)
       doc.dispatchEvent(new CustomEvent("ambertime:interaction-sfx", { detail: "delivery" }));
@@ -9423,6 +9457,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       timer = setTimeout(done, ms);
       deltaTimers.set(timer, done);
     });
+    let receipt = null;
     try {
       // Phase 1: the chosen quantity really appears inside this desk's frame.
       await placed(shopId, count, productId, origin, row, false);
@@ -9448,8 +9483,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       }));
       if (!live()) return;
       deliveryArrived(token); // bottles reached the regional desk
-      await pause(reduced.matches ? 380 : 110);
-      if (!live()) return;
+      void driveDispatchTruck(shopId, token);
       // The frame is empty now. A short receipt remains in its own shop row.
       const destination = shop.querySelector(".market-store-icon");
       if (destination) {
@@ -9462,9 +9496,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         root2.append(echo);
         const bounds = root2.getBoundingClientRect(), rect = shop.getBoundingClientRect(), size = echo.getBoundingClientRect();
         Object.assign(echo.style, { left: Math.max(bounds.left + 4, Math.min(rect.right - size.width - 4, bounds.right - size.width - 4)) + "px", top: rect.top + Math.max(0, (rect.height - size.height) / 2) + "px" });
-        if (!reduced.matches) void animate(echo, [{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: 600, fill: "forwards" });
-        await pause(600);
-        echo.remove();
+        receipt = echo;
       }
     } finally {
       if (regionalStage?.row === row) {
@@ -9475,6 +9507,11 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         regionalStage = null;
         signature = "";
         update({ visible, sessionActive: sessionActive2 });
+        if (receipt) {
+          root2.append(receipt);
+          if (!reduced.matches) void animate(receipt, [{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: 600, fill: "forwards" });
+          void pause(600).then(() => receipt.remove());
+        }
       }
     }
   }
@@ -9648,7 +9685,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         if (directStore(s, target.shopId)) return D2.placeLocalShelf(s, { shopId: target.shopId, productId: target.productId, count: -target.count, index: s.operations.length });
         return target.shopId === "retail" ? D2.setMarketRetail(s, { productId: target.productId, count: 0 }) : D2.returnStoreProduct(s, { productId: target.productId, shopId: target.shopId });
       });
-      if (ok2) {
+      if (ok2 && editing === target) {
         cancel();
         closeEditing({ focus: !target.newRegional });
         if (delivering) {
@@ -9658,7 +9695,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
           else {
             const soundToken = epoch;
             void shopSold({ shopId: target.shopId, productId: target.productId, units: target.count, delay: 0, kind: "delivery-flight" }, epoch, origins)
-              .then(() => deliveryArrived(soundToken));
+              .then(() => { deliveryArrived(soundToken); return driveDispatchTruck(target.shopId, soundToken); });
           }
         } else announce(`${target.count}\u672C\u3092\u624B\u5143\u3078`);
       }

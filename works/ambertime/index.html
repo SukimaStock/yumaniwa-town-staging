@@ -1395,6 +1395,9 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-flight{position:fixed;z-index:10;pointer-events:none;display:block;margin:0}
 #market-board .market-flight svg{display:block;width:100%;height:100%;max-width:none;image-rendering:pixelated}
 /* v33: a regional delivery briefly occupies a normal shelf tile before sale. */
+.market-truck-lane{position:fixed;z-index:10;overflow:hidden;pointer-events:none}
+.market-truck-lane svg{display:block}
+.market-truck-lane .map-truck{animation:none}
 #market-board .market-regional-stage{pointer-events:none}
 #market-board .market-regional-stage .market-stock{pointer-events:none;cursor:default}
 #market-board .market-shop:has(.market-regional-stage) .market-place-label{visibility:hidden}
@@ -1910,7 +1913,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=generation-save-overlap-20261202-1"></script>
+<script src="./v69/game.js?rev=dispatch-truck-20261202-1"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
