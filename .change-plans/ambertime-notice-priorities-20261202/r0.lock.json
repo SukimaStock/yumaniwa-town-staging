@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2c1affb58e0d28cca1ed4e32055ebc504f708882f13326ac163f3ef05732da90",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-notice-priorities-20261202",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Coordinate authored turning points and existing business decisions with lower-priority observations using bounded session-only state.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "dc5033b6aaa232126c083ce7c8bf7d173909f163",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-notice-priorities-20261202/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-drama-notices.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Keep business actions available, preserve turning-point lines across temporary interruptions, and leave routine chatter at its existing frequency.",
+      "Drop out-of-date low-priority lines, suppress during distilling, dragging, hidden document, another thought or recall, and avoid duplicate early milestones.",
+      "Test notice priority, finite queues, repetition control, visibility and meaningful first experiences."
+    ],
+    "ownerDecisions": [
+      "Attached instructions, 2026-12-02 stage 6, decisions 12, staging-only. Current v69 entrance acceptance is approved for historic modular-entry differences."
+    ],
+    "rulesApplied": [
+      "Use existing records and art, maintain historical uncertainty and authored language. No new save fields, model updates, save operations or economic changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect concurrent notifications, operations and scene changes; review visible copy and frequency."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only this stage through the existing staging procedure.",
+    "outOfScope": [
+      "Production, shared engine, save format, balance and unrelated stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance"
+    ]
+  }
+}

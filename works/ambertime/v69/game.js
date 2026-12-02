@@ -11166,9 +11166,10 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   let current = null, timer2 = null, serial = 0, epoch = 0;
   const pending = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
   const stats = { received: 0, displayed: 0, discarded: 0, interrupted: 0 };
-  const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, ambient: 4 };
+  const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, anniversary: 4, heritage: 5, ambient: 6 };
+  const fleeting = n => n.kind === "ambient" || n.kind === "heritage";
   const key2 = (n) => n.kind === "operation" ? "operation:" + n.room : n.kind;
-  const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
+  const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || n.kind === "anniversary" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
   function stop() {
     if (timer2 !== null) clearTimer(timer2);
     timer2 = null;
@@ -11192,14 +11193,16 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       if (!n.events.length || expired(n)) { pending.delete(k); stats.discarded++; }
     }
     const changed = current?.events.some(e => !eventCurrent(e));
-    if (current && (changed || !allowed(current) || expired(current))) {
+    const interrupted = current && (fleeting(current) || current.kind === "anniversary" || current.kind === "milestone") &&
+      [...pending.values()].some(n => priority[n.kind] < priority[current.kind] && allowed(n));
+    if (current && (interrupted || changed || !allowed(current) || expired(current))) {
       const old = current, visible = now() - old.started;
       stop();
       stats.interrupted++;
       old.remaining = Math.max(0, (old.remaining ?? old.duration) - visible);
       old.resuming = true;
       if (changed) old.events = old.events.filter(eventCurrent);
-      if (old.events.length && old.remaining > 0 && !expired(old)) retain2(old);
+      if (!fleeting(old) && old.events.length && old.remaining > 0 && !expired(old)) retain2(old);
       else stats.discarded++;
     }
     if (current) return;
@@ -11227,17 +11230,17 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       fresh.push(e);
       stats.received++;
     }
-    const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], ambient: [] };
-    for (const e of fresh) groups[e.id === "first-three-years" ? "milestone" : e.kind === "prologue" ? "prologue" : e.kind === "shop" ? "shop" : e.kind === "ambient" ? "ambient" : e.id.startsWith("town:") ? "world" : "operation"].push(e);
+    const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], anniversary: [], heritage: [], ambient: [] };
+    for (const e of fresh) groups[e.id === "first-three-years" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
     if(groups.prologue.length) {
       const e=groups.prologue.at(-1);
       if(current && current.kind!=="prologue") {
         const old=current; old.remaining=Math.max(0,(old.remaining??old.duration)-(now()-old.started)); old.resuming=true;
-        stop(); if(old.remaining>0&&!expired(old))retain2(old);
+        stop(); if(!fleeting(old) && old.remaining>0&&!expired(old))retain2(old);
       }
       retain2({kind:"prologue",events:[e],room:room2(),serial:++serial,duration:e.hold?Infinity:Math.max(6500,e.text.length*125)});
     }
-    for (const kind2 of ["operation", "world", "shop", "milestone"]) if (groups[kind2].length) {
+    for (const kind2 of ["operation", "world", "shop", "milestone", "anniversary", "heritage"]) if (groups[kind2].length) {
       const entries = kind2 === "operation" ? groups[kind2] : [groups[kind2].at(-1)];
       stats.discarded += groups[kind2].length - entries.length;
       const length = noticeText(entries).length;
@@ -11289,7 +11292,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
 var NOTIFICATION_MOTION = Object.freeze({ ambient: "ambient", news: "news", operation: "operation", important: "important" });
 function noticePresentation(events) {
   const item = Array.isArray(events) && events.length === 1 ? events[0] : null;
-  if (item?.id === "first-three-years") return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
+  if (item?.id === "first-three-years" || item?.id?.startsWith("heritage:") || item?.id?.startsWith("anniversary:")) return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
   if (item?.kind === "prologue") return {motion:"prologue",heading:""};
   if (item?.kind === "message" && item.id?.startsWith("daily-display:")) return { motion: "ambient", heading: item.sourceLabel ?? "\u84B8\u7559\u6240のつぶやき" };
   if (item?.id?.startsWith("world-display:")) return { motion: "news", heading: "\u753A\u306E\u77E5\u3089\u305B" };
@@ -19006,7 +19009,7 @@ function prepareDistillation(start) {
   countdown.start((finishCountdown) => act(start, () => distillRoom.clearPrepared(), null, { finishCountdown, paused: false, ...(openingClockPending(game) ? { time: 0 } : {}) }));
 }
 function ordinaryNoticeSafe() {
-  return !(arrival && room === "distill" && game?.still.phase === "ready") && sessionActive && !!game && !modal && !document.hidden && !runtimeHalted && !fundsExhausted(game) && (preview || canSave) && !marketEditing && !countdown.active && game.tastingId === null && !game.decisions.length && !game.trade.offer && generationState()?.phase !== "review" && $2("storage-notice").hidden && $2("generation-notice").hidden && !m0.isOpen;
+  return sessionActive && !!game && !modal && !document.hidden && !runtimeHalted && !fundsExhausted(game) && (preview || canSave) && !marketEditing && !countdown.active && game.tastingId === null && !game.decisions.length && !game.trade.offer && generationState()?.phase !== "review" && $2("storage-notice").hidden && $2("generation-notice").hidden && !m0.isOpen;
 }
 var prologueSeen=new Set(), prologueDesired=null, prologueSoldBefore=false, prologueSalePending=false;
 function resetPrologue(s,fresh) {
@@ -19041,6 +19044,59 @@ function appendNoticeChevron(element) {
   mark.innerHTML = symbolMarkup("chevronRight");
   element.append(mark);
 }
+// Interaction state is session-local. No listener cancels input or changes the clock.
+let noticePointer = null, lastNoticeTarget = null, lastNoticeInput = -Infinity, quietUntil = 0, quietTimer = null;
+function resetNoticeInput() {
+  clearTimeout(quietTimer);
+  quietTimer = null;
+  noticePointer = lastNoticeTarget = null;
+  quietUntil = 0;
+  lastNoticeInput = -Infinity;
+}
+function historyLineExpired(event, state) {
+  return !state || event.generation !== state.generations?.active?.id || state.core.month > event.month + 1;
+}
+function quietNoticeSafe() {
+  return game.still.phase === "ready" && !noticePointer?.drag && performance.now() >= quietUntil &&
+    !(arrival && room === "distill") && !recallScenePlayer.isOpen();
+}
+function noteRepeatedInput(target) {
+  const button = target?.closest?.("button,[data-action],[role=button]");
+  if (!button || !sessionActive) return;
+  const key = button.id || JSON.stringify(button.dataset);
+  const now = performance.now();
+  if (key === lastNoticeTarget && now - lastNoticeInput < 850) {
+    quietUntil = now + 1200;
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(() => { quietTimer = null; automaticNews.update(); }, 1200);
+    automaticNews.update();
+  }
+  lastNoticeTarget = key;
+  lastNoticeInput = now;
+}
+document.addEventListener("pointerdown", e => {
+  if (!sessionActive || e.isPrimary === false) return;
+  noticePointer = {id:e.pointerId, x:e.clientX, y:e.clientY, drag:false};
+  noteRepeatedInput(e.target);
+}, true);
+document.addEventListener("pointermove", e => {
+  if (!noticePointer || noticePointer.id !== e.pointerId || noticePointer.drag) return;
+  if (Math.hypot(e.clientX-noticePointer.x, e.clientY-noticePointer.y) < 8) return;
+  noticePointer.drag = true;
+  automaticNews.update();
+}, true);
+const releaseNoticePointer = e => {
+  if (noticePointer?.id !== e.pointerId) return;
+  const dragged = noticePointer.drag;
+  noticePointer = null;
+  if (dragged) automaticNews.update();
+};
+for (const type of ["pointerup","pointercancel","lostpointercapture"])
+  window.addEventListener(type, releaseNoticePointer, true);
+window.addEventListener("blur", () => { if (noticePointer) { resetNoticeInput(); automaticNews.update(); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") noteRepeatedInput(e.target);
+}, true);
 var automaticNews = scopedNotices({
   room: () => room,
   safe: ordinaryNoticeSafe,
@@ -19048,13 +19104,22 @@ var automaticNews = scopedNotices({
     !!game && shopOffers().some(o => o.shopId === "department" && e.id === "shop-invitation:department:" + o.id),
   expired: (n) => {
     if(n.kind==="prologue")return n.events[0].id!=="prologue:"+prologueDesired || (n.events[0].id==="prologue:sold" && game?.core.month>n.events[0].month+1);
+    if(n.kind === "heritage" || n.kind === "anniversary") {
+      return historyLineExpired(n.events[0],game);
+    }
     if(n.kind!=="ambient" || !game) return false;
     const e=n.events[0];
     if(MAP_DAILY_WILDLIFE[e.eventId])return game.core.month>e.month+6 || !dailySceneMatches(e.eventId,game.seed,game.core.month);
     return !!(MAP_DAILY_WEATHER[e.eventId]||MAP_DAILY_SEASONS[e.eventId]) && (game.core.month>e.month+1 || !dailySceneMatches(e.eventId,game.seed,game.core.month));
   },
-  eligible: (n) => n.kind !== "shop" || game.still.phase === "ready" && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry),
+  eligible: n => {
+    if (n.kind === "prologue" && arrival && room === "distill") return false;
+    if (n.kind === "shop") return game.still.phase === "ready" && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry);
+    if (["ambient","heritage","anniversary","milestone"].includes(n.kind)) return quietNoticeSafe();
+    return true;
+  },
   show: (text2, entries, lifetime, kind2, firstDisplay) => {
+    if (kind2 === "heritage" || kind2 === "anniversary") shownHistoryLines.add(entries[0].text);
     if (kind2 === "shop") {
       const entry = entries[0].entry;
       dialogueElement.innerHTML = dialogueMarkup(entry, committedSession?.game ?? game, { heading: true });
@@ -19851,14 +19916,16 @@ function inheritedTasteLine(history, era, caskId) {
   return owner === era - 1 ? "あの人が造った酒か。" : "まだ残っていたんだな。";
 }
 
+const foundingAnniversaries = Object.freeze({
+  360:"いつの間にか、古い蒸留所になったな。", 600:"昔から飲んでくれている人もいるんだろうな。",
+  1200:"100年前も、ここで酒を造っていたのか。", 2400:"ここだけは、あまり変わらないな。"
+});
 function committedHistoryLine(before, next, history) {
   const era = next.generations?.active;
   if (!era || !before || next.operations.length <= before.operations.length) return "";
   const founded = history?.events?.[0];
   if (founded?.kind === "generation-start" && founded.generationNumber === 1 && next.core.month === before.core.month + 1) {
-    const anniversaries = {360:"いつの間にか、古い蒸留所になったな。",600:"昔から飲んでくれている人もいるんだろうな。",
-      1200:"100年前も、ここで酒を造っていたのか。",2400:"ここだけは、あまり変わらないな。"};
-    const anniversary = anniversaries[next.core.month - founded.month];
+    const anniversary = foundingAnniversaries[next.core.month - founded.month];
     if (anniversary && (next.core.month - founded.month !== 600 || hasCustomerSale(next))) return anniversary;
   }
   if (era.id < 2) return "";
@@ -19931,16 +19998,18 @@ function rememberHistoryLine(before, next) {
   if (!sessionActive || document.hidden) return;
   const text = committedHistoryLine(before, next, historyRecord);
   if (!text || shownHistoryLines.has(text)) return;
-  heldHistory = {text, month:next.core.month, era:next.generations.active.id};
+  const anniversary = Object.values(foundingAnniversaries).includes(text);
+  if (heldHistory?.anniversary && !anniversary && heldHistory.era === next.generations.active.id && next.core.month <= heldHistory.month + 1) return;
+  heldHistory = {text, month:next.core.month, era:next.generations.active.id, anniversary};
 }
 function showHistoryLine() {
   if (!heldHistory) return;
   const line = heldHistory;
   if (line.month + 1 < game.core.month || line.era !== game.generations.active.id) { heldHistory = null; return; }
-  if (!ordinaryNoticeSafe() || game.still.phase !== "ready" || recallScenePlayer.isOpen() || automaticNews.active) return;
+  if (!ordinaryNoticeSafe() || !quietNoticeSafe() || automaticNews.active) return;
   heldHistory = null;
-  shownHistoryLines.add(line.text);
-  automaticNews.push([{id:"heritage:"+line.era+":"+line.text,kind:"message",text:line.text}]);
+  const category = line.anniversary ? "anniversary:" : "heritage:";
+  automaticNews.push([{id:category+line.era+":"+line.text,kind:"message",text:line.text,month:line.month,generation:line.era}]);
 }
 
 function finalCaskPortraits(state, history, era) {
@@ -22366,7 +22435,9 @@ function render2() {
   const banner = $2("generation-notice");
   banner.hidden = !gen || gen.phase === "working";
   banner.textContent = gen?.phase === "last-batch" ? generationName(gen.id) + "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F \xB7 " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
-  const thought = finalBatchThought(gen) || arrivalThought();
+  const businessNotice = ["operation","world","shop","prologue"].includes(automaticNews.active);
+  if (businessNotice) { pauseLastThought(); pauseArrival(); }
+  const thought = businessNotice ? "" : finalBatchThought(gen) || arrivalThought();
   const topImportantShown = updateImportantTop(gen);
   const start = D.canStart(game);
   $2("start-distill").disabled = countdown.active || !start.ok;
@@ -23624,6 +23695,7 @@ function resume() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    resetNoticeInput();
     pauseLastThought();
     pauseArrival();
     if (debugSkipJob) finishDebugSkip("\u30BF\u30D6\u304C\u975E\u8868\u793A\u306B\u306A\u3063\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
@@ -23631,6 +23703,7 @@ document.addEventListener("visibilitychange", () => {
   } else resume();
 });
 window.addEventListener("pagehide", () => {
+  resetNoticeInput();
   pauseLastThought();
   pauseArrival();
   if (debugSkipJob) finishDebugSkip("\u30DA\u30FC\u30B8\u3092\u96E2\u308C\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
@@ -23670,6 +23743,7 @@ async function installSession(session, { fresh = false } = {}) {
   pauseArrival();
   arrival = heldHistory = null;
   shownHistoryLines.clear();
+  resetNoticeInput();
   sessionEpoch++;
   sessionActive = true;
   entryView = "playing";
