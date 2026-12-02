@@ -74,6 +74,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     assert.equal(await next.innerText(),'次の代へ');
     const plaque=player.locator('.at-keepsake');
     assert.equal(await plaque.locator('h3').innerText(),'初代の歩み');
+    assert.equal(await page.locator("body").getAttribute("data-room"),"distill");
     const text=await plaque.innerText(), image=await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL());
     const facts=JSON.parse(record).historyRecord.generations.find(row=>row.id===1);
     const values=await plaque.locator('dd').allTextContents();
@@ -104,6 +105,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
       await page.locator('#retry-save').waitFor();
       const restored=await page.evaluate(()=>window.amberPlacement.snapshot());
       assert.equal(restored.generations.active.id,1);
+      assert.doesNotMatch(await page.locator("#scene-notice").textContent(),/自分がここに|何から始めようかな/);
       assert.equal(restored.operations.length,savedOperations);
       await page.reload();
       await tap('#entry-continue');
@@ -117,6 +119,16 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     assert.equal(await page.evaluate(()=>window.phases.at(-1)[0]),'end');
     await page.waitForFunction(on=>window.__amberAudioDiagnostics.musicPlaying===on,bgmOn);
     assert.equal(await page.evaluate(()=>window.__amberAudioDiagnostics.options.bgmVolume),32);
+    // Close an independently pending map notice, if any. It outranks the arrival.
+    for(let i=0;i<6 && await page.locator('#action-dialog').isVisible();i++) {
+      const more=page.locator('[data-action="map-continue"]');
+      await (await more.isVisible()?more:page.locator('#close-dialog')).click();
+    }
+    assert.equal(await page.locator("body").getAttribute("data-room"),"distill");
+    await page.waitForFunction(()=>/外からは|小さい頃は|届けてもらう|好きだった|一人で立つ|まさか自分/.test(document.querySelector('#scene-notice').textContent));
+    const arrivalOps=await page.evaluate(()=>window.amberPlacement.snapshot().operations.length);
+    await page.waitForFunction(()=>document.querySelector('#scene-notice').textContent==="さて、何から始めようかな。");
+    assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().operations.length),arrivalOps);
     await page.reload();
     await tap('#entry-continue');
     await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.generations?.active.id===2);
