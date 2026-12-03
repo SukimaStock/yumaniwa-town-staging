@@ -70,19 +70,23 @@ test('handover presentation is identical to a later ledger replay, including sam
 
 // Isolate the projection for styles with no shipped formal save. These are
 // selection tests over explicit evidence, not model or storage round trips.
-function editor(ops, events=[], additions={}) {
+const regionNodes = [{id:'town',name:'町',level:'町'},{id:'near',name:'地方',level:'周辺地域'},
+  {id:'national',name:'全国',level:'全国'},{id:'abroad',name:'海外',level:'海外'}];
+const editor = (...args) => roles(project(...args));
+function project(ops, events=[], additions={}, releaseOperations=new Map()) {
   const from = bundle.indexOf('function buildBRecallViews('), to = bundle.indexOf('function recallStepIndex',from);
   const months = ops.map((_,n)=>n);
-  const timeline = {months,handovers:new Map(),fillByIndex:new Map(),shelfPlacements:new Set(),
+  const timeline = {months,releaseOperations,handovers:new Map(),fillByIndex:new Map(),shelfPlacements:new Set(),
     monthTicks:new Map(ops.map((o,i)=>[i,i]).filter(([i])=>ops[i].key==='month')),returns:new Set()};
   const ctx = vm.createContext({verifiedTimeline:()=>timeline,shopName:id=>id,sceneViews:()=>[],monthLabel:String,
-    NODES3:[],level:new Map(),generationNewStores:()=>[],console});
+    tradingPartner:id=>id==='desk'?{shortName:'河岸酒販'}:null,
+    NODES3:regionNodes,level:new Map(regionNodes.map(n=>[n.id,n.level])),generationNewStores:()=>[],console});
   const build = vm.runInContext(bundle.slice(from,to)+';buildBRecallViews',ctx);
   const era = {id:1,startedMonth:0,phase:'review',lastStatus:'unfinished'};
   const state = {operations:ops, generations:{active:era,completed:[]},...additions};
   const history = {events:events.map(e=>({generationNumber:1,...e})),generations:[]};
   const edition = {generation:1,startMonth:0,boundary:{month:months.at(-1),operationIndex:ops.length},scenes:[]};
-  return roles(build(edition,state,history));
+  return build(edition,state,history);
 }
 const op=(key,value=null)=>({key,value});
 const event=(kind,i,props={})=>({kind,id:kind+i,month:i,operationIndex:i,...props});
@@ -106,4 +110,50 @@ test('different histories retain their own styles while absent records do not cr
   const funds = editor([op('choose',{key:'review-funds'}),op('month')]);
   assert.ok(!funds.includes('after-funds')); assert.ok(!funds.includes('last-cask')); assert.ok(!funds.includes('sales-total'));
   assert.ok(editor([op('choose',{key:'review-funds'}),op('start')]).includes('after-funds'));
+});
+
+test('tenure uses years and remaining months, while aging retains its own units',()=>{
+  for (const [months,text] of [[8,'8か月'],[13,'1年1か月'],[359,'29年11か月'],[360,'30年']]) {
+    const film = project(Array.from({length:months+1},()=>op('month')),[event('bottling',1,{age:30})]);
+    assert.equal(film.find(s=>s.role==='tenure').sentence,'この蒸留所で'+text+'過ごした。');
+    assert.equal(film.find(s=>s.role==='aging').sentence,'30か月寝かせた原酒。');
+  }
+});
+
+test('first and most distant arrivals survive later, nearer arrivals and equal distances',()=>{
+  const filmFor = ids=>project(ids.map(()=>op('month')),ids.map((regionId,i)=>event('region-reached',i,{regionId})));
+  assert.deepEqual(Array.from(filmFor(['town','abroad','near','national']).filter(s=>s.role==='region'),s=>s.beats[0].month),[0,1]);
+  assert.equal(filmFor(['national','near','national']).filter(s=>s.role==='region').length,1);
+});
+
+test('completed operations select the work caption, including late manual work in a mixed career',()=>{
+  const store = {shop:{relations:[{shopId:'town-liquor',name:'井上酒店'}]}};
+  const options = {shopId:'town-liquor',count:1};
+  const shelf = autoSupply=>op('store-assign',{...options,autoSupply});
+  const delegated = project([shelf(true),shelf(true),shelf(true)],[],store);
+  const text = (film,role)=>film.find(s=>s.role===role).sentence;
+  assert.equal(text(delegated,'familiar-shop'),'井上酒店にお酒が届いた。');
+  const mixed = project([shelf(false),shelf(false),shelf(true),shelf(false),shelf(true)],[],store);
+  assert.equal(text(mixed,'familiar-shop'),'また井上酒店に届けた。');
+  assert.equal(mixed.find(s=>s.role==='familiar-shop').beats[0].month,3);
+  assert.equal(text(project([shelf(false),shelf(false),shelf(false)]),'familiar-shop'),'また同じお店に届けた。');
+  assert.equal(text(project(Array.from({length:3},()=>op('complete-usual'))),'lever'),'今日も仕込みが終わった。');
+  const bottled = [0,1,2].map(i=>event('bottling',i,{releaseId:i+1}));
+  const indices = new Map([[1,0],[2,1],[3,2]]);
+  assert.equal(text(project([op('bottle'),op('month'),op('bottle')],bottled,{},indices),'ordinary-bottling'),'ビンが棚に並んだ。');
+  assert.equal(text(project([op('bottle'),op('month'),op('bottle'),op('bottle')],
+    [...bottled,event('bottling',3,{releaseId:4})],{},new Map([...indices,[4,3]])),'ordinary-bottling'),'ビンを一本ずつ並べた。');
+});
+
+test('recurring wholesale uses the evidenced partner and the actor of that shipment',()=>{
+  const shipment = (month,partnerId,autoSupply)=>op('regional-deliver',{partnerId,autoSupply,
+    receipt:{id:'r'+month,regionId:'trial-region',partnerId,month,count:2}});
+  const recurring = ops=>project(ops).find(s=>s.role==='regular-wholesale');
+  const manual = recurring([shipment(0,'desk',false),shipment(1,'desk',false),
+    shipment(2,'desk',false),shipment(3,'other',true)]);
+  assert.equal(manual.sentence,'また河岸酒販に届けた。');
+  assert.equal(manual.beats[0].storeExteriorId,'desk');
+  const delegated = recurring([0,1,2].map(i=>shipment(i,'desk',true)));
+  assert.equal(delegated.sentence,'河岸酒販にお酒が届いた。');
+  assert.equal(recurring(['a','b','c'].map((id,i)=>shipment(i,id,false))).sentence,'またお酒を届けた。');
 });
