@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "25560680c78a9e142002d18e8ae8afd98a1f0bb185722aff2890de80885a2e77",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-brand-keepsake-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show the generation's verified bottle and brand on the keepsake using existing game art.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "aaa3ff52720ce56affa8d2a96111a7373f0275ee",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-brand-keepsake-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-browser.test.mjs",
+      "works/ambertime/tests/v69-brand-keepsake.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Extract the brand actually released during that generation from existing records and reuse its real bottle rendering. When no release or insufficient history is observed, use the distillation or cask fallback.",
+      "Keep the five summary measures and stable historical replay; update script revision and verify long names on four phone sizes."
+    ],
+    "ownerDecisions": [
+      "December 3 author directions, stage 6 keepsake presentation."
+    ],
+    "rulesApplied": [
+      "Read-only deterministic projection, no save fields or generated brand identities for incomplete records."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Capture phone snapshots across own, inherited, revived and missing-brand histories; check labels, pixel clarity, expected measures, ledger reopen and reload."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the presentation without changing records.",
+    "outOfScope": [
+      "Production and other stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
