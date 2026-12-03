@@ -7570,7 +7570,7 @@ const uiVocabulary = [
   ["香り", "かおり"], ["穏やか", "おだやか"], ["渋み", "しぶみ"], ["控えめ", "ひかえめ"],
   ["穀物", "こくもつ"], ["琥珀色", "こはく色"], ["冷暗所", "涼しい棚"], ["給与", "給料"],
   ["納品不可", "今は届けられない"], ["売上累計", "これまでの売上"], ["次代", "次の代"],
-  ["未完成の原酒", "造りかけの原酒"],
+  ["未完成の原酒", "造りかけの原酒"], ["判断待ち", "ほかのたるを確認"],
   ["今月の買取枠を使い切りました。", "今月はもう買い取れません。"],
   ["今月の買取枠を超えています。手元へ戻すと、枠に収まる本数を納品できます。", "今月買い取れる本数を超えています。一部を手元へ戻してください。"]
 ];
@@ -7815,7 +7815,7 @@ function createDistillRoomController() {
 // run18/src/ambertime/staff-status-view.mjs
 function staffStatusView({ hired = false, reservation = null, automatic = false, full = false, judgment = false, cash, canBegin = {} } = {}) {
   if (!reservation) return hired ? { brief: "\u6307\u793A\u5F85\u3061", detail: "\u6307\u793A\u5F85\u3061", blockingReason: "" } : { brief: "", detail: "", blockingReason: "" };
-  const brief = automatic ? "\u4ED5\u8FBC\u307F\u4E2D" : full ? "\u7A7A\u304D\u5F85\u3061" : judgment ? "\u5224\u65AD\u5F85\u3061" : cash < canBegin.minimum ? "\u8CC7\u91D1\u5F85\u3061" : "\u4F9D\u983C\u6E08\u307F";
+  const brief = automatic ? "\u4ED5\u8FBC\u307F\u4E2D" : full ? "\u7A7A\u304D\u5F85\u3061" : judgment ? (canBegin.reason || "届いた連絡を確認") : cash < canBegin.minimum ? "\u8CC7\u91D1\u5F85\u3061" : "\u4F9D\u983C\u6E08\u307F";
   const waiting = ["\u7A7A\u304D\u5F85\u3061", "\u8CC7\u91D1\u5F85\u3061", "\u5224\u65AD\u5F85\u3061"].includes(brief);
   const blockingReason = waiting ? canBegin.reason || brief : "";
   const mode = reservation.mode === "three" ? "3\u56DE\u307E\u3067\n\u6B8B\u308A" + reservation.remaining + "\u56DE" : reservation.mode === "continuous" ? "\u7D9A\u3051\u308B" : "1\u56DE";
@@ -9597,8 +9597,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         if (scroller.contains(doc.getElementById("market-shelf-" + label.dataset.shopId))) label.remove();
       }
     }
-    if (!scroller.classList?.contains("market-partners")) return;
-    rememberPosition();
+    if (!scroller.matches?.(".market-partners,.market-hand-list,.market-stock-list")) return;
+    if (scroller.classList.contains("market-partners")) rememberPosition();
     scrolling = true;
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => {
@@ -12935,9 +12935,10 @@ var CanvasScene = class {
   }
   drawTimeBar() {
     const v = this.viewport, header = this.layout.header;
-    const timeBar = { x: header.x, y: header.y + header.h, w: header.w, h: 2 / v.scale, cssHeight: 2 }, progress5 = Math.max(0, Math.min(1, this.view.monthProgress ?? 0));
+    const timeBar = { x: header.x, y: header.y + header.h, w: header.w, h: 6, cssHeight: 6 * v.scale }, progress5 = Math.max(0, Math.min(1, this.view.monthProgress ?? 0));
     this.pixelRect(timeBar.x, timeBar.y, timeBar.w, timeBar.h, "#353947");
-    this.pixelRect(timeBar.x, timeBar.y, timeBar.w * progress5, timeBar.h, "#c5b687");
+    const filled = progress5 === 1 ? timeBar.w : Math.floor(timeBar.w * progress5 / 6) * 6;
+    this.pixelRect(timeBar.x, timeBar.y, filled, timeBar.h, "#c5b687");
     this.root.dataset.timeBar = JSON.stringify({ ...timeBar, progress: progress5 });
     this.root.dataset.monthProgress = String(this.view.monthProgress ?? 0);
   }
@@ -19716,7 +19717,7 @@ function bottlerManagerView() {
     const statusNotice = r?.lastError || (r?.status === "paused" ? "一時停止中" : active ? "待機中（" + policyLabel(r) + "）" : "");
     return '<div class="staff-cask-row"><p>' + esc12(caskName(c.id)) + ' ' + ageLabel(c.age) + '</p>'
       + bottlingSwitch(c.id)
-      + (statusNotice ? '<p class="quiet">' + esc12(statusNotice) + '</p>' : '') + '</div>';
+      + (statusNotice ? '<p class="quiet">' + esc12(uiText(statusNotice)) + '</p>' : '') + '</div>';
   }).join("") + '</div>' : '<p>たるなし</p>';
   const bottled = (game.automation?.lastBottlings ?? []).filter((entry) => entry.month === game.core.month);
   const work = bottled.length ? "今月 " + bottled.reduce((total, entry) => total + entry.count, 0) + "本をビン詰め" : "";
@@ -20228,6 +20229,16 @@ function interestPlaces(events, title) {
     return place2 ? "<li>" + esc12(monthLabel(event2.month)) + " \xB7 " + esc12(place2.name) + "</li>" : "";
   }).join("");
   return items ? '<details class="interest-places"><summary>' + title + "</summary><ul>" + items + "</ul></details>" : "";
+}
+function finalBatchNoticeView(g) {
+  const cause = generationCauseText(g);
+  const reservation = game.usual?.reservation;
+  const request = reservation?.status === "queued"
+    ? "<p>" + (reservation.mode ? "繰り返しの依頼は交代すると終了します" : "仕込みの予約は次の代に引き継ぎます") + "</p>" : "";
+  return "<p>たる詰め期限 " + monthLabel(g.fixedMonth + 12) + "</p>" +
+    "<details><summary>引継ぎについて</summary>" +
+    (cause ? "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(cause) + "</p>" : "") +
+    "<p>造りかけの原酒も引き継ぎます</p>" + request + "</details>";
 }
 function generationReview2(g) {
   return generationSummaryView(g.id);
@@ -21725,7 +21736,7 @@ function reservationLabel(id3) {
   if (!r) return "";
   if (r.status === "completed") return "\u81EA\u5206\u3067\u884C\u3046" + (r.mode === "age" ? " \xB7 \u5B8C\u4E86" : "") + (D.bottlingAssignmentMode(game) ? " \xB7 " + policyLabel(r) : "");
   const state = r.status === "active" && !D.bottlingStaffStatus(game).hired ? "\u63A1\u7528\u5F85\u3061" : { active: "\u4EFB\u305B\u308B", paused: "\u505C\u6B62" }[r.status] ?? r.status;
-  return state + " \xB7 " + policyLabel(r) + (r.lastError ? " \xB7 " + r.lastError : "");
+  return state + " \xB7 " + policyLabel(r) + (r.lastError ? " \xB7 " + uiText(r.lastError) : "");
 }
 function reservationSymbol(id3) {
   const r = D.bottlingReservation(game, id3);
@@ -21764,7 +21775,7 @@ function syncBottlingPolicyInputs({ conditionValue = true } = {}) {
 }
 function bottlingChoiceView(id3) {
   const active = D.bottlingReservation(game, id3)?.status === "active";
-  return bottlingSwitch(id3) + button("ビン詰めする", "bottling-manual", id3, active ? "disabled" : "");
+  return '<div class="bottling-choice-row">' + bottlingSwitch(id3) + button("ビン詰めする", "bottling-manual", id3, active ? "disabled" : "") + "</div>";
 }
 const FIRST_BRAND_NAMES = Object.freeze([
   "AmberTime", "山ノ音", "Old Brook", "石蔵", "Oak Mist", "朝霧", "麦日和", "Copper Hill",
@@ -21984,7 +21995,7 @@ function syncModal() {
       return dismissDialog(dialog);
     }
     title = generationName(g.id) + (kind2 === "generation-review" ? "" : "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F");
-    body = kind2 === "generation-review" ? generationReview2(g) : "<p>" + monthLabel(g.fixedMonth) + "<br>" + esc12(generationCauseText(g)) + "</p><p>たる詰め期限 " + monthLabel(g.fixedMonth + 12) + "<br>造りかけの原酒も引き継ぎます</p>" + (game.usual.reservation?.status === "queued" ? '<p class="quiet">' + (game.usual.reservation.mode ? "繰り返しの依頼は交代すると終了します" : "仕込みの予約は次の代に引き継ぎます") + "</p>" : "");
+    body = kind2 === "generation-review" ? generationReview2(g) : finalBatchNoticeView(g);
     actions = kind2 === "generation-review" ? (recallPreview ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
   } else if (kind2 === "history" || kind2 === "history-brand" || kind2 === "history-shop") {
     title = kind2 === "history" ? "\u6B69\u307F" : kind2 === "history-brand" ? game.brands.find((b) => b.id === modal.brandId)?.name ?? "\u30D6\u30E9\u30F3\u30C9" : shopName(modal.shopId) + "\u306E\u8A18\u9332";
@@ -22454,7 +22465,7 @@ function render2() {
   $2("generation-name").textContent = gen ? generationName(gen.id) : "";
   const banner = $2("generation-notice");
   banner.hidden = !gen || gen.phase === "working";
-  banner.textContent = gen?.phase === "last-batch" ? generationName(gen.id) + "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F \xB7 " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
+  banner.textContent = gen?.phase === "last-batch" ? "最後の仕込み · " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
   const businessNotice = ["operation","world","shop","prologue"].includes(automaticNews.active);
   if (businessNotice) { pauseLastThought(); pauseArrival(); }
   const thought = businessNotice ? "" : finalBatchThought(gen) || arrivalThought();

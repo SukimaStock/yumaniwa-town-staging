@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5068738dbea50faf7ab5af679f814585984ea23e40eaca37ee6962b4b775d0e7",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-compact-play-ui-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Refine time progress, control alignment, horizontal bottle browsing, and late-game notices.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "1d04125aded3f5c9dcca82a6f28f76680fe02194",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-compact-play-ui-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-playtest2-ui.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Reduce time progress to two pixels and align related controls.",
+      "Keep bottle selection usable with horizontal scrolling and preserve touch behavior.",
+      "Simplify late-game notices while keeping important and actionable messages. Refresh script revision."
+    ],
+    "ownerDecisions": [
+      "December 3 author instructions, stage 2."
+    ],
+    "rulesApplied": [
+      "Do not change time progression, inventory, formal save or underlying decisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify narrow touch controls, progress and scrolling shelves; compare representative late-game notices."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this stage independently.",
+    "outOfScope": [
+      "Production, subsequent stages and economic rules."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari touch and readability"
+    ]
+  }
+}

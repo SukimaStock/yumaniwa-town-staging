@@ -1522,7 +1522,6 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
   flex:1 1 0;min-width:0;overflow-x:auto;overflow-y:hidden;
   touch-action:pan-x;overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;scrollbar-width:thin;
-  scroll-snap-type:x proximity;
 }
 #market-board .market-release {
   flex:0 0 calc(84px * var(--market-scale,1));
@@ -1530,12 +1529,27 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
   grid-template-columns:calc(22px * var(--market-scale,1)) minmax(0,1fr);
   column-gap:calc(2px * var(--market-scale,1));
   padding:0 calc(2px * var(--market-scale,1));
-  scroll-snap-align:start;
 }
 #market-board .market-release .market-count{grid-column:2;min-width:0;white-space:nowrap;margin:0}
 #market-board .market-release .market-date{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 #market-board .market-date{text-align:left}
 #market-board .market-release .market-bottle{width:calc(21px * var(--market-scale,1));height:calc(24px * var(--market-scale,1))}
+/* The shelf owns horizontal gestures; the partner list can still receive vertical swipes. */
+#market-board .market-partners,
+#market-board .market-shop .market-stock-list,
+#market-board .market-partners .market-stock,
+#market-board .market-hand-list,
+#market-board .market-hand-list .market-release{touch-action:pan-x pan-y pinch-zoom}
+#market-board .market-shop .market-stock-list:has(.market-stock-row){pointer-events:auto;width:fit-content;max-width:100%}
+#market-board .market-hand-list::-webkit-scrollbar,
+#market-board .market-stock-list::-webkit-scrollbar{height:var(--pixel)}
+#market-board .market-hand-list::-webkit-scrollbar-thumb,
+#market-board .market-stock-list::-webkit-scrollbar-thumb{background:#a79a7d}
+.bottling-choice-row{display:flex;align-items:stretch;flex-wrap:wrap;gap:var(--pixel)}
+#cask-bottling-modes .bottling-choice-row>button,
+#action-dialog .bottling-choice-row>button{width:auto;max-width:100%;min-height:48px;margin:0;align-self:stretch;white-space:nowrap}
+#cask-bottling-modes .bottling-choice-row .delegation-switch,
+#action-dialog .bottling-choice-row .delegation-switch{display:inline-grid;grid-template-columns:48px max-content;align-items:center;gap:6px;padding-inline:6px;min-width:0}
 </style>
 <style id="amber-bgm-style">
 /* v36: Small audio controls inside the existing menu; never cover the game canvas. */
@@ -1916,7 +1930,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=author-text-v5-20261202"></script>
+<script src="./v69/game.js?rev=playtest2-ui-20261203"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
