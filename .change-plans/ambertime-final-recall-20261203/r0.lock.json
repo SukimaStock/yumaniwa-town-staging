@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2a7509f0aad7cd1702ad968c371c7339dbf1fe79f3c55e474b8fe56e4b6c4430",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-final-recall-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Refine verified generation recall wording, store art, rumor selection and attribution of repeated work.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "d2b5fa84892d4703163836978dc62d48d27c8cab",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-final-recall-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-recall-film.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Format tenure in years and months, retaining cask-age wording.",
+      "Use recorded relationships and matching map art for shop anniversaries and repeat deliveries, with generic legacy fallback.",
+      "Select first and most distant confirmed rumor only, retaining event order.",
+      "Base daily work captions on observed manual or delegated operations and retain persistent manual work."
+    ],
+    "ownerDecisions": [
+      "2026-12-03 owner approved these four final adjustments on Staging."
+    ],
+    "rulesApplied": [
+      "Read-only deterministic projection over existing generation-bounded formal records."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare the eight original formal records before and after, checking titles, order, shop art, payout, keepsakes and generation boundaries. Verify phone Chromium and report remaining device checks."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the presentation without changing records.",
+    "outOfScope": [
+      "Production, economy, new save formats, generation handover, ending and keepsakes."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
