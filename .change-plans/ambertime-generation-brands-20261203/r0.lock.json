@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6ba57a9c58b45b4e5a3f043ca3d4821ca82ee166f5e2efd2f25d3eb03690d227",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-generation-brands-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Offer the generation's brand decision at its first release, with continuity and revival backed by existing records.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "a1fba244c0f2b4eec409b0a1274a3b97514636d0",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-generation-brands-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-generation-brand.test.mjs",
+      "works/ambertime/tests/v69-generation-brand-browser.test.mjs",
+      "works/ambertime/tests/v69-generation-brand-trade.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Use existing brand selection and release operations, with one decision per generation and clear distinctions among founded, inherited and revived brands.",
+      "Tie the decision to successful release; test cancel, failure, delegated bottling pause/resume, same-month transition, historic auto releases, stock, shelf and reputation by actual brand.",
+      "Preserve formal envelopes and prior operation replay; refresh current script revision."
+    ],
+    "ownerDecisions": [
+      "December 3 author directions, stage 5 generation brands."
+    ],
+    "rulesApplied": [
+      "No added save fields or schema, no historical brand assigned without evidence. Honor existing transaction and replay boundaries."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise generations 1–4 and formal resume with first release, inherited and revived brands, existing mixed inventories, and save failure."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Preserve replay and existing records if undoing the feature; keep valid brand operations readable.",
+    "outOfScope": [
+      "Production, stage6 presentation and unrelated economic rules."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
