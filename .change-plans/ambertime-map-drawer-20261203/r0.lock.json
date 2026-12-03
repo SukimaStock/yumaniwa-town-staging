@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8812dbd62367c1573e87f8d0aded184d47c8b88ed798333c0dea387b652f9d14",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-map-drawer-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Improve the half/full sales map, selected store display and stable camera behavior.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "3e5a0e7f4e718665cb39f47f6114d0bde7d5d5a8",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-map-drawer-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-update2-stage3.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Adjust drawer layout, hit region, name wrapping and map viewing space across the two viewing modes.",
+      "Show a panel only for the selected pin with actual shipment details, and keep the selected store and camera stable as the player interacts.",
+      "Update current-entry regressions covering geometry, pin and camera interactions and delivery evidence."
+    ],
+    "ownerDecisions": [
+      "December 3 author update, Stage 1 sales map half/full and selected-store display. Staging only."
+    ],
+    "rulesApplied": [
+      "Keep saved game records, stock, trade conditions, shared runtime and other stage changes outside this visual change."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect half and full map on narrow screens, selected long names and last delivery, untouched map gestures, visual and touch bounds."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the stage 1 map PR in isolation.",
+    "outOfScope": [
+      "Production, other stages, save schema and economic rules."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari touch and typography."
+    ]
+  }
+}

@@ -7127,7 +7127,7 @@ function officeReport(s, id) {
   const total = s.regionalDeliveries?.totalsByPartner?.[id]?.count ?? 0;
   const remaining = wholesaleCapacity(s, id).remaining;
   const area = { "trial-region-desk": "周辺の町", "national-specialist-desk": "国内各地", "overseas-import-desk": "海外の流通圏" }[id];
-  let status = "今月の出荷なし";
+  let status = "";
   if (officeDispatch(s, id)) status = area + "へ出荷中";
   else if (s.localDistribution?.offers?.some(o => o.officeId === id && o.status === "pending")) status = "取扱店から申し出あり";
   else {
@@ -7141,8 +7141,8 @@ function officeReport(s, id) {
       }
     }
   }
-  const report = { numbers: "買取可能 " + remaining + "本　納品累計 " + total + "本",
-    status };
+  const metrics = ["買取可能 " + remaining + "本", "納品累計 " + total + "本"];
+  const report = { metrics, numbers: metrics.join("　"), status };
   cache.set(id, report);
   return report;
 }
@@ -7150,7 +7150,7 @@ function regionalPartnerView(game2, partnerId2, contract) {
   const partner = tradingPartner(partnerId2);
   if (!partner || partner.tradeMethod !== "player-delivery" || contract?.partnerId !== partnerId2 || contract.regionId !== partner.regionId) return null;
   const report = officeReport(game2, partnerId2);
-  return { title: partner.name, body: "<p>" + report.numbers + "</p><p>" + report.status + "</p><p>" + partner.acceptance.minAge + "か月以上 1本から</p>" };
+  return { title: partner.name, body: "<p>" + report.numbers + "</p>" + (report.status ? "<p>" + report.status + "</p>" : "") + "<p>" + partner.acceptance.minAge + "か月以上 1本から</p>" };
 
 }
 
@@ -9995,23 +9995,29 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     const title = partner?.name ?? shopNames.get(selected) ?? (STAGES[level2 - 1]?.name ?? STAGES[level2 - 1]?.label ?? STAGES[level2 - 1]);
     const stock = detail?.currentStock, monthly = detail?.monthlySold;
     const wholesale = detail?.regional && detail.contracted ? officeReport(s, selected) : null;
-    const numbers = wholesale ? wholesale.numbers : [stock === null || stock === void 0 ? "" : "\u6B8B " + stock + "\u672C", monthly === null || monthly === void 0 ? "" : "\u4ECA\u6708 " + monthly + "\u672C"].filter(Boolean).join("\u3000");
+    const metrics = wholesale ? wholesale.metrics : [stock === null || stock === void 0 ? "" : "\u6B8B " + stock + "\u672C", monthly === null || monthly === void 0 ? "" : "\u4ECA\u6708 " + monthly + "\u672C"].filter(Boolean);
     const remark = partner?.status === "offer" ? "\u53D6\u6271\u3044\u306E\u7533\u3057\u51FA" : wholesale ? wholesale.status : detail?.remark ?? "";
     const actions = selected ? '<div class="m0-report-actions"><button type="button" data-m0="inspect">' + (partner?.status === "offer" ? "\u7533\u3057\u51FA\u3092\u898B\u308B" : "\u5E97\u60C5\u5831") + "</button>" + (prologueFacts(s).bottled && (selected === "retail" || partner?.canTrade) ? '<button type="button" data-m0="trade">\u8CA9\u58F2\u5BA4\u3078</button>' : "") + "</div>" : "";
     syncRows(partner);
     report.hidden = !selected || partner?.status === "offer" || !detail || (selected === "retail" && !prologueFacts(s).bottled);
     outer.dataset.observing=String(!selected);
-    const text2 = selected?title + "|" + numbers + "|" + remark + "|" + actions:"";
+    const text2 = selected?title + "|" + metrics.join("|") + "|" + remark + "|" + actions:"";
     if (report.dataset.content !== text2) {
-      report.innerHTML = selected?'<div class="m0-report-heading"><strong>' + esc9(title) + "</strong><span>" + esc9(numbers) + "</span></div>" + (remark ? "<p>" + esc9(remark) + "</p>" : "") + actions:"";
+      report.innerHTML = selected?'<div class="m0-report-heading"><strong>' + esc9(title) + '</strong></div>' + (metrics.length ? '<div class="m0-report-metrics">' + metrics.map(value => "<span>" + esc9(value) + "</span>").join("") + "</div>" : "") + (remark ? "<p>" + esc9(remark) + "</p>" : "") + actions:"";
       report.dataset.content = text2;
     }
   }
   function layoutMap() {
     if (outer.hidden) return;
-    const slot = windowEl.parentElement.getBoundingClientRect();
+    const slotEl = windowEl.parentElement;
     const ratio = doc.defaultView.devicePixelRatio || 1;
-    const frame = mapRasterSide(Math.min(slot.width, slot.height) - 4, ratio);
+    const availableHeight = outer.clientHeight - handle.offsetHeight;
+    // Leave a readable portion of the report in full mode, even on short screens.
+    const fullSide = mapRasterSide(Math.min(slotEl.clientWidth - 4, availableHeight - 102), ratio);
+    const frame = mode === "half" ? mapRasterSide(fullSide * .8, ratio) : fullSide;
+    const height = frame + 4 + "px";
+    if (slotEl.style.height !== height) slotEl.style.height = height;
+    const slot = slotEl.getBoundingClientRect();
     if (frame <= 0) return;
     const factor = mode === "full" ? zoom : 1;
     const side = factor === 1 ? frame : Math.max(frame, Math.round(frame * factor * ratio / SIZE) * SIZE / ratio);
@@ -10108,6 +10114,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
       void drawer.offsetTop;
       opening = false;
       outer.dataset.mode = next;
+      layoutMap();
       sceneryLayer.dataset.active = "true";
       const scenery = mapSceneryProjection(state(), stage);
       mapAmbientMotion.sync(sceneryLayer, scenery);
@@ -10193,6 +10200,21 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     }
   });
   const handle = outer.querySelector(".m0-handle");
+  // A camera fling can suppress Chromium’s next compatibility click. Complete an
+  // actual single-finger tap here, leaving mouse and keyboard activation native.
+  let modeTouch = null;
+  advance2.addEventListener("touchstart", (event) => {
+    modeTouch = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  advance2.addEventListener("touchcancel", () => { modeTouch = null; });
+  advance2.addEventListener("touchend", (event) => {
+    const start = modeTouch, end = event.changedTouches[0];
+    modeTouch = null;
+    if (!start || event.touches.length || end.identifier !== start.identifier ||
+        Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 8) return;
+    event.preventDefault();
+    advance2.click();
+  }, { passive: false });
   handle.addEventListener("pointerdown", (e) => {
     suppressAdvance = false;
     if (e.target.closest("button,select")) return;
@@ -21582,7 +21604,7 @@ function mapSalesReport(data, id3) {
   if (!p) return "";
   const name = button(esc12(p.name) + symbolMarkup("chevronRight"), "map-shop-info", p.id, 'class="map-place-name" aria-label="' + esc12(p.name) + 'の店情報"');
   const wholesale = p.regional && p.contracted ? officeReport(game, p.id) : null;
-  const status = p.status === "offer" ? "申し出あり" : wholesale ? wholesale.numbers + "　" + wholesale.status : p.remark || p.statusLabel || p.status;
+  const status = p.status === "offer" ? "申し出あり" : wholesale ? [wholesale.numbers, wholesale.status].filter(Boolean).join("　") : p.remark || p.statusLabel || p.status;
   return '<section class="map-shop-report" aria-label="' + esc12(p.name) + 'の情報"><h3>' + name + '</h3>' + (status ? '<p>' + esc12(status) + '</p>' : '') + '</section>';
 }
 function closeModal() {
