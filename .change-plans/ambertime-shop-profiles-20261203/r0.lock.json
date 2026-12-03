@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1f936ec0a578f755e2ce6392ef1475533e97c9e3108511312cf9bf26aff5ed2b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-shop-profiles-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply evidence-based store origins and calibrated pricing, rumor and unlock behavior for the 25-store roster while preserving old operation replay.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "08a905bd888c4a0ee3722b0b4d4278677d9c73ee",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-shop-profiles-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-store-profiles.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Use each shop’s authored profile for origin copy and future quotes, rumor and openings. Refresh the active script revision.",
+      "Preserve earlier behavior during replay. Introduce a one-time rule boundary in the existing operation stream only on an eligible committed action, built into that candidate; no extra write or change to IndexedDB or supported envelopes.",
+      "Add focused existing-save, prices, rumor, progression and boundary regressions. Compare seeded pre/post scenarios outside repository."
+    ],
+    "ownerDecisions": [
+      "December 3 author directions, stage 4; store origin, business profiles, rumor and unlock order."
+    ],
+    "rulesApplied": [
+      "Do not reinterpret old operations or alter balances retroactively. Never advance the rule boundary on a failed save. Keep v8/v9 envelope and production isolation."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check currently active prices, rumor and observed openings against example saves. Compare 18 baseline careers under the same seeds and management profiles; inspect adverse clipping and existing-save/failed-save boundaries."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "If a rule marker or later operations are already saved, preserve compatibility and never overwrite those records. Use a compatible forward fix for staged saves.",
+    "outOfScope": [
+      "Production, changing the formal save envelope/IndexedDB layout or generating a new game from historical records."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author balance preference."
+    ]
+  }
+}
