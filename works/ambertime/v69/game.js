@@ -18005,7 +18005,9 @@ function apply4(s, o, context, index) {
     const brands = context.generationBrands ??= new Map();
     const era = j.generations.active.id;
     for (let i = oldReleaseCount; i < j.releases.length; i++) {
-      const id = j.releases[i].brandId;
+      const release = j.releases[i];
+      (context.releaseOperations ??= new Map()).set(release.id, index);
+      const id = release.brandId;
       brands.set(era, !brands.has(era) || brands.get(era) === id ? id : null);
     }
   }
@@ -18355,7 +18357,7 @@ function verifiedTimeline(source, limit) {
       returns.add(index);
   }
   const result = {seed:source.seed, origin, signature, returns, months:context.months, shelfPlacements:context.shelfPlacements,
-    fillByIndex, monthTicks, handovers};
+    fillByIndex, monthTicks, handovers, releaseOperations:context.releaseOperations};
   recallTimelineCache.set(source, result);
   return result;
 }
@@ -18409,6 +18411,21 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     const addFill = (role,row,caption) => {if (row) add(role,row,'fill',caption,artCask(ownCask(row)));};
     const addBottle = (role,e,caption) => {if (e) add(role,atEvent(e),'bottling',caption,artCask(e),{eventId:e.id});};
     const ageText = months => months % 12 === 0 ? (months/12)+'年' : months+'か月';
+    const midpoint = start + (end - start) / 2;
+    function routine(rows, manual) {
+      if (rows.length < 3) return null;
+      const hands = rows.filter(manual);
+      const late = hands.filter(row => row.month >= midpoint);
+      if (late.length && new Set(hands.map(row => row.month)).size >= 3)
+        return late[Math.floor(late.length / 2)];
+      return rows[Math.floor(rows.length / 2)];
+    }
+    function knownShop(id) {
+      if (!id) return null;
+      return sourceGame.shop?.relations?.find(row => row.shopId === id)?.name ??
+        (sourceGame.localDistribution ? directStore(sourceGame,id)?.name : null);
+    }
+    const exterior = id => knownShop(id) ? {storeExteriorId:id} : {};
     // Opening and ordinary work; never substitute a current barrel for a missing record.
     add('manual-mash', starts[0], 'distillation', '蒸留機の前に立った。');
     if (fills[0] && fills[0] !== lastCask)
@@ -18424,11 +18441,21 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     }
     const sample = ops('sample')[0];
     add('sample',sample,'cask','少し味をみた。');
-    if (starts.length >= 3) add('lever',starts[Math.floor(starts.length/2)],'distillation','今日もレバーを引いた。');
-    if (bottles.length >= 3) {
-      const middle = bottles[Math.floor(bottles.length/2)];
-      if (middle !== inherited) addBottle('ordinary-bottling',middle,'ビンを一本ずつ並べた。');
-    }
+    const commissioned = ops('complete-usual');
+    const mashes = [...starts,...commissioned].sort((a,b) => a.index-b.index);
+    const manualStarts = new Set(starts);
+    const mash = routine(mashes,row => manualStarts.has(row));
+    if (mash) add('lever',mash,'distillation',manualStarts.has(mash) ? '今日もレバーを引いた。' : '今日も仕込みが終わった。');
+    const manualBottleKeys = new Set(['bottle','bottle-branded','bottle-counted-branded']);
+    const bottleWork = bottles.flatMap(event => {
+      const index = timeline.releaseOperations?.get(event.releaseId);
+      if (!inEra(index)) return [];
+      return [{event,index,month:event.month,manual:manualBottleKeys.has(log[index].key)}];
+    });
+    const bottled = routine(bottleWork,row => row.manual);
+    if (bottled && bottled.event !== inherited)
+      add('ordinary-bottling',bottled,'bottling',bottled.manual ? 'ビンを一本ずつ並べた。' : 'ビンが棚に並んだ。',
+        artCask(bottled.event),{eventId:bottled.event.id});
     const recipes = new Map();
     for (const row of fills) {
       const c = ownCask(row), choice = c?.flavorChoice;
@@ -18460,15 +18487,30 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     const startsByShop = once(events.filter(e => e.kind === 'shop-start' && e.shopId !== 'department'), e => e.shopId);
     for (const e of startsByShop) add('new-shop',atEvent(e),'shop-start',shopName(e.shopId)+'と取引が始まった。',{shopId:e.shopId},{eventId:e.id});
     const shelfRows = [...ops('store-assign'),...ops('local-shelf')].filter(row => row.value?.count > 0).sort((a,b) => a.index-b.index);
-    if (shelfRows.length) add('shop-shelf',shelfRows[0],'delivery','お店に届けた。',{shopId:shelfRows[0].value.shopId});
-    const shopCounts = new Map();
-    for (const row of shelfRows) {
-      const id=row.value.shopId;
-      if (!shopCounts.has(id)) shopCounts.set(id,[]);
-      shopCounts.get(id).push(row);
+    if (shelfRows.length) add('shop-shelf',shelfRows[0],'delivery',shelfRows[0].value.autoSupply ? 'お店にお酒が届いた。' : 'お店に届けた。',{shopId:shelfRows[0].value.shopId});
+    function recurringDelivery(rows, partnerId) {
+      const groups = new Map();
+      for (const row of rows) {
+        const id = partnerId(row);
+        if (!groups.has(id)) groups.set(id,[]);
+        groups.get(id).push(row);
+      }
+      const ranked = [...groups.values()].sort((a,b) => b.length-a.length);
+      for (const group of ranked) {
+        const manual = group.filter(row => !row.value.autoSupply);
+        if (new Set(manual.map(row => row.month)).size >= 3 && manual.at(-1).month >= midpoint)
+          return {point:manual.at(-1),count:group.length};
+      }
+      const group = ranked[0];
+      return group?.length >= 3 ? {point:group.at(-1),count:group.length} : null;
     }
-    const familiar = [...shopCounts.values()].sort((a,b) => b.length-a.length)[0];
-    if (familiar?.length>=3) add('familiar-shop',familiar.at(-1),'delivery','また同じお店に届けた。',{shopId:familiar[0].value.shopId},{deliveryCount:familiar.length});
+    const familiar = recurringDelivery(shelfRows,row => row.value.shopId);
+    if (familiar) {
+      const {point,count} = familiar;
+      const id = point.value.shopId, name = knownShop(id);
+      const line = point.value.autoSupply ? (name ?? 'お店')+'にお酒が届いた。' : 'また'+(name ?? '同じお店')+'に届けた。';
+      add('familiar-shop',point,'delivery',line,{shopId:id,...exterior(id)},{deliveryCount:count});
+    }
     const moved = ops('store-return').find(row => timeline.returns.has(row.index) && inEra(row.index+1));
     if (moved) add('shelf-return', moved,'delivery','お店から引き取ったビンを自分の棚に並べた。',{shopId:moved.value.shopId,returned:true});
     const regional = ops('regional-deliver').filter(row => {
@@ -18477,24 +18519,43 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
     });
     for (const r of once(regional,row => row.value.receipt.regionId)) {
       const region = {'trial-region':'地方','national-network':'全国','overseas-network':'海外'}[r.value.receipt.regionId];
-      add('regional-delivery',r,'delivery',region ? region+'へお酒を届けた。' : '卸先に届けた。',{},{receiptId:r.value.receipt.id});
+      add('regional-delivery',r,'delivery',r.value.autoSupply ? (region ?? '卸先')+'にお酒が届いた。' : region ? region+'へお酒を届けた。' : '卸先に届けた。',{},{receiptId:r.value.receipt.id});
     }
-    if (regional.length >= 3) add('regular-wholesale',regional.at(-1),'delivery','またお酒を届けた。',{},{deliveryCount:regional.length});
+    if (regional.length >= 3) {
+      const repeat = recurringDelivery(regional,row => row.value.receipt.partnerId);
+      const point = repeat?.point ?? regional.at(-1);
+      const id = point.value.receipt.partnerId;
+      const name = repeat && tradingPartner(id)?.shortName;
+      const caption = point.value.autoSupply ? (name ?? '卸先')+'にお酒が届いた。' :
+        name ? 'また'+name+'に届けた。' : 'またお酒を届けた。';
+      add('regular-wholesale',point,'delivery',caption,name ? {storeExteriorId:id} : {},
+        {deliveryCount:repeat?.count ?? regional.length});
+    }
     const levels = once(events.filter(e => e.kind === 'region-reached'),e => level.get(e.regionId));
-    for (const e of levels) {
+    const distances = ['町','周辺地域','全国','海外','宇宙'];
+    const farthest = levels.reduce((far,e) => !far || distances.indexOf(level.get(e.regionId)) >
+      distances.indexOf(level.get(far.regionId)) ? e : far,null);
+    for (const e of new Set([levels[0],farthest].filter(Boolean))) {
       const place = NODES3.find(n => n.id === e.regionId);
       if (place) add('region',atEvent(e),'arrival',place.name+'にも口コミが届いた。',{},{eventId:e.id});
     }
     for (const [kind,art,line] of [['inquiry','inquiry','問い合わせが来た。'],['visit','visit','蒸留所を訪ねてくれた。'],
       ['department-adoption','delivery','デパートに届けた。'],['shop-anniversary','shop-start','長い付き合いになった。']]) {
       const e = events.find(event => event.kind === kind);
-      if (e) add(kind,atEvent(e),art,line,{},{eventId:e.id});
+      if (!e) continue;
+      const name = kind === 'shop-anniversary' && knownShop(e.shopId);
+      const yearsKnown = Number.isSafeInteger(e.years) && e.years > 0;
+      add(kind,atEvent(e),art,name && yearsKnown ? name+'との付き合いも'+e.years+'年になった。' : line,
+        name ? exterior(e.shopId) : {},{eventId:e.id});
     }
     for (const [key,role,art,line] of [
       ['staff-hire','distill-hire','distillation','仕込みを手伝ってくれる人が来た。'],
       ['bottling-staff-hire','bottling-hire','bottling','ビン詰めを手伝ってくれる人が来た。'],
       ['hire-auto-supply-staff','supply-hire','delivery','店への補充を手伝ってくれる人が来た。'],
-      ['complete-usual','usual-fill','fill','いつもの仕込みが終わった。']]) add(role,ops(key)[0],art,line);
+      ['complete-usual','usual-fill','fill','いつもの仕込みが終わった。']]) {
+      const point = ops(key)[0];
+      if (point !== mash) add(role,point,art,line);
+    }
 
     // Keep facts in operation order, even when a handover and the next
     // generation's first operation shared a calendar month.
@@ -18511,7 +18572,12 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       counted('stores-total','shop-start',stores.length,'新しい取引先　','軒');
     }
     if (era.lastStatus === 'filled' && lastCask) add('last-cask',finish,'cask','最後に詰めたたる。',artCask(ownCask(lastCask)),{fillIndex:lastCask.index});
-    if (end > start) add('tenure',finish,'quiet','この蒸留所で'+ageText(end-start)+'過ごした。');
+    const months = end-start;
+    if (months > 0) {
+      const years = Math.floor(months/12), remainder = months%12;
+      const tenure = (years ? years+'年' : '') + (remainder ? remainder+'か月' : '');
+      add('tenure',finish,'quiet','この蒸留所で'+tenure+'過ごした。');
+    }
     add('quiet-return',finish,'quiet','');
     film.at(-1).silent = true;
     return film;
@@ -18573,6 +18639,32 @@ function drawHomeShelf(ctx, time, view) {
     bottle(x, i===visible-1 ? y-2+Math.min(2,Math.floor(time/250)) : y);
   }
 }
+const recallShopExteriors = new Map();
+function recallShopExterior(id) {
+  if (recallShopExteriors.has(id)) return recallShopExteriors.get(id);
+  const store = STORE_CANDIDATES.find(row => row.id === id);
+  const office = OFFICE_BY_ID[id];
+  const stage = store?.stage ?? office?.stage ?? [2, 3].find(n => Object.hasOwn(landmarks[n], id));
+  if (!stage || id === 'retail') return null;
+  const bounds = store?.bounds ?? mapObservationBounds(stage)[id];
+  const [x, y, w, h] = bounds;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  const zoom = Math.max(1, Math.min(office ? 3 : 2, Math.floor(24 / Math.max(w, h))));
+  ctx.setTransform(zoom, 0, 0, zoom, Math.round(16 - zoom * (x + w / 2)),
+    Math.round(16 - zoom * (y + h / 2)));
+  renderMap(ctx, stage);
+  // National and overseas offices are painted by the scenery layer of the map.
+  if (office) drawMapScenery(ctx, {stage, partners:[{id, bounds}]});
+  const sign = store?.category ?? (id === 'bar' ? '町のバー' : null);
+  if (sign) drawMerchant(ctx, bounds, sign);
+  ctx.resetTransform();
+  ctx.fillStyle = 'rgba(25,20,30,0.27)';
+  ctx.fillRect(0, 0, 32, 32);
+  recallShopExteriors.set(id, canvas);
+  return canvas;
+}
 function drawScene(ctx,view,time=2000){
   if(!ctx)return;
   if (view.art === 'home-shelf') { drawHomeShelf(ctx,time,view); return; }
@@ -18583,6 +18675,14 @@ function drawScene(ctx,view,time=2000){
   ctx.clearRect(0,0,32,32);
   for(const layer of scene.layers){
     if(layer.visible===false)continue;
+    // Keep the original delivery box and hanging sign animated over the actual shop.
+    if (layer.name === '酒店の店先' && view.storeExteriorId && view.storeExteriorId !== 'town-liquor') {
+      const exterior = recallShopExterior(view.storeExteriorId);
+      if (exterior) {
+        ctx.drawImage(exterior, 0, 0);
+        continue;
+      }
+    }
     if(view.art==='quiet' && !['蒸留室','回想用に調整した蒸留機'].includes(layer.name))continue;
     if(view.art==='cask' && !['瓶詰め台','樽の架台','樽'].includes(layer.name))continue;
     const asset=scene.assets[layer.assetId];
@@ -18798,7 +18898,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
           ctx.fillRect(25, 7, 1, 1);
           ctx.fillRect(28, 6, 1, 1);
         }
-        if(clip.shopId){
+        if(clip.shopId && (!clip.storeExteriorId || clip.storeExteriorId === 'town-liquor')){
           ctx.fillStyle=clip.shopId==='supermarket'?'#90aa91':clip.shopId==='bar'?'#ad7d64':'#c3a06a';
           ctx.fillRect(5,6,clip.shopId==='supermarket'?22:clip.shopId==='bar'?6:14,2);
           if (clip.shopId === 'bar') {
