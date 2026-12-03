@@ -130,9 +130,132 @@ function routeReceipt(game2, receipt) {
   });
   network.lots.push({ receiptId: receipt.id, officeId: office.id, month: receipt.month, releaseId: release3.id, counts });
 }
+// Fixed outlet terms. Existing town audiences supply the routes; no customer
+// records or additional shop nodes are needed.
+const directOutletTerms = Object.fromEntries(Object.entries({
+  // price, monthly base chance, bottles per good month, audience, interest
+  "r-shop":   [0.85, .40, 3, "near-local", "supply"],
+  "r-hill":   [1.05, .22, 2, "national-craft", "age"],
+  "r-port":   [0.95, .31, 2, "national-food", "travel"],
+  "r-city":   [1.15, .18, 1, "specialist", "taste"],
+  "r-valley": [0.90, .42, 3, "near-local", "sales"],
+  "r-inn":    [1.20, .16, 1, "national-craft", "taste"],
+  "j-north":  [0.94, .37, 3, "near-wide", "supply"],
+  "j-coast":  [1.16, .19, 1, "national-craft", "taste"],
+  "j-west":   [0.92, .39, 3, "national-food", "sales"],
+  "j-urban":  [1.06, .28, 2, "specialist", "taste"],
+  "j-old":    [1.12, .23, 2, "national-craft", "age"],
+  "j-island": [0.98, .30, 2, "overseas-food", "travel"],
+  "w-port":   [1.10, .24, 2, "overseas-food", "travel"],
+  "w-island": [1.00, .34, 2, "overseas-food", "sales"],
+  "w-sea":    [0.88, .41, 3, "overseas-food", "supply"],
+  "w-inland": [1.08, .24, 2, "overseas-craft", "age"],
+  "w-hotel":  [1.18, .17, 1, "overseas-craft", "taste"],
+  "w-market": [0.93, .43, 3, "overseas-food", "supply"]
+}).map(([id, [rate, chance, volume, audience, interest]]) => [id, {rate, chance, volume, audience, interest}]));
+const wholesaleRates = Object.freeze({"trial-region-desk":.80, "national-specialist-desk":.90, "overseas-import-desk":.95});
+const profileBoundaryKey = "enable-shop-profiles";
+function shopProfilesEnabled(s) {
+  return s.operations.some(op => op.key === profileBoundaryKey);
+}
+function enableShopProfiles(s, previous = null) {
+  if (shopProfilesEnabled(s)) {
+    assert17(previous === null, "取引条件の記録が重複しています。");
+    return s;
+  }
+  assert17(worldNetworkMode(s) && s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "取引条件を記録できません。");
+  const value = {version:1, month:s.core.month, progress:shopProgress(s)};
+  if (previous !== null) assert17(JSON.stringify(value) === JSON.stringify(previous), "取引条件の開始月を確認してください。");
+  return {...s, operations:[...s.operations,{key:profileBoundaryKey,value}]};
+}
+function directTasteFit(store, flavor) {
+  return Object.entries(store.taste).reduce((sum, [axis, weight]) => sum + weight * flavor[axis], 0);
+}
+function outletInterestMet(store, release, arrival, supply) {
+  // Additional months of genuine supply let any recipe find an outlet.
+  if (supply.months >= supply.requiredMonths + 3) return true;
+  switch (directOutletTerms[store.id].interest) {
+    case "age": return release.age >= 24;
+    case "taste": return directTasteFit(store, release.profile.flavor.profile) >= .38;
+    case "travel": return arrival.channel !== "direct";
+    case "sales": return supply.hasShopSale || supply.quantity >= supply.requiredQuantity + 8;
+    default: return true;
+  }
+}
+function profiledDirectOffers(s, network) {
+  const month = s.core.month;
+  const events = s.labConnection.town.events;
+  const offices = OFFICE_LIST.filter(office => {
+    const offers = network.offers.filter(offer => offer.officeId === office.id);
+    return network.lots.some(lot => lot.officeId === office.id) &&
+      !offers.some(offer => offer.status === "pending") && offers.filter(offer => offer.status === "accepted").length < office.limit;
+  });
+  if (!offices.length) return;
+  let byId;
+  const outletOffices = new Map(network.offers.filter(offer => offer.status === "accepted").map(offer => [offer.storeId, offer.officeId]));
+  const townReleaseIds = new Map(s.labConnection.town.releases.map(release => [release.externalId, release.id]));
+  const byCohort = new Map();
+  const receipts = [];
+  function addReceipt(source, count, retail) {
+    const localRelease = townReleaseIds.get(source.releaseId);
+    if (!localRelease) return;
+    byCohort.set(source.receiptId + ":release:" + localRelease, source);
+    receipts.push({officeId:source.officeId, month:source.month, count, retail});
+  }
+  for (const lot of network.lots) addReceipt(lot, lot.counts.reduce((sum, count) => sum + count, 0), false);
+  for (const sale of s.shop.deliveries) {
+    const officeId = outletOffices.get(sale.shopId);
+    if (officeId) addReceipt({officeId, month:sale.month, receiptId:"shop:" + sale.id, releaseId:sale.releaseId}, sale.count, true);
+  }
+  for (const office of offices) {
+    const offers = network.offers.filter(offer => offer.officeId === office.id);
+    const accepted = offers.filter(offer => offer.status === "accepted");
+    const boundary = accepted.reduce((last, offer) => Math.max(last, offer.decidedMonth), -1);
+    const fresh = receipts.filter(receipt => receipt.officeId === office.id && receipt.month > boundary);
+    const supply = {
+      requiredMonths:4 + 2 * accepted.length,
+      requiredQuantity:12 + 4 * accepted.length,
+      months:new Set(fresh.map(receipt => receipt.month)).size,
+      quantity:fresh.reduce((sum, receipt) => sum + receipt.count, 0),
+      hasShopSale:fresh.some(receipt => receipt.retail)
+    };
+    if (supply.months < supply.requiredMonths || supply.quantity < supply.requiredQuantity ||
+        !fresh.some(receipt => month - receipt.month <= 12) ||
+        (!accepted.length && !fresh.some(receipt => month - receipt.month >= 12))) continue;
+    byId ??= new Map(events.map(event => [event.id, event]));
+    for (let i = events.length - 1; i >= 0; i--) {
+      const event = events[i];
+      if (month - event.month > 36 || event.month <= boundary) break;
+      if (event.type !== "interest" || offers.some(offer => offer.eventId === event.id)) continue;
+      const arrival = byId.get(event.sourceId), source = byCohort.get(arrival?.cohort);
+      if (arrival?.type !== "arrival" || source?.officeId !== office.id ||
+          source.month <= boundary || source.releaseId !== event.mainReleaseId) continue;
+      const release = s.releases.find(row => row.id === source.releaseId);
+      if (!release?.profile?.flavor?.profile) continue;
+      const candidates = STORE_CANDIDATES.filter(store =>
+        store.stage === office.stage && !offers.some(offer => offer.storeId === store.id) &&
+        (!source.counts || source.counts[CATEGORY_NAMES.indexOf(store.category)] > 0) &&
+        outletInterestMet(store, release, arrival, supply));
+      if (!candidates.length) continue;
+      const weights = candidates.map(store => .16 + 1.4 * directTasteFit(store, release.profile.flavor.profile));
+      let draw = roll(s.seed, event.id + ":" + source.receiptId) * weights.reduce((sum, weight) => sum + weight, 0);
+      const store = candidates.find((_, index) => (draw -= weights[index]) < 0) ?? candidates.at(-1);
+      network.offers.push({
+        id:office.id + ":" + event.id, storeId:store.id, officeId:office.id,
+        receiptId:source.receiptId, releaseId:release.id, eventId:event.id, month, status:"pending"
+      });
+      break;
+    }
+  }
+}
+function directOutletPrice(s, productId, shopId, profiles = shopProfilesEnabled(s)) {
+  const standard = salePrices(s, productId).standard;
+  return profiles ? round9(standard * directOutletTerms[shopId].rate) : standard;
+}
 function updateDirectMarket(game2) {
   const network = game2.localDistribution;
   if (!network) return;
+  if (shopProfilesEnabled(game2)) return profiledDirectOffers(game2, network);
   const events = game2.labConnection.town.events, month = game2.core.month;
   const latest = events.filter((e) => e.type === "interest" && month - e.month >= 0 && month - e.month <= 36).reverse();
   if (!latest.length) return;
@@ -172,8 +295,9 @@ function directSalePlan(game2) {
     const release3 = game2.releases.find((r) => r.productId === Number(productId));
     const profile4 = release3?.profile?.flavor?.profile;
     const fit = profile4 ? Object.entries(shop.taste).reduce((n, [k, w]) => n + w * profile4[k], 0) : 0;
-    const chance = 0.13 + 0.57 * fit, draw6 = roll(game2.seed, key2 + ":sale");
-    if (draw6 < chance) lines.push({ offer, productId: Number(productId), count: Math.min(count3, draw6 < chance * 0.36 ? 2 : 1) });
+    const terms = shopProfilesEnabled(game2) ? directOutletTerms[shop.id] : null;
+    const chance = terms ? terms.chance + .40 * fit : 0.13 + 0.57 * fit, draw6 = roll(game2.seed, key2 + ":sale");
+    if (draw6 < chance) lines.push({ offer, productId: Number(productId), count: Math.min(count3, draw6 < chance * 0.36 ? terms?.volume ?? 2 : 1) });
   }
   return lines;
 }
@@ -2706,7 +2830,7 @@ function wholesaleCapacity(s, partnerId) {
   const limit = Math.min(terms.max, Math.max(terms.min, terms.base + 2 * regions.size - pressure));
   return { limit, remaining: Math.max(0, limit - purchased) };
 }
-function regionalDeliveryQuote(s, productId, id3, legacyTerms = false, selectedCount = null) {
+function regionalDeliveryQuote(s, productId, id3, legacyTerms = false, selectedCount = null, profiles = shopProfilesEnabled(s)) {
   const partner = tradingPartner(id3), contract = regionalContract(s, id3), p = s.core.products.find((p2) => p2.id === productId), r = s.releases.find((r2) => r2.productId === productId), inv = placementInventory(s, productId);
   const row = regionalDeliveryRows(s, id3).find((row2) => row2.productId === productId), count3 = selectedCount ?? row?.count ?? 0, state = s.regionalDeliveries;
   let reason = "";
@@ -2721,7 +2845,7 @@ function regionalDeliveryQuote(s, productId, id3, legacyTerms = false, selectedC
   const remaining = capacity?.remaining ?? Infinity;
   const full = "今月の買取枠を使い切りました。";
   const deliveryReason = reason || (count3 > remaining ? (remaining === 0 ? full : "今月の買取枠を超えています。手元へ戻すと、枠に収まる本数を納品できます。") : "") || (!count3 ? "\u914D\u5206\u3057\u305F\u74F6\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002" : ""), reservationReason = reason || (remaining === 0 ? full : "") || (inv.hand < 1 ? "\u624B\u5143\u306E\u74F6\u3092\u914D\u5206\u3057\u307E\u3059\u3002" : "");
-  return { partnerId: id3, shopId: id3, contractId: contract?.id ?? null, productId, releaseId: r?.id ?? null, ok: !reservationReason, reason: reservationReason, canDeliver: !deliveryReason, deliveryReason, available: inv.hand, maxCount: reservationReason ? 0 : Math.min(inv.hand, remaining), monthlyRemaining: capacity?.remaining ?? null, assigned: count3, unitPrice: p && partner ? round5(salePrices(s, productId).standard * (capacity ? 0.85 : partner.price.rate)) : 0, allocationIds: row?.allocationIds ?? [], nextAllocationId: state ? "regional-allocation:" + id3 + ":" + (state.allocationSerial + 1) : null, nextDeliveryId: state ? "regional-delivery:" + id3 + ":" + (state.deliverySerial + 1) : null };
+  return { partnerId: id3, shopId: id3, contractId: contract?.id ?? null, productId, releaseId: r?.id ?? null, ok: !reservationReason, reason: reservationReason, canDeliver: !deliveryReason, deliveryReason, available: inv.hand, maxCount: reservationReason ? 0 : Math.min(inv.hand, remaining), monthlyRemaining: capacity?.remaining ?? null, assigned: count3, unitPrice: p && partner ? round5(salePrices(s, productId).standard * (capacity ? (profiles ? wholesaleRates[id3] : 0.85) : partner.price.rate)) : 0, allocationIds: row?.allocationIds ?? [], nextAllocationId: state ? "regional-allocation:" + id3 + ":" + (state.allocationSerial + 1) : null, nextDeliveryId: state ? "regional-delivery:" + id3 + ":" + (state.deliverySerial + 1) : null };
 }
 function prior(s, key2, id3, field) {
   return s.operations.find((o) => o.key === key2 && o.value?.[field] === id3)?.value ?? null;
@@ -3334,6 +3458,35 @@ function introduction(byId, event2) {
   }
   return null;
 }
+// Follow the existing shipment chain. A regional arrival proves distribution,
+// but does not prove that one shop personally introduced another.
+function newsSourceShop(state, event, events, expectedReceipt = null) {
+  if (!event) return null;
+  const seen = new Set();
+  for (let row = event; row && !seen.has(row.id); row = events.get(row.sourceId)) {
+    if (row.mainReleaseId !== event.mainReleaseId || row.productId !== event.productId) return null;
+    seen.add(row.id);
+    if (row.type !== "shipment") continue;
+    if (!row.shipmentId || (expectedReceipt && row.shipmentId !== expectedReceipt)) return null;
+    const receipt = row.shipmentId.startsWith("shop:") ?
+      state.shop?.deliveries?.find(d => "shop:" + d.id === row.shipmentId) :
+      row.shipmentId.startsWith("regional-delivery:") ? regionalDeliveryReceipt(state, row.shipmentId) : null;
+    if (!receipt || receipt.month !== row.month || receipt.releaseId !== row.mainReleaseId ||
+        receipt.productId !== row.productId || receipt.count !== row.count) return null;
+    const shopId = receipt.shopId ?? receipt.partnerId;
+    return STORE_CANDIDATES.find(shop => shop.id === shopId)?.name ??
+      tradingPartner(shopId)?.name ?? SHOPS4?.find(shop => shop.id === shopId)?.name ?? null;
+  }
+  return null;
+}
+function offerSourceShop(state, offer) {
+  const receipt = offer.sourceReceiptId ?? offer.receiptId;
+  if (!receipt) return null;
+  const byId = new Map((state.labConnection?.town?.events ?? []).map(event => [event.id, event]));
+  const event = byId.get(offer.eventId);
+  if (event?.mainReleaseId !== offer.releaseId) return null;
+  return newsSourceShop(state, event, byId, receipt);
+}
 function playerMilestones(game2) {
   const town = townOf(game2);
   if (!town) return [];
@@ -3348,7 +3501,8 @@ function playerMilestones(game2) {
     if (seen.has(key2)) continue;
     seen.add(key2);
     const title = productTitle(game2, release3), from = arrival ? introduction(byId, event2) : null;
-    const text2 = arrival ? place2.name + "\u3078\u300C" + title + "\u300D\u306E\u53E3\u30B3\u30DF\u304C\u5C4A\u304D\u307E\u3057\u305F\u3002" + (from?.actor ? from.actor + "\u304B\u3089\u306E\u7D39\u4ECB\u3067\u3059\u3002" : "") : place2.name + "\u304B\u3089\u300C" + title + "\u300D\u306E\u53D6\u6271\u3044\u306B\u3064\u3044\u3066\u554F\u3044\u5408\u308F\u305B\u304C\u3042\u308A\u307E\u3057\u305F\u3002";
+    const sourceShop = arrival ? newsSourceShop(game2, event2, byId) : null;
+    const text2 = sourceShop ? sourceShop + "で扱った「" + title + "」の口コミが" + place2.name + "に届きました。" : arrival ? place2.name + "\u3078\u300C" + title + "\u300D\u306E\u53E3\u30B3\u30DF\u304C\u5C4A\u304D\u307E\u3057\u305F\u3002" + (from?.actor ? from.actor + "\u304B\u3089\u306E\u7D39\u4ECB\u3067\u3059\u3002" : "") : place2.name + "\u304B\u3089\u300C" + title + "\u300D\u306E\u53D6\u6271\u3044\u306B\u3064\u3044\u3066\u554F\u3044\u5408\u308F\u305B\u304C\u3042\u308A\u307E\u3057\u305F\u3002";
     out.push({ id: "town:" + event2.id, month: event2.month, text: text2, priority: inquiry ? 3 : place2.level === "\u753A" ? 1 : 2 });
   }
   return out;
@@ -7107,7 +7261,9 @@ function sourceDelivery(game2, record) {
 function regionalOfferView(game2, offer) {
   const partner = tradingPartner(offer?.partnerId), release3 = game2?.releases?.find((r) => r.id === offer?.releaseId), brand = game2?.brands?.find((b) => b.id === offer?.brandId);
   if (!partner || partner.tradeMethod !== "player-delivery" || offer.status !== "pending" || offer.regionId !== partner.regionId || !release3 || release3.brandId !== brand?.id) return null;
-  return { title: partner.name + "からの申し出", body: "<p>酒を扱いたいとの連絡が届きました。</p>" + (regionalDeliveryMode(game2) ? "" : '<p class="quiet">納品は準備中です。</p>') };
+  const source = offerSourceShop(game2, offer);
+  const message = source ? "「" + esc(source) + "で扱っているお酒、うちにも届けてもらえますか。」" : "酒を扱いたいとの連絡が届きました。";
+  return { title: partner.name + "からの申し出", body: "<p>" + message + "</p>" + (regionalDeliveryMode(game2) ? "" : '<p class="quiet">納品は準備中です。</p>') };
 }
 // A lot records routing within an office's territory, never an individual retail destination.
 function officeDispatch(s, id) {
@@ -9065,7 +9221,7 @@ function confirmDepartmentBoard(s, target, model) {
 var regionalPartner = (s, id3) => regionalDeliveryPartners(s).find((p) => p.id === id3);
 function shelfIncomeUnitPrice(s, productId, shopId) {
   if (shopId === "retail") return s.core.products.find(p => p.id === productId)?.price ?? null;
-  if (directStore(s, shopId)) return salePrices(s, productId)?.standard ?? null;
+  if (directStore(s, shopId)) return directOutletPrice(s, productId, shopId, true);
   return normalShopUnitPrice(s, productId, shopId);
 }
 function marketShopOrder(s, shops3 = availableMarketShops(s)) {
@@ -13409,6 +13565,7 @@ __export(partner_orders_exports, {
   distillStep: () => distillStep3,
   enableBottlingScope: () => enableBottlingScope,
   enableRealityAging: () => enableRealityAging,
+  enableShopProfiles: () => enableShopProfiles,
   enableAutoSupply: () => enableAutoSupply,
   enableAlleyBar: () => enableAlleyBar,
   enableAroma: () => enableAroma,
@@ -15479,7 +15636,7 @@ function syncTown(s) {
   l.town.generation = s.generations?.active.id ?? 1;
   for (const r of s.releases) recordBottle(l.town, r);
   for (const d of s.shop.deliveries) if (d.id > l.deliveryId) {
-    receiveActual(l.town, { receiptId: "shop:" + d.id, month: d.month, releaseId: d.releaseId, to: worldContact(s.localDistribution?.offers.find((o) => o.storeId === d.shopId)?.officeId)?.nodeId ?? d.shopId ?? "town-liquor", count: d.count });
+    receiveActual(l.town, { receiptId: "shop:" + d.id, month: d.month, releaseId: d.releaseId, to: (shopProfilesEnabled(s) ? directOutletTerms[d.shopId]?.audience : null) ?? worldContact(s.localDistribution?.offers.find((o) => o.storeId === d.shopId)?.officeId)?.nodeId ?? d.shopId ?? "town-liquor", count: d.count });
     l.deliveryId = d.id;
   }
   if (s.core.month > l.receiptMonth) {
@@ -16198,7 +16355,7 @@ function settleStoreMarket(j) {
     if (j.shop.deliveries.length + pendingDepartmentCount(j) >= SHOP.maxDeliveries || j.core.lastMonth.sales.length >= 32) break;
     offer.stock[productId] -= count3;
     if (!offer.stock[productId]) delete offer.stock[productId];
-    deliverShopInto(j, productId, count3, salePrices(j, productId).standard, offer.storeId);
+    deliverShopInto(j, productId, count3, directOutletPrice(j, productId, offer.storeId), offer.storeId);
     const sale = j.shop.deliveries.at(-1);
     const era = j.generations.active.id;
     offer.soldByGeneration ??= {};
@@ -17373,6 +17530,9 @@ function applyOperation(s, o, context) {
         s = sampleDistillery5(s, id3);
       }
       return enableWorldNetworkTransaction(s, o.value);
+    case "enable-shop-profiles":
+      if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
+      return enableShopProfiles(s, o.value);
     case "enable-reality-aging":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       return enableRealityAging(s, o.value.premium, o.value.litres);
@@ -17981,7 +18141,20 @@ function createObservedModel(native, onTransition) {
   return Object.freeze(Object.fromEntries(Object.entries(native).map(([name2, value]) => [
     name2,
     typeof value !== "function" || historicalProjections.has(name2) ? value : function(...args) {
-      const before2 = args[0], after = value.apply(native, args);
+      let before2 = args[0];
+      if (name2 === "regionalDeliveryQuote") {
+        const [state,productId,office,legacy,count] = args;
+        return value(state,productId,office,legacy,count,true);
+      }
+      const startProfiles = ["tickDistillery","assignRegionalProduct","deliverRegionalProduct"].includes(name2) &&
+        worldNetworkMode(before2) && !shopProfilesEnabled(before2);
+      const prepared = startProfiles ? enableShopProfiles(before2) : before2;
+      const after = value.apply(native, startProfiles ? [prepared,...args.slice(1)] : args);
+      if (startProfiles) {
+        if (after.operations.length === prepared.operations.length) return before2;
+        onTransition({index:before2.operations.length, operation:prepared.operations.at(-1), before:before2, after:prepared});
+        before2 = prepared;
+      }
       if (!isGame(before2) || !isGame(after)) return after;
       const length = before2.operations.length, count3 = after.operations.length - length;
       require3(after.seed === before2.seed && after.version === before2.version && count3 >= 0 && count3 <= 1);
@@ -22179,7 +22352,8 @@ function syncModal() {
     title = store.name;
     body = "<p>" + esc12(store.category) + "</p>";
     if (direct.status === "pending") {
-      body += "<p>直接取引の申し出が届いています。</p>";
+      const source = offerSourceShop(game, direct);
+      body += source ? "<p>「" + esc12(source) + "に届けたお酒、うちにも置いてみたいです。」</p>" : "<p>直接取引の申し出が届いています。</p>";
       actions = button("受ける", "direct-accept", direct.id) + button("見送る", "direct-decline", direct.id) + (modal.fromDirectory ? button("戻る", "stockists-back") : button("戻る", "cancel"));
     } else {
       body += "<p>取扱い中</p>" + autoSupplyControls(modal.shopId);
