@@ -10,7 +10,7 @@ const types = {html:'text/html', js:'text/javascript; charset=utf-8', mjs:'text/
 const sizes = [[360,568,3], [375,620,2], [390,680,3], [430,740,3]];
 const browserOptions = {skip: !process.env.AMBER_BROWSER_MODULE, timeout:180000};
 
-test('restored shelf prices retain the product price and each contract’s actual rate', async () => {
+test('restored shelf prices retain historic receipts and quote each channel at the rate for the next sale', async () => {
   const context = vm.createContext({structuredClone, Event, console, setTimeout, clearTimeout,
     document:{documentElement:{dataset:{}}, dispatchEvent(){}}});
   vm.runInContext('globalThis.window=globalThis', context);
@@ -25,15 +25,23 @@ test('restored shelf prices retain the product price and each contract’s actua
     }).game;
     // A historic self-sale price can differ from the standard price of the same release.
     restored.core.products.find(p=>p.id===18).price = 31.25;
+    const original = JSON.stringify(restored);
     globalThis.prices = [
       shelfIncomeUnitPrice(restored,18,"retail"),
       shelfIncomeUnitPrice(restored,18,"town-liquor"),
       shelfIncomeUnitPrice(restored,18,"w-sea"),
-      regionalDeliveryQuote(restored,18,"overseas-import-desk").unitPrice
+      D.regionalDeliveryQuote(restored,18,"overseas-import-desk").unitPrice
     ];
+    globalThis.oldPrices = [directOutletPrice(restored,18,"w-sea"),
+      regionalDeliveryQuote(restored,18,"overseas-import-desk").unitPrice];
+    globalThis.receipts = restored.regionalDeliveries.recentReceipts.map(r=>[r.count,r.unitPrice,r.revenue]);
+    globalThis.unchanged = JSON.stringify(restored) === original;
     return;
     ${boundary}`), context);
-  assert.deepEqual([...context.prices], [31.25,18.85,23.56,20.03]);
+  assert.deepEqual([...context.oldPrices], [23.56,20.03]);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.receipts)), Array.from({length:4},()=>[3,22.38,67.14]));
+  assert.deepEqual([...context.prices], [31.25,18.85,20.73,22.38]);
+  assert.ok(context.unchanged);
 });
 
 async function browserSession(run) {
@@ -55,8 +63,7 @@ async function career(browser, [width,height,dpr]) {
         openDialog:openDailyMap,
         presetCamera: () => setMapBrowse({...currentMapBrowse(), transforms:{2:{zoom:2,panX:12,panY:8}}}),
         standard:id => salePrices(game,id).standard,
-        ordinary:id => normalShopUnitPrice(game,id,'town-liquor'),
-        wholesale:id => regionalDeliveryQuote(game,id,'overseas-import-desk').unitPrice
+        ordinary:id => normalShopUnitPrice(game,id,'town-liquor')
       };
       boot();\nif (debugEnabled`);
     await route.fulfill({body,contentType:types[path.split('.').at(-1)]});
@@ -201,9 +208,15 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     await hand.click();
     const expected=await page.evaluate(()=>{
       const s=window.amberPlacement.snapshot(),product=s.core.products.find(p=>p.id===18);
-      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:stage3Test.standard(18),wholesale:stage3Test.wholesale(18)};
+      const standard=stage3Test.standard(18), release=s.releases.find(r=>r.productId===18);
+      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:Math.round(standard*88)/100,
+        wholesale:Math.round(standard*95)/100,brand:s.brands.find(b=>b.id===release.brandId).name,
+        priorReceipts:s.regionalDeliveries.recentReceipts};
     });
-    assert.ok((await page.locator('.market-notice').innerText()).includes('自家販売　1本 £'+expected.retail.toFixed(2)));
+    const selected=await page.locator('.market-notice').innerText();
+    assert.ok(selected.includes(expected.brand));
+    assert.ok(selected.includes('自家販売　1本 £'+expected.retail.toFixed(2)));
+    assert.ok(!(await hand.innerText()).includes(expected.brand));
     const stage=page.locator('.market-stage-label');
     while(await stage.innerText()!=='近所') await tap('[data-market-stage="-1"]');
     for(const [id,rate] of [['retail',expected.retail],['town-liquor',expected.ordinary]]) {
@@ -227,7 +240,9 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     assert.ok(content.includes('合計 £'+total.toFixed(2)));
     await tap('[data-market-confirm="deliver"]');
     await page.waitForFunction(()=>!document.querySelector('.market-return'));
-    const receipt=await page.evaluate(()=>window.amberPlacement.snapshot().regionalDeliveries.recentReceipts.at(-1));
+    const receipts=await page.evaluate(()=>window.amberPlacement.snapshot().regionalDeliveries.recentReceipts);
+    assert.deepEqual(receipts.slice(0,-1),expected.priorReceipts);
+    const receipt=receipts.at(-1);
     assert.equal(receipt.unitPrice,expected.wholesale);
     assert.equal(receipt.revenue,total);
     await page.close();

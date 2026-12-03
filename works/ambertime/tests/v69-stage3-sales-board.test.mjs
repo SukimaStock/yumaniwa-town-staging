@@ -33,6 +33,7 @@ async function formalOffer() {
       }
       if (g.shop?.offer?.shopId==='department') break;
     }
+    globalThis.fixture = {game:g, projects:departmentBoardProjects, quote:departmentBoardQuote};
     globalThis.raw = serializeSession(g,{userPaused:true,elapsed:0,caskSlots:initializeCaskSlots(g),
       recentLedger:migrateRecentLedger(g,{replay:observer=>D.replayDistilleryOperations(g,observer)}),
       historyRecord:history,recallRecord:recall},{enabled:true,serialize:D.serializeDistillery,
@@ -40,13 +41,36 @@ async function formalOffer() {
     return;
     }
     ${marker}`),ctx);
-  return ctx.raw;
+  return {raw:ctx.raw,...ctx.fixture};
 }
+
+test('queued and accepted invitations keep independent identifiers on the department shelf',async()=>{
+  const {game,projects,quote} = await formalOffer();
+  const original = game.shop.offer;
+  const release = game.releases.find(r=>r.id===original.sourceReleaseId);
+  // Project the queued invitation alongside a consultation for another release.
+  const second = structuredClone(original);
+  second.id++;
+  second.selectionId='department-selection-'+second.id;
+  const earlierRelease = game.releases.find(r=>r.id!==release.id);
+  const older = {...original, sourceReleaseId:earlierRelease.id, brandId:earlierRelease.brandId};
+  const mixed = structuredClone(game);
+  mixed.shop.offer = null;
+  mixed.shop.pendingOffers = [second];
+  mixed.department.interests = [older];
+  assert.deepEqual(Array.from(projects(mixed),o=>o.selectionId),[second.selectionId,older.selectionId]);
+  const target = {offerId:second.id,selectionId:second.selectionId,releaseId:release.id,productId:release.productId,reserved:false};
+  const before = JSON.stringify(mixed);
+  assert.equal(quote(mixed,target).ok,true);
+  for(const wrong of [{offerId:older.id},{selectionId:older.selectionId},{releaseId:older.sourceReleaseId},
+    {productId:earlierRelease.productId},{reserved:true}]) assert.equal(quote(mixed,{...target,...wrong}).ok,false);
+  assert.equal(JSON.stringify(mixed),before);
+});
 
 test('department shelf reserves exactly five after confirmation, settles once and survives reload',{
   skip:!process.env.AMBER_BROWSER_MODULE, timeout:120000
 },async()=>{
-  const raw = await formalOffer();
+  const {raw} = await formalOffer();
   const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
   const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
   try {
