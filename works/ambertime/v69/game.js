@@ -296,7 +296,9 @@ function directSalePlan(game2) {
     const profile4 = release3?.profile?.flavor?.profile;
     const fit = profile4 ? Object.entries(shop.taste).reduce((n, [k, w]) => n + w * profile4[k], 0) : 0;
     const terms = shopProfilesEnabled(game2) ? directOutletTerms[shop.id] : null;
-    const chance = terms ? terms.chance + .40 * fit : 0.13 + 0.57 * fit, draw6 = roll(game2.seed, key2 + ":sale");
+    const baseChance = terms ? terms.chance + .40 * fit : 0.13 + 0.57 * fit;
+    const chance = usesGenerationBrands(game2) && release3 ? Math.min(1, baseChance * brandReputation(game2, release3.brandId).multiplier) : baseChance;
+    const draw6 = roll(game2.seed, key2 + ":sale");
     if (draw6 < chance) lines.push({ offer, productId: Number(productId), count: Math.min(count3, draw6 < chance * 0.36 ? terms?.volume ?? 2 : 1) });
   }
   return lines;
@@ -1347,8 +1349,11 @@ function deliveryTotals(s, productId) {
   }
   return { bottles: bottles2, revenue: cents2 / 100 };
 }
+function shopCarriesBrand(s, relation, brandId) {
+  return relation.brandId === brandId || (Number.isInteger(brandId) && relation.shopId !== "department" && usesGenerationBrands(s));
+}
 function shopBrandStats(s, brandId, shopId4 = SHOP.id) {
-  const relation = s.shop?.relations.find((r) => r.brandId === brandId && (!stockistsMode(s) || r.shopId === shopId4));
+  const relation = s.shop?.relations.find((r) => shopCarriesBrand(s, r, brandId) && (!stockistsMode(s) || r.shopId === shopId4));
   if (!relation) return null;
   const history5 = s.shop.deliveries.filter((d) => d.brandId === brandId && (!stockistsMode(s) || (d.shopId ?? SHOP.id) === shopId4));
   return { ...relation, bottles: history5.reduce((n, d) => n + d.count, 0), revenue: history5.reduce((n, d) => n + Math.round(d.revenue * 100), 0) / 100, history: history5 };
@@ -1389,7 +1394,7 @@ var init_shop_model = __esm({
 
 // run18/src/ambertime/market-sales.mjs
 function profileKey(item) {
-  return JSON.stringify([num(item.age), ...axes.map((k) => num(item[k])), ...flavorKeys.map((k) => num(flavorOf(item)[k])), num(item.price), num(item.referencePrice)]);
+  return JSON.stringify([num(item.age), ...axes.map((k) => num(item[k])), ...flavorKeys.map((k) => num(flavorOf(item)[k])), num(item.price), num(item.referencePrice), ...(item.marketBrandId ? [item.marketBrandId] : [])]);
 }
 function affinity4(venue, item) {
   assert(VENUES.some((v) => v.id === venue), "Unknown venue");
@@ -1427,7 +1432,7 @@ function planSales(items, venue, ledger = {}, options = {}) {
     ids.add(i.id);
     assert(Number.isInteger(i.count) && i.count >= 0 && Number.isFinite(i.price) && i.price > 0 && Number.isFinite(i.age) && i.age >= 0, "Invalid item");
   }
-  const fingerprint2 = JSON.stringify([venue, month, seed2, multiplier, method, items.map((i) => [i.id, i.count, profileKey(i)]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))]);
+  const fingerprint2 = JSON.stringify([venue, month, seed2, multiplier, method, items.map((i) => [i.id, i.count, profileKey(i), ...(i.marketBrandId ? [i.marketReputation] : [])]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))]);
   if (ledger.month === month) {
     assert(ledger.fingerprint === fingerprint2, "This month was already planned with different conditions");
     return { ...structuredClone(ledger.result), ledger: structuredClone(ledger) };
@@ -1460,7 +1465,7 @@ function planSales(items, venue, ledger = {}, options = {}) {
   const sales = [], credits = {}, opportunityCredits = {}, details = [];
   let slot = 0;
   for (const g of groups) {
-    const probability = acceptance(venue, g.item, multiplier), prior2 = clamp3(num(ledger.credits?.[g.key]), 0, 0.999999999999), raw = prior2 + g.attempts * probability;
+    const probability = acceptance(venue, g.item, multiplier * (g.item.marketReputation ?? 1)), prior2 = clamp3(num(ledger.credits?.[g.key]), 0, 0.999999999999), raw = prior2 + g.attempts * probability;
     let sold;
     if (method === "carry") sold = Math.min(g.count, Math.floor(raw + 1e-10));
     else {
@@ -2455,7 +2460,7 @@ function normalShopUnitPrice(s, productId, shopId4) {
 }
 function eligibleRelease(s, r, store, month) {
   const meta = s.productsById[r.productId];
-  return r.listed && meta?.listed && Number.isInteger(meta.listedMonth) && r.bottledMonth < month && meta.listedMonth < month && r.age >= store.minAge && (store.maxRoughness === null || r.profile.roughness <= store.maxRoughness) && s.shop.relations.some((x) => x.shopId === store.id && x.brandId === r.brandId && x.startedMonth < month);
+  return r.listed && meta?.listed && Number.isInteger(meta.listedMonth) && r.bottledMonth < month && meta.listedMonth < month && r.age >= store.minAge && (store.maxRoughness === null || r.profile.roughness <= store.maxRoughness) && s.shop.relations.some((x) => x.shopId === store.id && shopCarriesBrand(s, x, r.brandId) && x.startedMonth < month);
 }
 function normalShopOrders(s, month, mode = "variable") {
   if (!NORMAL_SHOP_DEMAND.modes.includes(mode) || !Number.isInteger(month) || month < 0) throw Error("Invalid ordinary-shop demand projection");
@@ -2837,7 +2842,7 @@ function regionalDeliveryQuote(s, productId, id3, legacyTerms = false, selectedC
   if (!regionalDeliveryMode(s)) reason = "\u5730\u57DF\u3078\u306E\u7D0D\u54C1\u306B\u5BFE\u5FDC\u3057\u305F\u8A18\u9332\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
   else if (!regionalContacts(s).some((c) => c.partnerId === id3) || partner?.tradeMethod !== "player-delivery" || !contract) reason = "\u3053\u306E\u5730\u57DF\u3068\u306E\u53D6\u6271\u95A2\u4FC2\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
   else if (!p || !r) reason = "\u624B\u5143\u306E\u9152\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002";
-  else if (contract.brandId !== r.brandId) reason = "\u3053\u306E\u5951\u7D04\u306E\u30D6\u30E9\u30F3\u30C9\u306E\u304A\u9152\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002";
+  else if (contract.brandId !== r.brandId && !usesGenerationBrands(s)) reason = "\u3053\u306E\u5951\u7D04\u306E\u30D6\u30E9\u30F3\u30C9\u306E\u304A\u9152\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002";
   else if (p.age < partner.acceptance.minAge) reason = `\u719F\u6210\u304C${partner.acceptance.minAge}\u304B\u6708\u672A\u6E80\u3067\u3059\u3002`;
   else if (partner.acceptance.maxRoughness !== null && p.roughness > partner.acceptance.maxRoughness) reason = "\u3053\u306E\u76F8\u624B\u306E\u53D7\u5165\u6761\u4EF6\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
   else if (s.tastingId !== null || s.trade.offer !== null) reason = "\u5148\u306B\u8A66\u98F2\u30FB\u5378\u58F2\u306E\u7533\u3057\u51FA\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002";
@@ -2947,6 +2952,26 @@ var init_regional_deliveries = __esm({
 });
 
 // run18/src/ambertime/brand-identity.mjs
+function usesGenerationBrands(s) {
+  return brandIdentityMode(s) && s.brands.length > 1;
+}
+function activeGenerationBrand(s) {
+  if (!brandIdentityMode(s) || !s.brandIdentity.configured) return null;
+  const era = s.generations?.active;
+  if (!era || era.id === 1) return s.brands[0];
+  const last = s.releases.at(-1);
+  if (!last || last.bottledMonth < era.startedMonth) return null;
+  if (last.bottledMonth === era.startedMonth) {
+    // Automatic bottling runs only after advancing the month. At this boundary,
+    // a release belongs to the successor only if a manual release followed handover.
+    for (let i = s.operations.length - 1; i >= 0; i--) {
+      const key = s.operations[i].key;
+      if (key === "generation-handover") return null;
+      if (["bottle-branded", "bottle-counted-branded", "bottle"].includes(key)) break;
+    }
+  }
+  return s.brands.find(brand => brand.id === last.brandId) ?? null;
+}
 function brandNameError(name2) {
   return typeof name2 !== "string" || !name2.trim() ? "\u30D6\u30E9\u30F3\u30C9\u540D\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002" : name2.trim().length > 40 || /[\u0000-\u001f\u007f]/.test(name2) ? "\u30D6\u30E9\u30F3\u30C9\u540D\u306F1\u301C40\u6587\u5B57\u3067\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002" : "";
 }
@@ -2967,7 +2992,7 @@ var init_brand_identity = __esm({
     IDENTITY_LABELS = Object.freeze([{ id: "cream", name: "\u30DB\u30EF\u30A4\u30C8", color: "#d9cba4", detail: "#786343" }, { id: "dark", name: "\u30D6\u30E9\u30C3\u30AF", color: "#303e3a", detail: "#d5c098" }].map(Object.freeze));
     CAP_COLORS = Object.freeze({ low: "#c8c8dc", standard: "#b87333", high: "#ffc832" });
     brandIdentityMode = (s) => s?.brandIdentity?.version === 1;
-    needsBrandSetup = (s) => brandIdentityMode(s) && !s.brandIdentity.configured;
+    needsBrandSetup = (s) => brandIdentityMode(s) && !activeGenerationBrand(s);
     identityDefaults = () => ({ name: "AmberTime", bottle: "round", label: "cream" });
     bottleShape = (brand) => IDENTITY_BOTTLES.find((x) => x.id === brand?.bottle)?.shape ?? "standard";
   }
@@ -4294,7 +4319,7 @@ var init_collector = __esm({
 // run18/src/ambertime/shop-remarks.mjs
 function shopRemarkFacts(state, shopId4, brandId = 1) {
   const month = Number.isInteger(state?.core?.month) && state.core.month >= 0 ? state.core.month : 0;
-  const relation = (state?.shop?.relations ?? []).find((r) => storeId(r) === shopId4 && r.brandId === brandId && validMonth(r.startedMonth, month));
+  const relation = (state?.shop?.relations ?? []).find((r) => storeId(r) === shopId4 && shopCarriesBrand(state, r, brandId) && validMonth(r.startedMonth, month));
   const deliveries = (state?.shop?.deliveries ?? []).filter((d) => storeId(d) === shopId4 && d.brandId === brandId && Number.isInteger(d.count) && d.count > 0 && validMonth(d.month, month));
   const deliveryMonths = [...new Set(deliveries.map((d) => d.month))].sort((a, b) => a - b), lastDeliveryMonth = deliveryMonths.at(-1) ?? null;
   const offers = [state?.shop?.offer, ...state?.shop?.pendingOffers ?? []].filter((o) => o && o.shopId === shopId4 && o.brandId === brandId);
@@ -9481,7 +9506,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       return button2(`<span class="market-bottle ${item.id === selected ? "market-selected-bottle" : ""}" aria-hidden="true">${salesGlintArtwork(art(item), item.id, performance.now())}</span><span class="market-count">${count3}\u672C</span><span class="market-date">${esc7(compactDate)}</span>`, "release", item.id, `class="market-release" aria-pressed="${item.id === selected}" aria-label="${esc7(date2 + " " + tasteLabel(item) + " \u624B\u5143" + count3 + "\u672C")}"`);
     }).join("");
     const handPrice = priceSelection !== null && p?.id === priceSelection && inventory.hand > 0
-      ? "自家販売　1本 £" + p.price.toFixed(2) : "";
+      ? brandName(s, p.id) + "　自家販売　1本 £" + p.price.toFixed(2) : "";
     const panelNotice = notice || handPrice;
     const deliveryQuote2 = editing?.regional ? D2.regionalDeliveryQuote(s, editing.productId, editing.shopId) : null;
     const unitPrice = editing && !editing.department ? deliveryQuote2?.unitPrice ?? shelfIncomeUnitPrice(s, editing.productId, editing.shopId) : null;
@@ -9493,17 +9518,17 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const text = editing.reserved ? "翌月5本の予約を取り消しますか？"
         : (s.productsById[editing.productId]?.listed ? "" : "この発売回の販売を始め、") + "翌月の納品に5本を預けます。";
       departmentPane = '<section class="market-return" role="group" aria-label="大屋百貨店の予約確認"><p>大屋百貨店　' +
-        esc7(releaseDate(s, editing.productId)) + '</p><p>' + esc7(q.ok ? text : q.reason || "この申し出は終了しました。") +
+        esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) + '</p><p>' + esc7(q.ok ? text : q.reason || "この申し出は終了しました。") +
         '</p><div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : "翌月5本を納品", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
         button2("戻る", "cancel", "department") + '</div></section>';
     }
     const returnPane = departmentPane || (editing ? editing.newRegional ? `<section class="market-return" role="group" aria-label="窓口への納品確認">
-      <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)}へ ${editing.count}本 納品</p>
+      <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)}へ ${editing.count}本 納品</p><p>${esc7(brandName(s, editing.productId))}</p>
       <p>今月の買取残り ${deliveryQuote2?.monthlyRemaining ?? 0}本</p>
       ${priceLine}
       <div class="market-buttons">${button2("納品する", "confirm", "deliver", deliveryQuote2?.ok === false ? "disabled" : "")}${button2("やめる", "cancel", "delivery")}</div>
     </section>` : `<section class="market-return" role="group" aria-label="未納品のビンを扱う">
-      <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)} ${esc7(releaseDate(s, editing.productId))} ${editing.count}本${editing.regional ? " 未納品" : ""}</p>
+      <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)} ${esc7(brandName(s, editing.productId))} ${esc7(releaseDate(s, editing.productId))} ${editing.count}本${editing.regional ? " 未納品" : ""}</p>
       ${priceLine}
       ${editing.regional && deliveryQuote2?.deliveryReason ? `<p>${esc7(uiText(deliveryQuote2.deliveryReason))}</p>` : ""}
       <div class="market-buttons">${editing.regional ? button2("納品する", "confirm", "deliver", deliveryQuote2?.canDeliver === false ? "disabled" : "") : ""}${button2("手元へ戻す", "confirm", "return")}${button2("やめる", "cancel", "return")}</div>
@@ -10034,7 +10059,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       if (shopId4 !== "retail" && !regional2 && !directStore(s, shopId4)) {
         const quote2 = D2.storeMarketQuote(s, p.id, shopId4);
         if (!quote2.ok) {
-          const relation = s.shop.relations.some((r) => r.shopId === shopId4 && r.brandId === releaseFor(s, p.id)?.brandId);
+          const relation = s.shop.relations.some((r) => r.shopId === shopId4 && shopCarriesBrand(s, r, releaseFor(s, p.id)?.brandId));
           if (!relation) openStockist(shopId4);
           else announce(quote2.reason);
           return;
@@ -10702,7 +10727,7 @@ function createPlacementUI({ document: doc, model: D2, state, art, icon: icon2, 
     return `<button data-action="placement-${action7}" data-id="${id3}" ${extra}>${label}</button>`;
   }
   function hasShop(s, r) {
-    return s.shop.relations.some((x) => x.brandId === r?.brandId && (x.shopId ?? "town-liquor") === "town-liquor");
+    return s.shop.relations.some((x) => shopCarriesBrand(s, x, r?.brandId) && (x.shopId ?? "town-liquor") === "town-liquor");
   }
   function wish(s) {
     const o = D2.placementWish(s);
@@ -13773,14 +13798,14 @@ function unit3(seed2, key2) {
   return ((h ^ h >>> 13) >>> 0) / 4294967296;
 }
 function qualified(s, p, r, store, month) {
-  return p && r && p.bottledMonth < month && s.shop.relations.some((x) => x.shopId === store.id && (store.id === "bar" || x.brandId === r.brandId) && x.startedMonth < month) && !shopProductCondition(s, p.id, store.id);
+  return p && r && p.bottledMonth < month && s.shop.relations.some((x) => x.shopId === store.id && (store.id === "bar" || shopCarriesBrand(s, x, r.brandId)) && x.startedMonth < month) && !shopProductCondition(s, p.id, store.id);
 }
 function storeMarketQuote(s, productId, shopId4) {
   const store = STORE_MARKET_SHOPS.find((x) => x.id === shopId4), p = s.core.products.find((x) => x.id === productId), r = s.releases.find((x) => x.productId === productId), inv = placementInventory(s, productId);
   let reason = "";
   if (!storeMarketMode(s)) reason = "\u5E97\u306E\u68DA\u306B\u5BFE\u5FDC\u3057\u305F\u8A18\u9332\u3067\u59CB\u3081\u307E\u3059\u3002";
   else if (!store || !p || !r || shopId4 === "bar" && s.alleyBar?.version !== 1) reason = "\u5272\u308A\u5F53\u3066\u308B\u767A\u58F2\u56DE\u3068\u5E97\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
-  else if (!s.shop.relations.some((x) => x.shopId === shopId4 && (shopId4 === "bar" || x.brandId === r.brandId))) reason = "\u3053\u306E\u9298\u67C4\u306F\u307E\u3060\u53D6\u6271\u3044\u524D\u3067\u3059\u3002";
+  else if (!s.shop.relations.some((x) => x.shopId === shopId4 && (shopId4 === "bar" || shopCarriesBrand(s, x, r.brandId)))) reason = "\u3053\u306E\u9298\u67C4\u306F\u307E\u3060\u53D6\u6271\u3044\u524D\u3067\u3059\u3002";
   else if (s.tastingId !== null || s.trade.offer !== null) reason = "\u5148\u306B\u8A66\u98F2\u30FB\u5378\u58F2\u306E\u7533\u3057\u51FA\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002";
   else if (shopProductCondition(s, productId, shopId4)) reason = shopProductCondition(s, productId, shopId4);
   else if (inv.hand < 1) reason = "\u624B\u5143\u306E\u74F6\u3092\u5272\u308A\u5F53\u3066\u307E\u3059\u3002";
@@ -13799,7 +13824,15 @@ function storeMarketRows(s, shopId4) {
 function planMarketRuleSales(s, month) {
   return STORE_MARKET_SHOPS.filter((store) => s.shop.relations.some((r) => r.shopId === store.id && r.startedMonth < month)).map((store) => {
     const rows2 = storeMarketRows(s, store.id).map((row) => ({ ...row, p: s.core.products.find((p) => p.id === row.productId), r: s.releases.find((r) => r.id === row.releaseId) })).filter((row) => qualified(s, row.p, row.r, store, month));
-    const items = rows2.map((row) => ({ ...row.p, count: Math.min(row.count, row.p.stock), price: normalShopUnitPrice(s, row.productId, store.id), referencePrice: NORMAL_SHOP_DEMAND.referencePaidPrice[store.id] }));
+    const reputation = new Map();
+    if (usesGenerationBrands(s)) {
+      for (const { r } of rows2) {
+        if (!reputation.has(r.brandId)) reputation.set(r.brandId, brandReputation(s, r.brandId).multiplier);
+      }
+    }
+    const items = rows2.map((row) => ({ ...row.p,
+      ...(reputation.has(row.r.brandId) ? { marketBrandId: row.r.brandId, marketReputation: reputation.get(row.r.brandId) } : {}),
+      count: Math.min(row.count, row.p.stock), price: normalShopUnitPrice(s, row.productId, store.id), referencePrice: NORMAL_SHOP_DEMAND.referencePaidPrice[store.id] }));
     const result = planSales(items, store.id, s.marketRules.ledgers[store.id] ?? {}, { month, seed: s.seed });
     const shipments = result.sales.map((x) => {
       const row = rows2.find((r) => r.productId === x.id);
@@ -16140,7 +16173,8 @@ function reserveBottling(s, caskId, options) {
   const { mode, count: count3, age, threshold } = options;
   assert17(Object.keys(options).every((k) => ["mode", "count", "age", "threshold"].includes(k)) && ["age", "stock"].includes(mode) && Number.isInteger(count3) && count3 >= 1 && count3 <= Math.floor((ECONOMY_PARAMETERS.baseLitres + ECONOMY_PARAMETERS.extraLitres) / ECONOMY_PARAMETERS.bottleLitres), "\u30D3\u30F3\u8A70\u3081\u306E\u6761\u4EF6\u304C\u4E0D\u6B63\u3067\u3059\u3002");
   assert17(mode === "age" ? Number.isInteger(age) && age >= 0 && age <= 1200 && threshold === void 0 : Number.isInteger(threshold) && threshold >= 0 && threshold <= 999 && age === void 0, "\u30D3\u30F3\u8A70\u3081\u306E\u6761\u4EF6\u304C\u4E0D\u6B63\u3067\u3059\u3002");
-  const j = clone8(s), r = { caskId, brandId: 1, mode, count: count3, ...mode === "age" ? { age } : { threshold }, status: "active", armed: true, lastMonth: null, lastError: null };
+  const brandId = brandIdentityMode(s) ? activeGenerationBrand(s)?.id ?? s.releases.at(-1)?.brandId ?? 1 : 1;
+  const j = clone8(s), r = { caskId, brandId, mode, count: count3, ...mode === "age" ? { age } : { threshold }, status: "active", armed: true, lastMonth: null, lastError: null };
   if (bottlingRolesMode(j)) {
     assert17(Number.isSafeInteger(j.bottlingRoles.nextOrder) && j.bottlingRoles.nextOrder < Number.MAX_SAFE_INTEGER, "\u30D3\u30F3\u8A70\u3081\u306E\u4F9D\u983C\u5E33\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002");
     r.order = j.bottlingRoles.nextOrder++;
@@ -16168,7 +16202,17 @@ function cancelBottling(s, caskId) {
   j.automation.reservations = j.automation.reservations.filter((x) => x.caskId !== caskId);
   return action6(j, "bottling-cancel", { caskId, progress: shopProgress(s) });
 }
-function automaticRoleBottling(s, finishRemainders) {
+function automaticBrand(s, reservation, boundary) {
+  if (!brandIdentityMode(s)) return reservation.brandId;
+  const active = activeGenerationBrand(s);
+  if (active) return active.id;
+  if (!boundary.enabled && !s.operations.some(op => op.key === "month" && op.value?.holdForBrand === true))
+    return reservation.brandId;
+  boundary.held = true;
+  reservation.lastError = "ブランドを選んでください";
+  return null;
+}
+function automaticRoleBottling(s, finishRemainders, boundary) {
   let j = s;
   j.automation.lastBottlings = [];
   const jobs = [...j.automation.reservations].sort((a, b) => (a.mode === "age" ? 0 : 1) - (b.mode === "age" ? 0 : 1) || a.order - b.order || a.caskId - b.caskId);
@@ -16215,13 +16259,15 @@ function automaticRoleBottling(s, finishRemainders) {
       r.lastError = "\u5728\u5EAB\u5F85\u3061";
       continue;
     }
+    const brandId = automaticBrand(j, r, boundary);
+    if (brandId === null) continue;
     if (salary) {
       j = clone8(j);
       j.core.cash = round9(j.core.cash - salary);
       j.core.totals.costs = round9(j.core.totals.costs + salary);
     }
     const manualCount = j.workPreferences.last.bottleCount;
-    j = brandedBottling(j, c.id, { brandId: 1 }, count3, true);
+    j = brandedBottling(j, c.id, { brandId }, count3, true);
     j.operations.pop();
     j.workPreferences.last.bottleCount = manualCount;
     const productId = j.result.productId;
@@ -16240,8 +16286,8 @@ function automaticRoleBottling(s, finishRemainders) {
   }
   return j;
 }
-function automaticBottling(s, finishRemainders) {
-  if (bottlingRolesMode(s)) return automaticRoleBottling(s, finishRemainders);
+function automaticBottling(s, finishRemainders, boundary) {
+  if (bottlingRolesMode(s)) return automaticRoleBottling(s, finishRemainders, boundary);
   let j = s;
   j.automation.lastBottlings = [];
   for (const old of [...j.automation.reservations]) {
@@ -16278,13 +16324,15 @@ function automaticBottling(s, finishRemainders) {
       r.lastError = "\u5728\u5EAB\u5F85\u3061";
       continue;
     }
+    const brandId = automaticBrand(j, r, boundary);
+    if (brandId === null) continue;
     if (salary) {
       j = clone8(j);
       j.core.cash = round9(j.core.cash - salary);
       j.core.totals.costs = round9(j.core.totals.costs + salary);
     }
     const manualCount = bottlingPolicyMode(j) ? j.workPreferences.last.bottleCount : null;
-    j = brandedBottling(j, c.id, { brandId: 1 }, count3, true);
+    j = brandedBottling(j, c.id, { brandId }, count3, true);
     j.operations.pop();
     if (bottlingPolicyMode(j)) j.workPreferences.last.bottleCount = manualCount;
     const productId = j.result.productId;
@@ -16378,7 +16426,7 @@ function automaticShipping(j, orders) {
     for (const p of [...j.core.products].sort((a, b) => a.id - b.id)) {
       if (remaining2 <= 0 || j.shop.deliveries.length + pendingDepartmentCount(j) >= SHOP.maxDeliveries) break;
       const r = j.releases.find((r2) => r2.productId === p.id);
-      if (!r || p.stock <= 0 || delegationFixesMode(j) && !j.productsById[p.id]?.listed || monthlyTimingMode(j) && !salesEligible(j, p.id) || !j.shop.relations.some((x) => x.shopId === shopId4 && x.brandId === r.brandId && (!monthlyTimingMode(j) || x.startedMonth < j.core.month)) || shopProductCondition(j, p.id, shopId4)) continue;
+      if (!r || p.stock <= 0 || delegationFixesMode(j) && !j.productsById[p.id]?.listed || monthlyTimingMode(j) && !salesEligible(j, p.id) || !j.shop.relations.some((x) => x.shopId === shopId4 && shopCarriesBrand(j, x, r.brandId) && (!monthlyTimingMode(j) || x.startedMonth < j.core.month)) || shopProductCondition(j, p.id, shopId4)) continue;
       const count3 = Math.min(p.stock - heldDepartmentCount(j, p.id) - (placementMode(j) ? placementInventory(j, p.id).retail : 0), remaining2);
       if (count3 <= 0) continue;
       const unitPrice = round9(salePrices(j, p.id).standard * store.rate);
@@ -16554,7 +16602,7 @@ function nextStockistOffer(s) {
 function acceptStockistInto(s) {
   if (departmentMode(s) && s.shop.offer?.shopId === "department") return acceptDepartmentInto(s);
   const o = s.shop.offer;
-  assert17(!s.shop.relations.some((r) => r.brandId === o.brandId && r.shopId === o.shopId), "\u3053\u306E\u5E97\u3067\u306F\u3059\u3067\u306B\u53D6\u6271\u4E2D\u3067\u3059\u3002");
+  assert17(!s.shop.relations.some((r) => shopCarriesBrand(s, r, o.brandId) && r.shopId === o.shopId), "\u3053\u306E\u5E97\u3067\u306F\u3059\u3067\u306B\u53D6\u6271\u4E2D\u3067\u3059\u3002");
   s.shop.relations.push({ shopId: o.shopId, name: o.name, brandId: o.brandId, startedMonth: s.core.month });
   nextStockistOffer(s);
 }
@@ -16642,12 +16690,12 @@ function stockistQuote(s, productId, shopId4, offered = false) {
   const store = SHOPS4.find((x) => x.id === shopId4), p = s.core.products.find((p2) => p2.id === productId), r = s.releases.find((r2) => r2.productId === productId);
   const used = s.shop.deliveries.filter((d) => (d.shopId ?? SHOP.id) === shopId4 && d.month === s.core.month).reduce((n, d) => n + d.count, 0);
   const available = p ? Math.max(0, p.stock - heldDepartmentCount(s, p.id) - (placementMode(s) ? placementInventory(s, p.id).retail : 0)) : 0, remaining2 = Math.max(0, (store?.monthlyLimit ?? 0) - used), unitPrice = p && store ? round9(salePrices(s, productId).standard * store.rate) : 0;
-  const accepted = !!r && s.shop.relations.some((x) => x.brandId === r.brandId && x.shopId === shopId4), invited = !!r && s.shop.offer?.shopId === shopId4 && s.shop.offer.brandId === r.brandId && !accepted;
+  const accepted = !!r && s.shop.relations.some((x) => shopCarriesBrand(s, x, r.brandId) && x.shopId === shopId4), invited = !!r && s.shop.offer?.shopId === shopId4 && s.shop.offer.brandId === r.brandId && !accepted;
   let reason = "";
   if (!store || !r || !(offered ? invited : accepted)) reason = "\u3053\u306E\u9298\u67C4\u306F\u307E\u3060\u53D6\u6271\u3044\u524D\u3067\u3059\u3002";
   else if (storeMarketMode(s)) reason = "\u5E97\u306E\u68DA\u3078\u5272\u308A\u5F53\u3066\u307E\u3059\u3002";
   else if (shopDemandMode(s) && !(placementMode(s) && shopId4 === SHOP.id)) reason = "\u5546\u5E97\u3078\u306F\u6708\u3054\u3068\u306B\u81EA\u52D5\u767A\u9001\u3057\u307E\u3059\u3002";
-  else if (monthlyTimingMode(s) && (!(placementMode(s) && shopId4 === SHOP.id ? p && p.bottledMonth < s.core.month : salesEligible(s, productId)) || offered || !s.shop.relations.some((x) => x.brandId === r.brandId && x.shopId === shopId4 && x.startedMonth < s.core.month))) reason = "\u7FCC\u6708\u304B\u3089\u767A\u9001\u3057\u307E\u3059\u3002";
+  else if (monthlyTimingMode(s) && (!(placementMode(s) && shopId4 === SHOP.id ? p && p.bottledMonth < s.core.month : salesEligible(s, productId)) || offered || !s.shop.relations.some((x) => shopCarriesBrand(s, x, r.brandId) && x.shopId === shopId4 && x.startedMonth < s.core.month))) reason = "\u7FCC\u6708\u304B\u3089\u767A\u9001\u3057\u307E\u3059\u3002";
   else if (bottleActionBlocked(s)) reason = "\u5148\u306B\u8A66\u98F2\u30FB\u6A3D\u306E\u5224\u65AD\u30FB\u5378\u58F2\u306E\u7533\u3057\u51FA\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002";
   else if (!p || !bottleStorageMode(s) && !s.productsById[productId]?.listed || p.stock <= 0) reason = "\u8CA9\u58F2\u68DA\u306E\u5728\u5EAB\u304B\u3089\u5C4A\u3051\u3089\u308C\u307E\u3059\u3002";
   else if (s.shop.deliveries.length + pendingDepartmentCount(s) >= SHOP.maxDeliveries) reason = "\u7D0D\u54C1\u5E33\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002";
@@ -16753,7 +16801,7 @@ function maybeStockistOffers(s, evidence2 = s) {
       continue;
     }
     if ([s.shop.offer, ...s.shop.pendingOffers].some((o) => o?.shopId === store.id)) continue;
-    const b = s.brands.find((b2) => !s.shop.relations.some((r) => r.brandId === b2.id && r.shopId === store.id) && s.core.month >= (s.shop.declinedUntil[`${store.id}:${b2.id}`] ?? 0) && shopEvidence(evidence2, b2.id, store.id).eligible && (store.id === "bar" || brandReputation(evidence2, b2.id).bonus > 0));
+    const b = s.brands.find((b2) => !s.shop.relations.some((r) => shopCarriesBrand(s, r, b2.id) && r.shopId === store.id) && s.core.month >= (s.shop.declinedUntil[`${store.id}:${b2.id}`] ?? 0) && shopEvidence(evidence2, b2.id, store.id).eligible && (store.id === "bar" || brandReputation(evidence2, b2.id).bonus > 0));
     if (!b) continue;
     const offer = { id: ++s.shop.offerSerial, shopId: store.id, name: store.name, brandId: b.id, month: s.core.month };
     if (!s.shop.offer) s.shop.offer = offer;
@@ -16917,16 +16965,21 @@ function brandedBottling(s, id3, selection = {}, count3 = null, automatic = fals
   assert17(s.releases.length < RETAIL_BRANDS.maxReleases, "\u767A\u58F2\u5E33\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002\u4FDD\u5B58\u3092\u6B8B\u3057\u3066\u6B21\u306E\u84B8\u7559\u6240\u3092\u59CB\u3081\u3089\u308C\u307E\u3059\u3002");
   let brand, configureIdentity = false;
   if (brandIdentityMode(s)) {
-    assert17(selection && typeof selection === "object" && !Array.isArray(selection), "\u30D6\u30E9\u30F3\u30C9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
-    if (needsBrandSetup(s)) {
-      assert17(!automatic, "\u6700\u521D\u306E\u30D3\u30F3\u8A70\u3081\u3067\u30D6\u30E9\u30F3\u30C9\u3092\u6C7A\u3081\u3066\u304F\u3060\u3055\u3044\u3002");
+    const active = activeGenerationBrand(s);
+    if (!s.brandIdentity.configured) {
+      assert17(!automatic, "最初のビン詰めでブランドを決めてください。");
       selection = checkedBrandDraft(selection);
       brand = { ...s.brands[0], ...selection };
       configureIdentity = true;
+    } else if (!active && selection.name !== undefined) {
+      assert17(!automatic && s.brands.length < RETAIL_BRANDS.maxBrands, "新しいブランドを登録できません。");
+      selection = checkedBrandDraft(selection);
+      brand = {id:s.brands.at(-1).id + 1, ...selection, createdMonth:s.core.month};
     } else {
-      assert17(Object.keys(selection).every((k) => k === "brandId") && (selection.brandId === void 0 || selection.brandId === 1), "\u6700\u521D\u306B\u6C7A\u3081\u305F\u30D6\u30E9\u30F3\u30C9\u3092\u5F15\u304D\u7D99\u304E\u307E\u3059\u3002");
-      selection = { brandId: 1 };
-      brand = s.brands[0];
+      assert17(Object.keys(selection).every(k => k === "brandId"), "既存ブランドのビンとラベルは引き継ぎます。");
+      brand = s.brands.find(b => b.id === (selection.brandId ?? active?.id));
+      assert17(brand && (!active || active.id === brand.id), "この代で使うブランドを選んでください。");
+      selection = {brandId:brand.id};
     }
   } else if (selection.brandId !== void 0) {
     assert17(Object.keys(selection).length === 1, "\u65E2\u5B58\u9298\u67C4\u306E\u898B\u305F\u76EE\u306F\u5F15\u304D\u7D99\u304E\u307E\u3059\u3002");
@@ -16952,6 +17005,13 @@ function brandedBottling(s, id3, selection = {}, count3 = null, automatic = fals
     j.brands[0] = clone8(brand);
     j.brandIdentity.configured = true;
   } else if (selection.brandId === void 0) j.brands.push(clone8(brand));
+  if (brandIdentityMode(s) && !automatic && !activeGenerationBrand(s)) {
+    for (const job of j.automation?.reservations ?? []) {
+      if (job.status === "completed") continue;
+      job.brandId = brand.id;
+      if (job.lastError === "ブランドを選んでください") job.lastError = null;
+    }
+  }
   const r = j.result, p = j.core.products.find((p2) => p2.id === r.productId), releaseId = (j.releases.at(-1)?.id ?? 0) + 1;
   const release3 = { id: releaseId, brandId: brand.id, productId: p.id, caskId: id3, batchId: r.batchId, bottledMonth: r.bottledMonth, age: r.age, bottles: r.bottles, price: p.price, sold: 0, revenue: 0, status: "selling", listed: false, flavorName: r.name, profile: clone8(r.profile), type: r.type, cut: r.cut };
   j.releases.push(release3);
@@ -17450,7 +17510,7 @@ function settle4(s) {
   shipmentJournal(s);
   return s;
 }
-function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false, fundsSales = false, finishRemainders = true } = {}) {
+function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false, fundsSales = false, finishRemainders = true, holdForBrand = true } = {}) {
   assert17(Number.isInteger(expectedMonth) && expectedMonth === s.core.month, "\u6708\u6B21\u51E6\u7406\u306E\u5BFE\u8C61\u6708\u304C\u4E00\u81F4\u3057\u307E\u305B\u3093\u3002");
   if (blocked4(s) || generationMode(s) && s.generations.active.phase === "review") return s;
   const empty2 = s.still.phase === "ready" && !s.core.spirit && !s.core.casks.length && !s.core.products.some((p) => p.stock > 0 && (s.productsById[p.id]?.listed || storeMarketMode(s) && placementInventory(s, p.id).assigned > 0)) && !(monthlyTimingMode(s) && s.department.interests.some((o) => o.pendingDelivery));
@@ -17469,7 +17529,8 @@ function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false,
   for (let i = 0; i < ids.length; i++) j.batchesById[ids[i]].upkeep = round9(j.batchesById[ids[i]].upkeep + (share + (i < cents2 - share * ids.length ? 1 : 0)) / 100);
   syncRecords4(j);
   syncReleases(j);
-  j = monthlyTimingMode(j) ? automaticBottling(summarizeMonthlySales(automaticShipping(settleDepartmentDeliveries(j), orders)), finishRemainders) : delegationMode(j) ? automaticShipping(automaticBottling(j, finishRemainders)) : settle4(j);
+  const boundary = {enabled:holdForBrand, held:false};
+  j = monthlyTimingMode(j) ? automaticBottling(summarizeMonthlySales(automaticShipping(settleDepartmentDeliveries(j), orders)), finishRemainders, boundary) : delegationMode(j) ? automaticShipping(automaticBottling(j, finishRemainders, boundary)) : settle4(j);
   const belowReserve = j.core.cash < reserve5(j);
   // A manually resumed, funded sales month may use the bottling reserve. Never
   // borrow against a future sale or change the shop's demand, price or upkeep.
@@ -17490,7 +17551,8 @@ function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false,
     maybeShopOffer(j, monthlyTimingMode(s) ? { ...s, core: { ...s.core, month: j.core.month } } : j);
   }
   if (reachesThree && j.core.month === expectedMonth + 1) j.realityAging.matureMonth = j.core.month;
-  return action6(j, "month", { progress: s.still.phase === "distilling" ? s.still.distillation.progress : null, ...(salesMonth ? { fundsSales: true } : {}), ...(finishRemainders && j.automation?.lastBottlings?.some(b => b.mode === "age" && j.automation.reservations.some(r => r.caskId === b.caskId && r.status === "active")) ? { finishRemainders: true } : {}) });
+  const firstBrandHold = boundary.held && !s.operations.some(op => op.key === "month" && op.value?.holdForBrand === true);
+  return action6(j, "month", { ...(firstBrandHold ? {holdForBrand:true} : {}), progress: s.still.phase === "distilling" ? s.still.distillation.progress : null, ...(salesMonth ? { fundsSales: true } : {}), ...(finishRemainders && j.automation?.lastBottlings?.some(b => b.mode === "age" && j.automation.reservations.some(r => r.caskId === b.caskId && r.status === "active")) ? { finishRemainders: true } : {}) });
 }
 function progress4(s, value) {
   assert17(s.still.distillation?.collectionVersion !== 2 || s.still.distillation.collectStart !== null || value <= 88, "\u63A1\u53D6\u3067\u304D\u308B\u7BC4\u56F2\u3092\u904E\u304E\u3066\u3044\u307E\u3059\u3002");
@@ -17829,7 +17891,7 @@ function applyOperation(s, o, context) {
     case "month":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       // Old records reproduce the exact reserve guard and forced decision they recorded.
-      return tickDistillery4(s, s.core.month, { legacyFunds: !o.value?.fundsSales, fundsSales: o.value?.fundsSales === true, finishRemainders: o.value?.finishRemainders === true });
+      return tickDistillery4(s, s.core.month, { legacyFunds: !o.value?.fundsSales, fundsSales: o.value?.fundsSales === true, finishRemainders: o.value?.finishRemainders === true, holdForBrand: o.value?.holdForBrand === true });
     case "sample":
       return sampleDistillery5(s, o.value);
     case "choose":
@@ -19660,18 +19722,6 @@ function rememberMapBrowse() {
 const pendingStoreReveals = [];
 let highlightedStore = null;
 let storeRevealTimer = null;
-function noteNewStoreConnections(before, next) {
-  if (!before?.shop || !next?.shop || before === next || before.operations.length === next.operations.length) return;
-  const acceptedCount = state => state.localDistribution?.offers.reduce((count, offer) => count + (offer.status === "accepted"), 0) ?? 0;
-  if (before.shop.relations.length === next.shop.relations.length &&
-      before.regionalPartners?.contracts.length === next.regionalPartners?.contracts.length &&
-      acceptedCount(before) === acceptedCount(next)) return;
-  const existing = new Set(availableMarketShops(before).map(shop => shop.id));
-  for (const {id} of availableMarketShops(next)) {
-    if (id !== "department" && id !== "retail" && !existing.has(id) && !pendingStoreReveals.includes(id))
-      pendingStoreReveals.push(id);
-  }
-}
 function prepareStoreReveal() {
   if (room !== "sales" || modal || m0.isOpen || document.hidden || highlightedStore) return;
   while (pendingStoreReveals.length) {
@@ -21118,6 +21168,18 @@ async function save() {
   }
   return await saveCandidate(game);
 }
+function noteNewStoreConnections(before, next) {
+  if (!before?.shop || !next?.shop || before === next || before.operations.length === next.operations.length) return;
+  const acceptedCount = state => state.localDistribution?.offers.reduce((count, offer) => count + (offer.status === "accepted"), 0) ?? 0;
+  if (before.shop.relations.length === next.shop.relations.length &&
+      before.regionalPartners?.contracts.length === next.regionalPartners?.contracts.length &&
+      acceptedCount(before) === acceptedCount(next)) return;
+  const existing = new Set(availableMarketShops(before).map(shop => shop.id));
+  for (const {id} of availableMarketShops(next)) {
+    if (id !== "department" && id !== "retail" && !existing.has(id) && !pendingStoreReveals.includes(id))
+      pendingStoreReveals.push(id);
+  }
+}
 function debugSkipMessage(job, reason) {
   const elapsedMonths = Math.max(0, game.core.month - job.startMonth);
   return Math.floor(elapsedMonths / 12) + "\u5E74" + elapsedMonths % 12 + "\u304B\u6708\u9032\u307F\u307E\u3057\u305F\u3002" + (reason ? " " + reason : "");
@@ -21240,7 +21302,7 @@ function autoWelcomeConnections(state) {
   let next = state;
   const offers = [next.shop.offer, ...(next.shop.pendingOffers ?? [])].filter((o) => o && o.shopId !== "department");
   for (const offer of offers) {
-    if (next.shop.relations.some((r) => r.shopId === offer.shopId && r.brandId === offer.brandId)) continue;
+    if (next.shop.relations.some((r) => r.shopId === offer.shopId && shopCarriesBrand(next, r, offer.brandId))) continue;
     const beforeInvitation = pendingRecall;
     try {
       let candidate = next;
@@ -22059,10 +22121,10 @@ async function trial(id3) {
 function quoteModal(id3) {
   if (!D.currentCask(game, id3)) return;
   stopClock();
-  if (D.bottlingAssignmentMode(game) && D.bottlingReservation(game, id3)) act((s) => D.cancelBottling(D.endTasting(s), id3), () => {
+  if (!D.needsBrandSetup(game) && D.bottlingAssignmentMode(game) && D.bottlingReservation(game, id3)) act((s) => D.cancelBottling(D.endTasting(s), id3), () => {
     modal = { kind: "quote", id: id3 };
   });
-  else if (D.bottlingReservation(game, id3)?.status === "active") act((s) => D.pauseBottling(D.endTasting(s), id3, true), () => {
+  else if (!D.needsBrandSetup(game) && D.bottlingReservation(game, id3)?.status === "active") act((s) => D.pauseBottling(D.endTasting(s), id3, true), () => {
     modal = { kind: "quote", id: id3 };
   });
   else {
@@ -22113,8 +22175,10 @@ function syncBottlingPolicyInputs({ conditionValue = true } = {}) {
   if (save2) save2.disabled = !validPlanDraft(draft);
 }
 function bottlingChoiceView(id3) {
-  const active = D.bottlingReservation(game, id3)?.status === "active";
-  return '<div class="bottling-choice-row">' + bottlingSwitch(id3) + button("ビン詰めする", "bottling-manual", id3, active ? "disabled" : "") + "</div>";
+  const reservation = D.bottlingReservation(game, id3);
+  const active = reservation?.status === "active";
+  const waiting = active && reservation.lastError === "ブランドを選んでください" && D.needsBrandSetup(game);
+  return '<div class="bottling-choice-row">' + bottlingSwitch(id3) + button(waiting ? "ブランドを決める" : "ビン詰めする", "bottling-manual", id3, active && !waiting ? "disabled" : "") + "</div>";
 }
 const FIRST_BRAND_NAMES = Object.freeze([
   "AmberTime", "山ノ音", "Old Brook", "石蔵", "Oak Mist", "朝霧", "麦日和", "Copper Hill",
@@ -22127,17 +22191,35 @@ function sampleBrandName() {
   do { crypto.getRandomValues(value); } while (value[0] >= limit);
   return FIRST_BRAND_NAMES[value[0] % FIRST_BRAND_NAMES.length];
 }
+function choosingSuccessorBrand() {
+  return game.brandIdentity?.configured && D.needsBrandSetup(game);
+}
+function setBottleBrandDraft(draft) {
+  if (choosingSuccessorBrand()) modal.newBrandDraft = draft;
+  else distilleryPresentation.setDraft(draft);
+}
 function firstBrandDraft() {
-  if (!distilleryPresentation.draft) distilleryPresentation.setDraft({ ...identityDefaults(), name: sampleBrandName() });
-  return distilleryPresentation.draft;
+  const draft = choosingSuccessorBrand() ? modal.newBrandDraft : distilleryPresentation.draft;
+  if (draft) return draft;
+  const initial = { ...identityDefaults(), name: sampleBrandName() };
+  setBottleBrandDraft(initial);
+  return initial;
 }
 function brandSetupView(ageMonths) {
-  if (!D.needsBrandSetup(game)) {
-    const brand = game.brands[0];
-    return '<div class="brand-readout">' + brandArt(0, brand, "standard", ageMonths) + "<span>" + esc12(brand.name) + "</span></div>";
+  const active = brandIdentityMode(game) ? activeGenerationBrand(game) : game.brands[0];
+  const chosen = active ?? game.brands.find(brand => brand.id === modal.brandChoice);
+  if (choosingSuccessorBrand() && modal.brandChoice == null) {
+    const previousId = historyRecord?.events.filter(e => e.kind === "bottling" &&
+      e.generationNumber === game.generations.active.id - 1).at(-1)?.brandId;
+    const buttons = game.brands.filter(brand => game.releases.some(r => r.brandId === brand.id)).map(brand =>
+      button(brandArt(0, brand) + "<span>" + esc12(brand.name) + "</span><small>" +
+        (brand.id === previousId ? "引き継ぐ" : "復活させる") + "</small>", "brand-select", brand.id));
+    if (game.brands.length < RETAIL_BRANDS.maxBrands) buttons.push(button("新しいブランドを作る", "brand-new"));
+    return '<div class="generation-brand-options">' + buttons.join("") + "</div>";
   }
-  const draft = firstBrandDraft();
-  if (modal.brandDraftConfirmed) return '<div class="brand-readout">' + brandArt(0, draft, "standard", ageMonths) + "<span>" + esc12(draft.name.trim()) + "</span>" + button("\u5909\u66F4", "brand-edit") + "</div>";
+  const draft = chosen ?? firstBrandDraft();
+  if (chosen || modal.brandDraftConfirmed) return '<div class="brand-readout">' + brandArt(0, draft, "standard", ageMonths) +
+    "<span>" + esc12(draft.name.trim()) + "</span>" + (!active ? button("変更", "brand-edit") : "") + "</div>";
   return firstBrandEditor(draft, { art: (b) => brandArt(0, b, "standard", ageMonths), esc: esc12, button, error: brandNameError });
 }
 function bottleSelection(id3) {
@@ -22151,7 +22233,7 @@ function bottleSelection(id3) {
   const count3 = modal.bottleCount, valid3 = choices.includes(count3), cost = valid3 ? count3 * fee : 0;
   const remaining2 = valid3 ? Math.max(0, c.litres - count3 * ECONOMY_PARAMETERS.bottleLitres) : c.litres, retired = valid3 && count3 === q.count;
   const reason = affordable < 1 ? q.count < 1 ? "\u30D3\u30F31\u672C\u5206\u306E\u539F\u9152\u304C\u3042\u308A\u307E\u305B\u3093\u3002" : "\u30D3\u30F3\u8A70\u3081\u306E\u8CC7\u91D1\u304C\u8DB3\u308A\u307E\u305B\u3093\u3002" : !valid3 ? "\u672C\u6570\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002" : count3 > affordable ? "\u30D3\u30F3\u8A70\u3081\u306E\u8CC7\u91D1\u304C\u8DB3\u308A\u307E\u305B\u3093\u3002" : "";
-  return { c, max: q.count, affordable, choices, count: count3, valid: valid3, cost, remaining: remaining2, retired, ok: valid3 && count3 <= affordable && !modal.committing && (preview || canSave) && (!D.needsBrandSetup(game) || !brandNameError(firstBrandDraft().name)), reason };
+  return { c, max: q.count, affordable, choices, count: count3, valid: valid3, cost, remaining: remaining2, retired, ok: valid3 && count3 <= affordable && !modal.committing && (preview || canSave) && (!D.needsBrandSetup(game) || modal.brandDraftConfirmed), reason };
 }
 function bottleRemainder(q) {
   return q.retired ? "\u6B8B\u308A " + q.remaining.toFixed(2) + " L\uFF081\u672C\u672A\u6E80\uFF09 \xB7 \u305F\u308B\u7D42\u4E86" : "\u6B8B\u308A " + q.remaining.toFixed(2) + " L";
@@ -22159,7 +22241,8 @@ function bottleRemainder(q) {
 function updateBottleSelection() {
   if (modal?.kind !== "quote" || !D.currentCask(game, modal.id)) return;
   if (D.needsBrandSetup(game) && !modal.brandDraftConfirmed) {
-    $2("action-dialog").querySelector("[data-action=brand-next]").disabled = !!brandNameError(firstBrandDraft().name);
+    const next = $2("action-dialog").querySelector("[data-action=brand-next]");
+    if (next) next.disabled = !!brandNameError(firstBrandDraft().name);
     return;
   }
   const q = bottleSelection(modal.id), input = $2("bottle-count");
@@ -22479,14 +22562,15 @@ function syncModal() {
     actions = button("\u305F\u308B\u8A70\u3081", "fill", modal.fillType ?? "", selected && !selected.reason && (preview || canSave) ? "" : "disabled") + button("\u623B\u308B", "cancel");
   } else if (kind2 === "quote" && c) {
     const q = bottleSelection(id3);
-    title = D.needsBrandSetup(game) && !modal.brandDraftConfirmed ? "\u6700\u521D\u306E\u30D3\u30F3" : "\u30D3\u30F3\u8A70\u3081";
+    title = D.needsBrandSetup(game) && !modal.brandDraftConfirmed ? (choosingSuccessorBrand() ? generationName(game.generations.active.id) + "のブランド" : "最初のビン") : "\u30D3\u30F3\u8A70\u3081";
     if (D.needsBrandSetup(game) && !modal.brandDraftConfirmed) {
       body = brandSetupView(c.age);
-      actions = button("\u6B21\u3078", "brand-next", id3, brandNameError(firstBrandDraft().name) ? "disabled" : "") + button("\u623B\u308B", "cancel");
+      actions = (choosingSuccessorBrand() && !modal.brandChoice ? "" : button("次へ", "brand-next", id3, brandNameError(firstBrandDraft().name) ? "disabled" : "")) + button("戻る", "cancel");
     } else {
       body = brandSetupView(c.age) + "<p>" + esc12(caskLabel(c)) + " " + ageLabel(c.age) + "<br>" + c.litres.toFixed(2) + " L \xB7 " + q.max + '\u672C\u307E\u3067</p><label for="bottle-count">\u672C\u6570</label><div class="bottle-count-controls">' + button("\u2212", "bottle-less", id3, 'aria-label="\u524D\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) <= 0 ? " disabled" : "")) + '<select id="bottle-count"' + (q.affordable < 1 ? " disabled" : "") + ">" + q.choices.map((n) => '<option value="' + n + '"' + (n === q.count ? " selected" : "") + ">" + n + "\u672C" + (n === Math.floor(q.max / 2) && n > 1 ? "\uFF08\u534A\u5206\uFF09" : "") + "</option>").join("") + "</select>" + button("\uFF0B", "bottle-more", id3, 'aria-label="\u6B21\u306E\u672C\u6570\u3092\u9078\u3076"' + (q.choices.indexOf(q.count) >= q.choices.length - 1 ? " disabled" : "")) + button("\u6B8B\u308A\u5168\u90E8", "bottle-all", id3, q.max < 1 || q.affordable < q.max ? "disabled" : "") + '</div><p class="quote-numbers"><span id="bottle-cost">\u8CBB\u7528 ' + money(q.cost) + '</span></p><p id="bottle-remainder">' + bottleRemainder(q) + '</p><p id="bottle-cash">\u30D3\u30F3\u8A70\u3081\u5F8C ' + money(game.core.cash - q.cost) + '</p><p id="bottle-count-reason" class="quiet" role="status">' + esc12(displayReason(q.reason) || (q.affordable < q.max ? "\u4ECA\u306E\u8CC7\u91D1\u3067 " + q.affordable + "\u672C\u307E\u3067" : "")) + "</p>";
       body += D.bottlingReservation(game, id3) ? '<p class="bottling-reservation" role="status">' + esc12(reservationLabel(id3)) + "</p>" : "";
-      if (D.needsBrandSetup(game)) body += '<p class="first-brand-warning">\u540D\u524D\u30FB\u30D3\u30F3\u30FB\u30E9\u30D9\u30EB\u306F\u3001\u3042\u3068\u304B\u3089\u5909\u66F4\u3067\u304D\u307E\u305B\u3093\u3002</p>';
+      if (choosingSuccessorBrand()) body += '<p class="first-brand-warning">この代はこのブランドでビン詰めします。</p>';
+      else if (D.needsBrandSetup(game)) body += '<p class="first-brand-warning">\u540D\u524D\u30FB\u30D3\u30F3\u30FB\u30E9\u30D9\u30EB\u306F\u3001\u3042\u3068\u304B\u3089\u5909\u66F4\u3067\u304D\u307E\u305B\u3093\u3002</p>';
       actions = button("\u30D3\u30F3\u8A70\u3081", "bottle", id3, q.ok ? "" : "disabled") + button("\u623B\u308B", "cancel");
     }
   } else if (kind2 === "first-bottle-complete") {
@@ -23195,7 +23279,7 @@ function updateBottleDraft(e) {
     return;
   }
   if (modal?.kind === "quote" && e.target.id === "brand-name" && D.needsBrandSetup(game)) {
-    distilleryPresentation.setDraft({ ...firstBrandDraft(), name: e.target.value });
+    setBottleBrandDraft({ ...firstBrandDraft(), name: e.target.value });
     const label = $2("first-brand-preview-name");
     if (label) label.textContent = e.target.value.trim();
     if (!e.isComposing) {
@@ -23254,6 +23338,13 @@ async function handleModal(e) {
     }
     if (await placementUI.handle(e)) return;
   }
+  if (kind2 === "quote" && choosingSuccessorBrand() && ["brand-select","brand-new"].includes(a)) {
+    if (a === "brand-select" && !game.releases.some(r => r.brandId === id3)) return;
+    modal.brandChoice = a === "brand-select" ? id3 : "new";
+    modal.brandDraftConfirmed = a === "brand-select";
+    render2();
+    return;
+  }
   if (kind2 === "quote" && D.needsBrandSetup(game) && a === "brand-next") {
     if (!brandNameError(firstBrandDraft().name)) {
       modal.brandDraftConfirmed = true;
@@ -23263,13 +23354,14 @@ async function handleModal(e) {
   }
   if (kind2 === "quote" && D.needsBrandSetup(game) && a === "brand-edit") {
     modal.brandDraftConfirmed = false;
+    if (choosingSuccessorBrand()) modal.brandChoice = null;
     render2();
     return;
   }
   if (kind2 === "quote" && D.needsBrandSetup(game) && ["brand-bottle", "brand-label"].includes(a)) {
     const field = a === "brand-bottle" ? "bottle" : "label", choices = field === "bottle" ? IDENTITY_BOTTLES : IDENTITY_LABELS;
     if (choices.some((x) => x.id === b.dataset.id)) {
-      distilleryPresentation.setDraft({ ...firstBrandDraft(), [field]: b.dataset.id });
+      setBottleBrandDraft({ ...firstBrandDraft(), [field]: b.dataset.id });
       render2();
     }
     return;
@@ -23369,7 +23461,7 @@ async function handleModal(e) {
     render2();
     return;
   }
-  if (a === "bottling-manual" && ["inspect", "bottling-plan"].includes(kind2) && D.currentCask(game, id3) && D.bottlingReservation(game, id3)?.status !== "active") {
+  if (a === "bottling-manual" && ["inspect", "bottling-plan"].includes(kind2) && D.currentCask(game, id3) && (D.bottlingReservation(game, id3)?.status !== "active" || D.needsBrandSetup(game))) {
     modal = { kind: "quote", id: id3 };
     render2();
     return;
@@ -24020,7 +24112,9 @@ async function handleModal(e) {
     const q = bottleSelection(id3);
     if (!q.ok) return;
     const count3 = q.count, quoteState = modal;
-    const firstBottle = D.needsBrandSetup(game), selection = firstBottle ? { ...firstBrandDraft() } : { brandId: 1 };
+    const firstBottle = brandIdentityMode(game) && !game.brandIdentity.configured;
+    const chosen = brandIdentityMode(game) ? activeGenerationBrand(game)?.id ?? modal.brandChoice : game.brands[0]?.id;
+    const selection = Number.isInteger(chosen) ? {brandId:chosen} : {...firstBrandDraft()};
     quoteState.committing = true;
     updateBottleSelection();
     const ok2 = await act((s) => D.bottleBranded(D.endTasting(s), id3, selection, count3), () => {
@@ -24030,7 +24124,7 @@ async function handleModal(e) {
       deliveryNotice = "";
       message("");
     }, () => {
-      if (firstBottle) modal = { kind: "first-bottle-complete", brandId: game.brands[0].id, productId: selectedProductId };
+      if (firstBottle) modal = { kind: "first-bottle-complete", brandId: game.result.brandId, productId: selectedProductId };
       else if (!placementEnabled) modal = { kind: "product", id: selectedProductId };
     });
     if (!ok2 && modal === quoteState) {
