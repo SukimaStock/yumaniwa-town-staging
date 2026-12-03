@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6dd50641bdaabb581826c982d06097a2221af940cf74480060fc2f38dc60b5fe",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-playtest2-integrated-qa-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Record focused final Staging regressions for concurrent offers, long careers, and brand-specific trade routes.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "1d8a05b818c44db61ce122ac687b8d37b2666a0a",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-playtest2-integrated-qa-20261203/r0.lock.json",
+      "works/ambertime/tests/v69-stage3-sales-board.test.mjs",
+      "works/ambertime/tests/v69-playtest2-long-compat.test.mjs",
+      "works/ambertime/tests/v69-update2-stage3.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Add context and stale-ID tests for multiple department offers verified against stage 3.",
+      "Exercise long-play and mixed-brand boundaries including alternate selling routes through integrated stage 6.",
+      "Align superseded wholesale UI expectations with the confirmed outlet profile while verifying historical pre-marker pricing and brand attribution."
+    ],
+    "ownerDecisions": [
+      "December 3 author acceptance and final Staging QA."
+    ],
+    "rulesApplied": [
+      "Maintain replay and transaction contract; only test files in implementation."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Run final long-career and old-save restoration, checkout exact merged runtime versus served bundle, and review multi-offer stale contexts."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert regression test changes without affecting runtime.",
+    "outOfScope": [
+      "Production, gameplay code, save schema, generated report artifacts."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
