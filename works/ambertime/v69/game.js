@@ -17998,6 +17998,17 @@ function apply4(s, o, context, index) {
     replayCloneDepth--;
   }
   context.months.push(j.core.month);
+  // The validation checkpoint is in memory. Recover omitted history events
+  // from real release creation, including automatic releases inside a month.
+  const oldReleaseCount = s.releases?.length ?? 0;
+  if (j.releases?.length > oldReleaseCount && j.generations?.active) {
+    const brands = context.generationBrands ??= new Map();
+    const era = j.generations.active.id;
+    for (let i = oldReleaseCount; i < j.releases.length; i++) {
+      const id = j.releases[i].brandId;
+      brands.set(era, !brands.has(era) || brands.get(era) === id ? id : null);
+    }
+  }
   if (o.key === "store-return" && !o.value.autoSupply) {
     const {shopId, productId} = o.value;
     if (s.storeMarket?.byShop?.[shopId]?.[productId] === 1 && placementInventory(s, productId).hand === 0)
@@ -18030,6 +18041,7 @@ function manualReplayContext(s) {
 }
 var manualRecipeSources = (s) => [...manualReplayContext(s).manualSources.values()].map(clone8);
 var checkpoint4 = null;
+const verifiedGenerationBrands = new WeakMap();
 function restoreCompactSessionGame(game) {
   const marker = townOf2(game);
   require2(Object.keys(marker).length === 2 && marker.replayVersion === 1 &&
@@ -18083,6 +18095,7 @@ function validateDistillery4(s, { repairMissingBrandDesign = false, expectedTown
   }
   assert17(JSON.stringify(s) === JSON.stringify(j), "\u84B8\u7559\u6240\u306E\u72B6\u614B\u3068\u64CD\u4F5C\u306E\u5E33\u9762\u304C\u4E00\u81F4\u3057\u307E\u305B\u3093\u3002");
   checkpoint4 = { originText, seed: s.seed, length: s.operations.length, operations: JSON.stringify(s.operations), state: cache, context: clone8(context), partial: s.still.phase === "distilling" && s.tastingId === null ? clone8(j) : null };
+  if (context.generationBrands) verifiedGenerationBrands.set(s, context.generationBrands);
   return true;
 }
 function nearbyComparisonFacts(s, { productIds = [], caskIds = [], includeManualSources = false } = {}) {
@@ -18651,6 +18664,8 @@ var STYLES = `
 .at-keepsake h3{font:inherit;font-size:1.18em;margin:2px 0}
 .at-keepsake .keepsake-period{font-size:.86em}
 .at-keepsake canvas{margin:9px auto;border:3px solid #725437;box-sizing:content-box;background:#302a28}
+.at-keepsake .keepsake-brand{margin:0 auto 7px;max-width:100%;font:inherit;color:#453023;overflow-wrap:anywhere;line-height:1.2}
+.at-keepsake .keepsake-brand[hidden]{display:none}
 .at-keepsake dl{margin:0 auto 8px;border-block:2px solid #ab8b60;padding:4px 0;text-align:left}
 .at-keepsake dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px;padding:2px 0}
 .at-keepsake dt,.at-keepsake dd{margin:0;overflow-wrap:anywhere}
@@ -18679,7 +18694,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span><button type="button" data-recall-action="close" aria-label="\u56DE\u60F3\u3092\u9589\u3058\u308B">\xD7</button></header>
  <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
- <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><dl></dl></article>
+ <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
  <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>`;
@@ -18874,7 +18889,19 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
         list.append(row);
       }
       portrait.setAttribute("aria-label", keepsake.artLabel);
-      drawScene(portrait.getContext("2d"), keepsake.portrait, 1999);
+      const brand = keepsake.portrait.brand;
+      const caption = plaque.querySelector(".keepsake-brand");
+      caption.hidden = !brand;
+      caption.textContent = brand?.name ?? "";
+      const ctx = portrait.getContext("2d");
+      if (brand) {
+        const image = sprite(brandArt(0, brand));
+        const scale = Math.floor(Math.min(portrait.width / image.width, portrait.height / image.height));
+        const w = image.width * scale, h = image.height * scale;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, portrait.width, portrait.height);
+        ctx.drawImage(image, Math.floor((portrait.width - w) / 2), Math.floor((portrait.height - h) / 2), w, h);
+      } else drawScene(ctx, keepsake.portrait, 1999);
     } else startRecallAnimation();
     size();
   }
@@ -20246,7 +20273,7 @@ function historyShopView(shopId4) {
 var generationName = (id3) => id3 === 1 ? "\u521D\u4EE3" : { 2: "\u4E8C\u4EE3", 3: "\u4E09\u4EE3", 4: "\u56DB\u4EE3", 5: "\u4E94\u4EE3", 6: "\u516D\u4EE3", 7: "\u4E03\u4EE3", 8: "\u516B\u4EE3", 9: "\u4E5D\u4EE3", 10: "\u5341\u4EE3" }[id3] ?? id3 + "\u4EE3";
 var generationState = () => game ? D.generationStatus(game) : null;
 var hasCompletedRecall = (id3) => !!recallRecord?.completed?.some((r) => r.generation === id3 && Array.isArray(r.scenes));
-function generationKeepsake(state, history, id, scenes) {
+function generationKeepsake(state, history, id) {
   const record = history?.generations?.find(row => row.id === id);
   const era = state.generations.completed.find(row => row.id === id) ??
     (state.generations.active.id === id ? state.generations.active : null);
@@ -20256,21 +20283,9 @@ function generationKeepsake(state, history, id, scenes) {
     return Number.isSafeInteger(value) && value >= 0 && (exact || value > 0)
       ? value.toLocaleString("ja-JP") + unit + (exact ? "" : "以上") : "不明";
   }
-  const artChoices = [
-    ["familiar-shop", "お酒を届けた店"], ["regular-wholesale", "納品の風景"], ["aging", "熟成庫のたる"],
-    ["last-cask", "最後に仕込んだたる"], ["home-shelf", "蒸留所の販売棚"], ["first-bottle", "ビン詰めの風景"]
-  ];
-  let portrait = {art:"quiet"}, artLabel = "蒸留室";
-  const frequency = role => scenes.find(view => view.role === role)?.evidence?.[0]?.deliveryCount ?? 0;
-  if (frequency("regular-wholesale") > frequency("familiar-shop"))
-    [artChoices[0], artChoices[1]] = [artChoices[1], artChoices[0]];
-  for (const [role, label] of artChoices) {
-    const scene = scenes.find(view => view.role === role);
-    if (!scene) continue;
-    portrait = role === "familiar-shop" ? {art:"shop-start"} : (scene.beats?.[0] ?? scene);
-    artLabel = label;
-    break;
-  }
+  const brand = keepsakeBrand(state, history, id);
+  const portrait = brand ? {art:"brand-bottle", brand:{id:brand.id, name:brand.name, bottle:brand.bottle, label:brand.label}} : {art:"quiet"};
+  const artLabel = brand ? brand.name + "のビン" : "蒸留室";
   const stores = history ? generationNewStores(state, history.events, id).length : null;
   return {
     name:generationName(id) + "の歩み",
@@ -20285,13 +20300,31 @@ function generationKeepsake(state, history, id, scenes) {
     ]
   };
 }
+function keepsakeBrand(state, history, era) {
+  if (!state.releases?.length || !state.brands?.length) return null;
+  const observed = new Set();
+  for (const event of history?.events ?? []) {
+    if (event.kind !== "bottling" || event.generationNumber !== era) continue;
+    const release = state.releases.find(r => r.id === event.releaseId && r.productId === event.productId);
+    if (release && release.brandId === event.brandId) observed.add(release.brandId);
+  }
+  if (observed.size > 1) return null;
+  let id = observed.values().next().value;
+  if (id == null) {
+    const verified = verifiedGenerationBrands.get(state);
+    if (verified) id = verified.get(era);
+    else if (checkpoint4?.length === state.operations?.length && matchingPrefix(checkpoint4, state, JSON.stringify(state.origin)))
+      id = checkpoint4.context.generationBrands?.get(era);
+  }
+  return state.brands.find(brand => brand.id === id) ?? null;
+}
 function openCompletedRecall(id3, showKeepsake = false) {
   if (!game.generations.completed.some(era => era.id === id3)) return false;
   try {
     const edition = hasCompletedRecall(id3) ? readCompletedRecalls(recallRecord, id3) : null;
     if (!edition && !showKeepsake) return false;
     const scenes = edition ? buildBRecallViews(edition, game, historyRecord) : [];
-    recallScenePlayer.open({ scenes, keepsake:generationKeepsake(game, historyRecord, id3, scenes), resumeLast:showKeepsake, mode: "history", title: generationName(id3) + "\u306E\u56DE\u60F3" });
+    recallScenePlayer.open({ scenes, keepsake:generationKeepsake(game, historyRecord, id3), resumeLast:showKeepsake, mode: "history", title: generationName(id3) + "\u306E\u56DE\u60F3" });
     return true;
   } catch (error) {
     storageNotice(error.message);
@@ -20505,7 +20538,7 @@ function openGenerationRecall() {
   try {
     recallPreview ??= prepareRecall(pendingRecall, game, game.operations.length);
     const scenes = buildBRecallViews(recallPreview, game, historyRecord);
-    const keepsake = generationKeepsake(game, historyRecord, g.id, scenes);
+    const keepsake = generationKeepsake(game, historyRecord, g.id);
     if (!scenes.length && !keepsake) return false;
     stopClock();
     const showPending = carriedDirectOffers(game, g.id).length ? () => {
