@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const url = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
-const types = {html:'text/html', js:'text/javascript', mjs:'text/javascript',
+const types = {html:'text/html', js:'text/javascript; charset=utf-8', mjs:'text/javascript; charset=utf-8',
   png:'image/png', ttf:'font/ttf', wav:'audio/wav'};
 const sizes = [[360,568,3], [375,620,2], [390,680,3], [430,740,3]];
 const browserOptions = {skip: !process.env.AMBER_BROWSER_MODULE, timeout:180000};
@@ -124,6 +124,69 @@ test('six map tiers keep the same framed square across selection, drawer modes a
           assert.deepEqual(await box(map),frame);
         }
       }
+      await page.close();
+    }
+  });
+});
+
+test('touch drawer ends at the map or selected report and preserves the full camera', browserOptions, async () => {
+  await browserSession(async browser => {
+    for (const size of [...sizes, [768,1024,2], [1280,800,1]]) {
+      const page = await career(browser, size);
+      const tap = selector => page.locator(selector).tap();
+      const clock = page.locator('#toggle-time');
+      if ((await clock.textContent()).includes('止める')) await clock.tap();
+      await tap('#open-world-map');
+      const map = page.locator('.m0-map-window'), layer = page.locator('.m0-map-layer');
+      const drawer = page.locator('.m0-drawer'), report = page.locator('.m0-report');
+      const advance = '[data-m0="advance"]';
+      const pin = page.locator('[data-m0-shop="overseas-import-desk"].m0-pin');
+      const sides = [];
+      for (const mode of ['half', 'full']) {
+        if (mode === 'full') await tap(advance);
+        assert.equal(await report.isVisible(), false);
+        const frame = await box(map), bounds = await box(drawer);
+        sides.push(frame[2]);
+        const bottom = bounds[1] + bounds[3];
+        assert.ok(Math.abs(bottom - frame[1] - frame[3]) < 6);
+        assert.equal(await page.evaluate(([x,y]) => !!document.elementFromPoint(x,y)?.closest('#m0-observation'),
+          [bounds[0] + bounds[2]/2, bottom + 3]), false);
+        await pin.tap();
+        assert.equal(await report.locator('strong').textContent(), await pin.getAttribute('aria-label'));
+        assert.deepEqual(await box(map), frame);
+        assert.ok((await box(drawer))[3] > bounds[3]);
+        assert.match(await report.locator('.m0-report-metrics').innerText(), /買取可能.*本\s+納品累計.*本/);
+        assert.doesNotMatch(await report.innerText(), /今月の出荷なし/);
+        assert.deepEqual(await report.locator('button').allTextContents(), ['店情報','販売室へ']);
+        if (mode === 'half') {
+          await page.touchscreen.tap(frame[0]+5,frame[1]+5);
+          assert.equal(await report.isVisible(), false);
+          assert.deepEqual(await box(drawer), bounds);
+        }
+      }
+      assert.ok(sides[1] >= sides[0] * 1.2, 'expanded map '+size);
+      const [x,y,w] = await box(map), cx=x+w/2, cy=y+w/2;
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints:points.map(([x,y],id)=>({x,y,id})),
+      });
+      await touch('touchStart', [[cx-15,cy],[cx+15,cy]]);
+      await touch('touchMove', [[cx-35,cy],[cx+35,cy]]);
+      await touch('touchEnd', []);
+      const zoomed = await box(layer);
+      assert.ok(zoomed[2] > w * 1.5);
+      await touch('touchStart', [[cx,cy]]);
+      await touch('touchMove', [[cx+16,cy+10]]);
+      await touch('touchEnd', []);
+      const panned = await box(layer);
+      assert.ok(panned[0] > zoomed[0]+10 && panned[1] > zoomed[1]+5);
+      await tap(advance);
+      await page.waitForSelector('#m0-observation[data-mode=half]');
+      assert.equal(await pin.getAttribute('aria-pressed'), 'true');
+      await tap(advance);
+      await page.waitForSelector('#m0-observation[data-mode=full]');
+      assert.deepEqual(await box(layer), panned);
+      await cdp.detach();
       await page.close();
     }
   });
