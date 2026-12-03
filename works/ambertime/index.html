@@ -1540,6 +1540,10 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-date{text-align:left}
 #market-board .market-release .market-bottle{width:calc(21px * var(--market-scale,1));height:calc(24px * var(--market-scale,1))}
 #market-board .market-shop.market-new-connection{box-shadow:inset 0 0 0 var(--pixel) #a79a7d;background-color:#443b30}
+#dialog-body .generation-brand-options{display:grid;gap:var(--pixel)}
+#dialog-body .generation-brand-options button{display:flex;align-items:center;gap:6px;min-height:48px;text-align:left;overflow-wrap:anywhere}
+#dialog-body .generation-brand-options .room-bottle,#dialog-body .generation-brand-options svg{flex:0 0 36px;width:36px;height:36px}
+#dialog-body .generation-brand-options small{margin-left:auto}
 /* The shelf owns horizontal gestures; the partner list can still receive vertical swipes. */
 #market-board .market-partners,
 #market-board .market-shop .market-stock-list,
@@ -1936,7 +1940,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=playtest2-shops-20261203"></script>
+<script src="./v69/game.js?rev=generation-brands-20261203"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
