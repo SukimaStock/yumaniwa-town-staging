@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "07dd20ce6f38a1f51fe2f64cf7fa3ab1eba2e66d7da0e88e4a59192d02fd950c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-stores-and-transit-20261203",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Reveal new stores in their area, show a temporary department shelf and keep truck presentation consistent with month changes.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "743bf033d19b9ac82a3078a5df5ba96e4b26663a",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-stores-and-transit-20261203/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/market-rules-browser.test.mjs",
+      "works/ambertime/tests/v69-stage3-sales-board.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Present a new store in its actual area with the appropriate reveal.",
+      "Use existing department APIs for the temporary department shelf.",
+      "Handle the bottle/truck animation and month hold for committed deliveries, remove on exit and preserve regular deliveries. Update truck geometry assertions only where superseded."
+    ],
+    "ownerDecisions": [
+      "December 3 author instructions, stage 3."
+    ],
+    "rulesApplied": [
+      "No extra presentation writes. Preserve confirmed inventory and finance facts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check store reveal, shelf appearance/removal, truck boundaries and month advance or change during delivery."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this stage independently.",
+    "outOfScope": [
+      "Production and other stages."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

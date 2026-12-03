@@ -1400,6 +1400,11 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 /* v33: a regional delivery briefly occupies a normal shelf tile before sale. */
 .market-truck-lane{position:fixed;z-index:10;overflow:hidden;pointer-events:none}
 .market-truck-lane svg{display:block}
+#market-board .department-projects{min-width:0;display:grid;gap:2px}
+#market-board .department-projects button{display:flex;align-items:center;justify-content:center;gap:4px;font:inherit;color:inherit;background:#323a3d;min-height:44px;border:1px solid #858995;overflow-wrap:anywhere}
+#market-board .department-receipt{display:flex;align-items:center;gap:4px}
+@media(prefers-reduced-motion:no-preference){#market-board .department-receipt .market-bottle{animation:department-delivery 850ms steps(5,end) both}}
+@keyframes department-delivery{to{transform:translateX(-12px);opacity:0}}
 .market-truck-lane .map-truck{animation:none}
 #market-board .market-regional-stage{pointer-events:none}
 #market-board .market-regional-stage .market-stock{pointer-events:none;cursor:default}
@@ -1534,6 +1539,7 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-release .market-date{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 #market-board .market-date{text-align:left}
 #market-board .market-release .market-bottle{width:calc(21px * var(--market-scale,1));height:calc(24px * var(--market-scale,1))}
+#market-board .market-shop.market-new-connection{box-shadow:inset 0 0 0 var(--pixel) #a79a7d;background-color:#443b30}
 /* The shelf owns horizontal gestures; the partner list can still receive vertical swipes. */
 #market-board .market-partners,
 #market-board .market-shop .market-stock-list,
@@ -1930,7 +1936,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=playtest2-ui-20261203"></script>
+<script src="./v69/game.js?rev=playtest2-sales-20261203"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

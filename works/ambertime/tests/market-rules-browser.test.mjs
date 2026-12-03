@@ -107,9 +107,10 @@ test('committed wholesale delivery drives one truck and survives reload on the c
           for (const record of records) for (const node of record.addedNodes) {
             if (!node.matches?.('.market-truck-lane')) continue;
             window.trucks.push({shop:node.dataset.shopId, flights: document.querySelectorAll('[data-kind="regional-sale-flight"]').length,
-              pointer:getComputedStyle(node).pointerEvents, width:node.getBoundingClientRect().width});
+              pointer:getComputedStyle(node).pointerEvents, width:node.getBoundingClientRect().width,
+              clip:getComputedStyle(node).overflow, inside:node.closest("[data-market-shop]")?.dataset.marketShop===node.dataset.shopId && node.getBoundingClientRect().left>=node.parentElement.getBoundingClientRect().left-1 && node.getBoundingClientRect().right<=node.parentElement.getBoundingClientRect().right+1});
           }
-        }).observe(document.body,{childList:true});
+        }).observe(document.body,{childList:true,subtree:true});
       });
       await confirm.click();
       await page.waitForFunction(serial => window.amberPlacement.snapshot().regionalDeliveries.deliverySerial === serial+1,
@@ -130,7 +131,9 @@ test('committed wholesale delivery drives one truck and survives reload on the c
         assert.equal(trucks[0].shop,desk);
         assert.equal(trucks[0].flights,0);
         assert.equal(trucks[0].pointer,'none');
-        assert(trucks[0].width<=width);
+        assert(trucks[0].width<=width && trucks[0].width>0);
+        assert.equal(trucks[0].clip,"hidden");
+        assert.equal(trucks[0].inside,true);
         assert.equal(await page.locator('.market-content').evaluate(el=>el.inert),false);
         if (fixture === 'delivery') {
           // The next action interrupts the trip immediately. Only its own truck can run.
@@ -162,7 +165,7 @@ test('committed wholesale delivery drives one truck and survives reload on the c
           new MutationObserver(records => {
             for (const record of records) for (const node of record.addedNodes)
               if (node.matches?.('.market-truck-lane')) window.failedTrucks++;
-          }).observe(document.body,{childList:true});
+          }).observe(document.body,{childList:true,subtree:true});
         });
         await confirm.click();
         await page.waitForFunction(()=>!window.amberPlacement.diagnostics().canSave);
