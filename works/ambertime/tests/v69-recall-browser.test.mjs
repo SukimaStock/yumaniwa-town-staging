@@ -76,6 +76,9 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     assert.equal(await plaque.locator('h3').innerText(),'初代の歩み');
     assert.equal(await page.locator("body").getAttribute("data-room"),"distill");
     const text=await plaque.innerText(), image=await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL());
+    const debut=JSON.parse(record).game.brands[0];
+    assert.equal(await plaque.locator('.keepsake-brand').innerText(), debut.name);
+    assert.equal(await plaque.locator('canvas').getAttribute('aria-label'), debut.name+'のビン');
     const facts=JSON.parse(record).historyRecord.generations.find(row=>row.id===1);
     const values=await plaque.locator('dd').allTextContents();
     assert.equal(values.length,5);
