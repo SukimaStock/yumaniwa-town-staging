@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7b86adf6b580e3aa6f18d81e7cbbbca5909903557fc9712c5a07d3f81001d4eb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-department-selection-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Make department reservations use the visible selected hand bottle and clear resolved department selection feedback.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "9ac2e31cdb5f4cf8770842769a59437e16fe94a2",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-department-selection-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-stage3-sales-board.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Use the same selected product as the hand bottle highlight for department placement; do not require the unrelated temporary price display state.",
+      "Clear only department-owned selection feedback when the player chooses another hand bottle; preserve external storage and gameplay notices.",
+      "Retain existing quote validation, explicit fixed-five confirmation, reservation, cancellation, settlement and formal save operations byte-for-byte.",
+      "Update the cache revision and existing browser regression to cover normal placement, room return, correct selection after a warning, wrong release and fixed-five reservation."
+    ],
+    "ownerDecisions": [
+      "2026-12-04 current conversation: owner reports selected bottle still rejected ('選んでいるのに？') with screenshot following Staging PR #1040. This is a correction within the already authorized Staging-only sales-room work; no new creative or Production decision."
+    ],
+    "rulesApplied": [
+      "AGENTS.md authorized Staging bug corrections with existing gates; WORK/standard Plan required because v69/game.js exceeds the active-work small-change byte limit. Keep normal selection behavior and saved data unchanged."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce visible selected bottle rejected after ordinary shop placement and room reentry; verify correct selection clears only local warning, wrong release stays rejected, fixed five requires confirmation, cancellation/reload/monthly settlement remain correct in touch browser. Physical iPhone Safari unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this UI-only correction as one change; no save migration.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
