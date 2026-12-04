@@ -124,10 +124,16 @@ test('department invitation, reservation, settlement and sellout through player 
         for (let month=0; month<8; month++) {
           await tap('[data-market-release="15"]');
           await tap('[data-market-portion="all"]');
-          await tap('[data-market-place="trial-region-desk"]');
+          const target = page.locator('[data-market-place="trial-region-desk"]');
+          const capacity = Number((await target.innerText()).match(/買取可能 (\d+)本/)[1]);
+          await target.tap();
           const confirm = page.locator('[data-market-confirm="deliver"]');
           await confirm.waitFor();
-          assert.match(await page.locator('.market-return').innerText(), /今月の買取残り/);
+          const summary = await page.locator('.market-return').innerText();
+          const count = Number(summary.match(/へ (\d+)本/)[1]);
+          assert.ok(count > 0 && count <= capacity);
+          assert.equal(summary.includes('今月の買取残り ' + capacity + '本'), count === capacity);
+          assert.match(summary, /合計 £[\d.]+/);
           await confirm.tap();
           await confirm.waitFor({state:'hidden'});
           if (await page.locator('#shop-offer').getAttribute('data-pending-direct') === null) break;

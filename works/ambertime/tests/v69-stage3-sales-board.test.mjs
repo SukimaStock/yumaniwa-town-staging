@@ -79,6 +79,9 @@ test('the visibly selected department bottle works automatically, after room ret
   await h.click({marketPlace:'department'});
   assert.equal(h.ui.diagnostics().editing?.department,true,'the gold-selected bottle must open confirmation');
   assert.ok(h.root.innerHTML.includes('data-market-confirm="department"'));
+  assert.ok(h.root.innerHTML.includes('翌月分を5本預ける'));
+  assert.equal(h.root.innerHTML.includes('この発売回の販売を始めます。'), !h.read().productsById[h.productId].listed);
+  assert.doesNotMatch(h.root.innerHTML, /翌月の納品に5本を預けます。/);
   await h.click({marketCancel:'department'});
   assert.equal(JSON.stringify(h.read()),initial,'opening and cancelling must not reserve bottles');
 

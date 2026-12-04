@@ -45,6 +45,7 @@ test('sales room hire, change delegation and restore through the player entrance
     await tap('[data-action="staff-opportunity-hire"][data-id="supply"]');
     const detail = page.locator('#action-dialog[data-kind="supply-staff-panel"]');
     await detail.waitFor();
+    assert.match(await detail.innerText(), /店ごとに任せる範囲を選べます/);
     const toggles = detail.locator('[data-action="auto-supply-toggle"]');
     const first = toggles.first();
     await first.waitFor();
@@ -56,6 +57,7 @@ test('sales room hire, change delegation and restore through the player entrance
     await page.reload();
     await enterSales();
     await detail.waitFor();
+    assert.doesNotMatch(await detail.innerText(), /店ごとに任せる範囲を選べます/);
     assert.equal(await selected.getAttribute('aria-checked'),'true');
     await selected.tap();
     await page.waitForFunction(shop=>document.querySelector('[data-action="auto-supply-toggle"][data-shop-id="'+shop+'"]')?.getAttribute('aria-checked')==='false',shop);

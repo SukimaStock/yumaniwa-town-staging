@@ -7323,7 +7323,7 @@ function officeReport(s, id) {
     }
   }
   const metrics = ["買取可能 " + remaining + "本", "納品累計 " + total + "本"];
-  const report = { metrics, capacityLabel: metrics[0], numbers: metrics.join("　"), status };
+  const report = { metrics, remaining, capacityLabel: metrics[0], numbers: metrics.join("　"), status };
   cache.set(id, report);
   return report;
 }
@@ -9488,7 +9488,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const handTotal = handProducts.reduce((n, p2) => n + D2.storeMarketInventory(s, p2.id).hand, 0);
     const p = product(selected), inventory = p ? D2.storeMarketInventory(s, p.id) : { hand: 0 };
     const shops3 = order2.map((id3) => available.find((shop) => shop.id === id3)).filter(Boolean), rows2 = shops3.map((shop) => shop.id === "department" ? [] : visibleMarketRows(s, D2, shop.id, feedback));
-    const capacities = shops3.map(shop => shop.tradeMethod === "regional-delivery" ? wholesaleCapacity(s, shop.id)?.remaining : null);
+    const capacities = shops3.map(shop => shop.tradeMethod === "regional-delivery" && Object.hasOwn(WHOLESALE_TERMS, shop.id) ? officeReport(s, shop.id).remaining : null);
     const nextSignature = JSON.stringify([capacities, projects, receipts, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
     if (nextSignature === signature) {
       if (!wasVisible) {
@@ -9521,7 +9521,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const text = !q.ok ? q.reason || "この申し出は終了しました。" : editing.reserved ? "翌月5本の予約を取り消しますか？"
         : s.productsById[editing.productId]?.listed ? "" : "この発売回の販売を始めます。";
       departmentPane = '<section class="market-return" role="group" aria-label="大屋百貨店の予約確認"><p>大屋百貨店　' +
-        esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) +  '</p>' + (text ? '<p>' + esc7(text) + '</p>' : '') +
+        esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) + '</p>' + (text ? '<p>' + esc7(text) + '</p>' : '') +
         '<div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : "翌月分を5本預ける", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
         button2("戻る", "cancel", "department") + '</div></section>';
     }
@@ -9557,7 +9557,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         const item = s.core.products.find((x) => x.id === row.productId);
         if (!item) return "";
         return `<div class="market-stock-row" data-wide="${shop.tradeMethod === "regional-delivery" || String(row.count).length > 2 || !/^\d{2}\/\d{1,2}$/.test(compactReleaseDate(s, item.id))}" id="market-stock-${shop.id}-${item.id}">${button2(`<span class="market-bottle" aria-hidden="true">${art(item)}</span><span class="market-date" title="${esc7(releaseDate(s, item.id))}">${esc7(compactReleaseDate(s, item.id))}</span><span class="market-count">${row.count}\u672C${shop.tradeMethod === "regional-delivery" ? "<small>\u65E7\u30C7\u30FC\u30BF \u672A\u7D0D\u54C1</small>" : ""}</span>`, "stock", `${shop.id}:${item.id}`, `class="market-stock" ${row.count < 1 ? "disabled" : ""} aria-label="${esc7(brandName(s, item.id) + " " + shop.name + " " + releaseDate(s, item.id) + " " + tasteLabel(item) + " \u6B8B\u308A" + row.count + "\u672C" + (row.sold ? " " + row.sold + "\u672C\u58F2\u308C\u305F" : "") + (shop.tradeMethod === "regional-delivery" ? "\u3002\u7D0D\u54C1\u30FB\u624B\u5143\u3078\u623B\u3059" : "\u3002\u624B\u5143\u3078\u623B\u3059"))}"`)}</div>`;
-      }).join("") || '<span class="market-empty" aria-label="\u5272\u308A\u5F53\u3066\u306A\u3057"></span>'}</div></div>${button2(shop.tradeMethod === "regional-delivery" ? '<span class="market-place-label">' + (capacities[index] == null ? "ここへ納品" : "買取可能 " + capacities[index] + "本") + '</span>'  : rows2[index].length ? "" : '<span class="market-place-label">\u3053\u3053\u306B\u7F6E\u304F</span>', "place", shop.id, `class="market-target" ${!p || inventory.hand < 1 ? "disabled" : ""} aria-label="${esc7(shop.name + "\u3078" + (p ? releaseDate(s, p.id) + "\u306E\u74F6" : "\u74F6") + (shop.tradeMethod === "regional-delivery" ? "を納品する" : "\u3092\u6E21\u3059"))}"`)}</section>`;
+      }).join("") || '<span class="market-empty" aria-label="\u5272\u308A\u5F53\u3066\u306A\u3057"></span>'}</div></div>${button2(shop.tradeMethod === "regional-delivery" ? '<span class="market-place-label">' + (capacities[index] == null ? "ここへ納品" : "買取可能 " + capacities[index] + "本") + '</span>' : rows2[index].length ? "" : '<span class="market-place-label">\u3053\u3053\u306B\u7F6E\u304F</span>', "place", shop.id, `class="market-target" ${!p || inventory.hand < 1 ? "disabled" : ""} aria-label="${esc7(shop.name + "\u3078" + (p ? releaseDate(s, p.id) + "\u306E\u74F6" : "\u74F6") + (shop.tradeMethod === "regional-delivery" ? "を納品する" : "\u3092\u6E21\u3059"))}"`)}</section>`;
     }).join("")}${shops3.length > 1 ? "</div>" : ""}</div></div>${returnPane}`;
     for (const shelf of all(".market-stock-list,.market-hand-list")) shelf.scrollLeft = positions.get(shelf.id) ?? 0;
     root2.scrollTop = 0;
@@ -18736,7 +18736,6 @@ var RECALL_DEBUG_SCENES = Object.freeze([
 var legacyArt = Object.freeze({ cask:"bottling", bottle:"bottling", counter:"sale", distant:"arrival", street:"arrival", visitor:"visit", distillery:"visit", letter:"inquiry", shop:"delivery", supermarket:"delivery", neutral:"delivery" });
 var STYLES = `
 .at-recall-player{box-sizing:border-box;color:#f0e6c8;background:#19141e;border:0;padding:0;width:min(360px,100vw);max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;font-family:AmberMisaki,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;box-shadow:none}
-#action-dialog[data-recall-preparing=true],#action-dialog[data-recall-preparing=true]::backdrop{opacity:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
 .at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
@@ -19033,7 +19032,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     pauseIntro();
     introNext = null;
     dialog.removeAttribute("data-intro");
-    document2.getElementById("action-dialog")?.removeAttribute("data-recall-preparing");
     if (dialog.open) {
       dialog.close();
       audioPhase("end");
@@ -20692,7 +20690,7 @@ function openGenerationRecall() {
     stopClock();
     const showPending = carriedDirectOffers(game, g.id).length ? () => {
       modal.recallAtLast = true;
-      render2();
+      openHistory();
       const detail = $2("dialog-body").querySelector(".generation-pending");
       if (detail) {
         detail.open = true;
@@ -20753,7 +20751,7 @@ async function acknowledgeDecisionNotice() {
   try {
     if (target.noticePending) {
       const next = target.kind === "shop-offer" ? (target.regional ? D.noticeRegionalOffer : D.noticeShopOffer)(game, target.shopId, target.offerId) : D.noticeGeneration(game, target.id);
-      if (!await saveCandidate(next)) { dialog.removeAttribute("data-recall-preparing"); return; }
+      if (!await saveCandidate(next)) return;
       game = next;
       target.noticePending = false;
     }
@@ -20761,20 +20759,9 @@ async function acknowledgeDecisionNotice() {
     if (target.preparePending) {
       target.preparePending = false;
       if (pendingRecall) recallPreview = prepareRecall(pendingRecall, game, game.operations.length);
-      if (!recallPreview) dialog.removeAttribute("data-recall-preparing");
-      if (recallPreview && (recallPreview.scenes.length || historyRecord?.generations?.some(row => row.id === target.id))) {
-        const expectedGame = game;
-        queueMicrotask(() => {
-          if (game === expectedGame && modal === target && !recallScenePlayer.isOpen()) {
-            render2();
-            dialog.dataset.recallPreparing = "true";
-            if (!openGenerationRecall()) dialog.removeAttribute("data-recall-preparing");
-          }
-        });
-      }
+      render2();
     }
   } catch (error) {
-    dialog.removeAttribute("data-recall-preparing");
     saveFailure(error, "\u91CD\u8981\u9023\u7D61");
   }
 }
@@ -22245,6 +22232,10 @@ function closeModal() {
     else schedule();
     return;
   }
+  if (modal?.kind === "supply-staff-panel" && modal.justHired && modal.parent) {
+    closeComparison();
+    return;
+  }
   if (modal?.kind === "staff-opportunity") {
     modal = modal.returnModal ?? null;
     render2();
@@ -22607,7 +22598,13 @@ function syncModal() {
     }
     title = generationName(g.id) + (kind2 === "generation-review" ? "" : "\u306E\u6700\u5F8C\u306E\u4ED5\u8FBC\u307F");
     body = kind2 === "generation-review" ? generationReview2(g) : finalBatchNoticeView(g);
-    actions = kind2 === "generation-review" ? (recallPreview ? button(modal.recallAtLast ? "\u56DE\u60F3\u306E\u7D9A\u304D\u3078" : "\u56DE\u60F3\u3092\u898B\u308B", "generation-recall", g.id) : button("\u6B21\u306E\u4EE3\u3078\u5F15\u304D\u7D99\u3050", "generation-handover", g.id)) + button("\u6B69\u307F", "generation-history", g.id) : button("\u4ED5\u8FBC\u307F\u3078", "generation-continue", g.id);
+    if (kind2 === "generation-review") {
+      const preparing = modal.preparePending || modal.noticePending;
+      const action = preparing || recallPreview
+        ? button(modal.recallAtLast ? "回想の続きへ" : "回想を見る", "generation-recall", g.id, preparing ? "disabled" : "")
+        : button("次の代へ引き継ぐ", "generation-handover", g.id);
+      actions = action + button("歩み", "generation-history", g.id, preparing ? "disabled" : "");
+    } else actions = button("仕込みへ", "generation-continue", g.id);
   } else if (kind2 === "history" || kind2 === "history-brand" || kind2 === "history-shop") {
     title = kind2 === "history" ? "\u6B69\u307F" : kind2 === "history-brand" ? game.brands.find((b) => b.id === modal.brandId)?.name ?? "\u30D6\u30E9\u30F3\u30C9" : shopName(modal.shopId) + "\u306E\u8A18\u9332";
     body = kind2 === "history" ? historyView() : kind2 === "history-brand" ? historyBrandView(modal.brandId) : historyShopView(modal.shopId);
@@ -22895,7 +22892,6 @@ function syncModal() {
       if (event2.animationName === "first-bottle-apply-label") complete();
     }, { once: true });
   }
-  dialog.dataset.recallPreparing = String(kind2 === "generation-review" && !!modal.preparePending);
   dialog.dataset.kind = kind2;
   const scope = [room, kind2, modal.id ?? modal.caskId ?? modal.shopId ?? modal.key ?? modal.job ?? ""].join("/");
   dialog.dataset.focusScope = scope;
@@ -23856,12 +23852,13 @@ async function handleModal(e) {
     openLedgerDetail("ledger-cask", id3, b.id);
     return;
   }
-  if (a === "ledger-list-page" && (["generation-review", "history-generation", "stockist"].includes(kind2) || kind2 === "ledger-shop" || kind2 === "ledger" && modal.section === "shops") && Number.isInteger(id3) && id3 >= 0) {
+  if (a === "ledger-list-page" && (["history", "generation-review", "history-generation", "stockist"].includes(kind2) || kind2 === "ledger-shop" || kind2 === "ledger" && modal.section === "shops") && Number.isInteger(id3) && id3 >= 0) {
     modal.listPage = id3;
     modal.openDetails = [];
     modal.scrollTop = 0;
     render2();
-    if (["generation-review", "history-generation"].includes(kind2)) $2("dialog-body").querySelector("details.generation-releases").open = true;
+    const releases = $2("dialog-body").querySelector("details.generation-releases");
+    if (releases) releases.open = true;
     $2("dialog-body").scrollTop = 0;
     return;
   }
@@ -24011,7 +24008,7 @@ async function handleModal(e) {
     closeComparison();
     return;
   }
-  if (a === "ledger-release" && (["generation-review", "history-generation", "stockist"].includes(kind2) || ["product", "ledger", "comparison-brand-record", "ledger-recipe", "ledger-cask", "ledger-shop"].includes(kind2))) {
+  if (a === "ledger-release" && (["history", "generation-review", "history-generation", "stockist"].includes(kind2) || ["product", "ledger", "comparison-brand-record", "ledger-recipe", "ledger-cask", "ledger-shop"].includes(kind2))) {
     const entry = ledgerData().entries.find((x) => x.key === b.dataset.id);
     if (entry && kind2 === "stockist" && modal.parent?.kind === "ledger-release" && modal.parent.key === entry.key) {
       closeComparison();
@@ -24112,7 +24109,7 @@ async function handleModal(e) {
     schedule();
     return;
   }
-  if (a === "generation-handover" && kind2 === "generation-review" && generationState()?.id === id3 && !recallPreview) {
+  if (a === "generation-handover" && kind2 === "generation-review" && generationState()?.id === id3 && !modal.preparePending && !modal.noticePending && !recallPreview) {
     await act((s) => D.handoverGeneration(s, id3), enterNextGeneration);
     return;
   }
