@@ -1,0 +1,76 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1de9c96bc3ef98768d68d6bf5c55e26b45926491ed84130a225ee8e28a504c9b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-department-confirmation-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Clarify and center the department confirmation; reuse existing bottle motions for saved reservation and next-month delivery.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "4c2999e2f7c0ad057e128eee518978bfdbd7cd38",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-department-confirmation-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-stage3-sales-board.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Separate department name, exact brand and release date, concise next-month guidance and actions; retain the conditional sale-start disclosure and quote failure reason. Center only the department confirmation inside the sales board, respecting small screens and long brands.",
+      "After reservation save succeeds, reuse the existing hand-to-shelf bottle animation for the fixed five bottles. Do not animate failed saves, cancellations, hidden screens or reduced-motion flight.",
+      "Reuse existing shelf-to-shop absorption for committed next-month department delivery, coordinate it with ordinary sales in one presentation epoch, prevent duplicate delivery replay and retain static reduced-motion feedback.",
+      "Keep department quote/confirm, accounting, inventory, selection and formal save operations unchanged. Update the cache revision and existing real-bundle UI regression coverage for save success/failure, timing, concurrent monthly sales and visibility."
+    ],
+    "ownerDecisions": [
+      "2026-12-04 current conversation: owner requests clearer wording and placement of the department confirmation screenshot, then explicitly permits reusing the bottle absorption animation (瓶が吸い込まれるアニメーションも流用していい). This is reversible local UI refinement within authorized Staging-only sales-room work."
+    ],
+    "rulesApplied": [
+      "Root AGENTS and works/ambertime/AGENTS require Standard WORK with a preimplementation lock for this candidate work and large canonical runtime. Existing bottle identity, fixed-five confirmation, save-before-motion and operation-state conventions remain in force.",
+      "EXPRESSION-AUDIT.md: keep identity, timing and real unlisted-sale side effect; remove duplicated action wording and avoid new persistent helper labels."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect the department-specific centered layout and wrapping at the existing 360/375/390/430 mobile widths where browser execution is available. Exercise save-success-only reservation motion, monthly absorption alongside ordinary sales, repeated consume, cancellation, hidden/other-stage and reduced motion. Browser and physical iPhone Safari remain unverified if the existing unavailable runtime cannot execute."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this UI-only refinement as one change; no save migration.",
+    "outOfScope": [
+      "Production, save format, prices, delivery/reservation rules, other works, shared runtime and new animation assets."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari",
+      "Browser layout/animation execution if the existing Chromium runtime remains unavailable"
+    ]
+  }
+}
