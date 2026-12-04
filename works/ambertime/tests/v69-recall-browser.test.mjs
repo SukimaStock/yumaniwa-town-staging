@@ -160,7 +160,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await tap('[data-action="history-keepsake"]');
     assert.equal(await plaque.innerText(),text);
     assert.equal(await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL()),image);
-    assert.equal(await next.innerText(),'閉じる');
+    assert.equal(await next.innerText(),'歩みへ戻る');
     await next.click();
     assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().operations.length),beforeReplay);
     assert.deepEqual(errors,[]);
