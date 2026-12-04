@@ -12493,17 +12493,24 @@ function sampleWarehouseMouse(elapsed, shelf, motion) {
   const seg = plan.segments.find(s => elapsed < s.end);
   if (!seg) return { visible: false, nextMs: Math.max(1, plan.nextStart - elapsed) };
   const t = Math.max(0, elapsed - seg.start);
-  let x = seg.x, pose = "walk", headBob = 0, step = 0, nextMs;
+  let x = seg.x, pose = "walk", headBob = 0, step = 0, tailDrop = 1, nextMs;
   if (seg.kind === "dash") {
     const traveled = Math.min(seg.distance - 1, Math.floor(t / seg.stepMs));
     x += seg.direction * traveled; step = traveled % 2;
+    // A short flick on the third footfall, with three steps to settle.
+    tailDrop = traveled % 4 === 2 ? 0 : 1;
     nextMs = Math.min(seg.end - elapsed, seg.stepMs - t % seg.stepMs);
   } else {
     const frame = seg.edges.filter(edge => edge <= t).length;
     headBob = frame % 2; pose = headBob ? "listen" : "sit";
-    nextMs = Math.min(seg.end - elapsed, (seg.edges.find(edge => edge > t) ?? (seg.end - seg.start)) - t);
+    // The tail echoes the listening motion a moment after the ears.
+    const lag = 65;
+    tailDrop = 1 - seg.edges.filter(edge => edge + lag <= t).length % 2;
+    const nextEar = seg.edges.find(edge => edge > t);
+    const nextTail = seg.edges.find(edge => edge + lag > t);
+    nextMs = Math.min(seg.end - elapsed, (nextEar ?? Infinity) - t, (nextTail ?? Infinity) + lag - t);
   }
-  return { visible: true, x, y: plan.y, direction: seg.direction, row: plan.row, pose, headBob, step, clipLeft: plan.clipLeft, clipRight: plan.clipRight, nextMs: Math.max(1, nextMs) };
+  return { visible: true, x, y: plan.y, direction: seg.direction, row: plan.row, pose, headBob, step, tailDrop, clipLeft: plan.clipLeft, clipRight: plan.clipRight, nextMs: Math.max(1, nextMs) };
 }
 var CanvasScene = class {
   constructor() {
@@ -13181,7 +13188,7 @@ var CanvasScene = class {
   }
   paintWarehouseMouse(mouse) {
     if (!mouse.visible) return;
-    const { x, y, direction: d, pose, step, headBob = 0, clipLeft, clipRight } = mouse;
+    const { x, y, direction: d, pose, step, headBob = 0, tailDrop = 0, clipLeft, clipRight } = mouse;
     // Keep the approved six-dot silhouette. The body and tail trail the head.
     // Left-facing: ■ . ■ . . / . ■ . . ■ / . . ■ ■ .
     const ear = pose === "listen" ? "#d4aa9f" : "#c79b92";
@@ -13192,7 +13199,7 @@ var CanvasScene = class {
       [x - 1, y + headBob, ear],
       [x + 1, y + headBob, ear],
       [x, y + 1 + headBob, face],
-      [x - 3 * d, y + 1, tail],
+      [x - 3 * d, y + 1 + tailDrop, tail],
       [x - d, y + 2, body],
       [x - 2 * d, y + 2, body]
     ];
