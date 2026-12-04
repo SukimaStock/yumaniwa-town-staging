@@ -7323,7 +7323,7 @@ function officeReport(s, id) {
     }
   }
   const metrics = ["買取可能 " + remaining + "本", "納品累計 " + total + "本"];
-  const report = { metrics, numbers: metrics.join("　"), status };
+  const report = { metrics, capacityLabel: metrics[0], numbers: metrics.join("　"), status };
   cache.set(id, report);
   return report;
 }
@@ -9488,7 +9488,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const handTotal = handProducts.reduce((n, p2) => n + D2.storeMarketInventory(s, p2.id).hand, 0);
     const p = product(selected), inventory = p ? D2.storeMarketInventory(s, p.id) : { hand: 0 };
     const shops3 = order2.map((id3) => available.find((shop) => shop.id === id3)).filter(Boolean), rows2 = shops3.map((shop) => shop.id === "department" ? [] : visibleMarketRows(s, D2, shop.id, feedback));
-    const nextSignature = JSON.stringify([projects, receipts, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
+    const capacities = shops3.map(shop => shop.tradeMethod === "regional-delivery" ? wholesaleCapacity(s, shop.id)?.remaining : null);
+    const nextSignature = JSON.stringify([capacities, projects, receipts, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
     if (nextSignature === signature) {
       if (!wasVisible) {
         restorePosition();
@@ -9512,21 +9513,21 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const panelNotice = notice || handPrice;
     const deliveryQuote2 = editing?.regional ? D2.regionalDeliveryQuote(s, editing.productId, editing.shopId) : null;
     const unitPrice = editing && !editing.department ? deliveryQuote2?.unitPrice ?? shelfIncomeUnitPrice(s, editing.productId, editing.shopId) : null;
-    const priceLine = unitPrice == null ? "" : '<p>1本の入金 £' + unitPrice.toFixed(2) +
+    const priceLine = unitPrice == null ? "" : editing.newRegional ? '<p>合計 £' + round5(unitPrice * editing.count).toFixed(2) + '</p>' : '<p>1本の入金 £' + unitPrice.toFixed(2) +
       (editing.regional ? '　合計 £' + round5(unitPrice * editing.count).toFixed(2) : '') + '</p>';
     let departmentPane = "";
     if (editing?.department) {
       const q = departmentBoardQuote(s, editing);
-      const text = editing.reserved ? "翌月5本の予約を取り消しますか？"
-        : (s.productsById[editing.productId]?.listed ? "" : "この発売回の販売を始め、") + "翌月の納品に5本を預けます。";
+      const text = !q.ok ? q.reason || "この申し出は終了しました。" : editing.reserved ? "翌月5本の予約を取り消しますか？"
+        : s.productsById[editing.productId]?.listed ? "" : "この発売回の販売を始めます。";
       departmentPane = '<section class="market-return" role="group" aria-label="大屋百貨店の予約確認"><p>大屋百貨店　' +
-        esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) + '</p><p>' + esc7(q.ok ? text : q.reason || "この申し出は終了しました。") +
-        '</p><div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : "翌月5本を納品", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
+        esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) +  '</p>' + (text ? '<p>' + esc7(text) + '</p>' : '') +
+        '<div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : "翌月分を5本預ける", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
         button2("戻る", "cancel", "department") + '</div></section>';
     }
     const returnPane = departmentPane || (editing ? editing.newRegional ? `<section class="market-return" role="group" aria-label="窓口への納品確認">
       <p>${esc7(shops3.find((x) => x.id === editing.shopId)?.name)}へ ${editing.count}本 納品</p><p>${esc7(brandName(s, editing.productId))}</p>
-      <p>今月の買取残り ${deliveryQuote2?.monthlyRemaining ?? 0}本</p>
+      ${deliveryQuote2?.monthlyRemaining != null && editing.count >= deliveryQuote2.monthlyRemaining ? `<p>今月の買取残り ${deliveryQuote2.monthlyRemaining}本</p>` : ""}
       ${priceLine}
       <div class="market-buttons">${button2("納品する", "confirm", "deliver", deliveryQuote2?.ok === false ? "disabled" : "")}${button2("やめる", "cancel", "delivery")}</div>
     </section>` : `<section class="market-return" role="group" aria-label="未納品のビンを扱う">
@@ -9556,7 +9557,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         const item = s.core.products.find((x) => x.id === row.productId);
         if (!item) return "";
         return `<div class="market-stock-row" data-wide="${shop.tradeMethod === "regional-delivery" || String(row.count).length > 2 || !/^\d{2}\/\d{1,2}$/.test(compactReleaseDate(s, item.id))}" id="market-stock-${shop.id}-${item.id}">${button2(`<span class="market-bottle" aria-hidden="true">${art(item)}</span><span class="market-date" title="${esc7(releaseDate(s, item.id))}">${esc7(compactReleaseDate(s, item.id))}</span><span class="market-count">${row.count}\u672C${shop.tradeMethod === "regional-delivery" ? "<small>\u65E7\u30C7\u30FC\u30BF \u672A\u7D0D\u54C1</small>" : ""}</span>`, "stock", `${shop.id}:${item.id}`, `class="market-stock" ${row.count < 1 ? "disabled" : ""} aria-label="${esc7(brandName(s, item.id) + " " + shop.name + " " + releaseDate(s, item.id) + " " + tasteLabel(item) + " \u6B8B\u308A" + row.count + "\u672C" + (row.sold ? " " + row.sold + "\u672C\u58F2\u308C\u305F" : "") + (shop.tradeMethod === "regional-delivery" ? "\u3002\u7D0D\u54C1\u30FB\u624B\u5143\u3078\u623B\u3059" : "\u3002\u624B\u5143\u3078\u623B\u3059"))}"`)}</div>`;
-      }).join("") || '<span class="market-empty" aria-label="\u5272\u308A\u5F53\u3066\u306A\u3057"></span>'}</div></div>${button2(shop.tradeMethod === "regional-delivery" ? '<span class="market-place-label">ここへ納品</span>' : rows2[index].length ? "" : '<span class="market-place-label">\u3053\u3053\u306B\u7F6E\u304F</span>', "place", shop.id, `class="market-target" ${!p || inventory.hand < 1 ? "disabled" : ""} aria-label="${esc7(shop.name + "\u3078" + (p ? releaseDate(s, p.id) + "\u306E\u74F6" : "\u74F6") + (shop.tradeMethod === "regional-delivery" ? "を納品する" : "\u3092\u6E21\u3059"))}"`)}</section>`;
+      }).join("") || '<span class="market-empty" aria-label="\u5272\u308A\u5F53\u3066\u306A\u3057"></span>'}</div></div>${button2(shop.tradeMethod === "regional-delivery" ? '<span class="market-place-label">' + (capacities[index] == null ? "ここへ納品" : "買取可能 " + capacities[index] + "本") + '</span>'  : rows2[index].length ? "" : '<span class="market-place-label">\u3053\u3053\u306B\u7F6E\u304F</span>', "place", shop.id, `class="market-target" ${!p || inventory.hand < 1 ? "disabled" : ""} aria-label="${esc7(shop.name + "\u3078" + (p ? releaseDate(s, p.id) + "\u306E\u74F6" : "\u74F6") + (shop.tradeMethod === "regional-delivery" ? "を納品する" : "\u3092\u6E21\u3059"))}"`)}</section>`;
     }).join("")}${shops3.length > 1 ? "</div>" : ""}</div></div>${returnPane}`;
     for (const shelf of all(".market-stock-list,.market-hand-list")) shelf.scrollLeft = positions.get(shelf.id) ?? 0;
     root2.scrollTop = 0;
@@ -10317,7 +10318,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     const title = partner?.name ?? shopNames.get(selected) ?? (STAGES[level2 - 1]?.name ?? STAGES[level2 - 1]?.label ?? STAGES[level2 - 1]);
     const stock = detail?.currentStock, monthly = detail?.monthlySold;
     const wholesale = detail?.regional && detail.contracted ? officeReport(s, selected) : null;
-    const metrics = wholesale ? wholesale.metrics : [stock === null || stock === void 0 ? "" : "\u6B8B " + stock + "\u672C", monthly === null || monthly === void 0 ? "" : "\u4ECA\u6708 " + monthly + "\u672C"].filter(Boolean);
+    const metrics = wholesale ? [wholesale.capacityLabel] : [stock === null || stock === void 0 ? "" : "\u6B8B " + stock + "\u672C", monthly === null || monthly === void 0 ? "" : "\u4ECA\u6708 " + monthly + "\u672C"].filter(Boolean);
     const remark = partner?.status === "offer" ? "\u53D6\u6271\u3044\u306E\u7533\u3057\u51FA" : wholesale ? wholesale.status : detail?.remark ?? "";
     const actions = selected ? '<div class="m0-report-actions"><button type="button" data-m0="inspect">' + (partner?.status === "offer" ? "\u7533\u3057\u51FA\u3092\u898B\u308B" : "\u5E97\u60C5\u5831") + "</button>" + (prologueFacts(s).bottled && (selected === "retail" || partner?.canTrade) ? '<button type="button" data-m0="trade">\u8CA9\u58F2\u5BA4\u3078</button>' : "") + "</div>" : "";
     syncRows(partner);
@@ -20270,9 +20271,13 @@ function bottlerManagerView() {
     ? bottlingPolicyView() + button("変更をやめる", "bottling-policy-cancel")
     : summary + button("条件を変える", "bottling-policy-edit", "", 'class="v26-detail-button"');
   const casks = game.core.casks.length ? '<div class="staff-casks">' + game.core.casks.map((c) => {
-    const r = D.bottlingReservation(game, c.id), active = r?.status === "active";
-    const statusNotice = r?.lastError || (r?.status === "paused" ? "一時停止中" : active ? "待機中（" + policyLabel(r) + "）" : "");
-    return '<div class="staff-cask-row"><p>' + esc12(caskName(c.id)) + ' ' + ageLabel(c.age) + '</p>'
+    const r = D.bottlingReservation(game, c.id), showPolicy = r?.status === "active" || r?.status === "paused";
+    const statusNotice = r?.lastError || (r?.status === "paused" ? "一時停止中" : "");
+    const label = esc12(caskName(c.id)) + ' ' + ageLabel(c.age);
+    const expanded = modal.policyCask === c.id;
+    const title = showPolicy ? button(label, "bottling-cask-condition", c.id, 'aria-expanded="' + expanded + '"') : label;
+    return '<div class="staff-cask-row"><p>' + title + '</p>'
+      + (showPolicy && expanded ? '<p class="quiet">' + esc12(policyLabel(r)) + '</p>' : '')
       + bottlingSwitch(c.id)
       + (statusNotice ? '<p class="quiet">' + esc12(uiText(statusNotice)) + '</p>' : '') + '</div>';
   }).join("") + '</div>' : '<p>たるなし</p>';
@@ -20393,7 +20398,8 @@ function historyView() {
   if (waiting) return waiting;
   if (!historyData) return "";
   const months = historyData.elapsedMonths, years = historyYears(), selected = modal.year;
-  let out = '<p class="history-elapsed">' + Math.floor(months / 12) + "\u5E74" + months % 12 + "\u304B\u6708</p>";
+  const review = modal.parent?.kind === "generation-review";
+  let out = review ? generationSummaryView(modal.parent.id) : '<p class="history-elapsed">' + Math.floor(months / 12) + "\u5E74" + months % 12 + "\u304B\u6708</p>";
   if (historyData.coverage?.notes?.length) out += '<p class="quiet history-coverage">' + historyData.coverage.notes.map(esc12).join("<br>") + "</p>";
   out += (historyData.generations ?? []).filter((g) => g.completed).map((g) => "<p>" + button(generationName(g.id), "history-generation", g.id, 'id="history-generation-' + g.id + '"') + (hasCompletedRecall(g.id) ? button("\u56DE\u60F3", "history-recall", g.id) : "") + "</p>").join("");
   if (!years.length) return out + "<p>\u8A18\u9332\u306A\u3057</p>";
@@ -20804,7 +20810,7 @@ function finalBatchNoticeView(g) {
     "<p>造りかけの原酒も引き継ぎます</p>" + request + "</details>";
 }
 function generationReview2(g) {
-  return generationSummaryView(g.id);
+  return "<p>" + monthLabel(g.startedMonth) + "〜" + monthLabel(game.core.month) + "</p>";
 }
 function generationNewStores(state, events, generationId) {
   const eras = [...state.generations.completed, state.generations.active];
@@ -22538,7 +22544,7 @@ function syncModal() {
     const shops = [...knownStockists(), ...STORE_CANDIDATES, ...knownRegionalPartners().map(({ partner }) => partner)]
       .filter((shop) => autoSupplyManualSource(game, shop.id));
     const worked = game.operations.some((operation) => operation.key === "auto-supply-staff-pay" && operation.value.month === game.core.month);
-    body = staffCostView("supply") + (shops.length ? shops.map((shop) =>
+    body = (modal.justHired ? '<p class="quiet">店ごとに任せる範囲を選べます。</p>' : '') + staffCostView("supply") + (shops.length ? shops.map((shop) =>
       '<section class="staff-job"><h3>' + esc12(shop.name) + '</h3>' + autoSupplyControls(shop.id, shop.name) + '</section>').join("")
       : '<p class="quiet">一度自分で納品した取扱店がここに並びます。</p>') + (worked ? "<p>今月の補充は完了</p>" : "");
     actions = button('閉じる', 'cancel');
@@ -22609,8 +22615,7 @@ function syncModal() {
   } else if (kind2 === "stockists") {
     title = "\u53D6\u6271\u5E97";
     body = stockistDirectory();
-    if (autoSupplyStaffHired(game)) body += '<p class="quiet">補充担当がいます。店ごとに任せる範囲を選べます。</p>';
-    else if (staffOfferAvailable(game, "supply")) body += button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open");
+    if (!autoSupplyStaffHired(game) && staffOfferAvailable(game, "supply")) body += button("補充担当を雇う " + money(SUPPLY_STAFF.hireCost), "auto-supply-hire-open");
     actions = button("\u623B\u308B", "cancel");
   } else if (kind2 === "stockist" && game.localDistribution?.offers.some((o) => o.storeId === modal.shopId && o.status !== "declined")) {
     const direct = game.localDistribution.offers.find((o) => o.storeId === modal.shopId && o.status !== "declined");
@@ -23597,7 +23602,7 @@ async function handleModal(e) {
     const job = modal.job, target = modal.source === "room" ? { kind: staffJobs[job].panel } : modal.returnModal ?? null;
     if (versionedStorage.pending || !staffOfferNoticed(game, job) || modal.noticePending || !jobStatus(job).canHire) return;
     await act(staffJobs[job].hire, () => {
-      modal = target;
+      modal = job === "supply" ? { kind: staffJobs.supply.panel, justHired: true, parent: target?.kind === staffJobs.supply.panel ? target.parent : target } : target;
     });
     return;
   }
@@ -23648,6 +23653,11 @@ async function handleModal(e) {
   }
   if (a === "bottling-manual" && ["inspect", "bottling-plan"].includes(kind2) && D.currentCask(game, id3) && (D.bottlingReservation(game, id3)?.status !== "active" || D.needsBrandSetup(game))) {
     modal = { kind: "quote", id: id3 };
+    render2();
+    return;
+  }
+  if (a === "bottling-cask-condition" && kind2 === "bottler-panel") {
+    modal.policyCask = modal.policyCask === id3 ? null : id3;
     render2();
     return;
   }
