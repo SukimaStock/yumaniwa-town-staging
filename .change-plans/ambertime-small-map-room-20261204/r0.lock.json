@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ebd4f975cb74f30f0dd5cfee2e370680c8415fe6263a91af33b07bab29c793cb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-small-map-room-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show only the room walls and floor behind the opened small map.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "eab599c8a528a9da580cc1eb0673f253a4ce66a6",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-small-map-room-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Hide room furniture and the sales board in small map mode while retaining walls and floor.",
+      "Restore the room and interactive sales board on closing the map without changing selected shop, trading state, map size, large map, pan, or zoom.",
+      "Update the Staging asset revision as needed and run focused interaction and rendering regressions."
+    ],
+    "ownerDecisions": [
+      "2026-12-04: Owner approved the small map wall/floor-only view with furniture and sales board hidden, preserving map layout and restoration."
+    ],
+    "rulesApplied": [
+      "Staging candidate work uses a Standard WORK Plan Lock. Display-only scope."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check actual small map display, large/normal transitions, close/reopen, selected shop, sales-room restore, and keyboard/touch behavior; verify served Staging files. Physical iPhone Safari unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert local small-map presentation adjustments and restore the prior cache revision.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
