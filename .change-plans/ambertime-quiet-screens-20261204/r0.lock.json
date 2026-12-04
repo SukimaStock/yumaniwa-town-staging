@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "0eafbe257fc9173072b5e50bca316af45f2a620da2608bf548eac8d46d9d2689",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-quiet-screens-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Reduce duplicate information in six approved AmberTime v69 screens.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "4c2999e2f7c0ad057e128eee518978bfdbd7cd38",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-quiet-screens-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Keep tenure at the generation review entry and leave full statistics reachable under history.",
+      "Show per-cask conditions on request and preserve visible faults.",
+      "Simplify wholesale delivery totals and department reservation wording, preserving limits, initial listing, and cancellation information.",
+      "Remove cumulative deliveries only from the map summary and keep them in details. Show supply-delegation help when hired."
+    ],
+    "ownerDecisions": [
+      "2026-12-04: Author adopted all six recommendations and requested implementation in Staging."
+    ],
+    "rulesApplied": [
+      "Staging candidate work uses a Standard WORK Plan Lock. Display-only scope."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify representative normal and edge states for six surfaces, relevant sales regressions, and review exact diff; distinguish any unavailable physical-device coverage."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the presentation change and refresh the Staging script revision.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
