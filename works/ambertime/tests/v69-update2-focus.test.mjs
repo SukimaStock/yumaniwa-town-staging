@@ -140,6 +140,7 @@ test('touch and keyboard keep focus on the current room, dialog, notice and reca
         const back=page.locator('#entry-back');
         assert.equal(await back.evaluate(n=>n===document.activeElement && getComputedStyle(n).outlineStyle==='none'),true);
         await back.tap();
+        await page.locator('#entry-new:enabled').waitFor();
         await page.locator('#entry-new').focus();
         await page.keyboard.press('Enter');
         assert.equal(await back.evaluate(n=>n===document.activeElement && n.matches(':focus-visible')),true);
