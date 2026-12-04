@@ -792,6 +792,8 @@ html[data-font-state=ready] #action-dialog .ui-number{font-size:inherit!importan
 
 /* Pointer-opened headings are announcement targets, not outlined controls.
    Keyboard entry starts at the close button; keyboard focus remains visible. */
+#close-dialog[hidden]{display:none!important}
+#entry-screen[data-input=pointer] #entry-back:focus,
 #action-dialog[data-input=pointer] #dialog-title:focus{outline:none}
 #action-dialog[data-input=keyboard] #dialog-title:focus-visible{outline:3px solid #f7cd58;outline-offset:2px}
 #action-dialog .dialog-heading h2{padding-top:8px}
@@ -1940,7 +1942,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=quiet-screens-20261204"></script>
+<script src="./v69/game.js?rev=quiet-recall-controls-20261204"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

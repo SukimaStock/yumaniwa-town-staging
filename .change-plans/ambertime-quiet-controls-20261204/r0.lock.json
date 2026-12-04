@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "92d3dfc1161a81941323f0c2e7266e526e9bcf85967bdddacf12280b3a7cbd22",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-quiet-controls-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Simplify AmberTime focus and exit controls on touch, recollection, history, and staff-related screens.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "742f370a6be658a1db213a6f4dbe0937ff219a11",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-quiet-controls-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Scope title focus outline to keyboard use; prevent spurious focus highlighting in pending and fresh-save flows while keeping keyboard and accessible focus.",
+      "Simplify the recall player backdrop and controls: remove redundant header dismissal, suppress unavailable previous and single-frame count, preserve completion and return paths.",
+      "Use a single return action in history and remove redundant dismissal from staff, ledger and stockist panels while retaining necessary exits.",
+      "Update Staging asset revision and add or adjust relevant runtime tests."
+    ],
+    "ownerDecisions": [
+      "2026-12-04: Author adopted the second subtraction audit on title outlines, recall display, redundant exits and safe focus, and requested Staging implementation."
+    ],
+    "rulesApplied": [
+      "Staging candidate work uses a Standard WORK Plan Lock. Display-only scope."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check touch versus keyboard focus, opening/closing/return paths, recall first/last/only scene, previous when available, backdrop, and pending/new-save focus. Compare existing test failures with the base. Physical iPhone Safari remains unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the presentation change and refresh the Staging script revision.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

@@ -18743,7 +18743,7 @@ var STYLES = `
 .at-recall-player[data-intro=last]::backdrop,.at-recall-player[data-intro=first]::backdrop,.at-recall-player[data-intro=quiet]::backdrop{animation:none;background:#19141e}
 @keyframes recall-curtain{from{opacity:0}to{opacity:1}}
 .at-recall-player nav svg{display:block;margin:auto}
-.at-recall-player::backdrop{background:#19141eee}
+.at-recall-player::backdrop{background:#19141e}
 .at-recall-player *{box-sizing:border-box}
 .at-recall-player header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
 .at-recall-player h2,.at-recall-player p{margin:0;font:inherit}
@@ -18752,7 +18752,10 @@ var STYLES = `
 .at-recall-player button:disabled{opacity:1;color:#898b97;background:#242735;border-color:#484b59;cursor:default}
 .at-recall-player button:hover:not(:disabled){background:#282832;border-color:#f0e6c8}
 .at-recall-player button:focus-visible{outline:2px solid #dca050;outline-offset:3px}
-.at-recall-player [data-recall-action=close]{width:44px;flex:none;padding:4px;font-size:24px}
+.at-recall-player[data-input=pointer] #at-recall-title:focus{outline:none}
+.at-recall-player[data-input=keyboard] #at-recall-title:focus{outline:2px solid #dca050;outline-offset:2px}
+.at-recall-player [data-recall-action=close]{display:block;margin:0 auto 6px;background:transparent;border-color:transparent}
+.at-recall-player [data-recall-action=close][hidden]{display:none}
 .at-recall-player .at-recall-picture{display:flex;justify-content:center;align-items:center;width:100%;min-height:0;border:0;padding:12px 0;background:transparent}
 .at-recall-player .at-recall-picture:hover:not(:disabled){background:transparent}
 .at-recall-player .at-recall-picture:disabled{opacity:1;cursor:default}
@@ -18766,7 +18769,7 @@ var STYLES = `
 .at-recall-player nav button{padding-inline:8px;min-width:44px;background:transparent;border-color:transparent}
 .at-recall-player nav [data-recall-action=previous]{justify-self:end}
 .at-recall-player nav [data-recall-action=next]{grid-column:3;justify-self:start}
-.at-recall-player nav [data-recall-action=toggle]:disabled{visibility:hidden}
+.at-recall-player nav [data-recall-action=toggle]:disabled,.at-recall-player nav [data-recall-action=previous]:disabled{visibility:hidden}
 .at-recall-player [data-recall-counter]{margin-left:auto;white-space:nowrap;font-size:.85em;color:#c1bdb0}
 .at-recall-player nav [data-recall-action=next].is-final:not(:disabled){border-color:#d3ad68;background:#685038}
 @media(max-height:480px){.at-recall-player .at-recall-caption{padding-block:12px;min-height:0}}
@@ -18807,12 +18810,13 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   const dialog = document2.createElement("dialog");
   dialog.className = "at-recall-player";
   dialog.setAttribute("aria-labelledby", "at-recall-title");
-  dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span><button type="button" data-recall-action="close" aria-label="\u56DE\u60F3\u3092\u9589\u3058\u308B">\xD7</button></header>
+  dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span></header>
  <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
  <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
- <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>`;
+ <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>
+ <button type="button" data-recall-action="close" hidden>歩みへ戻る</button>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
@@ -18973,12 +18977,18 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     $3("[data-recall-beat-cue]").textContent = '';
     $3("[data-recall-sentence]").textContent = view.silent ? '' : view.sentence;
     $3('.at-recall-caption').classList.toggle('is-silent',!!view.silent);
-    $3("[data-recall-counter]").textContent = `${index + 1} / ${playing.length}`;
+    const counter = $3("[data-recall-counter]");
+    counter.hidden = playing.length === 1;
+    counter.textContent = counter.hidden ? "" : `${index + 1} / ${playing.length}`;
+    const exit = $3('[data-recall-action="close"]');
+    exit.hidden = mode === "handover" || last;
+    exit.textContent = mode === "history" ? "歩みへ戻る" : "閉じる";
     forward.classList.toggle("is-final", last);
     previous.disabled = index === 0;
     picture.disabled = last;
     $3('[data-recall-action="pending"]').hidden = !(last && mode === "handover" && onPending);
-    const label = last ? (mode === "handover" ? "次の代へ" : "閉じる") : "次の場面";
+    const finalLabel = mode === "handover" ? "次の代へ" : mode === "history" ? "歩みへ戻る" : "閉じる";
+    const label = last ? finalLabel : "次の場面";
     forward.setAttribute("aria-label", label);
     if (last) forward.textContent = label;
     else forward.innerHTML = recallControlIcon("next");
@@ -19114,6 +19124,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     finishing = false;
     $3("#at-recall-title").textContent = options.title ?? "\u4E8C\u4EE3\u76EE\u306E\u56DE\u60F3";
     returnFocus = document2.activeElement;
+    dialog.dataset.input = pointerInteraction ? "pointer" : "keyboard";
     const start = () => {
       dialog.removeAttribute("data-intro");
       picture.removeAttribute("data-intro-cask");
@@ -20072,7 +20083,11 @@ var modalReturnObject = null;
 var pointerInteraction = false;
 var inputMode = (pointer) => {
   pointerInteraction = pointer;
-  $2("action-dialog").dataset.input = pointer ? "pointer" : "keyboard";
+  $2("entry-screen").dataset.input = pointer ? "pointer" : "keyboard";
+  const input = pointer ? "pointer" : "keyboard";
+  $2("action-dialog").dataset.input = input;
+  const recall = document.querySelector(".at-recall-player[open]");
+  if (recall) recall.dataset.input = input;
 };
 document.addEventListener("pointerdown", () => inputMode(true), true);
 document.addEventListener("keydown", () => inputMode(false), true);
@@ -20694,7 +20709,7 @@ function openGenerationRecall() {
       const detail = $2("dialog-body").querySelector(".generation-pending");
       if (detail) {
         detail.open = true;
-        detail.querySelector("summary")?.focus();
+        restoreKeyboardFocus(detail.querySelector("summary"), $2("action-dialog"));
         detail.scrollIntoView?.({ block: "nearest" });
       }
     } : null;
@@ -22895,7 +22910,13 @@ function syncModal() {
   dialog.dataset.kind = kind2;
   const scope = [room, kind2, modal.id ?? modal.caskId ?? modal.shopId ?? modal.key ?? modal.job ?? ""].join("/");
   dialog.dataset.focusScope = scope;
-  $2("close-dialog").hidden = kind2 === "decision" || kind2 === "generation-review" || kind2 === "first-bottle-complete" || kind2 === "world-map" && modal.source === "unlock";
+  const footer = $2("dialog-actions");
+  if (kind2 === "stockist" && modal.parent?.kind === "ledger-release") {
+    footer.querySelectorAll('[data-action="cancel"], [data-action="stockists-back"]').forEach(node => node.remove());
+  }
+  const singleExitPanel = ["staff-panel", "bottler-panel", "supply-staff-panel", "staff-manager", "ledger", "ledger-release", "ledger-shop", "ledger-cask", "ledger-recipe", "ledger-recipe-comparison", "history", "history-generation", "stockists", "stockist", "market-retail-info"].includes(kind2);
+  const footerExit = singleExitPanel && footer.querySelector('[data-close="true"], [data-return="true"]');
+  $2("close-dialog").hidden = !!footerExit || kind2 === "decision" || kind2 === "generation-review" || kind2 === "first-bottle-complete" || kind2 === "world-map" && modal.source === "unlock";
   if (!dialog.open) {
     $2("dialog-title").removeAttribute("tabindex");
     dialog.showModal();
