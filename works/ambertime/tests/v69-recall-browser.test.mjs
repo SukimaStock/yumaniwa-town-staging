@@ -41,6 +41,18 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     },bgmOn);
     await page.goto(origin+'?debug=1&audio-test=1');
     await tap('#entry-continue');
+    const landing=page.locator('#action-dialog[data-kind="generation-review"]');
+    const openRecall=landing.locator('[data-action="generation-recall"]');
+    await openRecall.waitFor();
+    const period=await landing.locator('#dialog-body').innerText();
+    assert.match(period, /年.*〜.*年/);
+    assert.doesNotMatch(period, /造ったお酒|販売・納品/);
+    await tap('[data-action="generation-history"]');
+    const history=page.locator('#action-dialog[data-kind="history"]');
+    assert.match(await history.locator('.generation-summary').innerText(), /販売.納品 合計242本/);
+    await history.getByRole('button',{name:'振り返りへ戻る'}).tap();
+    assert.equal(await landing.locator('#dialog-body').innerText(),period);
+    await openRecall.tap();
     const player=page.locator('.at-recall-player[open]');
     const next=player.locator('[data-recall-action="next"]');
     await player.waitFor();
@@ -112,6 +124,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
       assert.equal(restored.operations.length,savedOperations);
       await page.reload();
       await tap('#entry-continue');
+      await openRecall.tap();
       await next.waitFor();
       for (let n=1;n<total;n++) await next.click();
       assert.equal(await plaque.innerText(),text);

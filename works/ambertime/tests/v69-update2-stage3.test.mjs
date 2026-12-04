@@ -162,7 +162,7 @@ test('touch drawer ends at the map or selected report and preserves the full cam
         assert.equal(await report.locator('strong').textContent(), await pin.getAttribute('aria-label'));
         assert.deepEqual(await box(map), frame);
         assert.ok((await box(drawer))[3] > bounds[3]);
-        assert.match(await report.locator('.m0-report-metrics').innerText(), /買取可能.*本\s+納品累計.*本/);
+        assert.match(await report.locator('.m0-report-metrics').innerText(), /^買取可能\s*\d+本$/);
         assert.doesNotMatch(await report.innerText(), /今月の出荷なし/);
         assert.deepEqual(await report.locator('button').allTextContents(), ['店情報','販売室へ']);
         if (mode === 'half') {
@@ -231,12 +231,21 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     assert.ok((await page.locator('.market-return').innerText()).includes('1本の入金 £'+expected.direct.toFixed(2)));
     await tap('[data-market-cancel="return"]');
     await hand.click();
+    const wholesaleTarget=page.locator('[data-market-place="overseas-import-desk"]');
+    const remaining=Number((await wholesaleTarget.innerText()).match(/買取可能 (\d+)本/)[1]);
+    await tap('[data-market-portion="all"]');
+    await wholesaleTarget.click();
+    const capped=await page.locator('.market-return').innerText();
+    const cappedCount=Number(capped.match(/へ (\d+)本/)[1]);
+    assert.equal(capped.includes('今月の買取残り '+remaining+'本'),cappedCount===remaining);
+    await tap('[data-market-cancel="delivery"]');
     await tap('[data-market-portion="5"]');
-    await tap('[data-market-place="overseas-import-desk"]');
+    await wholesaleTarget.click();
     const pane=page.locator('.market-return'), content=await pane.innerText();
     const count=Number(content.match(/へ (\d+)本/)[1]);
     const total=Math.round(expected.wholesale*count*100)/100;
-    assert.ok(content.includes('1本の入金 £'+expected.wholesale.toFixed(2)));
+    assert.doesNotMatch(content, /1本の入金/);
+    assert.equal(content.includes('今月の買取残り '+remaining+'本'),count===remaining);
     assert.ok(content.includes('合計 £'+total.toFixed(2)));
     await tap('[data-market-confirm="deliver"]');
     await page.waitForFunction(()=>!document.querySelector('.market-return'));
