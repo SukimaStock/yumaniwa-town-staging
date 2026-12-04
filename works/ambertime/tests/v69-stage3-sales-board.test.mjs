@@ -8,8 +8,10 @@ const key = 'sukimastock.local-ambertime.main.v69';
 const origin = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
 
 async function formalOffer() {
-  const ctx = vm.createContext({structuredClone, Event, console, setTimeout, clearTimeout, performance,
-    matchMedia:()=>({matches:true,addEventListener(){}}), addEventListener(){},
+  let reducedMotion=true;
+  const ctx = vm.createContext({structuredClone, Event, CustomEvent, console, performance,
+    setTimeout:(...args)=>setTimeout(...args),clearTimeout:(...args)=>clearTimeout(...args),
+    matchMedia:()=>({matches:reducedMotion,addEventListener(){}}), addEventListener(){},
     document:{documentElement:{dataset:{}}, dispatchEvent(){}}});
   vm.runInContext('globalThis.window=globalThis',ctx);
   vm.runInContext(await readFile(new URL('v69/preview-cases-a.js',app),'utf8'),ctx);
@@ -46,13 +48,13 @@ async function formalOffer() {
     return;
     }
     ${marker}`),ctx);
-  return {raw:ctx.raw,...ctx.fixture};
+  return {raw:ctx.raw,...ctx.fixture,setReducedMotion:value=>{reducedMotion=value;}};
 }
 
 let boardFixture;
-async function departmentBoard() {
+async function departmentBoard({geometry=false,reducedMotion=true,initial=null,deferSave=false}={}) {
   const fixture = await (boardFixture ??= formalOffer());
-  let current = structuredClone(fixture.game);
+  let current = structuredClone(initial??fixture.game),pendingSave=null;
   const handlers = new Map();
   // Only the DOM is simulated; rendering, selection, quotes and operations use
   // the shipped v69 bundle and the existing replay-derived department offer.
@@ -62,14 +64,94 @@ async function departmentBoard() {
   const scene = {dataset:{viewport:JSON.stringify({scale:1,offsetX:0,offsetY:0})}};
   const doc = {hidden:false,activeElement:null,body:{append(){}},addEventListener(){},
     getElementById:id=>id==='market-board'?root:id==='scene-root'?scene:null};
+  const motion=geometry?marketGeometry(root,doc):null;
+  fixture.setReducedMotion(reducedMotion);
   const ui = fixture.createMarketUI({document:doc,model:fixture.model,state:()=>current,
-    art:()=>'<svg></svg>',act:transaction=>{current=transaction(current);return true;},
+    art:()=>'<svg></svg>',act:transaction=>{
+      const next=transaction(current);
+      if(deferSave)return new Promise(resolve=>{pendingSave=success=>{if(success)current=next;resolve(success);};});
+      current=next;return true;
+    },
     openProduct(){},openStockist(){},scopeForState:s=>({shops:fixture.shops(s),requestedStage:3,
       allowedStages:[1,2,3]})});
-  const offer=current.shop.offer, release=current.releases.find(r=>r.id===offer.sourceReleaseId);
+  const offer=fixture.game.shop.offer, release=fixture.game.releases.find(r=>r.id===offer.sourceReleaseId);
   ui.update({visible:true,sessionActive:true});
-  return {ui,root,productId:release.productId,read:()=>current,replace:s=>{current=s;},
+  return {ui,root,doc,motion,model:fixture.model,selectionId:offer.selectionId,productId:release.productId,
+    read:()=>current,replace:s=>{current=s;},save:success=>{assert.ok(pendingSave);pendingSave(success);pendingSave=null;},
     click:dataset=>handlers.get('click')({target:{closest:()=>({dataset,disabled:false})}})};
+}
+
+function marketGeometry(root,doc) {
+  const records=[],overlays=new Set(),props=new Map();
+  const rect=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+  const frame=rect(10,90,336,470),paneBox=rect(10,205,336,355),handBox=rect(120,130,24,32);
+  const contains=(attribute,value)=>root.innerHTML.includes(attribute+'="'+value+'"');
+  const animation=(node,frames,options)=>{
+    let finish;
+    const record={node,frames:structuredClone(frames),options:{...options},dataset:{...node.dataset},
+      style:{...node.style},cancelled:false,done:false};
+    const finished=new Promise(resolve=>{finish=()=>{record.done=true;resolve();};});
+    record.finish=finish;records.push(record);
+    return {finished,cancel(){record.cancelled=true;finish();}};
+  };
+  const element=(box,parent=null)=>{
+    const node={dataset:{},style:{},className:'',innerHTML:'<svg></svg>',textContent:'',scrollLeft:0,scrollTop:0,
+      getBoundingClientRect:()=>box,contains:()=>true,querySelector:()=>null,querySelectorAll:()=>[],
+      closest:selector=>selector.includes('market-partners')?parent:null,
+      setAttribute(){},removeAttribute(){},append:child=>overlays.add(child),remove:()=>overlays.delete(node)};
+    node.classList={add:name=>{node.className+=' '+name;},contains:name=>node.className.split(' ').includes(name)};
+    node.animate=(frames,options)=>animation(node,frames,options);
+    return node;
+  };
+  const pane=element(paneBox),hand=element(handBox),handCount=element(rect(150,132,30,22));
+  const handShelf=element(rect(105,120,230,70));
+  const shops=new Map();
+  for(const [id,top] of [['retail',215],['town-liquor',300],['department',390]]) {
+    const shop=element(rect(20,top,316,80),pane),shelf=element(rect(175,top+10,155,60),pane);
+    const stock=element(rect(205,top+10,95,60),pane),bottle=element(rect(220,top+15,24,32),pane);
+    const count=element(rect(250,top+17,30,22),pane),icon=element(rect(34,top+10,24,28),pane);
+    shop.dataset.marketShop=id;
+    stock.querySelector=selector=>selector==='.market-count'?count:selector==='.market-bottle'?bottle:null;
+    bottle.closest=count.closest=selector=>selector.includes('market-stock')?stock:selector.includes('market-partners')?pane:null;
+    shop.querySelector=selector=>selector==='.market-store-icon'?icon:null;
+    shops.set(id,{shop,shelf,stock,bottle,count,icon,target:element(shop.getBoundingClientRect(),pane)});
+  }
+  const department=shops.get('department');
+  const reservation=element(department.stock.getBoundingClientRect(),pane);
+  reservation.closest=selector=>selector.includes('market-stock-row')?department.stock:pane;
+  const query=selector=>{
+    let match;
+    if((match=selector.match(/data-market-release="([^"]+)"/)))return !contains('data-market-release',match[1])?null:selector.includes('market-count')?handCount:hand;
+    if((match=selector.match(/data-market-department="([^"]+)"/)))return contains('data-market-department',match[1])?reservation:null;
+    if((match=selector.match(/data-department-receipt="([^"]+)"/)))return contains('data-department-receipt',match[1])?department.stock:null;
+    if((match=selector.match(/data-market-(shop|place)="([^"]+)"/))) {
+      const parts=shops.get(match[2]);
+      if(!parts||!contains('data-market-'+match[1],match[2]))return null;
+      return match[1]==='place'?parts.target:selector.includes('market-store-icon')?parts.icon:parts.shop;
+    }
+    return selector==='.market-partners'?pane:null;
+  };
+  const list=selector=>selector.includes('market-flight')||selector.includes('market-delta')?[...overlays]:
+    selector==='[data-market-shop]'?[...shops.values()].filter(s=>contains('data-market-shop',s.shop.dataset.marketShop)).map(s=>s.shop):
+    selector.includes('market-stock-list')?[handShelf,...[...shops.values()].map(s=>s.shelf)]:[];
+  Object.assign(root,{querySelector:query,querySelectorAll:list,getBoundingClientRect:()=>frame,append:node=>overlays.add(node)});
+  root.style.setProperty=(name,value)=>props.set(name,value);
+  root.style.getPropertyValue=name=>props.get(name)??'';
+  pane.querySelectorAll=list;
+  const originalGet=doc.getElementById;
+  doc.getElementById=id=>{
+    if(id==='market-shelf-hand')return handShelf;
+    for(const [shop,parts] of shops) {
+      if(id==='market-shelf-'+shop&&contains('id',id))return parts.shelf;
+      if(id.startsWith('market-stock-'+shop+'-')&&contains('id',id))return parts.stock;
+    }
+    return originalGet(id);
+  };
+  doc.createElement=()=>element(rect(0,0,24,32));
+  doc.dispatchEvent=()=>{};
+  return {records,overlays,handBox,department,finish:async()=>{
+    for(let step=0;step<12;step++) {for(const record of records)if(!record.done)record.finish();await Promise.resolve();}
+  }};
 }
 
 test('the visibly selected department bottle works automatically, after room return and after placing elsewhere',async()=>{
@@ -133,6 +215,141 @@ test('correcting a department selection clears its warning and retains unrelated
   h.ui.update({visible:true,sessionActive:true,notice:external});
   await h.click({marketRelease:String(h.productId)});
   assert.ok(h.root.innerHTML.includes(external),'bottle selection must retain an external notice');
+});
+
+test('department deposits move from hand to the reserved shelf only after a successful save',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  for(const success of [false,true]) {
+    const h=await departmentBoard({geometry:true,reducedMotion:false,deferSave:true});
+    t.after(()=>h.ui.reset());
+    if(success) {
+      const hand=h.model.storeMarketInventory(h.read(),h.productId).hand;
+      h.replace(h.model.setMarketRetail(h.read(),{productId:h.productId,count:hand-5}));
+      h.ui.update({visible:true,sessionActive:true});
+    }
+    const initial=JSON.stringify(h.read());
+    await h.click({marketPlace:'department'});
+    await h.click({marketCancel:'department'});
+    assert.equal(h.motion.records.length,0,'backing out must not move a bottle');
+    assert.equal(JSON.stringify(h.read()),initial);
+    await h.click({marketPlace:'department'});
+    const confirming=h.click({marketConfirm:'department'});
+    assert.equal(h.motion.records.length,0,'an unresolved save must not move a bottle');
+    assert.equal(JSON.stringify(h.read()),initial);
+    h.save(success);
+    // The UI runs in the bundle's VM realm; let its awaited save settle before
+    // inspecting the motion, without completing any recorded animation.
+    for(let step=0;step<8&&!h.motion.records.length;step++)await Promise.resolve();
+    assert.equal(h.ui.presentingDispatch,success,'month progress is held only for the saved deposit motion');
+    await h.motion.finish();
+    await confirming;
+    const flights=h.motion.records.filter(r=>r.node.className==='market-flight');
+    if(!success) {
+      assert.equal(flights.length,0,'a failed save must not present a deposit');
+      assert.equal(JSON.stringify(h.read()),initial);
+      continue;
+    }
+    assert.equal(h.read().department.interests.find(i=>i.selectionId===h.selectionId).pendingDelivery.count,5);
+    assert.equal(h.model.storeMarketInventory(h.read(),h.productId).hand,0,
+      'the captured hand origin must survive depositing the final five bottles');
+    assert.equal(flights.length,1);
+    assert.equal(flights[0].style.left,h.motion.handBox.left+'px');
+    assert.equal(flights[0].style.top,h.motion.handBox.top+'px');
+    const destination=h.motion.department.bottle.getBoundingClientRect();
+    assert.equal(flights[0].frames.at(-1).transform,
+      `translate(${destination.left-h.motion.handBox.left}px,${destination.top-h.motion.handBox.top}px)`);
+    assert.equal(flights[0].cancelled,false);
+    assert.equal(h.ui.presentingDispatch,false);
+    const operations=h.read().operations.length;
+    await h.click({marketDepartment:h.selectionId});
+    const cancelling=h.click({marketConfirm:'department-cancel'});
+    h.save(true);
+    await cancelling;
+    assert.equal(h.read().operations.length,operations+1);
+    assert.equal(h.read().department.interests.some(i=>i.pendingDelivery),false);
+    assert.equal(h.motion.records.filter(r=>r.node.className==='market-flight').length,1,
+      'cancelling a reservation must not play another deposit');
+  }
+});
+
+test('an older monthly feedback timeout cannot cancel a newly saved department deposit',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const h=await departmentBoard({geometry:true,reducedMotion:false});
+  t.after(()=>h.ui.reset());
+  const before=h.model.setMarketRetail(h.model.listBottles(h.read(),h.productId),{productId:h.productId,count:5});
+  const after=h.model.tickDistillery(before,before.core.month);
+  assert.ok(after.core.lastMonth.sales.some(s=>!s.shopId&&s.sold>0));
+  h.replace(after);
+  h.ui.update({visible:true,sessionActive:true});
+  h.ui.consume(before,after);
+  await h.motion.finish();
+  t.mock.timers.tick(1100);
+  h.ui.cancel(); // The normal pointerdown path cancels old motions, not timers.
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing?.department,true);
+  const confirming=h.click({marketConfirm:'department'});
+  for(let step=0;step<8;step++)await Promise.resolve();
+  const flight=h.motion.records.filter(r=>r.node.className==='market-flight').at(-1);
+  assert.equal(flight.options.duration,300);
+  assert.equal(h.ui.presentingDispatch,true);
+  t.mock.timers.tick(200); // The preceding sale's original 1300ms deadline.
+  for(let step=0;step<8;step++)await Promise.resolve();
+  assert.equal(flight.cancelled,false,'the previous monthly timer must not interrupt the new deposit');
+  assert.equal(h.ui.presentingDispatch,true,'the unfinished deposit must still hold month progress');
+  await h.motion.finish();
+  await confirming;
+  assert.equal(h.ui.presentingDispatch,false);
+});
+
+test('saved monthly department deliveries absorb once alongside ordinary sales, with hidden and reduced-motion suppression',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  for(const variant of [{ordinary:false},{ordinary:true},{hidden:true},{reduced:true}]) {
+    const h=await departmentBoard({geometry:true,reducedMotion:!!variant.reduced});
+    t.after(()=>h.ui.reset());
+    const offer=h.read().shop.offer;
+    let before=h.model.acceptShopDelivery(h.model.listBottles(h.read(),h.productId),h.productId,5,'department',offer.id);
+    if(variant.ordinary)before=h.model.setMarketRetail(before,{productId:h.productId,count:5});
+    h.replace(before);
+    h.ui.update({visible:true,sessionActive:true});
+    h.doc.hidden=!!variant.hidden;
+    const after=h.model.tickDistillery(before,before.core.month);
+    assert.equal(after.shop.deliveries.filter(d=>d.selectionId===h.selectionId).length,1);
+    if(variant.ordinary)assert.ok(after.core.lastMonth.sales.some(s=>!s.shopId&&s.sold>0));
+    h.replace(after);
+    h.ui.consume(before,after);
+    const flights=()=>h.motion.records.filter(r=>r.dataset.kind==='department-delivery-flight');
+    if(variant.hidden||variant.reduced)assert.equal(flights().length,0);
+    else {
+      assert.equal(flights().length,1);
+      assert.equal(Number(flights()[0].dataset.units),5);
+      assert.equal(flights()[0].cancelled,false,'ordinary sales must not cancel the department flight');
+      const sprite=h.motion.department.bottle.getBoundingClientRect(),icon=h.motion.department.icon.getBoundingClientRect();
+      const end=flights()[0].frames.at(-1).transform.match(/translate\(([-.\d]+)px,\s*([-.\d]+)px\)/);
+      assert.ok(end);
+      assert.ok(Math.abs(sprite.left+sprite.width/2+Number(end[1])-icon.left-icon.width/2)<=3);
+      assert.ok(Math.abs(sprite.top+sprite.height/2+Number(end[2])-icon.top-icon.height/2)<=3);
+      h.ui.consume(before,after);
+      assert.equal(flights().length,1,'the same saved delivery must not play twice');
+      assert.equal(flights()[0].cancelled,false,'a duplicate consume must not cancel the original flight');
+      if(variant.ordinary) {
+        const ordinary=h.motion.records.filter(r=>r.dataset.kind==='sale-flight');
+        assert.ok(ordinary.length>0);
+        assert.ok(ordinary.every(r=>!r.cancelled));
+      }
+    }
+    await h.motion.finish();
+    t.mock.timers.tick(1500);
+    await Promise.resolve();
+    assert.equal(h.root.innerHTML.includes('data-department-receipt='),false,'delivery feedback must expire');
+    h.doc.hidden=false;
+    h.ui.update({visible:true,sessionActive:true});
+    h.ui.consume(after,after);
+    assert.equal(flights().length,variant.hidden||variant.reduced?0:1);
+    const reloaded=await departmentBoard({geometry:true,reducedMotion:false,initial:after});
+    t.after(()=>reloaded.ui.reset());
+    reloaded.ui.consume(after,after);
+    assert.equal(reloaded.motion.records.length,0,'loading a completed delivery must not replay its animation');
+  }
 });
 
 test('queued and accepted invitations keep independent identifiers on the department shelf',async()=>{
