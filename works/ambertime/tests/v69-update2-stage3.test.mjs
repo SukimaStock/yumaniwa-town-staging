@@ -60,6 +60,7 @@ async function career(browser, [width,height,dpr]) {
     // Test-only access to the notice-opened dialog and a previously saved camera.
     if (path === 'v69/game.js') body = body.toString().replace('boot();\nif (debugEnabled', `
       window.stage3Test = {
+        scene: () => scene2,
         openDialog:openDailyMap,
         presetCamera: () => setMapBrowse({...currentMapBrowse(), transforms:{2:{zoom:2,panX:12,panY:8}}}),
         standard:id => salePrices(game,id).standard,
@@ -254,6 +255,90 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     const receipt=receipts.at(-1);
     assert.equal(receipt.unitPrice,expected.wholesale);
     assert.equal(receipt.revenue,total);
+    await page.close();
+  });
+});
+
+test('small map keeps the wall, floor and room navigation while hiding the room furniture and shelves',browserOptions,async()=>{
+  await browserSession(async browser=>{
+    const page=await career(browser,sizes[0]);
+    const tap=selector=>page.locator(selector).first().tap();
+    const drawer=page.locator('#m0-observation'),board=page.locator('#market-board');
+    const setRoom=async room=>{
+      await tap('[data-room="'+room+'"]:visible');
+      await page.waitForFunction(value=>document.body.dataset.room===value,room);
+    };
+    const scenePixels=()=>page.evaluate(()=>{
+      const s=window.stage3Test.scene(), v=s.viewport;
+      const pixels=s.ctx.getImageData(0,0,s.canvas.width,s.canvas.height).data;
+      function at(x,y){
+        const px=Math.floor((v.offsetX+(x+.5)*3*v.scale)*v.dpr);
+        const py=Math.floor((v.offsetY+(y+.5)*3*v.scale)*v.dpr);
+        const i=(py*s.canvas.width+px)*4;
+        return pixels[i]*65536+pixels[i+1]*256+pixels[i+2];
+      }
+      let wallChanges=0, floorChanges=0;
+      for(let y=42;y<122;y++)for(let x=10;x<110;x++){
+        const mortar=y%5===0 || x%16===8*(Math.floor(y/5)%2);
+        if(at(x,y)!==(mortar?0x35353e:0x41414b))wallChanges++;
+      }
+      for(let y=159;y<170;y++)for(let x=10;x<110;x++){
+        const expected=x%12===0?0x3c281e:x%12===1?0xa0785a:0x644632;
+        if(at(x,y)!==expected)floorChanges++;
+      }
+      return {wallChanges,floorChanges};
+    });
+    await setRoom('distill');
+    await page.waitForFunction(()=>window.stage3Test.scene().fontSettled);
+    assert.ok((await scenePixels()).wallChanges>0,'distillery equipment appears before the map opens');
+    await tap('#open-world-map');
+    for(const room of ['distill','sales','warehouse']){
+      if(room!=='distill')await setRoom(room);
+      await page.waitForFunction(()=>document.querySelector('#m0-observation').dataset.mode==='half');
+      assert.ok(await drawer.isVisible());
+      assert.equal(await board.isVisible(),false);
+      assert.ok(await page.locator('#toggle-time').isVisible());
+      assert.ok(await page.locator('#room-nav [data-room="distill"]').isVisible());
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.deepEqual(await scenePixels(),{wallChanges:0,floorChanges:0},room);
+      const hiddenTools=room==='distill'?'#distill-lever, #distill-glass, #start-distill':room==='warehouse'?'#cask-rack [data-cask-id], #go-distill':'#market-board';
+      assert.equal(await page.locator(hiddenTools).evaluateAll(nodes=>nodes.some(node=>
+        node.getClientRects().length>0 && getComputedStyle(node).visibility!=='hidden' &&
+        !node.disabled && !node.closest('[inert]') && getComputedStyle(node).pointerEvents!=='none')),false);
+      if(room==='distill'){
+        await tap('[data-m0="close"]');
+        await drawer.waitFor({state:'hidden'});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        assert.ok((await scenePixels()).wallChanges>0);
+        await tap('#open-world-map');
+      }
+    }
+    const selected=page.locator('.m0-pin[data-m0-shop="overseas-import-desk"]');
+    await selected.tap();
+    const report=drawer.locator('.m0-report');
+    assert.match(await report.innerText(),/Lira Trade/);
+    await tap('[data-m0="inspect"]');
+    await page.locator('#action-dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#action-dialog').waitFor({state:'hidden'});
+    assert.equal(await selected.getAttribute('aria-pressed'),'true');
+    await tap('[data-m0="advance"]');
+    await page.locator('#m0-observation[data-mode=full]').waitFor();
+    await tap('[data-m0="advance"]');
+    await page.locator('#m0-observation[data-mode=half]').waitFor();
+    assert.equal(await selected.getAttribute('aria-pressed'),'true');
+    await tap('[data-m0="close"]');
+    await drawer.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.body.dataset.room==='warehouse');
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok((await scenePixels()).wallChanges>0,'warehouse shelving returns');
+    await tap('#open-world-map');
+    if(await selected.getAttribute('aria-pressed')!=='true')await selected.tap();
+    await tap('[data-m0="trade"]');
+    await drawer.waitFor({state:'hidden'});
+    await board.waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-room'),'sales');
+    assert.ok(await page.locator('[data-market-shop="overseas-import-desk"]').isVisible());
     await page.close();
   });
 });
