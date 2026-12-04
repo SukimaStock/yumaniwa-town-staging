@@ -67,6 +67,29 @@ test('queued and accepted invitations keep independent identifiers on the depart
   assert.equal(JSON.stringify(mixed),before);
 });
 
+test('department reveal is queued once per selection, and not on each render', async()=>{
+  const code = await readFile(new URL('v69/game.js',app),'utf8');
+  const start=code.indexOf('const pendingStoreReveals = [];');
+  const end=code.indexOf('let highlightedStore = null;',start);
+  assert.ok(start>=0 && end>start);
+  const api=new Function('departmentBoardProjects',code.slice(start,end)+'return {queueDepartmentReveal,pendingStoreReveals,seenDepartmentReveals};')(s=>s.projects);
+  const old={selectionId:'a'}, newer={selectionId:'b'};
+  api.queueDepartmentReveal({projects:[old]});
+  assert.deepEqual(api.pendingStoreReveals,['department']);
+  api.pendingStoreReveals.shift();
+  api.queueDepartmentReveal({projects:[old]});
+  assert.deepEqual(api.pendingStoreReveals,[]);
+  api.queueDepartmentReveal({projects:[]});
+  api.queueDepartmentReveal({projects:[newer]});
+  assert.deepEqual(api.pendingStoreReveals,['department']);
+  api.pendingStoreReveals.shift();
+  api.queueDepartmentReveal({projects:[{...newer,pendingDelivery:{count:5}}]});
+  assert.deepEqual(api.pendingStoreReveals,[]);
+  api.seenDepartmentReveals.clear();
+  api.queueDepartmentReveal({projects:[newer]});
+  assert.deepEqual(api.pendingStoreReveals,['department']);
+});
+
 test('department shelf reserves exactly five after confirmation, settles once and survives reload',{
   skip:!process.env.AMBER_BROWSER_MODULE, timeout:120000
 },async()=>{
@@ -96,30 +119,33 @@ test('department shelf reserves exactly five after confirmation, settles once an
         await tap('[data-action="map-continue"]:visible,#close-dialog:visible');
       }
       await tap('[data-room="sales"]:visible');
-      const stages = ['蒸留所','近所','町','地方','全国','世界'];
-      while(!await row.count()) {
-        const stage = await page.locator('.market-stage-label').textContent();
-        const direction = stages.indexOf(stage)>2 ? '-1' : '1';
-        const change = page.locator('[data-market-stage="'+direction+'"]');
-        assert.ok(await change.isEnabled(),'department shelf missing at '+stage);
-        await change.tap();
-      }
+      await row.waitFor({state:'visible'});
+      assert.equal(await page.locator('.market-stage-label').textContent(),'町');
+      assert.ok(await row.locator('.market-shop-name .market-store-icon').isVisible());
+      assert.equal(await row.locator('[data-market-place="department"]').count(),1);
     }
     await page.goto(origin+'?debug=1');
     await salesRoom();
     const initial = await snapshot(), offer=initial.shop.offer;
     const productId = initial.releases.find(r=>r.id===offer.sourceReleaseId).productId;
     const project = '[data-market-department="'+offer.selectionId+'"]';
-    assert.equal(await row.locator('[data-market-place]').count(),0);
-    await tap(project);
+    const place = '[data-market-place="department"]';
+    // The automatic reveal must not force the town again after a manual stage change.
+    await tap('[data-market-stage="-1"]');
+    await row.waitFor({state:'detached'});
+    await page.waitForTimeout(2600);
+    assert.equal(await row.count(),0);
+    await tap('[data-market-stage="1"]');
+    await row.waitFor({state:'visible'});
+    await tap(place);
     assert.equal(await page.locator('[data-market-confirm]').count(),0);
     await tap('[data-market-release="'+productId+'"]');
     await tap('[data-market-portion="1"]');
-    await tap(project);
+    await tap(place);
     assert.match(await page.locator('.market-return').innerText(),/販売を始め/);
     await tap('[data-market-cancel]');
     assert.deepEqual(await snapshot(),initial);
-    await tap(project);
+    await tap(place);
     await page.locator('[data-market-confirm="department"]').evaluate(el=>{el.click();el.click();});
     await page.waitForFunction(()=>window.amberPlacement.snapshot().department.interests.some(i=>i.pendingDelivery));
     const pending = await snapshot(), reservation=pending.department.interests.find(i=>i.selectionId===offer.selectionId);

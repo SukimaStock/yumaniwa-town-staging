@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "34be0ec84b84b371119077c012de0a9d8c5c841a66892e6d2957bf197b4475c0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-department-sales-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Integrate limited department invitations and reservations into the normal sales room interaction.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "e61b053f8e76d1c91a2a4cde038b69b25b263cf9",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-department-sales-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-stage3-sales-board.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Queue a one-time reveal of the town sales row after a persisted new department invitation; notification and legacy information links lead to the same sales row.",
+      "Use normal store heading and shelf placement controls; fixed five-bottle reservation and cancellation remain explicit.",
+      "Remove alternate direct department delivery controls from current store-market dialogs, keep historic details and the existing economic and save operations.",
+      "Retain the limited row only while an invitation, reservation or short delivery receipt is present."
+    ],
+    "ownerDecisions": [
+      "2026-12-04 owner approved normal sales-room operation, one-time town switch, temporary highlight and fixed five-bottle reservation; Staging only."
+    ],
+    "rulesApplied": [
+      "Reuse the existing sales UI and post-save connection reveal; preserve stock, formal operations and save format."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify notification and first entry at other trade stages, hand selection, wrong release or insufficient stock, fixed five reservation, cancellation, next-month settlement, reload, manual stage changes, and ordinary shops on phone viewports."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the UI change; do not change saved records.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

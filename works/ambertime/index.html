@@ -1400,8 +1400,8 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 /* v33: a regional delivery briefly occupies a normal shelf tile before sale. */
 .market-truck-lane{position:fixed;z-index:10;overflow:hidden;pointer-events:none}
 .market-truck-lane svg{display:block}
-#market-board .department-projects{min-width:0;display:grid;gap:2px}
-#market-board .department-projects button{display:flex;align-items:center;justify-content:center;gap:4px;font:inherit;color:inherit;background:#323a3d;min-height:44px;border:1px solid #858995;overflow-wrap:anywhere}
+#market-board .department-offer-label{display:block;flex:none;color:var(--ink);white-space:nowrap;line-height:1.25;padding:calc(4px * var(--market-scale,1));pointer-events:none}
+#market-board [data-market-shop="department"] .market-stock-list:not(:has(.market-stock-row)){pointer-events:none}
 #market-board .department-receipt{display:flex;align-items:center;gap:4px}
 @media(prefers-reduced-motion:no-preference){#market-board .department-receipt .market-bottle{animation:department-delivery 850ms steps(5,end) both}}
 @keyframes department-delivery{to{transform:translateX(-12px);opacity:0}}
@@ -1940,7 +1940,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=final-recall-20261203"></script>
+<script src="./v69/game.js?rev=department-sales-20261204"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 

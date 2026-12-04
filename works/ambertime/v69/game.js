@@ -9315,7 +9315,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   function activeKey() {
     const active2 = doc.activeElement;
     if (!active2 || !root2.contains(active2)) return null;
-    for (const key2 of ["release", "portion", "place", "stock", "details", "confirm", "cancel"]) if (active2.dataset?.["market" + key2[0].toUpperCase() + key2.slice(1)]) return { key: key2, value: active2.dataset["market" + key2[0].toUpperCase() + key2.slice(1)] };
+    for (const key2 of ["release", "portion", "place", "stock", "details", "department", "confirm", "cancel"]) if (active2.dataset?.["market" + key2[0].toUpperCase() + key2.slice(1)]) return { key: key2, value: active2.dataset["market" + key2[0].toUpperCase() + key2.slice(1)] };
     return active2.id === "market-partners" || active2.id?.startsWith("market-shelf-") ? { id: active2.id } : null;
   }
   function rememberPosition() {
@@ -9538,13 +9538,17 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       if (shop.id === "department") {
         const items = projects.map(o => {
           const release = s.releases.find(r => r.id === o.sourceReleaseId);
-          const desc = compactReleaseDate(s, release.productId) + (o.pendingDelivery ? " 翌月5本予約" : " 特選5本");
-          const bottle = o.pendingDelivery ? '<span class="market-bottle" aria-hidden="true">' + art(product(release.productId)) + '</span>' : "";
-          return button2(bottle + '<span>' + esc7(desc) + '</span>', "department", o.selectionId, 'aria-label="' + esc7(brandName(s, release.productId) + " " + desc) + '"');
+          const date = compactReleaseDate(s, release.productId);
+          if (!o.pendingDelivery) return '<span class="department-offer-label">' + esc7(date + "　特選5本") + "</span>";
+          return '<div class="market-stock-row">' + button2('<span class="market-bottle" aria-hidden="true">' + art(product(release.productId)) + '</span><span class="market-date">' + esc7(date) + '</span><span class="market-count">5本予約</span>', "department", o.selectionId, 'class="market-stock" aria-label="' + esc7(brandName(s, release.productId) + " " + date + " 翌月5本予約") + '"') + "</div>";
         }).join("");
         const settled = receipts.map(item => '<span class="department-receipt"><span class="market-bottle">' +
-          art(item.bottle) + '</span>5本 納品　£' + item.revenue.toFixed(2) + '</span>').join("");
-        return listStart + '<section class="market-shop" data-market-shop="department"><strong>大屋百貨店</strong><div class="department-projects">' + items + settled + '</div></section>';
+          art(item.bottle) + '</span>5本 納品　£' + item.revenue.toFixed(2) + "</span>").join("");
+        const canPlace = projects.some(o => !o.pendingDelivery);
+        return listStart + '<section class="market-shop" data-market-shop="department" aria-label="大屋百貨店"><header class="market-shop-heading">' +
+          button2('<span class="market-store-icon" aria-hidden="true">' + iconMarkup("department") + '</span><span class="market-shop-title">' + marketNameMarkupV43("大屋百貨店") + '</span><span aria-hidden="true">' + symbolMarkup("chevronRight") + "</span>", "details", "department", 'class="market-shop-name" aria-label="大屋百貨店の店情報"') +
+          '</header><div class="market-shelf-body"><div class="market-stock-list" id="market-shelf-department" role="group" tabindex="0" aria-label="大屋百貨店の商品一覧">' + items + settled + "</div></div>" +
+          button2("", "place", "department", 'class="market-target" aria-label="大屋百貨店へ5本を届ける" ' + (canPlace && p && inventory.hand > 0 ? "" : "disabled")) + "</section>";
       }
       return `${listStart}<section class="market-shop${mapSelected === shop.id ? " market-map-selected" : ""}" data-market-shop="${shop.id}" aria-label="${shop.name}"><header class="market-shop-heading">${button2(`<span class="market-store-icon" aria-hidden="true">${iconMarkup(shop.id)}</span><span class="market-shop-title">${marketNameMarkupV43(shop.name)}</span><span aria-hidden="true">${symbolMarkup("chevronRight")}</span>`, "details", shop.id, `class="market-shop-name" ${mapSelected === shop.id ? 'aria-current="true"' : ""} aria-label="${shop.name}\u306E\u5E97\u60C5\u5831"`)}</header><div class="market-shelf-body"><div class="market-stock-list" id="market-shelf-${shop.id}" role="group" tabindex="0" aria-label="${shop.name}\u306E\u5546\u54C1\u4E00\u89A7">${rows2[index].map((row) => {
         const item = s.core.products.find((x) => x.id === row.productId);
@@ -9907,10 +9911,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     if (!visible) return;
     let b = event2.target.closest("button");
     if (!b && !editing && event2.target.closest('[data-market-shop="department"]')) {
-      const projects = departmentBoardProjects(state());
-      const release = state().releases.find(r => r.productId === selected);
-      const item = projects.find(o => o.sourceReleaseId === release?.id) ?? (projects.length === 1 ? projects[0] : null);
-      if (item) b = query2('[data-market-department="' + CSS.escape(item.selectionId) + '"]');
+      b = query2('[data-market-place="department"]');
     }
     if (!b || b.disabled || !root2.contains(b)) return;
     const data = b.dataset;
@@ -9936,20 +9937,29 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       return;
     }
     if (departmentBusy) return;
-    if (data.marketDepartment && !editing) {
-      const s = state(), item = departmentBoardProjects(s).find(o => o.selectionId === data.marketDepartment);
-      if (!item) return;
-      const release = s.releases.find(r => r.id === item.sourceReleaseId);
-      if (!item.pendingDelivery && (selected !== release.productId || priceSelection !== selected)) {
-        const hand = D2.storeMarketInventory(s, release.productId).hand;
-        notice = compactReleaseDate(s, release.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
+    if ((data.marketDepartment || data.marketPlace === "department") && !editing) {
+      const s = state(), projects = departmentBoardProjects(s);
+      const release = s.releases.find(r => r.productId === selected);
+      const availableProjects = projects.filter(o => !o.pendingDelivery);
+      const item = data.marketDepartment ? projects.find(o => o.selectionId === data.marketDepartment)
+        : availableProjects.find(o => o.sourceReleaseId === release?.id) ?? (availableProjects.length === 1 ? availableProjects[0] : null);
+      if (!item) {
+        notice = "申し出のあった発売回のビンを手元から選んでください。";
+        signature = "";
+        update({visible, sessionActive:sessionActive2});
+        return;
+      }
+      const requestedRelease = s.releases.find(r => r.id === item.sourceReleaseId);
+      if (!item.pendingDelivery && (selected !== requestedRelease.productId || priceSelection !== selected || D2.storeMarketInventory(s, requestedRelease.productId).hand < 5)) {
+        const hand = D2.storeMarketInventory(s, requestedRelease.productId).hand;
+        notice = compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
         signature = "";
         update({visible, sessionActive:sessionActive2});
         return;
       }
       notice = "";
       editing = {shopId:"department", department:true, offerId:item.id, selectionId:item.selectionId,
-        releaseId:release.id, productId:release.productId, reserved:!!item.pendingDelivery};
+        releaseId:requestedRelease.id, productId:requestedRelease.productId, reserved:!!item.pendingDelivery};
       setEditing(true);
       update({visible, sessionActive:sessionActive2});
       restoreKeyboardFocus(query2("[data-market-confirm]") ?? query2("[data-market-cancel]"), root2);
@@ -10008,7 +10018,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       return;
     }
     if (editing) return;
-    if (data.marketDetails && !["product", "retail"].includes(data.marketDetails) && !marketShops(state()).some((x) => x.id === data.marketDetails)) return;
+    if (data.marketDetails && !["product", "retail"].includes(data.marketDetails) && !(data.marketDetails === "department" && departmentBoardProjects(state()).length) && !marketShops(state()).some((x) => x.id === data.marketDetails)) return;
     if (data.marketDetails) {
       modalFocus = activeKey();
       if (data.marketDetails === "product") {
@@ -19726,6 +19736,7 @@ function activateNotice() {
     render2();
     return;
   }
+  if (target.id === "department" && openDepartmentSales()) return;
   setMapBrowse({ ...currentMapBrowse(), stage: target.stage, selectedShop: target.id });
   adoptMapSalesView();
   room = "sales";
@@ -19847,16 +19858,28 @@ function rememberMapBrowse() {
 // This is a UI-only state: it never changes a delivery, contract or save file.
 // Connection celebrations belong to the live sales room, never to the save.
 const pendingStoreReveals = [];
+const seenDepartmentReveals = new Set();
+function queueDepartmentReveal(state) {
+  const unseen = departmentBoardProjects(state).filter(o => !seenDepartmentReveals.has(o.selectionId));
+  if (!unseen.length) return;
+  for (const o of unseen) seenDepartmentReveals.add(o.selectionId);
+  if (!pendingStoreReveals.includes("department")) pendingStoreReveals.unshift("department");
+}
 let highlightedStore = null;
 let storeRevealTimer = null;
 function prepareStoreReveal() {
-  if (room !== "sales" || modal || m0.isOpen || document.hidden || highlightedStore) return;
+  if (room !== "sales" || modal || m0.isOpen || document.hidden || marketEditing || versionedStorage.pending || !(preview || canSave)) return;
+  // A restored invitation also needs an initial reveal, but never on every render.
+  if (preview || committedSession?.game === game) queueDepartmentReveal(game);
+  if (highlightedStore) return;
   while (pendingStoreReveals.length) {
     const id = pendingStoreReveals.shift();
     const stages = tradeStagesForSales(game);
     const current = currentSalesStage();
-    const stage = [current, ...stages.filter(s => s !== current)].find(s =>
-      mapPartnerProjection(game, s).partners.some(pin => pin.id === id && pin.canTrade));
+    const stage = id === "department"
+      ? (departmentBoardProjects(game).length && stages.includes(3) ? 3 : undefined)
+      : [current, ...stages.filter(s => s !== current)].find(s =>
+          mapPartnerProjection(game, s).partners.some(pin => pin.id === id && pin.canTrade));
     if (stage === undefined) continue;
     salesStage = stage;
     marketUI.requestShopReveal(id);
@@ -19891,6 +19914,20 @@ function currentSalesStage(state = game) {
   const allowed = tradeStagesForSales(state);
   if (!allowed.includes(salesStage)) salesStage = allowed[0];
   return salesStage;
+}
+function openDepartmentSales() {
+  if (!game || !D.storeMarketMode(game) || !departmentBoardProjects(game).length) return false;
+  stopClock();
+  modal = null;
+  room = "sales";
+  m0.close();
+  salesStage = 3;
+  marketUI.requestShopReveal("department");
+  queueDepartmentReveal(game);
+  if (!highlightedStore && !pendingStoreReveals.includes("department")) pendingStoreReveals.unshift("department");
+  render2();
+  schedule();
+  return true;
 }
 function resetSalesStage() {
   // Return to the broadest actual trading area, not the broadest rumor reach.
@@ -19938,6 +19975,7 @@ function tradeMapPartner(id3) {
   if(!game||!prologueFacts(game).bottled)return;
   if (id3) setMapBrowse({ ...currentMapBrowse(), selectedShop: id3 });
   const p = mapPartnerProjection(game, currentMapBrowse().stage).pins.find((p2) => p2.id === id3);
+  if (id3 === "department" && openDepartmentSales()) return;
   if (p && (p.status === "offer" || id3 === "department")) {
     inspectMapPartner(id3);
     return;
@@ -21303,6 +21341,7 @@ async function save() {
 }
 function noteNewStoreConnections(before, next) {
   if (!before?.shop || !next?.shop || before === next || before.operations.length === next.operations.length) return;
+  queueDepartmentReveal(next);
   const acceptedCount = state => state.localDistribution?.offers.reduce((count, offer) => count + (offer.status === "accepted"), 0) ?? 0;
   if (before.shop.relations.length === next.shop.relations.length &&
       before.regionalPartners?.contracts.length === next.regionalPartners?.contracts.length &&
@@ -21937,6 +21976,7 @@ function shopStartedMarkup() {
 }
 function openTargetShopOffer(shopId4, offerId, productId = null, returnModal = null) {
   if (!shopOffers().some((o) => o.shopId === shopId4 && o.id === offerId)) return false;
+  if (shopId4 === "department" && openDepartmentSales()) return true;
   return act((s) => D.selectShopOffer(s, shopId4, offerId), () => showShopOffer(productId, returnModal));
 }
 function showShopOffer(productId = null, returnModal = null) {
@@ -22039,6 +22079,7 @@ function departmentOfferInventory(offer) {
   catch (error) { q = { ok: false, reason: error?.message }; }
   const hand = D.storeMarketMode(game) ? D.storeMarketInventory(game, p.id).hand : p.stock;
   const opening = "<p>" + esc12(releaseTag(p.id)) + " " + ageLabel(r.age) + "　手元 " + hand + "本</p>";
+  if (D.storeMarketMode(game)) return opening + button("販売室へ", "shop-offer-sales", p.id);
   if (q.ok) return opening + (listed ? "<p>この発売回から5本を預けると、翌月デパートに納品されます。</p>" : "<p>販売を始め、この発売回から5本を預けます。翌月デパートに納品されます。</p>") +
     button("翌月5本を納品", "shop-accept-deliver", p.id, offerTarget(offer) + ' data-count="5" data-selection-id="' + esc12(q.selectionId ?? "") + '"');
   if (q.reason === "5本以上の在庫が必要です。") {
@@ -22052,6 +22093,10 @@ function departmentDestination(p, release3, invitation) {
   const interest = D.departmentInterests(game, release3?.brandId).find(i =>
     i.pendingDelivery ? i.pendingDelivery.productId === p.id : i.sourceReleaseId === release3?.id), adoptions = D.departmentAdoptions(game, release3?.brandId), adopted = adoptions.some((a) => a.releaseId === release3?.id), q = D.shopQuote(game, p.id, "department");
   let body = '<section class="sales-destination shop-delivery" data-destination="department"><h3>' + esc12(shopName("department")) + '</h3><p class="quiet">' + esc12(shopTerms("department")) + "</p>";
+  if (D.storeMarketMode(game) && (interest || invitation)) {
+    body += interest?.pendingDelivery ? "<p>翌月5本納品予定</p>" : "<p>特選5本の申し出</p>";
+    return body + button("販売室へ", "department-sales") + "</section>";
+  }
   if (interest) {
     const pending = interest.pendingDelivery;
     body += pending ? "<p>" + releaseTag(pending.productId) + " \xB7 \u7FCC\u67085\u672C\u7D0D\u54C1</p>" : "<p>特選5本の相談</p><p>5本 " + unit4(q.unitPrice) + "/\u672C</p>" + (q.ok ? deliveryButtons(p, q, "shop-deliver") : '<p class="quiet">' + esc12(displayReason(q.reason)) + "</p>");
@@ -22616,14 +22661,16 @@ function syncModal() {
     const offers = shopOffers().filter((o) => o.shopId === modal.shopId), items = modal.shopId === "department" || placementEnabled && modal.shopId === "town-liquor" ? stockistProducts(modal.shopId) : [];
     const latestDialogue = modal.greeting ? "" : latestDialogueMarkup(modal.shopId);
     const remark = modal.greeting && ["town-liquor", "supermarket", "bar"].includes(modal.shopId) ? { key: "approved", text: modal.shopId === "bar" ? "\u3067\u306F\u3001\u4F55\u672C\u304B\u7F6E\u3044\u3066\u307F\u307E\u3057\u3087\u3046\u3002" : LIVE_MESSAGE.shopGreeting } : displayRead("remarks", game, shopRemark(game, modal.shopId), { shopId: modal.shopId, brandId: 1 });
-    body = (latestDialogue || '<p class="shop-remark" data-remark-key="' + esc12(remark.key) + '">\u300C' + esc12(remark.text) + "\u300D</p>") + (deliveryNotice ? '<p class="delivery-confirmation" role="status">' + esc12(deliveryNotice) + "</p>" : "") + offers.map((o) => button(o.shopId === "department" ? "\u76F8\u8AC7" : "\u7533\u3057\u51FA", "stockist-offer", o.id, offerTarget(o))).join("");
+    body = (latestDialogue || '<p class="shop-remark" data-remark-key="' + esc12(remark.key) + '">\u300C' + esc12(remark.text) + "\u300D</p>") + (deliveryNotice ? '<p class="delivery-confirmation" role="status">' + esc12(deliveryNotice) + "</p>" : "") + offers.filter(o => o.shopId !== "department" || !D.storeMarketMode(game)).map((o) => button(o.shopId === "department" ? "\u76F8\u8AC7" : "\u7533\u3057\u51FA", "stockist-offer", o.id, offerTarget(o))).join("");
     body += shopStartedMarkup();
     const departmentContacts = modal.shopId === "department" ? D.departmentInterests(game) : [];
     const reservations = departmentContacts.filter(i => i.pendingDelivery);
     for (const { pendingDelivery: d } of reservations) {
       body += "<p>" + esc12(releaseTag(d.productId)) + "　" + d.count + "本確保<br>" + esc12(monthLabel(d.dueMonth)) + " 納品予定</p>";
     }
-    if (modal.shopId !== "department" || departmentContacts.some(i => !i.pendingDelivery) || !offers.length && !reservations.length && !D.departmentAdoptions(game).length)
+    if (modal.shopId === "department" && D.storeMarketMode(game)) {
+      if (departmentBoardProjects(game).length) body += button("販売室へ", "department-sales");
+    } else if (modal.shopId !== "department" || departmentContacts.some(i => !i.pendingDelivery) || !offers.length && !reservations.length && !D.departmentAdoptions(game).length)
       body += modal.shopId !== "department" ? "<p>" + (placementEnabled && modal.shopId === "town-liquor" ? "\u81EA\u5206\u3067\u5C4A\u3051\u308B" : game.shop.relations.some((r) => (r.shopId ?? "town-liquor") === modal.shopId) ? "\u81EA\u52D5\u767A\u9001" : "\u53D6\u6271\u958B\u59CB\u5F8C\u306F\u81EA\u52D5\u767A\u9001") + " \xB7 \u6708" + SHOPS4.find((s) => s.id === modal.shopId).monthlyLimit + "\u672C\u307E\u3067</p>" : items.length ? '<div class="stockist-list">' + items.map(({ p, r, q }) => button(esc12(brandFor(p.id)?.name ?? "\u30A6\u30A4\u30B9\u30AD\u30FC") + "<small>" + releaseTag(p.id) + " \xB7 " + esc12(releaseSource(p.id)) + "<br>\u5728\u5EAB " + p.stock + "\u672C<br>\u8CB7\u53D6 " + unit4(q.unitPrice) + "/\u672C" + (q.ok ? "" : "<br>" + esc12(displayReason(q.reason))) + "</small>", q.ok ? "stockist-product" : "department-product", p.id)).join("") + "</div>" : '<p>今は届けられない</p><p class="quiet">' + (modal.shopId === "department" && !D.departmentInterests(game).length ? "\u9650\u5B9A\u53D6\u6271\u3044\u306E\u76F8\u8AC7\u304C\u5FC5\u8981" : "\u7D0D\u54C1\u3067\u304D\u308B\u5728\u5EAB\u306A\u3057") + "</p>";
     if (modal.shopId === "department" && !departmentContacts.length && !offers.length && D.departmentAdoptions(game).length) {
       const last = D.departmentAdoptions(game).at(-1);
@@ -23684,6 +23731,7 @@ async function handleModal(e) {
   }
   if (a === "stockist-open" && kind2 === "stockists" && knownStockists().some((s) => s.id === b.dataset.id)) {
     deliveryNotice = "";
+    if (b.dataset.id === "department" && openDepartmentSales()) return;
     const offers = b.dataset.id === "department" ? shopOffers().filter(o => o.shopId === "department") : [];
     if (offers.length === 1) {
       await openTargetShopOffer("department", offers[0].id, null, { kind: "stockists" });
@@ -24089,7 +24137,9 @@ async function handleModal(e) {
     if (kind2 === "product") openTargetShopOffer(b.dataset.shopId, Number(b.dataset.offerId), modal.id);
     return;
   }
-  if (a === "shop-offer-sales" && kind2 === "shop-offer" && modal.shopId === "department") {
+  if (a === "department-sales" || a === "shop-offer-sales" && kind2 === "shop-offer" && modal.shopId === "department") {
+    if (openDepartmentSales()) return;
+    if (a === "department-sales") return;
     if (Number.isInteger(id3)) selectedProductId = id3;
     modal = null;
     room = "sales";
@@ -24397,6 +24447,7 @@ async function installSession(session, { fresh = false } = {}) {
   clearTimeout(storeRevealTimer);
   storeRevealTimer = highlightedStore = null;
   pendingStoreReveals.length = 0;
+  seenDepartmentReveals.clear();
   salesStage = null;
   placementUI?.reset();
   marketEditing = false;
