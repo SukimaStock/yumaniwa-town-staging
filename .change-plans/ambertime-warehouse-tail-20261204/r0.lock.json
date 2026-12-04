@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "45e490debfe2b9253241d0209388ef7b68a7e8477a95884cb242e8b54a21956e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-warehouse-tail-20261204",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Give the warehouse mouse a small tail flick.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "2f421276bc5a08365431d289ef071338f88fcc1a",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-warehouse-tail-20261204/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Animate the warehouse mouse tail locally in its pixel-art rendering.",
+      "Keep body, position, behavior, interactions and game state intact; preserve reduced-motion behavior.",
+      "Refresh the Staging asset revision and run targeted rendering and behavior checks."
+    ],
+    "ownerDecisions": [
+      "2026-12-04: Author requested a cute flick of the warehouse mouse tail."
+    ],
+    "rulesApplied": [
+      "Staging candidate work uses a Standard WORK Plan Lock. Display-only scope."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect pixel tail movement, body stability and reduced-motion behavior in the warehouse; validate the shipped Staging asset."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this local rendering adjustment and update the Staging asset revision.",
+    "outOfScope": [
+      "Production, save format, prices, delivery rules, other works and shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
