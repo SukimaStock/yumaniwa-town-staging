@@ -8,15 +8,19 @@ const key = 'sukimastock.local-ambertime.main.v69';
 const origin = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
 
 async function formalOffer() {
-  const ctx = vm.createContext({structuredClone, Event, console, setTimeout, clearTimeout,
+  const ctx = vm.createContext({structuredClone, Event, console, setTimeout, clearTimeout, performance,
+    matchMedia:()=>({matches:true,addEventListener(){}}), addEventListener(){},
     document:{documentElement:{dataset:{}}, dispatchEvent(){}}});
   vm.runInContext('globalThis.window=globalThis',ctx);
   vm.runInContext(await readFile(new URL('v69/preview-cases-a.js',app),'utf8'),ctx);
   const code = await readFile(new URL('v69/game.js',app),'utf8');
   const marker = 'var caskSlots = [null, null, null, null];';
   assert.ok(code.includes(marker));
+  const shopNameInitializer=code.match(/^var shopName = .*$/m)?.[0];
+  assert.ok(shopNameInitializer);
   await vm.runInContext(code.replace(marker,`
     {
+    ${shopNameInitializer}
     const source = JSON.parse(amberTimePreviewCasesA['pair-origin']).game;
     let g = newDistillery5(source.seed), history, recall;
     const replay = emptyReplayContext();
@@ -33,7 +37,8 @@ async function formalOffer() {
       }
       if (g.shop?.offer?.shopId==='department') break;
     }
-    globalThis.fixture = {game:g, projects:departmentBoardProjects, quote:departmentBoardQuote};
+    globalThis.fixture = {game:g, projects:departmentBoardProjects, quote:departmentBoardQuote,
+      createMarketUI, model:partner_orders_exports, shops:availableMarketShops};
     globalThis.raw = serializeSession(g,{userPaused:true,elapsed:0,caskSlots:initializeCaskSlots(g),
       recentLedger:migrateRecentLedger(g,{replay:observer=>D.replayDistilleryOperations(g,observer)}),
       historyRecord:history,recallRecord:recall},{enabled:true,serialize:D.serializeDistillery,
@@ -43,6 +48,92 @@ async function formalOffer() {
     ${marker}`),ctx);
   return {raw:ctx.raw,...ctx.fixture};
 }
+
+let boardFixture;
+async function departmentBoard() {
+  const fixture = await (boardFixture ??= formalOffer());
+  let current = structuredClone(fixture.game);
+  const handlers = new Map();
+  // Only the DOM is simulated; rendering, selection, quotes and operations use
+  // the shipped v69 bundle and the existing replay-derived department offer.
+  const root = {hidden:true,dataset:{},style:{setProperty(){}},scrollTop:0,innerHTML:'',
+    contains:()=>true,querySelector:()=>null,querySelectorAll:()=>[],
+    addEventListener:(type,fn,capture=false)=>handlers.set(type+(capture?':capture':''),fn)};
+  const scene = {dataset:{viewport:JSON.stringify({scale:1,offsetX:0,offsetY:0})}};
+  const doc = {hidden:false,activeElement:null,body:{append(){}},addEventListener(){},
+    getElementById:id=>id==='market-board'?root:id==='scene-root'?scene:null};
+  const ui = fixture.createMarketUI({document:doc,model:fixture.model,state:()=>current,
+    art:()=>'<svg></svg>',act:transaction=>{current=transaction(current);return true;},
+    openProduct(){},openStockist(){},scopeForState:s=>({shops:fixture.shops(s),requestedStage:3,
+      allowedStages:[1,2,3]})});
+  const offer=current.shop.offer, release=current.releases.find(r=>r.id===offer.sourceReleaseId);
+  ui.update({visible:true,sessionActive:true});
+  return {ui,root,productId:release.productId,read:()=>current,replace:s=>{current=s;},
+    click:dataset=>handlers.get('click')({target:{closest:()=>({dataset,disabled:false})}})};
+}
+
+test('the visibly selected department bottle works automatically, after room return and after placing elsewhere',async()=>{
+  const h=await departmentBoard(), initial=JSON.stringify(h.read());
+  assert.equal(h.ui.diagnostics().selected,h.productId);
+  assert.match(h.root.innerHTML,new RegExp('data-market-release="'+h.productId+'"[^>]*aria-pressed="true"'));
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing?.department,true,'the gold-selected bottle must open confirmation');
+  assert.ok(h.root.innerHTML.includes('data-market-confirm="department"'));
+  await h.click({marketCancel:'department'});
+  assert.equal(JSON.stringify(h.read()),initial,'opening and cancelling must not reserve bottles');
+
+  await h.click({marketRelease:String(h.productId)});
+  h.ui.update({visible:false,sessionActive:false});
+  h.ui.update({visible:true,sessionActive:true});
+  assert.equal(h.ui.diagnostics().selected,h.productId);
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing?.department,true,'room return must preserve an actionable selection');
+  assert.ok(h.root.innerHTML.includes('data-market-confirm="department"'));
+  await h.click({marketCancel:'department'});
+
+  await h.click({marketRelease:String(h.productId)});
+  await h.click({marketPlace:'retail'});
+  assert.equal(h.read().placement.retailByProduct[h.productId],1);
+  assert.equal(h.ui.diagnostics().selected,h.productId);
+  const placed=JSON.stringify(h.read());
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing?.department,true,'ordinary placement must not invalidate selection');
+  assert.ok(h.root.innerHTML.includes('data-market-confirm="department"'));
+  await h.click({marketCancel:'department'});
+  assert.equal(JSON.stringify(h.read()),placed);
+});
+
+test('correcting a department selection clears its warning and retains unrelated notices',async()=>{
+  const h=await departmentBoard(), initial=structuredClone(h.read());
+  const earlier=initial.releases.find(r=>r.productId!==h.productId);
+  const wrong=structuredClone(initial);
+  // Project a second available release only for the wrong-bottle UI guard.
+  wrong.core.products.push({...wrong.core.products[0],id:earlier.productId,stock:8});
+  h.replace(wrong);
+  h.ui.update({visible:true,sessionActive:true});
+  await h.click({marketRelease:String(earlier.productId)});
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing,null);
+  assert.match(h.root.innerHTML,/のビンを手元から選んでください/);
+  h.replace(initial);
+  await h.click({marketRelease:String(h.productId)});
+  assert.equal(h.root.innerHTML.includes('のビンを手元から選んでください'),false);
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing?.department,true);
+  await h.click({marketCancel:'department'});
+
+  const scarce=structuredClone(initial);
+  scarce.core.products.find(p=>p.id===h.productId).stock=4;
+  h.replace(scarce);
+  h.ui.update({visible:true,sessionActive:true});
+  await h.click({marketPlace:'department'});
+  assert.equal(h.ui.diagnostics().editing,null,'fewer than five bottles must remain blocked');
+  assert.match(h.root.innerHTML,/手元に5本必要/);
+  const external='資金を残して停止しています。';
+  h.ui.update({visible:true,sessionActive:true,notice:external});
+  await h.click({marketRelease:String(h.productId)});
+  assert.ok(h.root.innerHTML.includes(external),'bottle selection must retain an external notice');
+});
 
 test('queued and accepted invitations keep independent identifiers on the department shelf',async()=>{
   const {game,projects,quote} = await formalOffer();
@@ -137,8 +228,18 @@ test('department shelf reserves exactly five after confirmation, settles once an
     assert.equal(await row.count(),0);
     await tap('[data-market-stage="1"]');
     await row.waitFor({state:'visible'});
+    // The gold-selected hand bottle is actionable even before an explicit tap.
+    assert.equal(await page.locator('[data-market-release="'+productId+'"]').getAttribute('aria-pressed'),'true');
     await tap(place);
-    assert.equal(await page.locator('[data-market-confirm]').count(),0);
+    assert.equal(await page.locator('[data-market-confirm="department"]').count(),1);
+    await tap('[data-market-cancel]');
+    await tap('[data-room="warehouse"]:visible');
+    await tap('[data-room="sales"]:visible');
+    await row.waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-market-release="'+productId+'"]').getAttribute('aria-pressed'),'true');
+    await tap(place);
+    assert.equal(await page.locator('[data-market-confirm="department"]').count(),1);
+    await tap('[data-market-cancel]');
     await tap('[data-market-release="'+productId+'"]');
     await tap('[data-market-portion="1"]');
     await tap(place);

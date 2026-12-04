@@ -9307,7 +9307,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   let order2 = [], sessionActive2 = false, needsOrder = true, modalFocus = null, anchor2 = null, scrollTimer = null, scrolling = false, selected = null, portion2 = "1", visible = false, notice = "", signature = "", editing = null, feedback = [], feedbackTimer = null, epoch = 0, lastConsumed = null;
   const motions = /* @__PURE__ */ new Set(), deltaTimers = /* @__PURE__ */ new Map(), scrollTasks = /* @__PURE__ */ new Set(), positions = /* @__PURE__ */ new Map();
   let regionalStage = null, priceSelection = null, truckLane = null, dispatchToken = null;
-  let departmentReceipt = [], departmentTimer = null, departmentBusy = false;
+  let departmentReceipt = [], departmentTimer = null, departmentBusy = false, departmentSelectionNotice = null;
   const query2 = (selector) => root2.querySelector(selector), all = (selector) => [...root2.querySelectorAll(selector)];
   const iconMarkup = (id3) => typeof icon2 === "function" ? icon2("store", id3) : icon2;
   const button2 = (label, key2, value, extra = "") => `<button type="button" data-market-${key2}="${esc7(value)}" ${extra}>${label}</button>`;
@@ -9399,6 +9399,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     clearTimeout(departmentTimer);
     departmentReceipt = [];
     departmentBusy = false;
+    departmentSelectionNotice = null;
     cancel();
     clearTimeout(feedbackTimer);
     feedback = [];
@@ -9443,6 +9444,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     if (entering) needsOrder = true;
     if (wasVisible && !visible && active2 && priorFocus) modalFocus = priorFocus;
     if (!active2) { modalFocus = null; priceSelection = null; }
+    if (options.notice != null) departmentSelectionNotice = null;
     notice = options.notice ?? notice;
     root2.hidden = !visible;
     geometry();
@@ -9925,6 +9927,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       cancel();
       selected = id3;
       priceSelection = id3;
+      if (departmentSelectionNotice !== null && notice === departmentSelectionNotice) notice = "";
+      departmentSelectionNotice = null;
       signature = "";
       update({ visible, sessionActive: sessionActive2 });
       return;
@@ -9944,20 +9948,21 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const item = data.marketDepartment ? projects.find(o => o.selectionId === data.marketDepartment)
         : availableProjects.find(o => o.sourceReleaseId === release?.id) ?? (availableProjects.length === 1 ? availableProjects[0] : null);
       if (!item) {
-        notice = "申し出のあった発売回のビンを手元から選んでください。";
+        notice = departmentSelectionNotice = "申し出のあった発売回のビンを手元から選んでください。";
         signature = "";
         update({visible, sessionActive:sessionActive2});
         return;
       }
       const requestedRelease = s.releases.find(r => r.id === item.sourceReleaseId);
-      if (!item.pendingDelivery && (selected !== requestedRelease.productId || priceSelection !== selected || D2.storeMarketInventory(s, requestedRelease.productId).hand < 5)) {
+      if (!item.pendingDelivery && (selected !== requestedRelease.productId || D2.storeMarketInventory(s, requestedRelease.productId).hand < 5)) {
         const hand = D2.storeMarketInventory(s, requestedRelease.productId).hand;
-        notice = compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
+        notice = departmentSelectionNotice = compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
         signature = "";
         update({visible, sessionActive:sessionActive2});
         return;
       }
       notice = "";
+      departmentSelectionNotice = null;
       editing = {shopId:"department", department:true, offerId:item.id, selectionId:item.selectionId,
         releaseId:requestedRelease.id, productId:requestedRelease.productId, reserved:!!item.pendingDelivery};
       setEditing(true);
