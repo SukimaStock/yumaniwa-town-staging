@@ -10211,12 +10211,12 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
   }
   const DRAWER_TWEEN_MS = 240;
   const drawer = outer.querySelector(".m0-drawer");
-  let opening = false, closing = false, hideTimer = null, suspendedMode = null, reportedOpen = null;
+  let opening = false, closing = false, hideTimer = null, suspendedMode = null, reportedMode = null;
   function notifyMode() {
-    const shown = mode !== "closed" || closing;
-    if (shown !== reportedOpen) {
-      reportedOpen = shown;
-      onModeChange(shown);
+    const shown = closing ? reportedMode : mode;
+    if (shown !== reportedMode) {
+      reportedMode = shown;
+      onModeChange(shown !== "closed", shown === "half");
     }
   }
   let zoom = 1, pan = { x: 0, y: 0 }, paintKey = "", pinKey = "", renderedPinStage = null, shelfState = null, shelfShop = null, animationEpoch = 0;
@@ -12227,20 +12227,21 @@ function layoutScene(view = {}) {
   if (view.feedback && !(view.room === "sales" && view.marketMode)) add2("room-feedback", "#room-feedback", 18, 447, 324, 54);
   const caskSlots2 = Array.from({ length: 4 }, (_, i) => ({ x: 60 + i % 2 * 132, y: 180 + Math.floor(i / 2) * 144, w: 108, h: 120, base: 234 + Math.floor(i / 2) * 144 }));
   const productSlots = caskSlots2.map((s, i) => ({ ...s, y: 144 + Math.floor(i / 2) * 144, h: 144, base: 234 + Math.floor(i / 2) * 144 }));
-  if (view.room === "warehouse") {
+  const roomContent = view.mapBackdrop ? null : (view.room ?? "distill");
+  if (roomContent === "warehouse") {
     (view.casks ?? []).forEach((c, i) => {
       const r = caskSlots2[caskSlotIndex(c, i)];
       if (r) add2("cask-" + c.id, '#cask-rack [data-cask-id="' + c.id + '"]', r.x, r.y, r.w, r.h);
     });
     if (!view.casks?.length) add2("go-distill", "#go-distill", 126, 408, 108);
-  } else if (view.room === "sales" && !view.marketMode) {
+  } else if (roomContent === "sales" && !view.marketMode) {
     (view.products ?? []).forEach((p, i) => {
       const r = productSlots[i];
       if (r) add2("product-" + p.id, '#product-shelf [data-product-id="' + p.id + '"]', r.x, r.y, r.w, r.h);
     });
     add2("shelf-prev", '#shelf-pages [data-page-step="-1"]', 12, 111, 96);
     add2("shelf-next", '#shelf-pages [data-page-step="1"]', 252, 111, 96);
-  } else if (view.room === "distill" || !view.room) {
+  } else if (roomContent === "distill") {
     if (view.tools) {
       if (view.brewing) add2("start-distill", "#start-distill", 24, 174, 312, 54);
       else add2("start-distill", "#start-distill", 90, 186, 180);
@@ -12847,7 +12848,7 @@ var CanvasScene = class {
   drawWorld() {
     const c = this.worldCtx, v = this.view, l = this.layout;
     const items = v.room === "warehouse" ? v.casks : v.room === "sales" && !v.marketMode ? v.products : [];
-    const toolsVisible = v.room === "distill" && !!v.tools;
+    const toolsVisible = !v.mapBackdrop && v.room === "distill" && !!v.tools;
     if (toolsVisible) {
       if (!this.toolLayer) {
         this.toolLayer = document.createElement("canvas");
@@ -12870,7 +12871,7 @@ var CanvasScene = class {
       // The room geometry and interactive still sprite are fixed at native resolution.
       if (this.worldKey === "distill-tools") return;
     }
-    const key2 = toolsVisible ? "distill-tools" : JSON.stringify([v.room, l, items, v.inspectId,
+    const key2 = v.mapBackdrop ? "map-backdrop" : toolsVisible ? "distill-tools" : JSON.stringify([v.room, l, items, v.inspectId,
       this.reducedMotion.matches, this.arrival, v.room === "distill" ? v.collection : null]);
     if (key2 === this.worldKey) return;
     this.worldKey = key2;
@@ -12897,6 +12898,7 @@ var CanvasScene = class {
     }
     for (let y = l.floorY + 90; y < 640; y += 90) r(0, y, 360, 3, "#a0785a");
     r(0, l.floorY, 360, 6, shadow);
+    if (v.mapBackdrop) return;
     const rail = (x, y, w) => {
       r(x + 3, y + 3, w, 9, shadow);
       r(x, y, w, 9, shadow);
@@ -12949,7 +12951,7 @@ var CanvasScene = class {
   }
   phasePanelLayout() {
     const { room, phaseSummary, brewing } = this.view;
-    if (room !== "distill" || !phaseSummary) return null;
+    if (this.view.mapBackdrop || room !== "distill" || !phaseSummary) return null;
     const step = this.uniformTypography?.metrics.lineLogical ?? Math.max(26, this.textMetrics().logical + 4);
     const panel = noticeLayout(phaseSummary, (line) => this.measure(line), { step, padding: 9 });
     panel.y = brewing && !brewing.editable ? 117 : salesPanelBounds(this.viewport.scale).top / this.viewport.scale;
@@ -13292,7 +13294,7 @@ var CanvasScene = class {
     this.root.dataset.roomMotion = JSON.stringify({ stillFrame: this.stillFrame, stillMoving: this.stillMoving, stillAtmosphere: this.stillAtmosphere, arrival: this.arrival });
     this.toolGuideMoving = false;
     this.toolReturning = false;
-    const tools = this.view.tools;
+    const tools = this.view.mapBackdrop ? null : this.view.tools;
     if (tools) {
       const base = tools.glassPosition ? TOOL_GEOMETRY.waitX : TOOL_GEOMETRY.collectX, drag = this.toolGesture?.glassOffset;
       this.toolSliding = false;
@@ -13339,7 +13341,8 @@ var CanvasScene = class {
     c.fillRect(0, 0, v.width, v.height);
     c.imageSmoothingEnabled = false;
     c.drawImage(this.world, 0, 0, 120, 640 / 3, v.offsetX, v.offsetY, 360 * v.scale, 640 * v.scale);
-    if (view.room === "distill" && view.tools) c.drawImage(this.toolLayer, 0, 0, 120, 640 / 3, v.offsetX, v.offsetY, 360 * v.scale, 640 * v.scale);
+    const roomContent = view.mapBackdrop ? null : view.room;
+    if (roomContent === "distill" && view.tools) c.drawImage(this.toolLayer, 0, 0, 120, 640 / 3, v.offsetX, v.offsetY, 360 * v.scale, 640 * v.scale);
     this.recordDistillCompletionFrame(now);
     c.save();
     c.translate(v.offsetX, v.offsetY);
@@ -13350,12 +13353,12 @@ var CanvasScene = class {
     this.paintSalesShelfGlint(this.salesShelfGlint);
     this.drawHeader();
     this.drawTimeBar();
-    const items = view.room === "warehouse" ? view.casks : view.room === "sales" && !view.marketMode ? view.products : [], slots = view.room === "warehouse" ? l.caskSlots : l.productSlots;
+    const items = roomContent === "warehouse" ? view.casks : roomContent === "sales" && !view.marketMode ? view.products : [], slots = roomContent === "warehouse" ? l.caskSlots : l.productSlots;
     const salesText = [], reservationLayout = [], cooledLayout = [];
     items.forEach((item, i) => {
-      const p = slots[view.room === "warehouse" ? caskSlotIndex(item, i) : i];
+      const p = slots[roomContent === "warehouse" ? caskSlotIndex(item, i) : i];
       if (!p) return;
-      const mid = p.x + p.w / 2, sales = view.room === "sales";
+      const mid = p.x + p.w / 2, sales = roomContent === "sales";
       if (sales) {
         const stock = item.stock ?? Number(item.state.split("\u672C")[0]), status = item.saleState ?? item.state.split(" \xB7 ")[1] ?? "", countX = mid - 24 + 4 / v.scale, countY = p.base - 39, dateY = p.base + 30, date2 = item.releaseDate ?? item.name.split("\n").at(-1).split(" \xB7 ")[0], dateText = this.measure(date2) > 132 ? date2.replace("\u5E74", "\u5E74\n") : date2, dateLines = this.lines(dateText, mid, dateY, 132, BODY_SIZE, 2, "center"), statusY = dateY + dateLines * (this.uniformTypography ? this.uniformTypography.metrics.lineLogical : Math.max(BODY_SIZE + 4, this.textMetrics().logical + 4));
         this.text(stock + "\u672C", countX, countY, 16, "right");
@@ -13379,16 +13382,16 @@ var CanvasScene = class {
     this.root.dataset.cooledLayout = JSON.stringify(cooledLayout);
     this.root.dataset.salesText = JSON.stringify(salesText);
     this.root.dataset.reservationLayout = JSON.stringify(reservationLayout);
-    if (view.room === "sales" && !view.marketMode && view.pageCount > 1) this.text(view.pageLabel, 180, 139, BODY_SIZE, "center");
+    if (roomContent === "sales" && !view.marketMode && view.pageCount > 1) this.text(view.pageLabel, 180, 139, BODY_SIZE, "center");
     this.root.dataset.brewingPanelGeometry = "null";
-    if (view.room === "distill" && view.brewing && !view.brewing.editable) this.brewingPanel({ x: (l.width - 270) / 2, y: 54, w: 270, h: 54 });
-    this.root.dataset.brewingPanel = JSON.stringify(view.room === "distill" ? view.brewing : null);
+    if (roomContent === "distill" && view.brewing && !view.brewing.editable) this.brewingPanel({ x: (l.width - 270) / 2, y: 54, w: 270, h: 54 });
+    this.root.dataset.brewingPanel = JSON.stringify(roomContent === "distill" ? view.brewing : null);
     const phasePanel = this.phasePanelLayout();
     if (phasePanel) this.paintTextPanel(phasePanel, "center");
-    const readout = view.room === "distill" ? view.spirit : null;
+    const readout = roomContent === "distill" ? view.spirit : null;
     const spiritOffset = phasePanel && readout ? Math.max(0, phasePanel.y + phasePanel.h + 6 - (readout.compact ? 216 : 141)) : 0;
     this.root.dataset.phaseLayout = JSON.stringify({ panel: phasePanel, lines: phasePanel?.lines.length ?? 0, spiritTop: readout ? (readout.compact ? 216 : 141) + spiritOffset : null, spiritBottom: readout ? (readout.compact ? 252 : readout.phrase && readout.axes.length ? 255 : 243) + spiritOffset : null, equipmentTop: l.equipment.y });
-    if (view.room === "distill" && view.spirit) {
+    if (roomContent === "distill" && view.spirit) {
       const p = view.spirit;
       if (p.compact) {
         this.window(72, 216 + spiritOffset, 216, 36, "#2e3143", "#858995");
@@ -13411,13 +13414,13 @@ var CanvasScene = class {
         }
       }
     }
-    if (view.room === "distill" && Number.isInteger(view.countdown) && view.countdown >= 1 && view.countdown <= 3) {
+    if (roomContent === "distill" && Number.isInteger(view.countdown) && view.countdown >= 1 && view.countdown <= 3) {
       const dot = this.textMetrics(48).pixels / 8 / this.textMetrics(48).unit;
       this.text(String(view.countdown), 180 + dot, 228 + dot, 48, "center", shadow);
       this.text(String(view.countdown), 180, 228, 48, "center");
       this.root.dataset.countdown = String(view.countdown);
     } else delete this.root.dataset.countdown;
-    if (view.room === "distill") {
+    if (roomContent === "distill") {
       const g = collectionGeometry(view.cutRange), point2 = (n) => g.x + Math.round(n * g.w);
       this.pixelRect(g.x - 3, g.y - 3, g.w + 6, g.h + 6, "#555762");
       if (view.cutRange?.enabled) {
@@ -13431,7 +13434,7 @@ var CanvasScene = class {
         this.root.dataset.collectionBar = JSON.stringify(g);
       }
     } else delete this.root.dataset.collectionBar;
-    if (view.notice) {
+    if (!view.mapBackdrop && view.notice) {
       const noticeStep = this.uniformTypography?.metrics.lineLogical ?? Math.max(26, this.textMetrics().logical + 4);
       const n = noticeLayout(view.notice, (t) => this.measure(t), { step: noticeStep });
       this.paintTextPanel(n);
@@ -21923,10 +21926,10 @@ async function selectRoom(next) {
     if (control !== document.body && (pointerInteraction || control.dataset.room !== next)) control.blur();
   }
   if (next === "distill") shownFillSpiritId = null;
-  if (next === "sales" && m0.isOpen) {
+  if (next === "sales" && m0.isOpen && m0.mode !== "half") {
     adoptMapSalesView();
     m0.close();
-  } else if (next === "sales" && room !== "sales") resetSalesStage();
+  } else if (next === "sales" && room !== "sales" && !m0.isOpen) resetSalesStage();
   room = next;
   offerPresentation.continue();
   if (m0.mode === "full") m0.setMode("half");
@@ -23256,6 +23259,7 @@ function render2() {
   scene2.update({
     room,
     roomNames:availableRooms,
+    mapBackdrop: smallMapBackdrop,
     phase,
     tools,
     brewing,
@@ -23290,7 +23294,7 @@ function render2() {
   });
   $2("scene-notice").setAttribute("aria-live", D.storeMarketMode(game) && room === "sales" && !modal ? "off" : "polite");
   prepareStoreReveal();
-  marketUI.update({ sessionActive: room === "sales", visible: D.storeMarketMode(game) && room === "sales" && !modal && (preview || canSave), preserveEditing: modal?.kind === "world-map" || !!modal?.mapParent, notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : !banner.hidden ? banner.textContent : exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : "" });
+  marketUI.update({ sessionActive: room === "sales", visible: D.storeMarketMode(game) && room === "sales" && !smallMapBackdrop && !modal && (preview || canSave), preserveEditing: modal?.kind === "world-map" || !!modal?.mapParent, notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : !banner.hidden ? banner.textContent : exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : "" });
   if (highlightedStore) document.querySelector(`[data-market-shop="${highlightedStore}"]`)?.classList.add("market-new-connection");
   m0.update();
   dialogueNotice.update();
@@ -25145,11 +25149,12 @@ async function boot() {
 }
 if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
 var scene2 = new CanvasScene();
-var m0WasOpen = false;
+var m0WasOpen = false, smallMapBackdrop = false;
 var m0 = createM0Observation({ document, state: () => game, model: D, room: () => room, modal: () => modal, view: currentMapBrowse, onViewChange: (view) => {
   setMapBrowse(view);
   if (game) render2();
-}, onInspect: (id3) => inspectMapPartner(id3), onTrade: tradeMapPartner, onModeChange: (active2) => {
+}, onInspect: (id3) => inspectMapPartner(id3), onTrade: tradeMapPartner, onModeChange: (active2, small) => {
+  smallMapBackdrop = small;
   if (m0WasOpen && !active2 && game && room === "sales") {
     if (!modal) adoptMapSalesView();
   }
