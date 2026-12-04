@@ -13282,15 +13282,16 @@ var CanvasScene = class {
       return;
     }
     const now = performance.now(), visible = !document.hidden && !$("action-dialog").open;
-    this.warehouseMouse = this.sampleWarehouseMouse(now, visible);
+    const roomVisible = visible && !this.view.mapBackdrop;
+    this.warehouseMouse = this.sampleWarehouseMouse(now, roomVisible);
     this.root.dataset.warehouseMouse = JSON.stringify(this.warehouseMouse);
     const map = $("m0-observation");
-    const stillActive = visible && this.view.room === "distill" && this.view.phase === "distilling" && this.view.running && !this.root.inert && !document.querySelector("dialog[open]") && (!map || map.hidden || map.dataset.mode === "closed");
+    const stillActive = roomVisible && this.view.room === "distill" && this.view.phase === "distilling" && this.view.running && !this.root.inert && !document.querySelector("dialog[open]") && (!map || map.hidden || map.dataset.mode === "closed");
     this.stillAtmosphere = sampleStillAtmosphere(now, stillActive, this.reducedMotion.matches);
     this.stillMoving = this.stillAtmosphere.mode === "moving";
     this.stillFrame = this.stillMoving ? Math.floor(now / 90) % 23 : 0;
     this.arrival = this.motion.sample({ room: this.view.room, caskIds: this.view.casks.map((c2) => c2.id), releaseIds: this.view.products.map((p) => p.releaseId), visible, reduced: this.reducedMotion.matches, now });
-    this.salesShelfGlint = this.sampleSalesShelfGlint(now, visible);
+    this.salesShelfGlint = this.sampleSalesShelfGlint(now, roomVisible);
     this.root.dataset.roomMotion = JSON.stringify({ stillFrame: this.stillFrame, stillMoving: this.stillMoving, stillAtmosphere: this.stillAtmosphere, arrival: this.arrival });
     this.toolGuideMoving = false;
     this.toolReturning = false;
