@@ -1,0 +1,92 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "29e771d4087ac9cea91cde482abc7e4249978ea39dbdb07c4d57dcb1927efe72",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-playtest3-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Third live playtest repairs",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "bb857fc61bbff0e0f8f6ec420dfd28dfe40399fc",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-playtest3-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**",
+      "works/ambertime/design/playtest3/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Investigate unexpected title and protect formal session, refine shared truck sprite, single selection, recall opening, ending and keepsake."
+    ],
+    "ownerDecisions": [
+      "Author third live test: investigate and safely implement five staging fixes."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Test session lifecycle, failure recovery, small and large map selection, truck clips and a full generation recall on 390x844."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert affected stage-specific diff, preserving other changes.",
+    "outOfScope": [
+      "Production, economic simulation, stored recall evidence and format changes."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Keep existing scene and lifecycle contracts; correct only substantiated paths."
+    ],
+    "alternativesRejected": [
+      "Suppress all title navigation or disable save validation."
+    ],
+    "boundaryCases": [
+      "Tab switch, process reload, storage conflict, empty releases, earlier generations and reduced motion."
+    ],
+    "testPlan": [
+      "Session/save tests, map/sales tests, recall tests, historical regressions compared to baseline and Chromium capture."
+    ],
+    "problem": "Five issues reported during real-device play.",
+    "currentContract": "Existing sessions, committed sales and recorded generation evidence.",
+    "whyExistingIsInsufficient": "Selection, sprite and end-frame presentation are incorrect; unintentional transitions need diagnosis.",
+    "design": "Share existing rendering and authoritative saved evidence; disjoint repairs.",
+    "migration": "No save format change.",
+    "compatibility": "Keep all business and historical records, ordinary conversations, existing UI and recovery paths.",
+    "promotionRisk": "Staging only. Real-device verification remains separate."
+  }
+}

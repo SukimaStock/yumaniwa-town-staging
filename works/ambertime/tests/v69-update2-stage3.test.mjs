@@ -111,9 +111,16 @@ test('six map tiers keep the same framed square across selection, drawer modes a
             const frame=await box(page.locator('.world-map-surface'));
             assert.ok(Math.abs(frame[2]-before[2]-6)<0.02);
           }
-          const pin=page.locator(dialog?'.map-shop-hit':'.m0-pin').first();
-          if(await pin.count()) {
+          const pins=page.locator(dialog?'.map-shop-hit':'.m0-pin');
+          const corners=page.locator(dialog?'.map-selection-cursor:visible':'.m0-corners:visible');
+          const pressed=pins.and(page.locator('[aria-pressed="true"]'));
+          assert.equal(await corners.count(),await pressed.count());
+          for(let i=0;i<Math.min(3,await pins.count());i++) {
+            const pin=pins.nth(i);
             await pin.evaluate(e=>e.click());
+            assert.equal(await pin.getAttribute('aria-pressed'),'true');
+            assert.equal(await corners.count(),1);
+            assert.equal(await page.locator('.map-place-affordance:visible').count(),0);
             assert.deepEqual(await box(canvas),before,mode+' '+stage+' '+size);
           }
           if(stage<6) await next.click();

@@ -5461,8 +5461,22 @@ function mapSceneryButterflies(scenery, weatherSeed=1) {
     return [`<span class="map-scenery-butterfly" data-scenery-partner="${esc8(partner.id)}" style="left:${x / SIZE * 100}%;top:${y / SIZE * 100}%;width:${8 / SIZE * 100}%;height:${8 / SIZE * 100}%"><svg viewBox="0 0 8 8" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="map-scenery-drift"><g class="map-scenery-wings"><path fill="#eac17c" d="M0 0h2v4H0zM2 2h2v4H2zM6 0h2v4H6z"/><path fill="#6e4560" d="M4 2h2v4H4z"/></g></g></svg></span>`];
   }).join("");
 }
+// Shared 12 × 8 side view. Each cell is one stop on the sprite grid.
+const truckColors = { k: "#37363c", o: "#705548", h: "#d4ad79", w: "#a78968", c: "#9a6651",
+  g: "#adc1b1", s: "#617977", m: "#96897a", l: "#f4d6a1" };
+const truckPixels = [
+  ".ooooo......",
+  "ohhhhho.kk..",
+  "owwwwwooccko",
+  "owwwwwoogsgk",
+  "owwwwwooccck",
+  "okookoooockl",
+  ".kmkookokmkk",
+  ".kkk....kkk."
+].map((row,y) => [...row].map((cell,x) => cell === "." ? "" :
+  `<rect x="${x}" y="${y}" width="1" height="1" fill="${truckColors[cell]}"/>`).join("")).join("");
 function dispatchTruckGroup(distance = 0) {
-  return `<g class="map-truck" style="--drive:${distance}px"><path fill="#715748" d="M0 0h4v3H0z"/><path fill="#e7c899" d="M4 1h2v2H4z"/><path fill="#353542" d="M1 3h1v1H1zM4 3h1v1H4z"/></g>`;
+  return `<g class="map-truck" style="--drive:${distance}px" shape-rendering="crispEdges">${truckPixels}</g>`;
 }
 function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smokeActive = false) {
   if (!layer) return;
@@ -5475,7 +5489,7 @@ function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smoke
       // A near view follows the departure longer. Wide maps show only the depot exit.
       const distance = scenery.stage === 4 ? 16 : 6;
       const cell = scenery.stage === 4 ? MAP_CELL : 1;
-      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell})">${dispatchTruckGroup(distance / cell)}</g></svg>`);
+      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell / 2})">${dispatchTruckGroup(2 * distance / cell)}</g></svg>`);
     }
     layer.dataset.shipment = shipment;
   }
@@ -9836,15 +9850,15 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const y = row.top + row.height / 2;
     if (y < clip.top || y >= clip.bottom) return;
     const scale = parseFloat(root2.style.getPropertyValue("--market-scale")) || 1;
-    const cell = Math.max(2, Math.round(4 * scale));
-    const width = cell * 6, height = cell * 4;
+    const cell = Math.max(1, Math.round(2 * scale));
+    const width = cell * 12, height = cell * 8;
     const roadWidth = shop.clientWidth;
     const lane = doc.createElement("span");
     lane.className = "market-truck-lane";
     lane.setAttribute("aria-hidden", "true");
     lane.dataset.shopId = shopId;
     Object.assign(lane.style, { position: "absolute", left: "0", right: "0", top: "calc(50% - " + height / 2 + "px)", height: height + "px" });
-    lane.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 6 4" shape-rendering="crispEdges" focusable="false">${dispatchTruckGroup()}</svg>`;
+    lane.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 12 8" shape-rendering="crispEdges" focusable="false">${dispatchTruckGroup()}</svg>`;
     truckLane?.remove();
     truckLane = lane;
     shop.append(lane);
@@ -18797,7 +18811,7 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       return [{event,index,month:event.month,manual:manualBottleKeys.has(log[index].key)}];
     });
     const bottled = routine(bottleWork,row => row.manual);
-    if (bottled && bottled.event !== inherited)
+    if (bottled && bottled.event !== inherited && bottled.event !== bottles[0])
       add('ordinary-bottling',bottled,'bottling',bottled.manual ? 'ビンを一本ずつ並べた。' : 'ビンが棚に並んだ。',
         artCask(bottled.event),{eventId:bottled.event.id});
     const recipes = new Map();
@@ -18921,21 +18935,6 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       const years = Math.floor(months/12), remainder = months%12;
       const tenure = (years ? years+'年' : '') + (remainder ? remainder+'か月' : '');
       add('tenure',finish,'quiet','この蒸留所で'+tenure+'過ごした。');
-    }
-    add('quiet-return',finish,'quiet','');
-    const ending = film.at(-1);
-    ending.silent = true;
-    // Use the release operation, not its month: two generations can share a month.
-    const release = sourceGame.releases?.find(r => inEra(timeline.releaseOperations?.get(r.id)));
-    const brand = release && sourceGame.brands?.find(b => b.id === release.brandId);
-    if (brand) {
-      const roomBeat = ending.beats[0];
-      const bottleBeat = {...roomBeat, durationMs: roomBeat.durationMs - 750, bottle: {
-        brand: {name:brand.name, bottle:brand.bottle, label:brand.label},
-        profile:release.profile, age:release.age
-      }};
-      roomBeat.durationMs = 750;
-      ending.beats.push(bottleBeat);
     }
     return film;
   } catch (error) {
@@ -19077,8 +19076,6 @@ var RECALL_DEBUG_SCENES = Object.freeze([
 var legacyArt = Object.freeze({ cask:"bottling", bottle:"bottling", counter:"sale", distant:"arrival", street:"arrival", visitor:"visit", distillery:"visit", letter:"inquiry", shop:"delivery", supermarket:"delivery", neutral:"delivery" });
 var STYLES = `
 .at-recall-player{box-sizing:border-box;color:#f0e6c8;background:#19141e;border:0;padding:0;width:min(360px,100vw);max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;font-family:AmberMisaki,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;box-shadow:none}
-.at-recall-player[data-bottle]{padding:12px;border:var(--pixel) solid #858995;background:#2e3143;box-shadow:var(--pixel) var(--pixel) #19141e}
-.at-recall-player[data-bottle] .at-recall-picture{padding:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
 .at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
@@ -19124,7 +19121,9 @@ var STYLES = `
 .at-keepsake .keepsake-title{font-size:1.1em;color:#704823;letter-spacing:.04em}
 .at-keepsake h3{font:inherit;font-size:1.18em;margin:2px 0}
 .at-keepsake .keepsake-period{font-size:.86em}
-.at-keepsake canvas{margin:9px auto;border:3px solid #725437;box-sizing:content-box;background:#302a28}
+.at-keepsake canvas,.at-keepsake .keepsake-package{display:block;margin:9px auto}
+.at-keepsake canvas[hidden],.at-keepsake .keepsake-package[hidden]{display:none}
+.at-keepsake .keepsake-package svg{display:block;width:96px!important;height:96px!important;margin:auto;image-rendering:pixelated}
 .at-keepsake .keepsake-brand{margin:0 auto 7px;max-width:100%;font:inherit;color:#453023;overflow-wrap:anywhere;line-height:1.2}
 .at-keepsake .keepsake-brand[hidden]{display:none}
 .at-keepsake dl{margin:0 auto 8px;border-block:2px solid #ab8b60;padding:4px 0;text-align:left}
@@ -19134,7 +19133,7 @@ var STYLES = `
 .at-recall-player[data-keepsake] header{padding-block:3px}
 .at-recall-player[data-keepsake] nav{padding-block:2px 5px}
 .at-recall-player[data-keepsake] [data-recall-action=pending]{margin-bottom:5px}
-@media(max-height:620px){.at-recall-player .at-keepsake{padding-block:7px}.at-keepsake canvas{margin-block:6px}}
+@media(max-height:620px){.at-recall-player .at-keepsake{padding-block:7px}.at-keepsake canvas,.at-keepsake .keepsake-package{margin-block:6px}.at-keepsake .keepsake-package svg{width:72px!important;height:72px!important}}
 /* The player controls progression; animations only run inside the current cut. */
 .at-recall-player,.at-recall-player *{animation:none!important;transition:none!important}
 `;
@@ -19154,15 +19153,14 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.className = "at-recall-player";
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span></header>
- <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas><span class="at-recall-bottle" hidden></span></button>
- <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
+ <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
+ <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><span class="keepsake-package" role="img" hidden></span><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
  <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>
  <button type="button" data-recall-action="close" hidden>歩みへ戻る</button>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
-  const bottlePanel = picture.querySelector(".at-recall-bottle");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
   const plaque = $3(".at-keepsake"), portrait = plaque.querySelector("canvas");
   let index = 0, playing = [], mode = "debug", onComplete = null, onPending = null, returnFocus = null, finishing = false;
@@ -19245,21 +19243,11 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const clip = clips[beat], changed = beat !== activeBeat;
       if (changed) {
         activeBeat = beat;
-        const bottle = clip.bottle;
-        bottlePanel.hidden = !bottle;
-        canvas.hidden = !!bottle;
-        dialog.toggleAttribute("data-bottle", !!bottle);
-        if (bottle) {
-          bottlePanel.innerHTML = completedBottleArt(bottle.brand, "standard", bottle.profile, bottle.age, esc3);
-          picture.setAttribute("aria-label", bottle.brand.name + "。次の場面へ");
-        } else {
-          picture.setAttribute("aria-label", "次の場面へ");
-        }
         $3('[data-recall-sentence]').textContent = view.silent || clip.fadeCaption ? '' : view.sentence;
         $3('[data-recall-date]').textContent = view.silent || clip.fadeCaption ? '' : (clip.date ?? view.date);
         $3('[data-recall-beat-cue]').textContent = view.silent ? '' : (clip.cue || '');
       }
-      if (!clip.bottle && (!reduced || changed)) {
+      if (!reduced || changed) {
         const ms = reduced ? 1999 : Math.min(1999, rest / durations[beat] * 1999);
         drawScene(ctx,{...view,...clip,art:clip.art||view.art},ms);
         if (mode === "closing" && clip.lightsOut) {
@@ -19353,7 +19341,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     dialog.toggleAttribute("data-keepsake", !!keepsake);
     plaque.hidden = !keepsake;
     if (keepsake) {
-      dialog.removeAttribute("data-bottle");
       stopRecallAnimation();
       duration = elapsed = 0;
       updateToggle();
@@ -19373,8 +19360,16 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const caption = plaque.querySelector(".keepsake-brand");
       caption.hidden = !brand;
       caption.textContent = brand?.name ?? "";
+      const packagePanel = plaque.querySelector(".keepsake-package");
+      const release = keepsake.portrait.release;
+      packagePanel.hidden = !release;
+      portrait.hidden = !!release;
+      packagePanel.replaceChildren();
       const ctx = portrait.getContext("2d");
-      if (brand) {
+      if (release) {
+        packagePanel.innerHTML = packageArt(release.profile, brand, "standard", release.age);
+        packagePanel.setAttribute("aria-label", keepsake.artLabel);
+      } else if (brand) {
         const image = sprite(brandArt(0, brand));
         const scale = Math.floor(Math.min(portrait.width / image.width, portrait.height / image.height));
         const w = image.width * scale, h = image.height * scale;
@@ -19470,9 +19465,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       holdMs:Number.isFinite(v.holdMs)?Math.max(0,v.holdMs):null, role:v.role||'legacy' }));
     if (options.keepsake) playing.push({date:"",sentence:"",scene:"neutral",keepsake:options.keepsake});
     dialog.removeAttribute("data-keepsake");
-    dialog.removeAttribute("data-bottle");
-    bottlePanel.hidden = true;
-    canvas.hidden = false;
     plaque.hidden = true;
     mode = nextMode;
     onComplete = options.onComplete ?? null;
@@ -19505,6 +19497,11 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
           dialog.dataset.intro = "quiet";
           audioPhase("quiet");
           afterIntro(1000, () => {
+            // The portrait palette only distinguishes refill from fresh wood.
+            if ((options.casks.first.type === "refill") === (options.casks.last.type === "refill")) {
+              start();
+              return;
+            }
             drawCask("first", options.casks.first);
             afterIntro(2000, start);
           });
@@ -20854,7 +20851,21 @@ function generationKeepsake(state, history, id) {
   }
   const brand = keepsakeBrand(state, history, id);
   const portrait = brand ? {art:"brand-bottle", brand:{id:brand.id, name:brand.name, bottle:brand.bottle, label:brand.label}} : {art:"quiet"};
-  const artLabel = brand ? brand.name + "のビン" : "蒸留室";
+  if (brand && Array.isArray(state.operations)) {
+    const timeline = verifiedTimeline(state, state.operations.length);
+    // Two generations can bottle in the same month. Use the actual release operation.
+    const from = id === 1 ? -1 : timeline.handovers.get(id - 1);
+    const until = timeline.handovers.get(id) ?? (state.generations.active.id === id ? state.operations.length : null);
+    if (Number.isInteger(from) && Number.isInteger(until)) {
+      const release = state.releases.find(row => {
+        const index = timeline.releaseOperations?.get(row.id);
+        return Number.isInteger(index) && from < index && index < until;
+      });
+      if (release?.brandId === brand.id && packageFamily(release.profile))
+        portrait.release = {profile:release.profile, age:release.age};
+    }
+  }
+  const artLabel = brand ? brand.name + (portrait.release ? "のビンと箱" : "のビン") : "蒸留室";
   const stores = history ? generationNewStores(state, history.events, id).length : null;
   return {
     name:generationName(id) + "の歩み",
@@ -22561,9 +22572,9 @@ function mapVisualBounds(id3, p) {
   return p?.bounds ?? mapObservationBounds(worldMapStage)[id3] ?? null;
 }
 function mapCursor(bounds, selected = true) {
-  if (!bounds) return "";
+  if (!selected || !bounds) return "";
   const [x, y, w, h] = bounds;
-  return '<span class="' + (selected ? "map-selection-cursor" : "map-place-affordance") + '" aria-hidden="true" style="left:' + (x - 2) / 144 * 100 + "%;top:" + (y - 2) / 144 * 100 + "%;width:" + (w + 4) / 144 * 100 + "%;height:" + (h + 4) / 144 * 100 + '%"></span>';
+  return '<span class="map-selection-cursor" aria-hidden="true" style="left:' + (x - 2) / 144 * 100 + "%;top:" + (y - 2) / 144 * 100 + "%;width:" + (w + 4) / 144 * 100 + "%;height:" + (h + 4) / 144 * 100 + '%"></span>';
 }
 function mapSalesMarkup(data, selected) {
   return data.pins.map((p) => {
@@ -25160,7 +25171,14 @@ function paintEntry() {
   $2("entry-transfer").hidden = !debugEnabled || preview || entryView !== "title" || entrySnapshot?.kind !== "empty" || busy;
   $2("entry-confirm-copy").textContent = entrySnapshot?.raw !== null || entrySnapshot?.legacy.length ? "\u4ECA\u306E\u8A18\u9332\u3092\u6D88\u3057\u3066\u3001\u306F\u3058\u3081\u304B\u3089\u904A\u3073\u307E\u3059\u304B\uFF1F" : "\u65B0\u3057\u3044\u84B8\u7559\u6240\u3092\u59CB\u3081\u307E\u3059\u3002";
 }
-async function showTitle() {
+let lastTitleTransition = null;
+async function showTitle(reason) {
+  if (debugEnabled) lastTitleTransition = {
+    reason, from: entryView, wasPlaying: sessionActive,
+    navigation: performance.getEntriesByType("navigation")[0]?.type ?? null,
+    discarded: typeof document.wasDiscarded === "boolean" ? document.wasDiscarded : null,
+    documentStart: performance.timeOrigin
+  };
   entryOperation = "title-inspect";
   sessionActive = false;
   stopClock();
@@ -25221,7 +25239,7 @@ async function startNew() {
   return true;
 }
 function cancelEntry() {
-  if (!sessionEntry.cancel()) return;
+  if (sessionActive || !sessionEntry.cancel()) return;
   if (entryReturn) {
     let compared = false;
     try {
@@ -25246,7 +25264,7 @@ function cancelEntry() {
     paintEntry();
     render2();
     schedule();
-  } else showTitle();
+  } else showTitle("entry-back");
 }
 var sessionEntry = createSessionEntry({
   storage: () => versionedStorage,
@@ -25340,14 +25358,20 @@ async function updateLocalSaveNamesV35(entry) {
 }
 
 async function enterSession(kind2) {
-  if (!entrySnapshot || sessionEntry.busy) return false;
+  if (sessionActive || !entrySnapshot || sessionEntry.busy) return false;
   if (kind2 === "continue") entryOperation = "continue";
   clearEntryDiagnostic();
   entryIntent = kind2;
   if (kind2 === "continue") {
+    const snapshot = entrySnapshot, epoch = lifecycleEpoch;
+    const stillEntering = () => !sessionActive && snapshot === entrySnapshot && entryIntent === kind2;
     try {
-      entrySnapshot = await updateLocalSaveNamesV35(entrySnapshot);
+      const updated = await updateLocalSaveNamesV35(snapshot);
+      if (!stillEntering()) return false;
+      entrySnapshot = updated;
+      if (epoch !== lifecycleEpoch || lifecycleParked) { paintEntry(); return false; }
     } catch (error) {
+      if (!stillEntering()) return false;
       // All failed name updates leave the original formal record unchanged.
       entryMessage = "店名を更新できませんでした。元のセーブは残っています。" + (debugEnabled ? error?.message ?? "" : "");
       paintEntry();
@@ -25378,8 +25402,8 @@ $2("entry-begin").addEventListener("click", () => enterSession("new"));
 $2("entry-continue").addEventListener("click", () => enterSession("continue"));
 $2("entry-back").addEventListener("click", cancelEntry);
 $2("entry-recheck").addEventListener("click", () => {
-  sessionEntry.cancel();
-  showTitle();
+  if (sessionActive || !sessionEntry.cancel()) return;
+  showTitle("entry-recheck");
 });
 $2("local-export").hidden = !debugEnabled || preview;
 if (debugEnabled) $2("local-export").addEventListener("click", () => {
@@ -25401,7 +25425,8 @@ if (debugEnabled) $2("entry-load-file").addEventListener("change", async (e) => 
       ? sessionText(restored.game, restored.userPaused, restored.elapsed, restored.caskSlots, restored.recentLedger, restored.historyRecord, restored.recallRecord)
       : text2;
     await versionedStorage.commit(null, store => writeCandidate(store, SAVE_KEY, null, candidate));
-    await showTitle();
+    if (entry !== entrySnapshot || entryView !== "title" || sessionActive) return;
+    await showTitle("debug-import");
     entryMessage = monthLabel(restored.game.core.month) + "\u306E\u8A18\u9332\u3092\u8AAD\u307F\u8FBC\u307F\u307E\u3057\u305F\u3002\u300C\u3064\u3065\u304D\u304B\u3089\u300D\u3067\u518D\u958B\u3067\u304D\u307E\u3059\u3002";
   } catch (error) {
     if (entryView !== "title") return;
@@ -25503,12 +25528,13 @@ $2("recovery-export").addEventListener("click", () => {
   if (!$2("recovery").hidden && raw != null) exportRaw(raw, "ambertime-save.json", true);
 });
 $2("retry-save").addEventListener("click", async () => {
+  if ($2("recovery").hidden || $2("retry-save").hidden) return;
   if (!sessionActive || lastSaveError?.code === "conflict") {
-    await showTitle();
+    await showTitle("recovery-recheck");
     return;
   }
   if (!game || !isCurrentSession(lastSavedText)) {
-    boot();
+    boot("recovery-restart");
     return;
   }
   canSave = true;
@@ -25556,7 +25582,7 @@ if (debugEnabled) $2("restore-file").addEventListener("change", async (event2) =
   event2.target.value = "";
   await importRecord(file);
 });
-async function boot() {
+async function boot(reason = "document-start") {
   try {
     shadowObserver?.reset();
   } catch (error) {
@@ -25601,9 +25627,9 @@ async function boot() {
     }
     return;
   }
-  showTitle();
+  showTitle(reason);
 }
-if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
+if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, lastTitleTransition: lastTitleTransition && { ...lastTitleTransition }, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
 var scene2 = new CanvasScene();
 var m0WasOpen = false, smallMapBackdrop = false;
 var m0 = createM0Observation({ document, state: () => game, model: D, room: () => room, modal: () => modal, view: currentMapBrowse, onViewChange: (view) => {
