@@ -1,42 +1,65 @@
-// Each deployed work directory owns its database, including protected exports.
-// Cache reads keep rendering synchronous. Writes publish that cache only after
-// the IndexedDB transaction commits the main record and any backups together.
+// The cache is published only after an atomic transaction or an exact readback.
 export function createFormalStorage({scope, main, previous, legacy, onChange}) {
   const name = 'sukimastock.ambertime:' + scope;
   const records = 'records', revisionKey = '@revision';
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null;
-  let db, cache = null, revision = 0, pending = false;
+  let db, cache = null, revision = 0, queued = 0, tail = Promise.resolve();
   const conflict = () => Object.assign(new Error('別の画面で保存が変わりました。再読み込みしてください。'), {code:'conflict'});
   const requireReady = () => {
     if (!cache) throw new Error('保存領域を確認できません。');
   };
+  const transient = error => ['AbortError','InvalidStateError','UnknownError','TransactionInactiveError'].includes(error?.name);
+  function enqueue(work) {
+    queued++;
+    const result = tail.then(work).finally(() => {queued--;});
+    tail = result.catch(() => {});
+    return result;
+  }
   channel?.addEventListener('message', event => {
     if (cache && Number.isSafeInteger(event.data) && event.data > revision) onChange();
   });
-  function transaction(mode, perform) {
+  function disconnect() {
+    db?.close();
+    db = null;
+  }
+  async function connect() {
+    if (db) return db;
+    db = await new Promise((resolve,reject) => {
+      let blocked = false;
+      const request = indexedDB.open(name, 1);
+      request.onblocked = () => {blocked = true; reject(Error('他の画面の保存領域を閉じて再確認してください。'));};
+      request.onupgradeneeded = () => request.result.createObjectStore(records);
+      request.onsuccess = () => {if (blocked) request.result.close(); else resolve(request.result);};
+      request.onerror = () => reject(request.error);
+    });
+    const connection = db;
+    connection.onclose = () => {if (connection === db) db = null;};
+    connection.onversionchange = () => {
+      if (connection === db) {disconnect(); onChange();}
+    };
+    return connection;
+  }
+  async function transaction(mode, perform) {
+    const connection = await connect();
     return new Promise((resolve,reject) => {
-      const tx = db.transaction(records, mode), store = tx.objectStore(records);
+      const tx = connection.transaction(records, mode), store = tx.objectStore(records);
       let reason;
-      const abort = error => { reason = error; try {tx.abort();} catch {/* Already aborting. */} };
-      tx.onabort = () => reject(reason ?? tx.error ?? Error('保存を中断しました。'));
+      const abort = error => {reason = error; try {tx.abort();} catch {/* Already aborting. */}};
+      tx.onerror = event => {reason ??= event.target?.error;};
+      tx.onabort = () => reject(reason ?? tx.error ?? new DOMException('保存を中断しました。','AbortError'));
       tx.oncomplete = () => resolve();
-      perform(store, abort);
+      try {perform(store, abort);} catch (error) {abort(error);}
     });
   }
-  async function refresh() {
-    if (!db) {
-      db = await new Promise((resolve,reject) => {
-        let blocked = false;
-        const request = indexedDB.open(name, 1);
-        request.onblocked = () => {blocked = true; reject(Error("他の画面の保存領域を閉じて再確認してください。"));};
-        request.onupgradeneeded = () => request.result.createObjectStore(records);
-        request.onsuccess = () => {if (blocked) request.result.close(); else resolve(request.result);};
-        request.onerror = () => reject(request.error);
-      });
-      db.onversionchange = () => {db.close(); db = null; cache = null; onChange();};
+  async function readWithRetry(read) {
+    try {return await read();} catch (error) {
+      if (!transient(error)) throw error;
+      disconnect();
+      return read();
     }
-    // The only historical deployment that owns the pre-scope keys is Staging.
-    // Copy once without touching the originals. Production never probes them.
+  }
+  async function refresh() {
+    // Only the historical Staging directory owns the pre-scope localStorage.
     const migrate = scope === '/yumaniwa-town-staging/works/ambertime/';
     const next = new Map();
     await transaction('readwrite', (store, abort) => {
@@ -63,39 +86,65 @@ export function createFormalStorage({scope, main, previous, legacy, onChange}) {
     next.delete(revisionKey);
     cache = next;
   }
+  async function readKeys(keys) {
+    const values = new Map();
+    await transaction('readonly', store => {
+      for (const key of keys) {
+        const request = store.get(key);
+        request.onsuccess = () => values.set(key,request.result);
+      }
+    });
+    return values;
+  }
+  async function verify(expected) {
+    requireReady();
+    const values = await readWithRetry(() => readKeys([revisionKey,main]));
+    if (values.get(revisionKey) !== revision || (values.get(main) ?? null) !== expected) throw conflict();
+  }
   async function commit(expected, write) {
     requireReady();
-    if (pending || (cache.get(main) ?? null) !== expected) throw conflict();
-    pending = true;
-    try {
-      const updates = new Map(), current = revision;
-      const staging = {
-        getItem: key => updates.has(key) ? updates.get(key) : cache.get(key) ?? null,
-        setItem: (key,value) => updates.set(key,value)
+    if ((cache.get(main) ?? null) !== expected) throw conflict();
+    const updates = new Map(), current = revision;
+    write({
+      getItem: key => updates.has(key) ? updates.get(key) : cache.get(key) ?? null,
+      setItem: (key,value) => updates.set(key,value)
+    });
+    const persist = () => transaction('readwrite', (store, abort) => {
+      const check = store.get(revisionKey);
+      check.onsuccess = () => {
+        if (check.result !== current) {abort(conflict()); return;}
+        try {
+          for (const [key,value] of updates) {
+            store.put(value,key);
+            const readback = store.get(key);
+            readback.onsuccess = () => {
+              if (readback.result !== value) abort(Error('書き込んだ記録が一致しません。'));
+            };
+          }
+          store.put(current+1,revisionKey);
+        } catch (error) {abort(error);}
       };
-      write(staging);
-      await transaction('readwrite', (store, abort) => {
-        const check=store.get(revisionKey);
-        check.onsuccess=() => {
-          if (check.result !== current) {abort(conflict()); return;}
-          try {
-            for (const [key,value] of updates) {
-              store.put(value,key);
-              const readback=store.get(key);
-              readback.onsuccess=() => {
-                if (readback.result !== value) abort(Error('書き込んだ記録が一致しません。'));
-              };
-            }
-            store.put(current+1,revisionKey);
-          } catch (error) {abort(error);}
-        };
-      });
-      for (const [key,value] of updates) cache.set(key,value);
-      revision=current+1;
-      try {channel?.postMessage(revision);} catch {/* Other writers still check the revision in IndexedDB. */}
-    } finally {pending=false;}
+    });
+    for (let attempt=0; ; attempt++) {
+      try {await persist(); break;} catch (error) {
+        if (!transient(error)) throw error;
+        disconnect();
+        const actual = await readWithRetry(() => readKeys(new Set([revisionKey,main,...updates.keys()])));
+        const rev = actual.get(revisionKey);
+        if (rev === current+1 && [...updates].every(([key,value]) => actual.get(key) === value)) break;
+        if (rev !== current || (actual.get(main) ?? null) !== expected) throw conflict();
+        // One retry only. The previous record was just verified on disk.
+        if (attempt === 1) throw Object.assign(Error('最後に保存した記録から再開します'), {code:'previous-confirmed', cause:error});
+      }
+    }
+    for (const [key,value] of updates) cache.set(key,value);
+    revision = current+1;
+    try {channel?.postMessage(revision);} catch {/* The database revision remains authoritative. */}
   }
-  return {refresh,commit,get pending(){return pending;},
+  return {refresh:() => enqueue(() => readWithRetry(refresh)),
+    commit:(expected,write) => enqueue(() => commit(expected,write)),
+    verify:expected => enqueue(() => verify(expected)),
+    whenIdle:() => tail, get pending(){return queued > 0;},
     getItem(key){requireReady();return cache.get(key) ?? null;},
     get length(){requireReady();return cache.size;},
     key(i){requireReady();return [...cache.keys()][i] ?? null;}

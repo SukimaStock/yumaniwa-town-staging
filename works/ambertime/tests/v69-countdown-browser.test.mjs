@@ -7,7 +7,7 @@ const url = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime
 const types = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript',
   ttf: 'font/ttf', wav: 'audio/wav', png: 'image/png' };
 
-for (const outcome of ['commit', 'abort', 'pagehide']) {
+for (const outcome of ['commit', 'abort-once', 'abort', 'pagehide']) {
   test('lever remains down through countdown and a pending ' + outcome, {
     skip: !process.env.AMBER_BROWSER_MODULE, timeout: 30000
   }, async () => {
@@ -42,21 +42,27 @@ for (const outcome of ['commit', 'abort', 'pagehide']) {
         requestAnimationFrame(sample);
         // Keep the actual start transaction open across frames on fast machines.
         const transaction = IDBDatabase.prototype.transaction;
+        let writes = 0;
         IDBDatabase.prototype.transaction = function(...args) {
           const tx = transaction.apply(this, args);
           if (args[1] !== 'readwrite') return tx;
-          IDBDatabase.prototype.transaction = transaction;
+          writes++;
+          if (outcome !== 'abort' || writes === 2) IDBDatabase.prototype.transaction = transaction;
           pending = true;
           if (outcome === 'pagehide') {
             setTimeout(() => {
+              Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+              document.dispatchEvent(new Event('visibilitychange'));
               window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+              Object.defineProperty(document, 'hidden', {value:false, configurable:true});
+              document.dispatchEvent(new Event('visibilitychange'));
               window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
             }, 30);
           }
           const store = tx.objectStore('records'), until = performance.now() + 250;
           function hold() {
             if (performance.now() < until) store.get('@revision').onsuccess = hold;
-            else if (outcome === 'abort') tx.abort();
+            else if (outcome.startsWith('abort')) tx.abort();
           }
           tx.addEventListener('complete', () => { pending = false; });
           tx.addEventListener('abort', () => { pending = false; });
@@ -79,7 +85,7 @@ for (const outcome of ['commit', 'abort', 'pagehide']) {
       assert.ok(pending.length >= 2, 'observe the pending transaction across frames');
       assert.equal(pending.filter(f => f.step !== 2).length, 0, 'lever raised during the start transaction');
       if (outcome !== 'abort') {
-        const transition = frames.slice(frames.findIndex(f => f.count === '3'));
+        const transition = frames.slice(frames.findIndex(f => f.count === '3'), frames.findIndex(f => f.phase === 'distilling') + 1);
         assert.ok(transition.every(f => f.step === 2), 'held through the first running frame');
         await page.reload();
         await page.locator('#entry-continue').click();

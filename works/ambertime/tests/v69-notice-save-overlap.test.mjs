@@ -21,6 +21,7 @@ function makeHarness(bundle) {
   return new Function(notice+saves+select+`
     let game={operations:[],still:{phase:"ready"},generation:{id:1,phase:"review",needsNotice:true}};
     let modal=null, room="distill", preview=false, sessionActive=true, canSave=true, runtimeHalted=false;
+    let lifecycleChecking=false, lifecycleParked=false, lifecycleCheckpoint=false;
     let userPaused=false, elapsed=0, caskSlots=[], recentLedger={}, historyRecord={}, pendingRecall={}, recallRecord={}, recallPreview=null;
     let lastSavedText=JSON.stringify(game), committedSession={game}, lastSaveError=null;
     let disk=lastSavedText, release=null, conflicts=0, prepares=0, writes=[], tasks=[];

@@ -19349,13 +19349,15 @@ var placementEnabled = true;
 var SAVE_KEY = FORMAL_SAVE_KEY;
 const previousSaveKey = "sukimastock.local-ambertime.main.v1";
 const saveScope = location.pathname.replace(/(?:index\.html)?\/?$/, "/").replace(/\/{2,}/g, "/");
-const {createFormalStorage} = await import("./formal-storage.mjs");
+const {createFormalStorage} = await import("./formal-storage.mjs?resume=2");
+let lifecycleParked = false, lifecycleChecking = false, lifecycleEpoch = 0;
+let lifecycleWork = Promise.resolve(), lifecycleCheckpoint = false;
 const versionedStorage = createFormalStorage({scope:saveScope, main:SAVE_KEY, previous:previousSaveKey, legacy:LEGACY_SAVE_KEYS, onChange:otherTabChanged});
 // An action may now yield while its transaction commits. Keep native prompts,
 // buttons and gestures from starting a second mutation against the same game.
 for (const type of ["click", "keydown", "pointerdown", "pointerup", "input", "change"]) {
   window.addEventListener(type, event => {
-    if (!versionedStorage.pending) return;
+    if (!versionedStorage.pending && !lifecycleChecking && !lifecycleParked) return;
     event.stopImmediatePropagation();
     if (event.cancelable) event.preventDefault();
   }, true);
@@ -20218,7 +20220,7 @@ function showStaffOpportunity(returnModal = null) {
 }
 async function acknowledgeStaffOpportunity() {
   const target = modal;
-  if (versionedStorage.pending || target?.kind !== "staff-opportunity" || !target.noticePending || document.hidden || !$2("action-dialog").open) return;
+  if (lifecycleChecking || lifecycleParked || versionedStorage.pending || target?.kind !== "staff-opportunity" || !target.noticePending || document.hidden || !$2("action-dialog").open) return;
   try {
     const next = D.noticeStaffOpportunity(game, target.job);
     if (!await saveCandidate(next)) return;
@@ -20772,7 +20774,7 @@ function queueNoticeAcknowledgement() {
 }
 async function acknowledgeDecisionNotice() {
   const target = modal, dialog = $2("action-dialog");
-  if (versionedStorage.pending || !target || document.hidden || !dialog.open || dialog.dataset.kind !== target.kind) return;
+  if (lifecycleChecking || lifecycleParked || versionedStorage.pending || !target || document.hidden || !dialog.open || dialog.dataset.kind !== target.kind) return;
   if (!["shop-offer", "generation-notice", "generation-review"].includes(target.kind)) return;
   try {
     if (target.noticePending) {
@@ -21271,10 +21273,10 @@ function recoveryAccess() {
   const dialog = $2("action-dialog");
   if (dialog.open) dialog.close();
   $2("recovery").hidden = false;
-  $2("recovery-export").hidden = !debugEnabled || lastSavedText === null && legacyRecord === null;
+  $2("recovery-export").hidden = lastSavedText === null && legacyRecord === null;
   const recoverable = !!game && isCurrentSession(lastSavedText);
   $2("retry-save").hidden = !recoverable;
-  $2("recovery-new").hidden = recoverable;
+  $2("recovery-new").hidden = recoverable || lastSavedText !== null || legacyRecord !== null;
 }
 function recordSaveError(error, phase) {
   lastSaveError = { phase, code: error?.code ?? error?.name ?? "error", message: error?.message ?? String(error) };
@@ -21319,7 +21321,7 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     queueNoticeAcknowledgement();
     return true;
   }
-  if (!sessionActive || !canSave) return false;
+  if (!sessionActive || !canSave || versionedStorage.pending) return false;
   if (lastSavedText && next.localDistribution && !dialogueBefore?.localDistribution) writer = commitMarketRulesUpdate;
   let phase = "\u5E33\u9762";
   try {
@@ -21329,7 +21331,8 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     phase = "\u4FDD\u5B58\u691C\u8A3C";
     const text2 = sessionText(next, paused, time, slots, ledger, history5);
     phase = "\u66F8\u8FBC\u307F\u30FB\u8AAD\u623B\u3057";
-    await versionedStorage.commit(lastSavedText, store => writer(store, SAVE_KEY, lastSavedText, text2));
+    const expected = lastSavedText;
+    await versionedStorage.commit(expected, store => writer(store, SAVE_KEY, expected, text2));
     lastSavedText = text2;
     caskSlots = slots;
     recentLedger = ledger;
@@ -21345,6 +21348,11 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     queueNoticeAcknowledgement();
     return true;
   } catch (error) {
+    if (error?.code === "previous-confirmed" && lifecycleCheckpoint && committedSession && lastSavedText !== null) {
+      restoreCommitted();
+      storageNotice("最後に保存した記録から再開します");
+      return false;
+    }
     saveFailure(error, phase);
     return false;
   }
@@ -21487,7 +21495,7 @@ function fundsExhausted(s) {
   });
 }
 var hasMonthlyWork = () => game && !fundsExhausted(game) && !openingClockPending(game) && (game.core.casks.length > 0 || game.core.products.some((p) => p.stock > 0) || game.still.phase === "distilling" || D.usualNeedsClock(game) || D.generationNeedsClock(game));
-var blocked5 = () => marketUI.presentingDispatch || versionedStorage.pending || !sessionActive || !game || openingClockPending(game) || countdown.active || generationState()?.phase === "review" || !preview && !canSave || userPaused || runtimeHalted || heldRange() || manualDistilling() && room !== "distill" || document.hidden || scene2.isDistillCompletion(game.core.spirit?.id) || marketEditing || modal !== null || game.tastingId !== null || game.decisions.length > 0 || game.trade.offer !== null;
+var blocked5 = () => lifecycleParked || lifecycleChecking || marketUI.presentingDispatch || versionedStorage.pending || !sessionActive || !game || openingClockPending(game) || countdown.active || generationState()?.phase === "review" || !preview && !canSave || userPaused || runtimeHalted || heldRange() || manualDistilling() && room !== "distill" || document.hidden || scene2.isDistillCompletion(game.core.spirit?.id) || marketEditing || modal !== null || game.tastingId !== null || game.decisions.length > 0 || game.trade.offer !== null;
 // v24: A store or regional contact becomes available without a separate
 // acceptance chore. Stock remains on hand until the player ships/allocates it.
 // Special department-store invitations are EXCLUDED: accepting those can queue
@@ -24362,12 +24370,19 @@ async function handleModal(e) {
     return;
   }
 }
-async function suspend() {
+function suspend() {
+  if (lifecycleParked) return;
+  lifecycleParked = true;
+  lifecycleEpoch++;
+  resetNoticeInput();
+  pauseLastThought();
+  pauseArrival();
+  if (debugSkipJob) finishDebugSkip("画面を離れたため中断しました。");
   if (!sessionActive) {
     if (sessionEntry.busy && !sessionEntry.writing) {
       sessionEntry.cancel();
       entryView = entryIntent === "new" ? "confirm" : "title";
-      entryMessage = "\u958B\u59CB\u3092\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002";
+      entryMessage = "開始を中断しました。";
       paintEntry();
     }
     return;
@@ -24377,36 +24392,48 @@ async function suspend() {
   placementUI?.cancel();
   countdown.cancel();
   stopClock();
-  if (versionedStorage.pending) return;
-  if (manualDistilling()) userPaused = true;
-  await save();
-  if (game) render2();
+  const epoch = sessionEpoch;
+  lifecycleWork = lifecycleWork.then(async () => {
+    while (versionedStorage.pending) {
+      await versionedStorage.whenIdle();
+      // Allow the original action to install its committed game and post-save UI.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (sessionEpoch !== epoch || !sessionActive || !game || !preview && !canSave) return;
+    if (manualDistilling()) userPaused = true;
+    if (game !== committedSession?.game || elapsed !== committedSession.elapsed ||
+        userPaused !== committedSession.userPaused || pendingRecall !== committedSession.recallRecord) {
+      lifecycleCheckpoint = true;
+      try {await save();} finally {lifecycleCheckpoint = false;}
+    }
+  }).catch(error => saveFailure(error, "画面切替"));
 }
 function resume() {
-  if (sessionActive && game) {
-    render2();
-    schedule();
-  }
+  if (!lifecycleParked || document.hidden) return;
+  lifecycleParked = false;
+  lifecycleChecking = true;
+  const own = ++lifecycleEpoch;
+  const checking = "記録を確認しています";
+  const notice = setTimeout(() => {
+    if (own === lifecycleEpoch && lifecycleChecking && sessionActive && canSave) storageNotice(checking);
+  }, 650);
+  lifecycleWork = lifecycleWork.then(async () => {
+    if (own !== lifecycleEpoch || !sessionActive || !game || preview || !canSave) return;
+    await versionedStorage.verify(lastSavedText);
+  }).catch(error => saveFailure(error, "画面復帰")).finally(() => {
+    clearTimeout(notice);
+    if ($2("storage-notice").textContent === checking) storageNotice("");
+    if (own !== lifecycleEpoch) return;
+    lifecycleChecking = false;
+    if (sessionActive && game) {render2(); schedule();}
+  });
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    resetNoticeInput();
-    pauseLastThought();
-    pauseArrival();
-    if (debugSkipJob) finishDebugSkip("\u30BF\u30D6\u304C\u975E\u8868\u793A\u306B\u306A\u3063\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
-    suspend();
-  } else resume();
+  if (document.hidden) suspend();
+  else resume();
 });
-window.addEventListener("pagehide", () => {
-  resetNoticeInput();
-  pauseLastThought();
-  pauseArrival();
-  if (debugSkipJob) finishDebugSkip("\u30DA\u30FC\u30B8\u3092\u96E2\u308C\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
-  suspend();
-});
-window.addEventListener("pageshow", (e) => {
-  if (e.persisted) resume();
-});
+window.addEventListener("pagehide", suspend);
+window.addEventListener("pageshow", resume);
 function otherTabChanged() {
   if (!preview) {
     if (!sessionActive) {
@@ -24422,8 +24449,8 @@ function otherTabChanged() {
   }
 }
 var sessionOptions = { restore: D.restoreDistillery, monthMs: PARALLEL_PARAMETERS2.monthMs, stepMs: PARALLEL_PARAMETERS2.distillStepMs };
-function exportRaw(text2, name2 = "ambertime-save.json") {
-  if (!debugEnabled) return;
+function exportRaw(text2, name2 = "ambertime-save.json", recovery = false) {
+  if (!debugEnabled && !recovery) return;
   const url = URL.createObjectURL(new Blob([text2], { type: "application/json" })), link = document.createElement("a");
   link.href = url;
   link.download = name2;
@@ -25043,9 +25070,9 @@ function protectedRecordExports() {
 }
 $2("reset").addEventListener("click", startNew);
 $2("recovery-new").addEventListener("click", startNew);
-if (debugEnabled) $2("recovery-export").addEventListener("click", () => {
+$2("recovery-export").addEventListener("click", () => {
   const raw = lastSavedText ?? legacyRecord?.raw;
-  if (raw != null) exportRaw(raw);
+  if (!$2("recovery").hidden && raw != null) exportRaw(raw, "ambertime-save.json", true);
 });
 $2("retry-save").addEventListener("click", async () => {
   if (!sessionActive || lastSaveError?.code === "conflict") {
