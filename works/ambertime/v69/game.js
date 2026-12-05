@@ -16847,7 +16847,7 @@ function deliverShopInto(j, productId, count3, unitPrice, shopId4) {
     Object.assign(item, { projectId: selection.projectId, selectionId: selection.selectionId, sourceReleaseId: selection.sourceReleaseId ?? r.id });
     j.department.adoptions.push({ id: selection.selectionId, selectionId: selection.selectionId, projectId: selection.projectId, projectName: selection.projectName, brandId: r.brandId, sourceReleaseId: selection.sourceReleaseId ?? r.id, releaseId: r.id, month: j.core.month, count: count3, revenue, unitPrice, deliveryId: item.id });
     if (selection.selectionMode === "brand") {
-      j.shop.nextOfferMonth = Math.max(j.shop.nextOfferMonth, j.core.month + SHOP.offerGap);
+      j.department.nextOfferMonth = j.core.month + SHOP.offerGap;
     }
     j.department.interests = j.department.interests.filter((x) => x.selectionId !== selection.selectionId);
   }
@@ -16928,7 +16928,7 @@ function maybeStockistOffers(s, evidence2 = s) {
 }
 function maybeDepartmentOffer(s, store, evidence2 = s) {
   const immediate = s.department.immediateVersion === 1;
-  if (immediate && (blocked4(s) || s.still.phase !== "ready" || s.core.month < s.shop.nextOfferMonth ||
+  if (immediate && (blocked4(s) || s.still.phase !== "ready" || s.core.month < Math.max(s.shop.nextOfferMonth, s.department.nextOfferMonth ?? 0) ||
       s.department.interests.length || s.shop.deliveries.length >= SHOP.maxDeliveries)) return;
   const sourceFor = brandId => immediate
     ? s.releases.findLast(r => !s.department.seenSources.includes(r.id) && departmentBrandRelease(s, r, brandId))
@@ -16945,7 +16945,8 @@ function maybeDepartmentOffer(s, store, evidence2 = s) {
   s.department.seenSources.push(source.id);
   if (!s.shop.offer) s.shop.offer = offer;
   else s.shop.pendingOffers.push(offer);
-  s.shop.nextOfferMonth = s.core.month + SHOP.offerGap;
+  if (immediate) s.department.nextOfferMonth = s.core.month + SHOP.offerGap;
+  else s.shop.nextOfferMonth = s.core.month + SHOP.offerGap;
 }
 function retailMirror(s, p) {
   const native = deliveryTotals(s, p.id), regional2 = regionalProductTotals(s, p.id), d = { bottles: native.bottles + regional2.count, revenue: round9(native.revenue + regional2.revenue) };

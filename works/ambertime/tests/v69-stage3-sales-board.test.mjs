@@ -222,6 +222,8 @@ test('journal boundary preserves a booked delivery and verifies brand-level imme
   assert.deepEqual(Array.from(f.projects(sold)),[]);
   assert.throws(()=>f.confirm(sold,target,model));
   assert.equal(model.serializeDistillery(model.restoreDistillery(model.serializeDistillery(sold))),model.serializeDistillery(sold));
+  assert.equal(sold.shop.nextOfferMonth,branded.shop.nextOfferMonth);
+  assert.equal(sold.department.nextOfferMonth,sold.core.month+6);
   const afterPayment=JSON.stringify(sold.shop);
   f.maybeOffer(sold);
   assert.equal(JSON.stringify(sold.shop),afterPayment);
@@ -259,6 +261,8 @@ test('brand offer accepts another eligible release but excludes assigned stock, 
   p.stock=10;
   projection.department.seenSources=projection.department.seenSources.filter(id=>id!==lot.id);
   f.maybeOffer(projection);
+  assert.equal(projection.shop.nextOfferMonth,projection.core.month,'ordinary partners retain their offer date');
+  assert.equal(projection.department.nextOfferMonth,projection.core.month+6);
   assert.equal(projection.shop.offer?.selectionMode,'brand');
   assert.equal(projection.shop.offer?.sourceReleaseId,undefined);
   const offerId=projection.shop.offer.id;
@@ -290,7 +294,7 @@ test('department shelf delivers exactly five after confirmation, completes its h
     const row = page.locator('[data-market-shop="department"]');
     async function salesRoom() {
       await tap('#entry-continue');
-      await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave);
+      await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave && window.amberPlacement.diagnostics().sessionActive && window.amberPlacement.snapshot()?.shop);
       for(let i=0;i<8 && await page.locator('#action-dialog').isVisible();i++) {
         await tap('[data-action="map-continue"]:visible,#close-dialog:visible');
       }
@@ -355,7 +359,7 @@ test('department shelf delivers exactly five after confirmation, completes its h
     assert.deepEqual(await page.evaluate(()=>window.handoverPhases),['shelf','sale','truck']);
     await page.reload();
     await tap('#entry-continue');
-    await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave);
+    await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave && window.amberPlacement.diagnostics().sessionActive && window.amberPlacement.snapshot()?.shop);
     assert.deepEqual((await snapshot()).shop.deliveries,done.shop.deliveries);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
