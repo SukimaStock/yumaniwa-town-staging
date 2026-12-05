@@ -3376,7 +3376,51 @@ function additionalShopCandidates(state, month, shopId4, boundary) {
   }
   return { daily, memory };
 }
-function shopDialogueHistory(state) {
+// Only newly appended receipts can establish this fact. Loading an older
+// history never searches previous sales for a missed opportunity.
+function eligibleAftertasteSale(before, after) {
+  const receipts = after.shop?.deliveries;
+  const start = before.shop?.deliveries?.length ?? 0;
+  if (!receipts || receipts.length <= start || after.core.month !== before.core.month + 1) return null;
+  for (let i = start; i < receipts.length; i++) {
+    const sale = receipts[i];
+    if (sale.shopId !== "r-valley" || sale.count <= 0 || sale.month !== after.core.month) continue;
+    if (!directStore(before, sale.shopId)) return null;
+    if (aftertasteRelease(before, sale) && hasAftertastePlacement(before, sale)) return sale;
+  }
+  return null;
+}
+function aftertasteRelease(state, sale) {
+  const release = state.releases.find(r => r.id === sale.releaseId && r.productId === sale.productId && r.brandId === sale.brandId);
+  const flavor = release?.profile?.flavor;
+  return flavor?.version === 1 && flavor.profile?.smoke >= 0.55;
+}
+function hasAftertastePlacement(state, sale, operationMonths = null) {
+  return state.operations.some(({ key, value }, index) => key === "local-shelf" &&
+    (!operationMonths || operationMonths[index] < sale.month) &&
+    value.shopId === sale.shopId && value.productId === sale.productId && value.count > 0 && !value.autoSupply);
+}
+function aftertasteReceipt(state, relation) {
+  if (!Number.isSafeInteger(relation.aftertasteDeliveryId) || relation.aftertasteDeliveryId < 1) return null;
+  const sale = state.shop?.deliveries?.[relation.aftertasteDeliveryId - 1];
+  return sale?.id === relation.aftertasteDeliveryId && sale.shopId === "r-valley" &&
+    sale.count > 0 && sale.brandId === relation.brandId && relation.shopId === sale.shopId &&
+    relation.key === sale.shopId + ":" + sale.brandId ? sale : null;
+}
+function valleyAftertaste(state, history) {
+  const relation = history?.relationships?.find(row => row.aftertasteDeliveryId != null);
+  if (!relation) return null;
+  const sale = aftertasteReceipt(state, relation);
+  if (!sale || state.core.month <= sale.month) return null;
+  return {
+    id: `shop-dialogue-aftertaste:${state.seed}:${sale.id}`,
+    shopId: sale.shopId, kind: "aftertaste", key: "after-meal",
+    saleMonth: sale.month, month: sale.month + 1, priceTier: relation.aftertastePriceTier ?? "standard",
+    releaseId: sale.releaseId, productId: sale.productId, brandId: sale.brandId,
+    text: "私は煙が少し強いと思ったんですが、食後に飲んだ方は面白いかおりだと言っていましたよ。"
+  };
+}
+function shopDialogueHistory(state, history) {
   const result = [], lastText = /* @__PURE__ */ new Map();
   let last = -Infinity, lastMemory = -Infinity;
   const now = state?.core?.month;
@@ -3400,18 +3444,26 @@ function shopDialogueHistory(state) {
     lastText.set(shopId4 + ":" + chosen.key, month);
     if (kind2 === "memory") lastMemory = month;
   }
+  const reply = valleyAftertaste(state, history);
+  if (reply) {
+    // Preserve the ordinary conversation as the latest when both occur together.
+    const next = result.findIndex(entry => entry.month >= reply.month);
+    result.splice(next < 0 ? result.length : next, 0, reply);
+  }
   return result;
 }
 function createDialogueProjection() {
-  let source = null, value = [];
-  return { read(state, shopId4) {
-    if (state !== source) {
+  let source = null, sourceHistory = null, value = [];
+  return { read(state, shopId4, history) {
+    if (state !== source || history !== sourceHistory) {
       source = state;
-      value = shopDialogueHistory(state);
+      sourceHistory = history;
+      value = shopDialogueHistory(state, history);
     }
     return (shopId4 === void 0 ? value : value.filter((entry) => entry.shopId === shopId4)).at(-1) ?? null;
   }, reset() {
     source = null;
+    sourceHistory = null;
     value = [];
   } };
 }
@@ -3422,7 +3474,7 @@ var init_shop_dialogue = __esm({
     init_release_package();
     DIALOGUE_POLICY = Object.freeze({ version: 1, opportunityEvery: 12, minGap: 9, sameTextGap: 36, memoryGap: 36, memoryAge: 24, memoryShare: 4, returnGap: 12 });
     SHOP2 = "town-liquor";
-    dialogueShopName = (id3) => ({ "town-liquor": "\u4E95\u4E0A\u9152\u5E97", bar: "\u30D0\u30FC \u706F", supermarket: "\u3075\u305F\u3070\u30DE\u30FC\u30C8", department: "\u5927\u5C4B\u767E\u8CA8\u5E97" })[id3] ?? "\u53D6\u6271\u5E97";
+    dialogueShopName = (id3) => ({ "r-valley": "太陽食堂", "town-liquor": "\u4E95\u4E0A\u9152\u5E97", bar: "\u30D0\u30FC \u706F", supermarket: "\u3075\u305F\u3070\u30DE\u30FC\u30C8", department: "\u5927\u5C4B\u767E\u8CA8\u5E97" })[id3] ?? "\u53D6\u6271\u5E97";
     DIALOGUE_V2_SPEAKERS = Object.freeze([SHOP2, SHOP2, "supermarket", "supermarket", "bar", "department"]);
     hash = (value) => {
       let h = 2166136261;
@@ -7427,9 +7479,9 @@ init_release_package();
 var esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function dialogueMarkup(entry, state, { heading = false } = {}) {
   if (!entry) return "";
-  const release3 = entry.kind === "memory" ? state.releases?.find((r) => r.id === entry.releaseId && r.productId === entry.productId && r.brandId === entry.brandId) : null;
+  const release3 = entry.kind === "memory" || entry.kind === "aftertaste" ? state.releases?.find((r) => r.id === entry.releaseId && r.productId === entry.productId && r.brandId === entry.brandId) : null;
   const brand = release3 ? state.brands?.find((b) => b.id === release3.brandId) : null;
-  const art = release3 ? packageArt(release3.profile, brand ?? {}, "standard", release3.age) : "";
+  const art = release3 ? packageArt(release3.profile, brand ?? {}, entry.kind === "aftertaste" ? entry.priceTier : "standard", release3.age) : "";
   return `<div class="shop-dialogue-line" data-dialogue-id="${esc3(entry.id)}" data-dialogue-kind="${esc3(entry.kind)}">${heading ? '<div class="shop-dialogue-store">' + esc3(dialogueShopName(entry.shopId ?? "town-liquor")) + "</div>" : ""}<div class="shop-dialogue-content">${art ? `<span class="shop-dialogue-package" aria-hidden="true">${art}</span>` : ""}<p>${esc3(entry.text)}</p></div></div>`;
 }
 function installDialogueDismissal(element, dismiss) {
@@ -8495,6 +8547,10 @@ function advanceHistoryRecord(before2, after, record) {
       if (id3 !== "department") summaryEvent({ kind: "shop-start", month: after.core.month, shopId: id3 });
     }
   }
+  // Relation rows are copied intact by earlier save readers. Keep just the
+  // original receipt and its cap color, independent of later price changes.
+  const aftertasteSale = next.relationships.some(row => row.aftertasteDeliveryId != null)
+    ? null : eligibleAftertasteSale(before2, after);
   for (const d of delta(after.shop?.deliveries, before2.shop?.deliveries)) {
     if (!(d.count > 0)) continue;
     const id3 = shopId(d), key2 = id3 + ":" + d.brandId;
@@ -8502,6 +8558,11 @@ function advanceHistoryRecord(before2, after, record) {
     if (!relation) {
       relation = { key: key2, shopId: id3, brandId: d.brandId, firstMonth: d.month, lastMonth: d.month, firstDeliveryId: d.id, lastDeliveryId: d.id, continuousFrom: d.month, continuousDeliveryId: d.id, milestone: 0, deliveries: 0, bottles: 0, revenueCents: 0, adoptions: 0 };
       next.relationships.push(relation);
+    }
+    if (aftertasteSale?.id === d.id) {
+      relation.aftertasteDeliveryId = d.id;
+      const tier = releasePriceTier(before2, d.productId);
+      if (tier !== "standard") relation.aftertastePriceTier = tier;
     }
     if (d.month - relation.lastMonth > 12) {
       relation.continuousFrom = d.month;
@@ -8587,7 +8648,7 @@ var plain2 = (o) => o && typeof o === "object" && !Array.isArray(o);
 var exact = (o, keys3) => plain2(o) && Object.keys(o).length === keys3.length && keys3.every((k) => Object.hasOwn(o, k));
 var finite2 = (o, depth = 0) => depth < 12 && (o === null || typeof o === "boolean" || typeof o === "string" && o.length <= 1024 || typeof o === "number" && Number.isFinite(o) || Array.isArray(o) && o.length <= 1e5 && o.every((x) => finite2(x, depth + 1)) || plain2(o) && Object.keys(o).length <= 40 && Object.values(o).every((x) => finite2(x, depth + 1)));
 var kinds2 = /* @__PURE__ */ new Set(["generation-start", "distillation", "bottling", "shop-start", "shop-anniversary", "region-reached", "inquiry", "visit", "department-adoption", "special-order-fulfilled", "generation-handover"]);
-function assertHistoryRecord(game2, r) {
+function assertHistoryRecord(game2, r, { verifyPlacementMonth = false } = {}) {
   ok(exact(r, ["version", "operationCount", "month", "events", "evidence", "generations", "contacts", "relationships", "caskOrigins"]) && finite2(r));
   ok(r && r.version === 1 && r.operationCount === game2.operations.length && r.month === game2.core.month && Array.isArray(r.events) && Array.isArray(r.evidence) && Array.isArray(r.generations) && Array.isArray(r.contacts) && Array.isArray(r.relationships) && Array.isArray(r.caskOrigins));
   ok(r.events.length > 0 && r.events[0].id === "generation-start:1" && r.events[0].kind === "generation-start" && r.events[0].month === 0 && r.events[0].generationNumber === 1 && new Set(r.events.map((e) => e.id)).size === r.events.length);
@@ -8626,6 +8687,17 @@ function assertHistoryRecord(game2, r) {
   for (const g of r.generations) {
     const e = eras.find((e2) => e2.id === g.id);
     ok(e && g.startedMonth === e.startedMonth && g.completed === (e.endedMonth != null) && g.endedMonth === (e.endedMonth ?? null) && Object.values(g.totals).every((n) => Number.isFinite(n) && n >= 0) && g.events.length <= 2 && g.lastStatus === (e.lastStatus ?? null) && g.lastCaskId === (e.lastCaskId ?? null) && g.lastBatchId === (e.lastBatchId ?? null));
+  }
+  const replies = r.relationships.filter(row => Object.hasOwn(row, "aftertasteDeliveryId") || Object.hasOwn(row, "aftertastePriceTier"));
+  ok(replies.length <= 1);
+  if (replies.length) {
+    const relation = replies[0], sale = aftertasteReceipt(game2, relation);
+    ok(!Object.hasOwn(relation, "aftertastePriceTier") || ["high", "low"].includes(relation.aftertastePriceTier));
+    // A formal load has just replayed this game. Use those exact operation
+    // months, including ticks that failed to advance the clock.
+    const months = verifyPlacementMonth ? verifiedOperationMonths.get(game2) : null;
+    ok(!verifyPlacementMonth || months?.length === game2.operations.length);
+    ok(sale && directStore(game2, sale.shopId) && aftertasteRelease(game2, sale) && hasAftertastePlacement(game2, sale, months));
   }
   ok(new Set(r.evidence.map((e) => e.id)).size === r.evidence.length && new Set(r.contacts.map((e) => e.key)).size === r.contacts.length && new Set(r.relationships.map((e) => e.key)).size === r.relationships.length);
   return r;
@@ -8728,7 +8800,7 @@ function readSession(text2, { enabled, restore: restore2, monthMs, stepMs } = {}
   assertMode(game2, enabled);
   const caskSlots2 = assertCaskSlots(game2, session.caskSlots).slice();
   const recentLedger2 = assertRecentLedger(game2, session.recentLedger);
-  const historyRecord2 = assertHistoryRecord(game2, session.historyRecord);
+  const historyRecord2 = assertHistoryRecord(game2, session.historyRecord, { verifyPlacementMonth: true });
   const recallRecord2 = assertRecall(game2, session.recallRecord, historyRecord2);
   return { game: game2, userPaused: session.userPaused, elapsed: session.elapsed, caskSlots: caskSlots2, recentLedger: recentLedger2, historyRecord: historyRecord2, recallRecord: recallRecord2 };
 }
@@ -13079,7 +13151,7 @@ var CanvasScene = class {
       if (this.view.spirit) obstacles.push({ x: 24, y: 141, w: 312, h: 114 });
     }
     const step3 = this.uniformTypography?.metrics.lineLogical ?? Math.max(26, this.textMetrics().logical + 4);
-    return dialogueNoticeLayout(entry.text, (t) => this.measure(t), { step: step3, image: entry.kind === "memory", obstacles });
+    return dialogueNoticeLayout(entry.text, (t) => this.measure(t), { step: step3, image: entry.kind === "memory" || entry.kind === "aftertaste", obstacles });
   }
   positionDialogue() {
     const el = $("shop-dialogue-notice");
@@ -18222,6 +18294,7 @@ function manualReplayContext(s) {
 var manualRecipeSources = (s) => [...manualReplayContext(s).manualSources.values()].map(clone8);
 var checkpoint4 = null;
 const verifiedGenerationBrands = new WeakMap();
+const verifiedOperationMonths = new WeakMap();
 function restoreCompactSessionGame(game) {
   const marker = townOf2(game);
   require2(Object.keys(marker).length === 2 && marker.replayVersion === 1 &&
@@ -18275,6 +18348,7 @@ function validateDistillery4(s, { repairMissingBrandDesign = false, expectedTown
   }
   assert17(JSON.stringify(s) === JSON.stringify(j), "\u84B8\u7559\u6240\u306E\u72B6\u614B\u3068\u64CD\u4F5C\u306E\u5E33\u9762\u304C\u4E00\u81F4\u3057\u307E\u305B\u3093\u3002");
   checkpoint4 = { originText, seed: s.seed, length: s.operations.length, operations: JSON.stringify(s.operations), state: cache, context: clone8(context), partial: s.still.phase === "distilling" && s.tastingId === null ? clone8(j) : null };
+  verifiedOperationMonths.set(s, context.months);
   if (context.generationBrands) verifiedGenerationBrands.set(s, context.generationBrands);
   return true;
 }
@@ -19793,7 +19867,7 @@ function noteRepeatedInput(target) {
   if (key === lastNoticeTarget && now - lastNoticeInput < 850) {
     quietUntil = now + 1200;
     clearTimeout(quietTimer);
-    quietTimer = setTimeout(() => { quietTimer = null; automaticNews.update(); }, 1200);
+    quietTimer = setTimeout(() => { quietTimer = null; dialogueNotice.update(); }, 1200);
     automaticNews.update();
   }
   lastNoticeTarget = key;
@@ -19815,7 +19889,8 @@ const releaseNoticePointer = e => {
   if (noticePointer?.id !== e.pointerId) return;
   const dragged = noticePointer.drag;
   noticePointer = null;
-  if (dragged) automaticNews.update();
+  if (dragged) dialogueNotice.update();
+  else if (pendingAftertaste) requestAnimationFrame(() => dialogueNotice.update());
 };
 for (const type of ["pointerup","pointercancel","lostpointercapture"])
   window.addEventListener(type, releaseNoticePointer, true);
@@ -19990,7 +20065,23 @@ for (const el of [$2("automatic-news"), dialogueElement]) {
   }, true);
   installDialogueDismissal(el, activateNotice);
 }
-var dialogueNotice = { update: () => automaticNews.update(), reset: () => {
+// Only a live, committed month transition arms a transient reply. Reopening a
+// save restores the shop conversation but never replays a missed notification.
+var pendingAftertaste = null;
+var dialogueNotice = { update() {
+  automaticNews.update();
+  if (!pendingAftertaste) return;
+  const entry = pendingAftertaste, month = committedSession?.game.core.month;
+  if (month == null || month > entry.month + 1) {
+    pendingAftertaste = null;
+    return;
+  }
+  if (room !== "sales" || month !== game?.core.month || versionedStorage.pending || debugSkipJob || noticePointer ||
+      automaticNews.active || !ordinaryNoticeSafe() || !quietNoticeSafe() || !scene2.dialogueLayout(entry)) return;
+  pendingAftertaste = null;
+  automaticNews.push([{ id: "shop:" + entry.id, kind: "shop", entry }]);
+}, reset() {
+  pendingAftertaste = null;
 }, commit(before2, next, entry) {
   if (!before2 || next.core.month <= before2.core.month || !(entry?.month > before2.core.month)) return;
   const epoch = automaticNews.epoch;
@@ -20004,20 +20095,26 @@ document.addEventListener("amber-recall-audio", event => {
   if (event.detail.phase === "end" && arrival) queueMicrotask(() => { if (arrival && sessionActive) render2(); });
 });
 document.addEventListener("visibilitychange", () => automaticNews.update());
-window.addEventListener("resize", () => requestAnimationFrame(() => automaticNews.update()));
+window.addEventListener("resize", () => requestAnimationFrame(() => dialogueNotice.update()));
 dialogueElement.addEventListener("dialogue-layout-blocked", () => automaticNews.update());
 for (const id3 of ["storage-notice", "scene-notice"]) new MutationObserver(() => automaticNews.update()).observe($2(id3), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
 function noteDialogueCommit(before2, next) {
   try { rememberHistoryLine(before2, next); } catch { heldHistory = null; }
   if (before2 && next.core.month > before2.core.month) {
-    const entry = dialogueProjection.read(next);
-    dialogueNotice.commit(before2, next, entry);
+    const entry = dialogueProjection.read(next, undefined, committedSession?.historyRecord);
+    const reply = dialogueProjection.read(next, "r-valley", committedSession?.historyRecord);
+    if (reply?.kind === "aftertaste" && reply.month > before2.core.month) pendingAftertaste = reply;
+    if (entry?.kind !== "aftertaste") dialogueNotice.commit(before2, next, entry);
     return entry;
   }
   return null;
 }
 function latestDialogueMarkup(shopId4) {
-  return room === "sales" ? dialogueMarkup(displayRead("oldWineDialogue", game, dialogueProjection.read(game, shopId4)), game) : "";
+  if (shopId4 === "r-valley") {
+    const state = committedSession?.game;
+    return state ? dialogueMarkup(dialogueProjection.read(state, shopId4, committedSession.historyRecord), state) : "";
+  }
+  return room === "sales" ? dialogueMarkup(displayRead("oldWineDialogue", game, dialogueProjection.read(game, shopId4, historyRecord)), game) : "";
 }
 var feedbackComments = createFeedbackComments();
 var roomFeedback = null;
@@ -21923,7 +22020,7 @@ function schedule(continuing = false) {
       if (saved) {
         const notices = automaticEvents(beforeStep, game, caskName, (id3) => soldOutLabel(game, id3, beforeStep), true);
         const advancedMonth = game.core.month === beforeStep.core.month + 1;
-        const dailyAllowed = advancedMonth && !notices.some((e) => e.id.startsWith("town:")) && dialogueProjection.read(game)?.month !== game.core.month && !game.shop.offer && !game.trade.offer && !game.decisions.length;
+        const dailyAllowed = advancedMonth && !notices.some((e) => e.id.startsWith("town:")) && dialogueProjection.read(game, undefined, historyRecord)?.month !== game.core.month && !game.shop.offer && !game.trade.offer && !game.decisions.length;
         const visibleMessages = addDailyEvent(notices, beforeStep, game, { allow: dailyAllowed, recent: distilleryPresentation.ids }).map((e) => e.kind === "ambient" ? { ...e, sourceLabel: generationName(generationState()?.id ?? 1) + "のつぶやき" } : e);
         newNotice = visibleMessages.length > 0;
         automaticNews.push(visibleMessages);
@@ -22886,6 +22983,7 @@ function syncModal() {
       body += source ? "<p>「" + esc12(source) + "に届けたお酒、うちにも置いてみたいです。」</p>" : "<p>直接取引の申し出が届いています。</p>";
       actions = button("受ける", "direct-accept", direct.id) + button("見送る", "direct-decline", direct.id) + (modal.fromDirectory ? button("戻る", "stockists-back") : button("戻る", "cancel"));
     } else {
+      if (modal.shopId === "r-valley") body += latestDialogueMarkup(modal.shopId);
       body += "<p>取扱い中</p>" + autoSupplyControls(modal.shopId);
       actions = button("この店の棚へ", "shop-shelf") + (modal.fromDirectory ? button("戻る", "stockists-back") : button("閉じる", "cancel"));
     }
