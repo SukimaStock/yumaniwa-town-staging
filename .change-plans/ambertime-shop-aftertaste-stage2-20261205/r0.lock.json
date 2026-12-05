@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c468ffae9c8cdfec8f642f93072c38033f440904afd65c686a09cfd2e76db650",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-shop-aftertaste-stage2-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Extend the approved later shopkeeper replies to six specified stockists on staging.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "fc7df102872efaff2285ba5e9937a2f7dc6d9aa7",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/experiments/hand-and-place/v03/REPORT.md",
+      "works/ambertime/design/store-market-main.md",
+      "works/ambertime/design/world-network.md",
+      "works/ambertime/design/flavor-feedback-0254.md",
+      "works/ambertime/design/shop-dialogue-v02-20261107/REPORT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-shop-aftertaste-stage2-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-aftertaste*.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Add six authored cases using confirmed shop-specific retail sales and shared dialogue display. Preserve Taiyo and prior records."
+    ],
+    "ownerDecisions": [
+      "Author Stage 2 instruction for six additional shops and specified copy, conditions and overall dialogue density. Staging only."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check actual bottle and box, authored shop name and text, ordinary shop dialogue and shelf controls, quiet sales room and reading on physical iPhone."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert Stage 2 while preserving Stage 1 and all established save and economic records.",
+    "outOfScope": [
+      "Production, unlisted shops, economic effects, new consumer models or UI."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Extend the Stage 1 committed retail receipt mechanism, dialogue window and archive compatibility."
+    ],
+    "alternativesRejected": [
+      "Random consumer simulation",
+      "General notification queue persistence"
+    ],
+    "boundaryCases": [
+      "Stage 1 saves, no retroactive replies, wholesale receipt, automated-only supply, shop-specific profile and age, simultaneous candidates, normal shop conversation, resale, expiration, restart and generational handover."
+    ],
+    "testPlan": [
+      "Test six authored cases, seven-shop activity/density and timing, restored Stage 1 and legacy records, same-seed economic comparison, notices, shelf, targeted browser and committed-save failure regressions."
+    ],
+    "problem": "Only Taiyo diner currently returns an authored post-sale reply.",
+    "currentContract": "Existing Taiyo committed receipt, sales UI, native shop dialogue, formal v8 and market behavior.",
+    "whyExistingIsInsufficient": "Six specifically authorized shops do not yet return the authored reply for their actual sales.",
+    "design": "Reuse bounded committed evidence and existing dialogue rendering and archive, preserve Stage 1 and apply the requested shared frequency constraints.",
+    "migration": "Preserve Stage 1 and older saves without retrospective notifications; no formal version or key changes.",
+    "compatibility": "Keep all business and historical records, ordinary conversations, existing UI and recovery paths.",
+    "promotionRisk": "Staging only. Real-device verification remains separate."
+  }
+}

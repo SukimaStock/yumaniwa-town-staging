@@ -38,7 +38,9 @@ vm.runInContext(source.replace(boundary, `{
       recall = loaded.recallRecord;
       if (raw !== serializeSession(loaded.game, loaded, options)) throw Error('formal save round trip changed');
       return loaded.game;
-    }, eligibleAftertasteSale, valleyAftertaste, shopDialogueHistory,
+    }, eligibleAftertasteSale: (before, after) => eligibleShopReplies(before, after, []).get('r-valley') ?? null,
+    valleyAftertaste: (s, h) => shopAftertastes(s, h).find(row => row.shopId === 'r-valley') ?? null,
+    shopDialogueHistory,
     createDialogueProjection, dialogueMarkup, packageArt, releasePriceTier,
     read(name) {
       if (name) {
@@ -125,8 +127,9 @@ test('only a new retail receipt with accepted shop, manual placement and matchin
     localDistribution: {offers: [{storeId: shop, status: 'accepted'}]},
     releases: [{id: 1, productId: 3, brandId: 1, profile: {flavor: {version: 1, profile: {smoke: .55}}}}],
     operations: [{key: 'local-shelf', value: {shopId: shop, productId: 3, count: 1}}]};
-  const receipt = {id: 1, shopId: shop, month: 4, count: 1, productId: 3, brandId: 1, releaseId: 1};
-  const after = {core: {month: 4}, shop: {deliveries: [receipt]}};
+  const receipt = {id: 1, shopId: shop, month: 4, count: 1, revenue: 10, productId: 3, brandId: 1, releaseId: 1};
+  const core = {month: 4, lastMonth: {sales: [{channel: 'stockist', id: 3, sold: 1, revenue: 10, shopId: shop}]}};
+  const after = {core, shop: {deliveries: [receipt]}};
   assert.equal(eligibleAftertasteSale(base, after), receipt);
   for (const change of [
     s => { s.localDistribution.offers[0].status = 'pending'; },
@@ -144,7 +147,7 @@ test('only a new retail receipt with accepted shop, manual placement and matchin
   }
   for (const overrides of [{shopId: 'r-port'}, {shopId: 'trial-region-desk'}, {count: 0},
     {month: 3}, {releaseId: 2}, {productId: 6}, {brandId: 2}]) {
-    const other = {core: {month: 4}, shop: {deliveries: [{...receipt, ...overrides}]}};
+    const other = {core, shop: {deliveries: [{...receipt, ...overrides}]}};
     assert.equal(eligibleAftertasteSale(base, other), null);
   }
 });
