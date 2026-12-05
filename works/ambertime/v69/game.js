@@ -3378,14 +3378,34 @@ function additionalShopCandidates(state, month, shopId4, boundary) {
 }
 // Each story belongs to a specific outlet and is anchored to its first
 // qualifying paid shelf sale after deployment.
+// Older clients keep unknown relationship properties. Each rollout owns its
+// own field pair so opening a newer save in an older build remains safe.
+const valleyReplyFields = ["aftertasteDeliveryId", "aftertastePriceTier"];
+const townReplyFields = ["shopReplyDeliveryId", "shopReplyPriceTier"];
+const localReplyFields = ["localReplyDeliveryId", "localReplyPriceTier"];
+const replyFields = [valleyReplyFields, townReplyFields, localReplyFields];
 const shopReplies = {
-  "town-liquor": { source: "store-assign", profile: "smoke-body", key: "highball", text: "ハイボールにしたら、香りがよく分かったと言っていた方がいましたよ。" },
-  bar: { source: "store-assign", profile: "smoke-body", key: "almonds", text: "アーモンドと一緒に飲むのが気に入った方がいましたよ。" },
-  supermarket: { source: "store-assign", profile: "fruit-grain", key: "at-home", text: "家で飲むにはちょうどいい、と言っていた方がいましたよ。" },
-  "r-valley": { source: "local-shelf", profile: "smoke", key: "after-meal", text: "私は煙が少し強いと思ったんですが、食後に飲んだ方は面白いかおりだと言っていましたよ。" },
-  "r-port": { source: "local-shelf", profile: "smoke", key: "strong-smoke", text: "私はこの煙のかおりが好きなんですが、少し強いという方もいましたよ。" },
-  "r-hill": { source: "local-shelf", profile: "aged-oak", key: "younger", text: "もう少し若いものも飲んでみたい、とおっしゃる方がいましたよ。" },
-  "j-north": { source: "local-shelf", profile: "smoke", key: "likes-smoke", text: "煙のかおりが好きな方には、好評でしたよ。" }
+  "town-liquor": { source: "store-assign", fields: townReplyFields, profile: "smoke-body", key: "highball", text: "ハイボールにしたら、香りがよく分かったと言っていた方がいましたよ。" },
+  bar: { source: "store-assign", fields: townReplyFields, profile: "smoke-body", key: "almonds", text: "アーモンドと一緒に飲むのが気に入った方がいましたよ。" },
+  supermarket: { source: "store-assign", fields: townReplyFields, profile: "fruit-grain", key: "at-home", text: "家で飲むにはちょうどいい、と言っていた方がいましたよ。" },
+  "r-valley": { source: "local-shelf", fields: valleyReplyFields, profile: "smoke", key: "after-meal", text: "私は煙が少し強いと思ったんですが、食後に飲んだ方は面白いかおりだと言っていましたよ。" },
+  "r-port": { source: "local-shelf", fields: townReplyFields, profile: "smoke", key: "strong-smoke", text: "私はこの煙のかおりが好きなんですが、少し強いという方もいましたよ。" },
+  "r-hill": { source: "local-shelf", fields: townReplyFields, profile: "aged-oak", key: "younger", text: "もう少し若いものも飲んでみたい、とおっしゃる方がいましたよ。" },
+  "j-north": { source: "local-shelf", fields: townReplyFields, profile: "smoke", key: "likes-smoke", text: "煙のかおりが好きな方には、好評でしたよ。" },
+  "r-city": { source: "local-shelf", fields: localReplyFields, profile: "fruit", key: "before-sipping", text: "ひと口飲む前に、いいかおりですね、と言ってましたよ。" },
+  "r-shop": { source: "local-shelf", fields: localReplyFields, profile: "grain-vanilla", key: "sweet-finish", text: "麦のかおりを気に入った方が、あとに少し甘いかおりが残ると言ってました。" },
+  "r-inn": { source: "local-shelf", fields: localReplyFields, profile: "fruit-smoke", key: "first-aroma", text: "私は果物のかおりが先でしたけど、その方は煙に気づいたそうです。" },
+  "j-coast": { source: "local-shelf", fields: localReplyFields, profile: "smoke", key: "with-water", text: "水を少し足しても、煙のかおりが残るのが好きだそうです。" },
+  "j-west": { source: "local-shelf", fields: localReplyFields, profile: "body", key: "with-meal", text: "食事と一緒に飲んでも、お酒の味がよく分かったそうです。" },
+  "j-urban": { source: "local-shelf", fields: localReplyFields, profile: "fruit-vanilla", key: "two-glasses", text: "お二人で飲んでいたんですが、感じたかおりが違ったみたいです。" },
+  "j-old": { source: "local-shelf", fields: localReplyFields, profile: "fruit-wood", key: "oak-finish", text: "果物のかおりだと思っていたら、あとから樽のかおりもしたそうです。" },
+  "j-island": { source: "local-shelf", fields: localReplyFields, profile: "grain", key: "after-dinner", text: "食後にゆっくり飲むのにいいそうですよ。" },
+  "w-port": { source: "local-shelf", fields: localReplyFields, profile: "smoke-with-body", key: "slow-sip", text: "最初は煙に驚いたけど、ゆっくり飲むとちょうどよかったそうです。" },
+  "w-island": { source: "local-shelf", fields: localReplyFields, profile: "fruit", key: "after-meal", text: "食事が終わってからも、ゆっくり飲んでいた方がいましたよ。" },
+  "w-sea": { source: "local-shelf", fields: localReplyFields, profile: "grain-vanilla", key: "sweet-aroma", text: "麦のかおりのあとに、バニラみたいな甘さを感じたそうです。" },
+  "w-inland": { source: "local-shelf", fields: localReplyFields, profile: "strong-oak", key: "years-in-cask", text: "何年寝かせたお酒なのか、聞かれましたよ。" },
+  "w-hotel": { source: "local-shelf", fields: localReplyFields, profile: "fruit-with-body", key: "full-sip", text: "かおりから想像していたより、飲みごたえがあったそうです。" },
+  "w-market": { source: "local-shelf", fields: localReplyFields, profile: "smoke-grain", key: "with-food", text: "料理を少しずつ食べながら飲むのがよかったそうです。" }
 };
 function aftertasteRelease(state, sale) {
   const release = state.releases.find(r => r.id === sale.releaseId && r.productId === sale.productId && r.brandId === sale.brandId);
@@ -3395,6 +3415,16 @@ function aftertasteRelease(state, sale) {
     case "smoke": return flavor.profile.smoke >= 0.55;
     case "smoke-body": return ["smoke", "body"].includes(flavor.primary);
     case "fruit-grain": return ["fruit", "grain"].includes(flavor.primary);
+    case "fruit": case "grain": case "body": return flavor.primary === shopReplies[sale.shopId].profile;
+    case "grain-vanilla": case "fruit-vanilla":
+      return shopReplies[sale.shopId].profile === flavor.primary + "-vanilla" &&
+        flavor.profile.vanilla > 0.28 + 0.08 * flavor.spirit?.fruit;
+    case "fruit-smoke": return flavor.primary === "fruit" && flavor.profile.smoke > 0.45;
+    case "fruit-wood": return flavor.primary === "fruit" && flavor.profile.wood > 0.32 + 0.12 * flavor.spirit?.fruit;
+    case "smoke-with-body": return flavor.primary === "smoke" && flavor.profile.body >= 0.48;
+    case "fruit-with-body": return flavor.primary === "fruit" && flavor.profile.body >= 0.48;
+    case "strong-oak": return Math.max(flavor.profile.wood, flavor.profile.vanilla) >= 0.65;
+    case "smoke-grain": return ["smoke", "grain"].includes(flavor.primary);
     case "aged-oak": return release.age >= 72 && Math.max(flavor.profile.wood, flavor.profile.vanilla) > 0.45;
     default: return false;
   }
@@ -3419,7 +3449,7 @@ function eligibleShopReplies(before, after, relationships) {
   const selected = new Map();
   const start = before.shop?.deliveries?.length ?? 0, receipts = after.shop?.deliveries;
   if (!receipts || receipts.length <= start || after.core.month !== before.core.month + 1) return selected;
-  const used = new Set(relationships.filter(row => row.aftertasteDeliveryId != null || row.shopReplyDeliveryId != null).map(row => row.shopId));
+  const used = new Set(relationships.filter(row => row[shopReplies[row.shopId]?.fields?.[0]] != null).map(row => row.shopId));
   for (let i = start; i < receipts.length; i++) {
     const sale = receipts[i];
     if (!Object.hasOwn(shopReplies, sale.shopId) || used.has(sale.shopId) || sale.count <= 0 || sale.month !== after.core.month) continue;
@@ -3430,7 +3460,7 @@ function eligibleShopReplies(before, after, relationships) {
   return selected;
 }
 function aftertasteReceipt(state, relation) {
-  const id = relation.shopId === "r-valley" ? relation.aftertasteDeliveryId : relation.shopReplyDeliveryId;
+  const id = relation[shopReplies[relation.shopId]?.fields?.[0]];
   if (!Number.isSafeInteger(id) || id < 1) return null;
   const sale = state.shop?.deliveries?.[id - 1];
   return sale?.id === id && sale.count > 0 && sale.brandId === relation.brandId && relation.shopId === sale.shopId &&
@@ -3439,7 +3469,8 @@ function aftertasteReceipt(state, relation) {
 function shopAftertastes(state, history) {
   const replies = [];
   for (const relation of history?.relationships ?? []) {
-    if (relation.aftertasteDeliveryId == null && relation.shopReplyDeliveryId == null) continue;
+    const fields = shopReplies[relation.shopId]?.fields;
+    if (!fields || relation[fields[0]] == null) continue;
     const sale = aftertasteReceipt(state, relation);
     if (!sale || state.core.month <= sale.month) continue;
     const story = shopReplies[sale.shopId];
@@ -3447,7 +3478,7 @@ function shopAftertastes(state, history) {
       id: `shop-dialogue-aftertaste:${state.seed}:${sale.id}`,
       shopId: sale.shopId, kind: "aftertaste", key: story.key, text: story.text,
       saleMonth: sale.month, month: sale.month + 1, deliveryId: sale.id,
-      priceTier: relation.aftertastePriceTier ?? relation.shopReplyPriceTier ?? "standard",
+      priceTier: relation[fields[1]] ?? "standard",
       releaseId: sale.releaseId, productId: sale.productId, brandId: sale.brandId
     });
   }
@@ -8607,12 +8638,10 @@ function advanceHistoryRecord(before2, after, record) {
       next.relationships.push(relation);
     }
     if (replies.get(d.shopId)?.id === d.id) {
-      // Keep #1049's Taiyo fields exclusive to that one shop. Its reader
-      // preserves the newer outlets' optional properties across a rollback.
-      const valley = d.shopId === "r-valley";
-      relation[valley ? "aftertasteDeliveryId" : "shopReplyDeliveryId"] = d.id;
+      const [receiptKey, tierKey] = shopReplies[d.shopId].fields;
+      relation[receiptKey] = d.id;
       const tier = releasePriceTier(before2, d.productId);
-      if (tier !== "standard") relation[valley ? "aftertastePriceTier" : "shopReplyPriceTier"] = tier;
+      if (tier !== "standard") relation[tierKey] = tier;
     }
     if (d.month - relation.lastMonth > 12) {
       relation.continuousFrom = d.month;
@@ -8740,19 +8769,18 @@ function assertHistoryRecord(game2, r, { verifyPlacementMonth = false } = {}) {
   }
   const usedShops = new Set();
   for (const relation of r.relationships) {
-    const legacy = Object.hasOwn(relation, "aftertasteDeliveryId") || Object.hasOwn(relation, "aftertastePriceTier");
-    const extended = Object.hasOwn(relation, "shopReplyDeliveryId") || Object.hasOwn(relation, "shopReplyPriceTier");
-    if (!legacy && !extended) continue;
-    ok(legacy !== extended && legacy === (relation.shopId === "r-valley") &&
-      Object.hasOwn(shopReplies, relation.shopId) && !usedShops.has(relation.shopId));
+    const present = replyFields.filter(([id, tier]) => Object.hasOwn(relation, id) || Object.hasOwn(relation, tier));
+    if (!present.length) continue;
+    const fields = shopReplies[relation.shopId]?.fields;
+    ok(present.length === 1 && present[0] === fields && !usedShops.has(relation.shopId));
     usedShops.add(relation.shopId);
-    const tierKey = legacy ? "aftertastePriceTier" : "shopReplyPriceTier";
+    const tierKey = fields[1];
     ok(!Object.hasOwn(relation, tierKey) || ["high", "low"].includes(relation[tierKey]));
     const sale = aftertasteReceipt(game2, relation);
     const months = verifyPlacementMonth ? verifiedOperationMonths.get(game2) : null;
     ok(!verifyPlacementMonth || months?.length === game2.operations.length);
     ok(sale && aftertasteContract(game2, sale) && aftertasteRelease(game2, sale) && hasAftertastePlacement(game2, sale, months));
-    if (verifyPlacementMonth && extended) ok(verifiedShopRetailReceipts.get(game2)?.has(sale.id));
+    if (verifyPlacementMonth && fields !== valleyReplyFields) ok(verifiedShopRetailReceipts.get(game2)?.has(sale.id));
   }
   ok(new Set(r.evidence.map((e) => e.id)).size === r.evidence.length && new Set(r.contacts.map((e) => e.key)).size === r.contacts.length && new Set(r.relationships.map((e) => e.key)).size === r.relationships.length);
   return r;
