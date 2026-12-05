@@ -50,8 +50,8 @@ async function browserSession(run) {
   try { await run(browser); } finally { await browser.close(); }
 }
 
-async function career(browser, [width,height,dpr]) {
-  const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:true,reducedMotion:'reduce'});
+async function career(browser, [width,height,dpr], isMobile = false) {
+  const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:true,isMobile,reducedMotion:'reduce'});
   await page.route('**/*', async route => {
     const request = route.request().url();
     if (!request.startsWith(url)) return route.abort();
@@ -197,6 +197,44 @@ test('touch drawer ends at the map or selected report and preserves the full cam
       await cdp.detach();
       await page.close();
     }
+  });
+});
+
+test('mobile touch zoom stays inside the full map', browserOptions, async () => {
+  await browserSession(async browser => {
+    const page = await career(browser, [390,680,3], true);
+    const cdp = await page.context().newCDPSession(page);
+    async function pinch(selector) {
+      const [left, top, width, height] = await box(page.locator(selector));
+      const x = left + width / 2, y = top + height / 2;
+      for (const [i, distance] of [15,25,40,55].entries()) {
+        await cdp.send('Input.dispatchTouchEvent', {type:i ? 'touchMove' : 'touchStart',
+          touchPoints:[{x:x-distance,y,id:1},{x:x+distance,y,id:2}]});
+      }
+      await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await page.evaluate(()=>visualViewport.scale),1,selector);
+    }
+    await pinch('#scene-root');
+    await page.touchscreen.tap(18,58);
+    await page.touchscreen.tap(18,58);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(()=>visualViewport.scale),1,'double tap');
+    await page.locator('#open-aux-menu').tap();
+    await pinch('#action-dialog');
+    await page.locator('#close-dialog').tap();
+    await page.locator('[data-room="sales"]:visible').tap();
+    await pinch('#market-board');
+    await page.locator('#open-world-map').tap();
+    const before = await box(page.locator('.m0-map-layer'));
+    await pinch('.m0-map-window');
+    assert.deepEqual(await box(page.locator('.m0-map-layer')), before);
+    await page.locator('[data-m0="advance"]').tap();
+    const full = await box(page.locator('.m0-map-layer'));
+    await pinch('.m0-map-window');
+    assert.ok((await box(page.locator('.m0-map-layer')))[2] > full[2] * 1.5);
+    await cdp.detach();
+    await page.close();
   });
 });
 

@@ -3156,7 +3156,7 @@ var init_bar_dialogue_text = __esm({
   "run18/src/ambertime/bar-dialogue-text.mjs"() {
     BAR_DIALOGUE_TEXT = Object.freeze({
       daily: Object.freeze({
-        aroma: "\u2026\u2026\u9762\u767D\u3044\u9999\u308A\u3067\u3059\u306D\u3002",
+        aroma: "\u2026\u9762\u767D\u3044\u9999\u308A\u3067\u3059\u306D\u3002",
         good: "\u60AA\u304F\u306A\u3044\u3067\u3059\u306D\u3002",
         almond: "\u30A2\u30FC\u30E2\u30F3\u30C9\u306B\u5408\u3046\u30A6\u30A4\u30B9\u30AD\u30FC\u306F\u3042\u308A\u307E\u3059\u304B\u3002",
         smoke: "\u3082\u3046\u5C11\u3057\u30B9\u30E2\u30FC\u30AD\u30FC\u3067\u3082\u3044\u3044\u304B\u3082\u3002",
@@ -11376,10 +11376,13 @@ function firstBrandEditor(draft, { art, esc: esc13, button: button2, error }) {
   )).join("");
   return '<section class="first-brand" aria-label="\u6700\u521D\u306E\u30D6\u30E9\u30F3\u30C9\u3092\u6C7A\u3081\u308B"><div class="first-brand-preview"><div class="first-brand-preview-bottle" aria-hidden="true">' + art(draft) + '</div><output id="first-brand-preview-name" for="brand-name">' + esc13(draft.name.trim()) + '</output></div><fieldset><legend>\u30D3\u30F3\u306E\u5F62</legend><div class="brand-bottles">' + bottleChoices2 + '</div></fieldset><fieldset><legend>\u30E9\u30D9\u30EB</legend><div class="brand-labels">' + labelChoices + '</div></fieldset><label for="brand-name">\u30D6\u30E9\u30F3\u30C9\u540D</label><input id="brand-name" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="brand-name-error" value="' + esc13(draft.name) + '"><p id="brand-name-error" role="status">' + esc13(error(draft.name)) + "</p></section>";
 }
-function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null, ageMonths = null) {
+function completedBottleArt(brand, priceTier, snapshot, ageMonths, esc13) {
   const shape = bottleShape(brand);
   const bare = packageLayer(firstBottleBareBottle(brand, priceTier, ageMonths), snapshot, { shape });
-  return '<section class="first-bottle-complete"' + (staticDone ? ' data-static="true"' : "") + ' aria-label="\u6700\u521D\u306E\u4E00\u672C\u304C\u5B8C\u6210"><button type="button" class="first-bottle-proceed" data-action="first-bottle-proceed" data-id="' + productId + '" aria-label="' + esc13(brand.name) + '\u3002\u5B8C\u6210\u3057\u305F\u30D3\u30F3\u3092\u30BF\u30C3\u30D7\u3057\u3066\u8CA9\u58F2\u5BA4\u3078\u9032\u3080"><span class="first-bottle-assembly" aria-hidden="true"><span class="first-bottle-base">' + bare + '</span><span class="first-bottle-label">' + packageLayer(firstBottleLabelLayer(brand), snapshot, { box: false, shape }) + '</span></span><span class="first-bottle-finished-name">' + esc13(brand.name) + "</span></button></section>";
+  return '<span class="first-bottle-assembly" aria-hidden="true"><span class="first-bottle-base">' + bare + '</span><span class="first-bottle-label">' + packageLayer(firstBottleLabelLayer(brand), snapshot, { box: false, shape }) + '</span></span><span class="first-bottle-finished-name">' + esc13(brand.name) + "</span>";
+}
+function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null, ageMonths = null) {
+  return '<section class="first-bottle-complete"' + (staticDone ? ' data-static="true"' : "") + ' aria-label="\u6700\u521D\u306E\u4E00\u672C\u304C\u5B8C\u6210"><button type="button" class="first-bottle-proceed" data-action="first-bottle-proceed" data-id="' + productId + '" aria-label="' + esc13(brand.name) + '\u3002\u5B8C\u6210\u3057\u305F\u30D3\u30F3\u3092\u30BF\u30C3\u30D7\u3057\u3066\u8CA9\u58F2\u5BA4\u3078\u9032\u3080">' + completedBottleArt(brand, priceTier, snapshot, ageMonths, esc13) + "</button></section>";
 }
 
 // run18/src/ambertime/ui-details.mjs
@@ -11430,7 +11433,7 @@ init_shop_remarks();
 init_local_direct_market();
 init_player_news();
 function threeYearNotice() {
-  return {id: "first-three-years", kind: "message", text: "ようやく、3年か。"};
+  return {id: "first-three-years", kind: "milestone", text: "ようやく、3年か。"};
 }
 function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = () => "") {
   const events = selectedTownEvents(before2, after);
@@ -11508,7 +11511,7 @@ function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = 
   return events;
 }
 function noticeText(events) {
-  if(events.length===1 && events[0].kind==="prologue")return events[0].text;
+  if(events.length===1 && ["prologue", "milestone"].includes(events[0].kind))return events[0].text;
   const total2 = (kind2) => events.filter((e) => e.kind === kind2).reduce((a, e) => ({ count: a.count + (e.count ?? 0), revenue: a.revenue + (e.revenue ?? 0), shipped: a.shipped + (e.shipped ?? 0), unmet: a.unmet + (e.unmet ?? 0) }), { count: 0, revenue: 0, shipped: 0, unmet: 0 }), filled = total2("filled"), bottled = total2("bottled"), completed = events.filter((e) => e.kind === "bottled" && e.mode === "age"), completionCount = completed.reduce((n, e) => n + e.count, 0), sales = total2("sales"), orders = total2("orders"), shipping = total2("shipping");
   return [...events.filter((e) => e.kind === "bottling-finished").map((e) => e.text), ...events.filter((e) => e.kind === "department-delivered").map((e) => "\u5927\u5C4B\u767E\u8CA8\u5E97\u3078" + e.count + "\u672C\u7D0D\u54C1\u3057\u307E\u3057\u305F\u3002"), filled.count ? "\u4ED5\u8FBC\u307F\u5B8C\u4E86 " + filled.count + "\u305F\u308B" : "", bottled.count > completionCount ? "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + (bottled.count - completionCount) + "\u672C" : "", ...completed.map((e) => "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + e.count + "\u672C" + (Number.isFinite(e.remainingLitres) ? " \xB7 " + (e.caskLabel ? e.caskLabel + " " : "") + "\u6B8B\u308A " + e.remainingLitres.toFixed(1) + "L" : "")), ...events.filter((e) => e.kind === "sold-out").map((e) => (e.releaseLabel ? e.releaseLabel + " " : Number.isInteger(e.releaseId) ? "\u767A\u58F2" + e.releaseId + " " : "") + "\u5B8C\u58F2"), sales.count ? "\u8CA9\u58F2 " + sales.count + "\u672C \xB7 \u5165\u91D1 \xA3" + sales.revenue.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : "", shipping.count ? "\u767A\u9001 " + shipping.count + "\u672C" : "", events.some((e) => e.kind === "orders") ? "\u6CE8\u6587 " + orders.count + "\u672C \xB7 \u767A\u9001 " + orders.shipped + "\u672C" + (orders.unmet ? " \xB7 \u672A\u767A\u9001 " + orders.unmet + "\u672C" : "") : "", events.filter((e) => e.kind === "message").reduce((best, e) => (e.priority ?? 0) >= (best?.priority ?? -1) ? e : best, null)?.text ?? ""].filter(Boolean).join(" / ");
 }
@@ -11520,7 +11523,7 @@ const PROLOGUE_TEXT = Object.freeze({
   filled: "初めてのたる詰めが終わった。",
   warehouse: "時間が経つと、どんなかおりに変わっていくんだろう。",
   aging: "少しずつ熟成が進んでいる。試飲してみようか。",
-  taste: "もう少し寝かせるか、ビン詰めするか……。",
+  taste: "もう少し寝かせるか、ビン詰めするか…。",
   bottled: "初めてのウイスキーができたぞ。",
   sales: "このウイスキーを販売してみよう。",
   sold: "私のウイスキーが初めてお客さんに渡った。"
@@ -11562,7 +11565,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   const pending = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
   const stats = { received: 0, displayed: 0, discarded: 0, interrupted: 0 };
   const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, anniversary: 4, heritage: 5, ambient: 6 };
-  const fleeting = n => n.kind === "ambient" || n.kind === "heritage";
+  const fleeting = n => n.kind === "ambient" || n.kind === "heritage" || n.kind === "milestone" && n.startedOnce;
   const key2 = (n) => n.kind === "operation" ? "operation:" + n.room : n.kind;
   const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || n.kind === "anniversary" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
   function stop() {
@@ -11626,7 +11629,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       stats.received++;
     }
     const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], anniversary: [], heritage: [], ambient: [] };
-    for (const e of fresh) groups[e.id === "first-three-years" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
+    for (const e of fresh) groups[e.kind === "milestone" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
     if(groups.prologue.length) {
       const e=groups.prologue.at(-1);
       if(current && current.kind!=="prologue") {
@@ -11687,7 +11690,8 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
 var NOTIFICATION_MOTION = Object.freeze({ ambient: "ambient", news: "news", operation: "operation", important: "important" });
 function noticePresentation(events) {
   const item = Array.isArray(events) && events.length === 1 ? events[0] : null;
-  if (item?.id === "first-three-years" || item?.id?.startsWith("heritage:") || item?.id?.startsWith("anniversary:")) return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
+  if (item?.kind === "milestone") return {motion:"ambient", heading:generationName(1) + "のつぶやき"};
+  if (item?.id?.startsWith("heritage:") || item?.id?.startsWith("anniversary:")) return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
   if (item?.kind === "prologue") return {motion:"prologue",heading:""};
   if (item?.kind === "message" && item.id?.startsWith("daily-display:")) return { motion: "ambient", heading: item.sourceLabel ?? "\u84B8\u7559\u6240のつぶやき" };
   if (item?.id?.startsWith("world-display:")) return { motion: "news", heading: "\u753A\u306E\u77E5\u3089\u305B" };
@@ -11923,10 +11927,18 @@ function createDistilleryPresentation(storage, key, fresh) {
     label: IDENTITY_LABELS.some(row => row.id === stored.draft.label) ? stored.draft.label : "cream"
   } : null;
   function write() {
+    const previous = load();
+    if (previous?.lineage === lineage && previous.matureSeen === true) matureSeen = true;
     try { storage?.setItem(key, JSON.stringify({ lineage, ids, draft, matureSeen })); } catch {}
   }
   if (!stored) write();
-  return { ids, get matureSeen() { return matureSeen; }, rememberMature() {
+  return { ids, get matureSeen() {
+    if (!matureSeen) {
+      const previous = load();
+      matureSeen = previous?.lineage === lineage && previous.matureSeen === true;
+    }
+    return matureSeen;
+  }, rememberMature() {
     matureSeen = true;
     if (load()?.lineage === lineage) write();
   }, get draft() { return draft; }, setDraft(value) {
@@ -18681,7 +18693,20 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       add('tenure',finish,'quiet','この蒸留所で'+tenure+'過ごした。');
     }
     add('quiet-return',finish,'quiet','');
-    film.at(-1).silent = true;
+    const ending = film.at(-1);
+    ending.silent = true;
+    // Use the release operation, not its month: two generations can share a month.
+    const release = sourceGame.releases?.find(r => inEra(timeline.releaseOperations?.get(r.id)));
+    const brand = release && sourceGame.brands?.find(b => b.id === release.brandId);
+    if (brand) {
+      const roomBeat = ending.beats[0];
+      const bottleBeat = {...roomBeat, durationMs: roomBeat.durationMs - 750, bottle: {
+        brand: {name:brand.name, bottle:brand.bottle, label:brand.label},
+        profile:release.profile, age:release.age
+      }};
+      roomBeat.durationMs = 750;
+      ending.beats.push(bottleBeat);
+    }
     return film;
   } catch (error) {
     console.warn('B方式回想：旧方式へフォールバック',error);
@@ -18822,6 +18847,8 @@ var RECALL_DEBUG_SCENES = Object.freeze([
 var legacyArt = Object.freeze({ cask:"bottling", bottle:"bottling", counter:"sale", distant:"arrival", street:"arrival", visitor:"visit", distillery:"visit", letter:"inquiry", shop:"delivery", supermarket:"delivery", neutral:"delivery" });
 var STYLES = `
 .at-recall-player{box-sizing:border-box;color:#f0e6c8;background:#19141e;border:0;padding:0;width:min(360px,100vw);max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;font-family:AmberMisaki,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;box-shadow:none}
+.at-recall-player[data-bottle]{padding:12px;border:var(--pixel) solid #858995;background:#2e3143;box-shadow:var(--pixel) var(--pixel) #19141e}
+.at-recall-player[data-bottle] .at-recall-picture{padding:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
 .at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
@@ -18834,7 +18861,7 @@ var STYLES = `
 .at-recall-player header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
 .at-recall-player h2,.at-recall-player p{margin:0;font:inherit}
 .at-recall-player h2{font-weight:400}
-.at-recall-player button{font:inherit;color:inherit;background:#303547;border:2px solid #858995;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+.at-recall-player button{font:inherit;color:inherit;background:#303547;border:2px solid #858995;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:pan-x pan-y}
 .at-recall-player button:disabled{opacity:1;color:#898b97;background:#242735;border-color:#484b59;cursor:default}
 .at-recall-player button:hover:not(:disabled){background:#282832;border-color:#f0e6c8}
 .at-recall-player button:focus-visible{outline:2px solid #dca050;outline-offset:3px}
@@ -18897,7 +18924,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.className = "at-recall-player";
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span></header>
- <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
+ <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas><span class="at-recall-bottle" hidden></span></button>
  <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
@@ -18905,6 +18932,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
  <button type="button" data-recall-action="close" hidden>歩みへ戻る</button>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
+  const bottlePanel = picture.querySelector(".at-recall-bottle");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
   const plaque = $3(".at-keepsake"), portrait = plaque.querySelector("canvas");
   let index = 0, playing = [], mode = "debug", onComplete = null, onPending = null, returnFocus = null, finishing = false;
@@ -18987,11 +19015,21 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const clip = clips[beat], changed = beat !== activeBeat;
       if (changed) {
         activeBeat = beat;
+        const bottle = clip.bottle;
+        bottlePanel.hidden = !bottle;
+        canvas.hidden = !!bottle;
+        dialog.toggleAttribute("data-bottle", !!bottle);
+        if (bottle) {
+          bottlePanel.innerHTML = completedBottleArt(bottle.brand, "standard", bottle.profile, bottle.age, esc3);
+          picture.setAttribute("aria-label", bottle.brand.name + "。次の場面へ");
+        } else {
+          picture.setAttribute("aria-label", "次の場面へ");
+        }
         $3('[data-recall-sentence]').textContent = view.silent || clip.fadeCaption ? '' : view.sentence;
         $3('[data-recall-date]').textContent = view.silent || clip.fadeCaption ? '' : (clip.date ?? view.date);
         $3('[data-recall-beat-cue]').textContent = view.silent ? '' : (clip.cue || '');
       }
-      if (!reduced || changed) {
+      if (!clip.bottle && (!reduced || changed)) {
         const ms = reduced ? 1999 : Math.min(1999, rest / durations[beat] * 1999);
         drawScene(ctx,{...view,...clip,art:clip.art||view.art},ms);
         if (mode === "closing" && clip.lightsOut) {
@@ -19085,6 +19123,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     dialog.toggleAttribute("data-keepsake", !!keepsake);
     plaque.hidden = !keepsake;
     if (keepsake) {
+      dialog.removeAttribute("data-bottle");
       stopRecallAnimation();
       duration = elapsed = 0;
       updateToggle();
@@ -19201,6 +19240,9 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       holdMs:Number.isFinite(v.holdMs)?Math.max(0,v.holdMs):null, role:v.role||'legacy' }));
     if (options.keepsake) playing.push({date:"",sentence:"",scene:"neutral",keepsake:options.keepsake});
     dialog.removeAttribute("data-keepsake");
+    dialog.removeAttribute("data-bottle");
+    bottlePanel.hidden = true;
+    canvas.hidden = false;
     plaque.hidden = true;
     mode = nextMode;
     onComplete = options.onComplete ?? null;
@@ -19726,6 +19768,7 @@ var automaticNews = scopedNotices({
   eventCurrent: e => !e.id.startsWith("shop-invitation:department:") ||
     !!game && shopOffers().some(o => o.shopId === "department" && e.id === "shop-invitation:department:" + o.id),
   expired: (n) => {
+    if(n.kind==="milestone" && !n.startedOnce) return distilleryPresentation.matureSeen;
     if(n.kind==="prologue")return n.events[0].id!=="prologue:"+prologueDesired || (n.events[0].id==="prologue:sold" && game?.core.month>n.events[0].month+1);
     if(n.kind === "heritage" || n.kind === "anniversary") {
       return historyLineExpired(n.events[0],game);

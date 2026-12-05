@@ -82,13 +82,22 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await player.getByRole('button',{name:'前の場面',exact:true}).click();
     assert.match(await player.locator('[data-recall-counter]').innerText(),/^1 \/ /);
     const total=Number((await player.locator('[data-recall-counter]').innerText()).split('/')[1]);
-    for(let n=1;n<total;n++)await next.click();
+    for(let n=1;n<total-1;n++)await next.click();
+    const bottlePanel = player.locator('.at-recall-bottle');
+    await bottlePanel.waitFor({state:'visible'});
+    await toggle.click();
+    const debut=JSON.parse(record).game.brands[0];
+    assert.equal(await bottlePanel.locator('.first-bottle-finished-name').textContent(), debut.name);
+    assert.equal(await bottlePanel.locator('.first-bottle-base .package-box').count(), 1);
+    assert.equal(await bottlePanel.locator('.first-bottle-assembly').evaluate(el=>el.offsetWidth),144);
+    assert.equal(await player.locator('.at-keepsake').isVisible(),false);
+    assert.equal(await player.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(46, 49, 67)');
+    await next.click();
     assert.equal(await next.innerText(),'次の代へ');
     const plaque=player.locator('.at-keepsake');
     assert.equal(await plaque.locator('h3').innerText(),'初代の歩み');
     assert.equal(await page.locator("body").getAttribute("data-room"),"distill");
     const text=await plaque.innerText(), image=await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL());
-    const debut=JSON.parse(record).game.brands[0];
     assert.equal(await plaque.locator('.keepsake-brand').innerText(), debut.name);
     assert.equal(await plaque.locator('canvas').getAttribute('aria-label'), debut.name+'のビン');
     const facts=JSON.parse(record).historyRecord.generations.find(row=>row.id===1);
@@ -134,7 +143,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await page.waitForFunction(()=>window.amberPlacement.snapshot().generations.active.id===2);
     assert.equal(await page.evaluate(()=>window.phases.at(-1)[0]),'end');
     await page.waitForFunction(on=>window.__amberAudioDiagnostics.musicPlaying===on,bgmOn);
-    assert.equal(await page.evaluate(()=>window.__amberAudioDiagnostics.options.bgmVolume),32);
+    assert.equal(await page.evaluate(()=>window.__amberAudioDiagnostics.options.bgmVolume),30);
     // Close an independently pending map notice, if any. It outranks the arrival.
     for(let i=0;i<6 && await page.locator('#action-dialog').isVisible();i++) {
       const more=page.locator('[data-action="map-continue"]');

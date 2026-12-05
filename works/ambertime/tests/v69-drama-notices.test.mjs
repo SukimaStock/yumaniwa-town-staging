@@ -36,10 +36,32 @@ test('business interrupts optional lines, preserves milestones and discards stal
   q.push([story('daily-b','ambient')]);
   h.quiet(false);h.quiet(true);
   assert.equal(q.active,null);
-  q.push([story('first-three-years')]);
-  h.quiet(false);assert.equal(q.active,null);
+  h.quiet(false);
+  q.push([story('first-three-years','milestone')]);
+  assert.equal(q.active,null);
   h.quiet(true);assert.equal(q.active,'milestone');
+  h.safe(false);h.safe(true);
+  q.push([story('first-three-years','milestone')]);
+  assert.equal(q.active,null,'returning to the room must not replay an already displayed line');
 });
+test('the founder line stays out of mixed operation text and survives a stale presentation writer',()=>{
+  const textSource=source.slice(source.indexOf('function noticeText('),source.indexOf('// Local v59: prologue'));
+  const text=new Function(textSource+';return noticeText')();
+  const notice=new Function(source.slice(source.indexOf('function threeYearNotice('),
+    source.indexOf('function automaticEvents('))+';return threeYearNotice()')();
+  assert.equal(text([notice]),'ようやく、3年か。');
+  assert.equal(text([notice,{kind:'message',text:'business'}]),'business');
+  const makePresentation=new Function(source.slice(source.indexOf('function createDistilleryPresentation('),
+    source.indexOf('let distilleryPresentation;'))+';return createDistilleryPresentation')();
+  const db=new Map(), storage={getItem:key=>db.get(key),setItem:(key,v)=>db.set(key,v)};
+  const first=makePresentation(storage,'presentation',true),second=makePresentation(storage,'presentation',false);
+  first.rememberMature();
+  second.setDraft(null);
+  assert.equal(second.matureSeen,true);
+  assert.equal(makePresentation(storage,'presentation',false).matureSeen,true);
+  assert.equal(makePresentation(storage,'presentation',true).matureSeen,false);
+});
+
 test('an interrupted anniversary expires after one month or a generation change',()=>{
   const from=source.indexOf('function historyLineExpired(');
   const to=source.indexOf('function quietNoticeSafe(',from);
