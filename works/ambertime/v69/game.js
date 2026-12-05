@@ -23342,7 +23342,7 @@ function render2() {
   const banner = $2("generation-notice");
   banner.hidden = !gen || gen.phase === "working";
   banner.textContent = gen?.phase === "last-batch" ? "最後の仕込み · " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
-  const businessNotice = ["operation","world","shop","prologue"].includes(automaticNews.active);
+  const businessNotice = ["operation","offer","recent","world","shop","prologue"].includes(automaticNews.active);
   if (businessNotice) { pauseLastThought(); pauseArrival(); }
   const thought = businessNotice ? "" : finalBatchThought(gen) || arrivalThought();
   const topImportantShown = updateImportantTop(gen);
