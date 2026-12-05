@@ -8,7 +8,10 @@ export function createFormalStorage({scope, main, previous, legacy, onChange}) {
   const requireReady = () => {
     if (!cache) throw new Error('保存領域を確認できません。');
   };
-  const transient = error => ['AbortError','InvalidStateError','UnknownError','TransactionInactiveError'].includes(error?.name);
+  // WebKit can lose both terminal callbacks while the page is suspended.
+  const deadlineMs = 5000;
+  const timedOut = () => new DOMException('保存領域から応答がありません。','TimeoutError');
+  const transient = error => ['AbortError','InvalidStateError','UnknownError','TransactionInactiveError','TimeoutError'].includes(error?.name);
   function enqueue(work) {
     queued++;
     const result = tail.then(work).finally(() => {queued--;});
@@ -25,12 +28,25 @@ export function createFormalStorage({scope, main, previous, legacy, onChange}) {
   async function connect() {
     if (db) return db;
     db = await new Promise((resolve,reject) => {
-      let blocked = false;
       const request = indexedDB.open(name, 1);
-      request.onblocked = () => {blocked = true; reject(Error('他の画面の保存領域を閉じて再確認してください。'));};
-      request.onupgradeneeded = () => request.result.createObjectStore(records);
-      request.onsuccess = () => {if (blocked) request.result.close(); else resolve(request.result);};
-      request.onerror = () => reject(request.error);
+      let expired = false;
+      const cancel = error => {
+        expired = true;
+        clearTimeout(timer);
+        try {request.transaction?.abort();} catch {/* An open request cannot otherwise be cancelled. */}
+        reject(error);
+      };
+      const timer = setTimeout(() => cancel(timedOut()),deadlineMs);
+      request.onblocked = () => cancel(Error('他の画面の保存領域を閉じて再確認してください。'));
+      request.onupgradeneeded = () => {
+        if (expired) request.transaction.abort();
+        else request.result.createObjectStore(records);
+      };
+      request.onsuccess = () => {
+        clearTimeout(timer);
+        if (expired) request.result.close(); else resolve(request.result);
+      };
+      request.onerror = () => {clearTimeout(timer); reject(request.error);};
     });
     const connection = db;
     connection.onclose = () => {if (connection === db) db = null;};
@@ -43,11 +59,24 @@ export function createFormalStorage({scope, main, previous, legacy, onChange}) {
     const connection = await connect();
     return new Promise((resolve,reject) => {
       const tx = connection.transaction(records, mode), store = tx.objectStore(records);
-      let reason;
-      const abort = error => {reason = error; try {tx.abort();} catch {/* Already aborting. */}};
+      let reason, finished = false;
+      const finish = error => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        if (error) reject(error); else resolve();
+      };
+      const abort = error => {reason = error; try {tx.abort();} catch {/* Already ended. */}};
+      const timer = setTimeout(() => {
+        const error = timedOut();
+        // If the transaction is still live it cannot subsequently commit.
+        // If it already completed, the caller reconciles its exact disk result.
+        abort(error);
+        finish(error);
+      },deadlineMs);
       tx.onerror = event => {reason ??= event.target?.error;};
-      tx.onabort = () => reject(reason ?? tx.error ?? new DOMException('保存を中断しました。','AbortError'));
-      tx.oncomplete = () => resolve();
+      tx.onabort = () => finish(reason ?? tx.error ?? new DOMException('保存を中断しました。','AbortError'));
+      tx.oncomplete = () => finish();
       try {perform(store, abort);} catch (error) {abort(error);}
     });
   }
@@ -131,7 +160,9 @@ export function createFormalStorage({scope, main, previous, legacy, onChange}) {
         disconnect();
         const actual = await readWithRetry(() => readKeys(new Set([revisionKey,main,...updates.keys()])));
         const rev = actual.get(revisionKey);
-        if (rev === current+1 && [...updates].every(([key,value]) => actual.get(key) === value)) break;
+        const resultingMain = updates.has(main) ? updates.get(main) : expected;
+        if (rev === current+1 && (actual.get(main) ?? null) === resultingMain &&
+            [...updates].every(([key,value]) => actual.get(key) === value)) break;
         if (rev !== current || (actual.get(main) ?? null) !== expected) throw conflict();
         // One retry only. The previous record was just verified on disk.
         if (attempt === 1) throw Object.assign(Error('最後に保存した記録から再開します'), {code:'previous-confirmed', cause:error});

@@ -19490,7 +19490,7 @@ const previousSaveKey = "sukimastock.local-ambertime.main.v1";
 const saveScope = location.pathname.replace(/(?:index\.html)?\/?$/, "/").replace(/\/{2,}/g, "/");
 const {createFormalStorage} = await import("./formal-storage.mjs?resume=2");
 let lifecycleParked = false, lifecycleChecking = false, lifecycleEpoch = 0;
-let lifecycleWork = Promise.resolve(), lifecycleCheckpoint = false;
+let lifecycleWork = Promise.resolve(), lifecycleCheckpoint = false, lifecycleRestored = false;
 const versionedStorage = createFormalStorage({scope:saveScope, main:SAVE_KEY, previous:previousSaveKey, legacy:LEGACY_SAVE_KEYS, onChange:otherTabChanged});
 // An action may now yield while its transaction commits. Keep native prompts,
 // buttons and gestures from starting a second mutation against the same game.
@@ -21433,7 +21433,7 @@ function saveFailure(error, phase = "\u4FDD\u5B58") {
   stopClock();
   recoveryAccess();
   const recoverable = !!game && isCurrentSession(lastSavedText);
-  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "別の画面で保存が変わりました。記録を再確認してください。" : error?.name === "QuotaExceededError" ? "保存容量が足りません。記録を再確認してください。" : recoverable ? "保存できません。直前の記録から保存を再確認してください。" : "保存できません。記録を確認してください。");
+  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "別の画面で保存が変わりました。記録を再確認してください。" : error?.name === "QuotaExceededError" ? "保存容量が足りません。記録を再確認してください。" : error?.name === "TimeoutError" ? "保存領域から応答がありません。記録を書き出すか、保存を再確認してください。" : recoverable ? "保存できません。直前の記録から保存を再確認してください。" : "保存できません。記録を確認してください。");
   $2("save-status").textContent = "\u672A\u4FDD\u5B58";
 }
 var initializeLedger = (next) => migrateRecentLedger(next, { replay: (observer) => D.replayDistilleryOperations(next, observer) });
@@ -21448,7 +21448,7 @@ function sessionText(next, paused = userPaused, time = elapsed, slots = reconcil
   return serializeSession(next, { userPaused: paused, elapsed: time, caskSlots: slots, recentLedger: ledger, historyRecord: history5, recallRecord: recall3 }, { serialize: D.serializeDistillery, restore: D.restoreDistillery, enabled: true, monthMs: PARALLEL_PARAMETERS2.monthMs, stepMs: PARALLEL_PARAMETERS2.distillStepMs });
 }
 async function saveCandidate(next, paused = userPaused, time = elapsed, writer = writeCandidate, ledgerOverride = null) {
-  const dialogueBefore = committedSession?.game;
+  const dialogueBefore = committedSession?.game, initialLifecycle = lifecycleEpoch;
   if (preview) {
     recallRecord = pendingRecall;
     historyRecord = candidateHistory(next);
@@ -21487,9 +21487,10 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     queueNoticeAcknowledgement();
     return true;
   } catch (error) {
-    if (error?.code === "previous-confirmed" && lifecycleCheckpoint && committedSession && lastSavedText !== null) {
+    if (error?.code === "previous-confirmed" && (lifecycleCheckpoint || initialLifecycle !== lifecycleEpoch) &&
+        committedSession && lastSavedText !== null) {
       restoreCommitted();
-      storageNotice("最後に保存した記録から再開します");
+      lifecycleRestored = true;
       return false;
     }
     saveFailure(error, phase);
@@ -24569,6 +24570,10 @@ function resume() {
   lifecycleWork = lifecycleWork.then(async () => {
     if (own !== lifecycleEpoch || !sessionActive || !game || preview || !canSave) return;
     await versionedStorage.verify(lastSavedText);
+    if (own === lifecycleEpoch && lifecycleRestored) {
+      lifecycleRestored = false;
+      storageNotice("最後に保存した記録から再開します");
+    }
   }).catch(error => saveFailure(error, "画面復帰")).finally(() => {
     clearTimeout(notice);
     if ($2("storage-notice").textContent === checking) storageNotice("");
@@ -24608,6 +24613,7 @@ function exportRaw(text2, name2 = "ambertime-save.json", recovery = false) {
 }
 async function installSession(session, { fresh = false } = {}) {
   clearEntryDiagnostic();
+  lifecycleRestored = false;
   offerPresentation.reset();
   clearLastThought();
   lastThoughtEra = null;

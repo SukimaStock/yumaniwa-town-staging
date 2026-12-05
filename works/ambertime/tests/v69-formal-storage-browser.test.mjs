@@ -63,6 +63,9 @@ test('v69 migrates only the staging record and commits backups atomically with t
       await original.commit('queued-2',setMain('reopened'));
       if (attempts !== 2) throw Error('Connection was not reopened exactly once');
 
+      const timeout = window.setTimeout;
+      // Exercise real transactions with a shorter watchdog for dropped callbacks.
+      window.setTimeout = (fn,delay,...args) => timeout(fn,delay === 5000 ? 120 : delay,...args);
       // The write reached disk, but WebKit lost the completion acknowledgement.
       // The adapter must read back the protected backup along with the candidate.
       attempts = 0;
@@ -70,9 +73,8 @@ test('v69 migrates only the staging record and commits backups atomically with t
         const tx = transaction.apply(this,args);
         if (args[1] === 'readwrite') {
           attempts++;
-          Object.defineProperty(tx,'oncomplete',{set() {
-            tx.addEventListener('complete', () => tx.onabort());
-          }});
+          Object.defineProperty(tx,'oncomplete',{set() {}});
+          Object.defineProperty(tx,'onabort',{set() {}});
         }
         return tx;
       };
@@ -95,6 +97,36 @@ test('v69 migrates only the staging record and commits backups atomically with t
       if (attempts !== 1) throw Error('Quota failure was retried');
       IDBDatabase.prototype.transaction = transaction;
       await original.verify('acknowledged');
+      const openDatabase = indexedDB.open.bind(indexedDB);
+      let opens = 0;
+      indexedDB.open = () => {opens++; return {};};
+      const unavailable = open('/no-callback/');
+      await unavailable.refresh().then(() => {throw Error('Silent open passed');},
+        error => {if (error.name !== 'TimeoutError') throw error;});
+      if (opens !== 2 || unavailable.pending) throw Error('A silent open left the queue blocked');
+      indexedDB.open = openDatabase;
+
+      let reads = 0;
+      IDBDatabase.prototype.transaction = function(...args) {
+        const tx = transaction.apply(this,args);
+        if (args[1] === 'readonly') {
+          reads++;
+          Object.defineProperty(tx,'oncomplete',{set() {}});
+          Object.defineProperty(tx,'onabort',{set() {}});
+          // An outstanding request keeps the transaction live until explicitly aborted.
+          const store = tx.objectStore('records');
+          const keepAlive = () => {store.get('@revision').onsuccess = keepAlive;};
+          keepAlive();
+        }
+        return tx;
+      };
+      await original.verify('acknowledged').then(() => {throw Error('Silent read passed');},
+        error => {if (error.name !== 'TimeoutError') throw error;});
+      if (reads !== 2 || original.pending) throw Error('A silent transaction left the queue blocked');
+      IDBDatabase.prototype.transaction = transaction;
+      await original.verify('acknowledged');
+      window.setTimeout = timeout;
+
       const production = open('/yumaniwa-town/works/ambertime/');
       await production.refresh();
       const productionBefore = production.getItem(main);
@@ -165,6 +197,28 @@ test('a backgrounded career verifies disk before accepting input, including a se
       return document.querySelector('#action-dialog').open;
     });
     assert.equal(await page.locator('#recovery').isVisible(),false);
+    await page.evaluate(() => {
+      const timeout=window.setTimeout, transaction=IDBDatabase.prototype.transaction;
+      window.setTimeout=(fn,delay,...args)=>timeout(fn,delay===5000?150:delay,...args);
+      IDBDatabase.prototype.transaction=function(...args){
+        const tx=transaction.apply(this,args);
+        if (args[1]==='readonly') {
+          Object.defineProperty(tx,'oncomplete',{set(){}});
+          Object.defineProperty(tx,'onabort',{set(){}});
+        }
+        return tx;
+      };
+      window.restoreConnection=()=>{IDBDatabase.prototype.transaction=transaction;window.setTimeout=timeout;};
+      cycle(true); cycle(false);
+    });
+    await page.locator('#retry-save').waitFor();
+    assert.match(await page.locator('#storage-notice').textContent(),/応答がありません/);
+    const rescue = page.waitForEvent('download');
+    await page.locator('#recovery-export').click();
+    assert.ok(JSON.parse(await readFile(await (await rescue).path(),'utf8')).game);
+    await page.evaluate(() => window.restoreConnection());
+    await page.locator('#retry-save').click();
+    await page.locator('#recovery').waitFor({state:'hidden'});
     await page.evaluate(() => cycle(true));
     const other = await context.newPage();
     await other.goto(origin+'second-tab');
