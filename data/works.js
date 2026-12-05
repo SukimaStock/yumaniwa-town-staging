@@ -87,7 +87,7 @@ var WORKS = [
         "title": "あとだま",
         "venue": "leisure_center",
         "kind": "game",
-        "status": "open",
+        "status": "hidden",
         "launch": "embedded",
         "entry": "./works/atodama/index.html",
         "frameTitle": "あとだま",
@@ -100,7 +100,7 @@ var WORKS = [
         "menuCategory": "ビリヤードパズル",
         "menuDescription": "前に打った玉と協力して、三球で全部の輪を光らせる。",
         "description": "前に打った玉が同じ軌道を走るビリヤードパズル。三球で協力し、扉の先の輪を光らせます。",
-        "emptyText": "あとだまを読み込んでいます。"
+        "emptyText": "現在、この作品は公開していません。"
     },
 
 
@@ -418,7 +418,7 @@ var WORKS = [
         title: "雨の日の窓",
         venue: "leisure_center",
         kind: "work",
-        status: "open",
+        status: "hidden",
 
         launch: "embedded",
         entry: "./works/rainy-window/index.html",
@@ -431,7 +431,7 @@ var WORKS = [
         menuDescription: "雨粒を指でなぞり、窓の向こうを眺める作品。",
 
         description: "窓についた雨粒を、指でなぞる小さな作品。",
-        emptyText: "この筐体は現在調整中です。ガラスの向こうで、雨音だけが聞こえます。"
+        emptyText: "現在、この作品は公開していません。"
     },
 
     {

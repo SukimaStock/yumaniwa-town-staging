@@ -329,6 +329,6 @@ test('production generator rejects before writing any files; staging generation 
     assert.match(result.stderr, /production instruction|production generation|publication requires/);
   }
   const data = lifecycle.readRegistry(ROOT);
-  const result = spawnSync(process.execPath, [generator, '--env', 'staging', '--published', data.works.filter(w => w.status === 'released').map(w => w.id).join(','), '--check'], { cwd: ROOT, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [generator, '--env', 'staging', '--published', data.works.filter(w => w.status === 'released' && !['rainy-window', 'atodama'].includes(w.id)).map(w => w.id).join(','), '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

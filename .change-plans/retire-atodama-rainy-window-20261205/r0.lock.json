@@ -1,0 +1,123 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9ba7548f412bd8c28ae984ee1cc2c664abdbbf644f60eb64fcafddb6879d21f3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "retire-atodama-rainy-window-20261205",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Retire Atodama and Rainy Window from Town discovery while retaining sources",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "86638db3b9f40c870480832aeb900efafd902420",
+    "canonicalSources": [
+      "CHANGE-OPERATIONS.md",
+      "RELEASE-WORKFLOW.md",
+      "data/works.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/retire-atodama-rainy-window-20261205/r0.lock.json",
+      "data/works.js",
+      "data/ghost-dialogue.js",
+      "index.html",
+      "w/atodama/index.html",
+      "en/w/atodama/index.html",
+      "w/rainy-window/index.html",
+      "en/w/rainy-window/index.html",
+      "tests/test-work-guide.cjs",
+      ".github/workflows/release-validator-tests.yml",
+      "tests/test-work-lifecycle.cjs",
+      "data/shinpo/3fbab1d8a9b14123bfdb1461a94e8098.json",
+      "shinpo/touch-doodles/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "data/updates.js",
+      "data/work-lifecycle.json",
+      "tools",
+      "works",
+      "engine"
+    ],
+    "expectedChanges": [
+      "Hide only atodama and rainy-window from public menus and guide and show an unavailable message on town deep links.",
+      "Withdraw both localized staging work listings and the root discovery links. Preserve work source and historical updates.",
+      "Remove present-day dialogue triggers for the two works and keep all other work records identical.",
+      "Remove only the retired IDs from fixed CI publication lists; preserve checks for every remaining work.",
+      "Keep the old newspaper article text and replace only the now-inactive launch link in the new afterword."
+    ],
+    "ownerDecisions": [
+      "2026-12-05 user: あとだまと雨の日の窓は非公開にしたい。 No hard deletion and no Production deployment in this change."
+    ],
+    "hqDecisions": [
+      "Use reversible Retirement instead of Hard Delete. Withdraw old staging discovery pages rather than redirect them to a second playable copy. Current staging source files remain as development copies. Production's release-set validator and its fixed CI snapshot will be handled separately."
+    ],
+    "rulesApplied": [
+      "Retirement: preserve historical updates and stable identities. No production publication from this change."
+    ],
+    "staticChecks": [
+      "node-syntax",
+      "change-operations-regression"
+    ],
+    "manualChecks": [
+      "Check the public menu, direct-route closure, and surviving public paths on the candidate. Mobile device test pending."
+    ],
+    "impactChecks": [
+      "works.venue-menu",
+      "works.direct-route",
+      "works.search-share",
+      "works.analytics-id",
+      "works.town-awareness",
+      "works.release-validator",
+      "ghost.runtime",
+      "ghost.work-id",
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staged change to restore both entries and discovery pages; no work sources are deleted.",
+    "outOfScope": [
+      "Production write and deployment",
+      "Removal of historical updates",
+      "Deleting source or saved data"
+    ],
+    "promotion": "Staging only; no production merge without separate explicit instruction.",
+    "unverified": [
+      "Physical iPhone test and hosted staging deployment"
+    ],
+    "alternativesRejected": [
+      "Menu-only hiding leaves stale discovery URLs.",
+      "Hard Delete would lose the reusable source."
+    ],
+    "boundaryCases": [
+      "Old Town ?work links cannot open the player; the other published games are unchanged.",
+      "Staging standalone sources remain for author testing; this is not a production withdrawal."
+    ],
+    "testPlan": [
+      "Run syntax checks and Work Guide tests. Verify direct entry guard and changed-file scope against base.",
+      "Keep source blobs and historical updates byte-identical."
+    ],
+    "problem": "Two previously released works should no longer appear in the public Town catalog.",
+    "currentContract": "WORKS status controls Town discovery and launcher; static discovery pages are separate.",
+    "whyExistingIsInsufficient": "Setting hidden only in WORKS leaves static pages discoverable.",
+    "design": "Use hidden with unavailable copy, remove the two pairs of staging introduction pages and remove live-dialogue and index references to only these works.",
+    "migration": "None; keep IDs, gameplay files, lifecycle history and updates unchanged.",
+    "compatibility": "The former direct Town routes show an unavailable message. All other work behavior is unchanged.",
+    "promotionRisk": "Production delivery and old standalone URLs require a separate verified rollout and authorization."
+  }
+}
