@@ -8087,7 +8087,7 @@ function distillToolsView({ phase, collection = {}, litres = 0, flowLitres = lit
   const recovery = expired && leverEnabled, showLeverArrow = leverEnabled && (recovery || phase === "ready" && completedRuns < 3);
   return { visible: available, leverEnabled, glassEnabled, glassMode: glassEnabled ? collecting ? "stop" : "start" : null, leverDown: countdown2 || !expired && phase === "distilling", glassPosition: collecting ? 0 : 1, prepared, leverInactive: phase === "ready" && !countdown2 && !leverEnabled, showLeverArrow, guideLevel: recovery ? "recovery" : completedRuns === 0 ? "first" : completedRuns < 3 ? "practice" : "learned", guideDistance: showLeverArrow ? leverGuideTravel : 0, glassArrow: available && !automatic && (countdown2 || phase === "distilling" && !expired), glassArrowActive: glassEnabled, glassArrowBlink: available && !automatic && (countdown2 || glassEnabled), litres: amount, fill: fill2, hint: phase === "ready" || expired ? "\u30EC\u30D0\u30FC\u3092\u4E0B\u306B\u5F15\u304F" : phase === "distilling" && !automatic ? !collectingAllowed ? "\u3082\u3046\u5C11\u3057\u5F85\u3061\u307E\u3059" : collecting ? "\u30BF\u30C3\u30D7\u304B\u53F3\u3078\u30B9\u30E9\u30A4\u30C9\u3067\u7D42\u3048\u308B" : "\u30BF\u30C3\u30D7\u304B\u5DE6\u3078\u30B9\u30E9\u30A4\u30C9\u3067\u53D7\u3051\u308B" : "", arrow: leverEnabled && showLeverArrow };
 }
-function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.waitX, arrowBright = true, arrowOffset = 0 } = {}) {
+function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.waitX, surfaceTilt = 0, arrowBright = true, arrowOffset = 0 } = {}) {
   const r = (x2, y2, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x2 / 3), Math.round(y2 / 3), Math.round(w / 3), Math.round(h / 3));
@@ -8133,8 +8133,15 @@ function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.
   }
   if (view.fill > 0) {
     const h = Math.max(1, Math.round(8 * view.fill)) * 3;
-    r(x + 6, y + 27 - h, 24, h, view.liquidColor ?? "#b8aa7c");
-    r(x + 6, y + 27 - h, 24, 3, view.liquidHighlight ?? "#e7ddb6");
+    const color = view.liquidColor ?? "#b8aa7c", highlight = view.liquidHighlight ?? "#e7ddb6";
+    r(x + 6, y + 27 - h, 24, h, color);
+    r(x + 6, y + 27 - h, 24, 3, highlight);
+    if (surfaceTilt) {
+      const crest = x + (surfaceTilt > 0 ? 9 : 21), surface = y + 27 - h;
+      // The full glass has room for the glint one dot below its level.
+      r(crest, surface, 9, 3, color);
+      r(crest, surface + (h < 24 ? -3 : 3), 9, 3, highlight);
+    }
   }
   r(x, y, 36, 3, edge);
   r(x, y + 3, 3, 24, edge);
@@ -12918,13 +12925,14 @@ var CanvasScene = class {
         this.toolLayer.height = this.world.height;
         this.toolLayerCtx = this.toolLayer.getContext("2d");
       }
-      const toolsKey = JSON.stringify([v.tools, this.toolPaintLeverStep, this.toolPaintX, this.toolArrowBright,
+      const surfaceTilt = this.liquidSurfaceTilt ?? 0;
+      const toolsKey = JSON.stringify([v.tools, surfaceTilt, this.toolPaintLeverStep, this.toolPaintX, this.toolArrowBright,
         this.toolArrowOffset, this.completionStep ?? 0]);
       if (toolsKey !== this.toolsKey) {
         this.toolsKey = toolsKey;
         const context = this.toolLayerCtx;
         context.clearRect(0, 0, this.toolLayer.width, this.toolLayer.height);
-        drawDistillTools(context, v.tools, { leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX,
+        drawDistillTools(context, v.tools, { surfaceTilt, leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX,
           arrowBright: this.toolArrowBright, arrowOffset: this.toolArrowOffset });
         this.paintDistillCompletion(context);
         const dataset = JSON.stringify({ ...v.tools, leverStep: this.toolPaintLeverStep, arrowOffset: this.toolArrowOffset, glassX: this.toolPaintX });
@@ -13372,6 +13380,16 @@ var CanvasScene = class {
       } else {
         this.toolPaintX = base;
         this.toolSlide = null;
+      }
+      this.liquidSurfaceTilt = 0;
+      if (!this.reducedMotion.matches && tools.fill > 0) {
+        if (this.toolSliding || drag) this.liquidSurfaceTilt = this.toolPaintX < base ? -1 : 1;
+        else if (this.stillMoving && tools.glassPosition === 0) {
+          // A single-dot crest after the existing spout drop reaches the glass.
+          const phase = this.stillFrame;
+          if (phase === 3 || phase === 17) this.liquidSurfaceTilt = 1;
+          else if (phase === 9) this.liquidSurfaceTilt = -1;
+        }
       }
       this.toolArrowBright = !tools.glassArrowBlink || this.reducedMotion.matches || Math.floor(now / 900) % 2 === 0;
       this.toolGuideMoving = visible && this.view.room === "distill" && tools.visible && tools.arrow && this.toolGesture?.leverStep == null && !this.reducedMotion.matches;
@@ -16948,6 +16966,10 @@ function startWithModel(s, automatic = false) {
   }
   return j;
 }
+function collectedFlavorChoice(d) {
+  const fullRange = d.collectionVersion === 2;
+  return { ...d.labChoice, cask: "refill", start: fullRange ? d.collectStart / 99 : (d.collectStart - 30) / 69, end: fullRange ? d.progress / 99 : (d.progress - 30) / 69, ...fullRange ? { collectionVersion: 2 } : {} };
+}
 function stopWithModel(s) {
   const d = s.still.distillation;
   if (d.labChoice) assert17(collectionState(s).canStop, "\u3082\u3046\u5C11\u3057\u63A1\u53D6\u3057\u3066\u304B\u3089\u6B62\u3081\u307E\u3059\u3002");
@@ -16957,7 +16979,7 @@ function stopWithModel(s) {
     j.still.distillation.litres = j.still.batch.initialLitres = s.realityAging.litres;
   }
   if (d.labChoice) {
-    const choice = { ...d.labChoice, cask: "refill", start: fullRange ? d.collectStart / 99 : (d.collectStart - 30) / 69, end: fullRange ? d.progress / 99 : (d.progress - 30) / 69, ...fullRange ? { collectionVersion: 2 } : {} };
+    const choice = collectedFlavorChoice(d);
     j.core.spirit = attachFlavor(j.core.spirit, choice);
     j.still.batch.flavorChoice = clone8(choice);
   } else if (s.still.distillation.model === AROMA_MODEL) j.core.spirit.character = Math.min(1, aromaPreview(s.still.distillation.progress).character * s.still.distillation.variation);
@@ -22008,9 +22030,21 @@ function finishDistillation() {
     }
   });
 }
+// Read the same integrated cut as the confirmed spirit, without making a batch.
+function distillLiquidTint(s, collection) {
+  let profile;
+  if (s.still.phase === "filling") profile = s.core.spirit?.flavor?.profile;
+  else if (s.still.phase === "distilling" && collection.enabled && collection.canStop) {
+    profile = normalized(distill(collectedFlavorChoice(s.still.distillation)));
+  }
+  return profile ? glassColor2(profile) : null;
+}
 function currentDistillTools(collection = game && D.collectionState(game)) {
   if (!game) return { visible: false };
-  return distillToolsView({ phase: game.still.phase, collection: { ...collection, canStop: collection.enabled ? collection.canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
+  const tools = distillToolsView({ phase: game.still.phase, collection: { ...collection, canStop: collection.enabled ? collection.canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
+  const tint = (tools.visible || game.still.phase === "filling") && tools.fill > 0 && distillLiquidTint(game, collection);
+  if (tint) Object.assign(tools, { liquidColor: tint.color, liquidHighlight: tint.highlight, liquidFamily: tint.family });
+  return tools;
 }
 function startFromLever() {
   const tools = currentDistillTools();
@@ -23379,10 +23413,6 @@ function render2() {
   const brewing = D.stage4Mode(game) ? brewingPanelState(game, distillRoom.confirmation) : null;
   if (brewing && countdown.active) brewing.editable = false;
   const tools = currentDistillTools(collection);
-  if (phase === "filling" && game.core.spirit?.flavor?.version === 1) {
-    const tint2 = glassColor2(game.core.spirit.flavor.profile);
-    Object.assign(tools, { liquidColor: tint2.color, liquidHighlight: tint2.highlight, liquidFamily: tint2.family });
-  }
   syncDistillTools(tools);
   scene2.update({
     room,
