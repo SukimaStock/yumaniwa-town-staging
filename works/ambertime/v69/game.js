@@ -21637,6 +21637,7 @@ function placementShelfRelease(p) {
 var productSaleState = (p) => placementEnabled ? D.placementInventory(game, p.id).retail > 0 ? "\u81EA\u5BB6\u8CA9\u58F2 " + D.placementInventory(game, p.id).retail + "\u672C" : "\u624B\u5143 " + D.placementInventory(game, p.id).hand + "\u672C" : game.productsById[p.id]?.listed ? "\u8CA9\u58F2\u4E2D" : "\u4FDD\u7BA1\u4E2D";
 var bottleStock = () => game.core.products.reduce((sum3, p) => sum3 + p.stock, 0);
 // Derived at display time so restored careers and historical replay keep their original rules.
+var waitingFundsNotice = "資金不足で停止中。帳面から店をたためます。";
 var exhaustedNotice = "売れる酒と次の仕込み資金が尽きました。";
 function fundsExhausted(s) {
   const active = s.generations?.active;
@@ -21857,9 +21858,8 @@ function schedule(continuing = false) {
             runtimeHalted = true;
             userPaused = true;
             message("資金が少なくなりました。時間を止めています。");
-          } else if (game.fundsWarning && game.core.month === before2) {
+          } else if (game.fundsWarning && game.core.month === before2 && game.still.phase !== "distilling") {
             game = D.recordFundsStop(game, true);
-            message("資金を確認してください。帳面から店をたためます。");
           }
         }
         saved = await save();
@@ -23429,7 +23429,7 @@ function render2() {
   $2("toggle-speed").textContent = playbackRate === 2 ? "現在 2\u500D" : "現在 1\u500D";
   $2("toggle-speed").setAttribute("aria-label", playbackRate === 2 ? "時間の速度：2倍。押すと1倍にします" : "時間の速度：1倍。押すと2倍にします");
   $2("toggle-speed").setAttribute("aria-pressed", String(playbackRate === 2));
-  $2("time-status").textContent = exhausted ? exhaustedNotice : !preview && !canSave ? "\u4FDD\u5B58\u30A8\u30E9\u30FC\u30FB\u505C\u6B62\u4E2D" : modal || marketEditing ? "\u78BA\u8A8D\u4E2D\u30FB\u505C\u6B62\u4E2D" : tasting2 ? "\u8A66\u98F2\u4E2D\u30FB\u505C\u6B62\u4E2D" : document.hidden ? "\u753B\u9762\u3092\u96E2\u308C\u3066\u505C\u6B62\u4E2D" : runtimeHalted ? "\u8CC7\u91D1\u3092\u6B8B\u3057\u3066\u505C\u6B62\u4E2D" : userPaused || heldRange() ? "\u505C\u6B62\u4E2D" : !hasMonthlyWork() ? "\u505C\u6B62\u4E2D" : playbackRate === 2 ? "2\u500D\u901F\u3067\u9032\u884C\u4E2D" : "\u9032\u884C\u4E2D";
+  $2("time-status").textContent = exhausted ? exhaustedNotice : !preview && !canSave ? "\u4FDD\u5B58\u30A8\u30E9\u30FC\u30FB\u505C\u6B62\u4E2D" : modal || marketEditing ? "\u78BA\u8A8D\u4E2D\u30FB\u505C\u6B62\u4E2D" : tasting2 ? "\u8A66\u98F2\u4E2D\u30FB\u505C\u6B62\u4E2D" : document.hidden ? "\u753B\u9762\u3092\u96E2\u308C\u3066\u505C\u6B62\u4E2D" : waitingForFunds(game) ? waitingFundsNotice : runtimeHalted ? "\u8CC7\u91D1\u3092\u6B8B\u3057\u3066\u505C\u6B62\u4E2D" : userPaused || heldRange() ? "\u505C\u6B62\u4E2D" : !hasMonthlyWork() ? "\u505C\u6B62\u4E2D" : playbackRate === 2 ? "2\u500D\u901F\u3067\u9032\u884C\u4E2D" : "\u9032\u884C\u4E2D";
   $2("time-change").textContent = last ? monthLabel(last.month) + " \u7DAD\u6301\u8CBB " + money(last.upkeep) + (last.revenue ? " \xB7 \u58F2\u4E0A " + money(last.revenue) : "") : "";
   $2("records").hidden = true;
   automaticNews.update();
@@ -23474,7 +23474,7 @@ function render2() {
     staffAvailable: !$2("open-staff-panel").hidden,
     phaseSummary: phase === "distilling" && collection.enabled && !collection.fullRange ? "\u4EE5\u524D\u306E\u84B8\u7559\u3092\u7D9A\u3051\u3066\u3044\u307E\u3059\u3002" : !reservation && !start.ok && phase === "ready" ? displayReason(start.reason) : staffWaitReason,
     staffBrief: room === "distill" && (staff.hired || reservation) ? staffBrief : "",
-    notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : thought || (!banner.hidden && !topImportantShown ? banner.textContent : "") || (exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : ""),
+    notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : thought || (!banner.hidden && !topImportantShown ? banner.textContent : "") || (exhausted ? exhaustedNotice : waitingForFunds(game) ? waitingFundsNotice : runtimeHalted ? $2("work-notice").textContent : ""),
     casks: slotCasks().filter(Boolean).map((c) => ({ id: c.id, slot: caskSlots.indexOf(c.id) + 1, type: c.type, wood: c.wood, name: caskName(c.id).replace(/^たる /, ""), flavorName: c.flavor?.label ?? null, age: ageLabel(c.age), ageMonths: c.age, reservationIcon: reservationSymbol(c.id), cooled: game.notesById[c.id]?.cooled === true, selected: c.id === warehouseRoom.selectedId })),
     products: shelfProducts.slice(shelfStart, shelfStart + 4).map((p) => ({ id: p.id, releaseId: releaseFor2(p.id)?.id ?? null, ageMonths: p.age, wood: p.wood, brand: brandFor(p.id), priceTier: releasePriceTier(game, p.id), name: (brandFor(p.id)?.name ?? "AmberTime") + "\n" + releaseTag(p.id).replace(" \xB7 \u305F\u308B No.", " No.").replace(" \xB7 ", " "), state: placementEnabled ? displayProductStock(p) + "\u672C" : displayProductStock(p) + "\u672C \xB7 " + productSaleState(p), releaseDate: placementEnabled ? placementShelfLabel(p) : releaseTag(p.id).split(" \xB7 ")[0], stock: displayProductStock(p), saleState: placementEnabled ? placementShelfRelease(p) : productSaleState(p), selected: p.id === selectedProductId })),
     pageCount: shelfPageCount,
