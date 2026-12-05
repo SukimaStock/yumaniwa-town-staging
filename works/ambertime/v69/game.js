@@ -9976,7 +9976,10 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     }
     if (!b || b.disabled || !root2.contains(b)) return;
     const data = b.dataset;
-    if (selectionIssue) clearIssue();
+    if (selectionIssue) {
+      clearIssue();
+      update({visible, sessionActive:sessionActive2});
+    }
     if (data.marketStage && !editing) {
       onStageChange(Number(data.marketStage));
       return;
@@ -10152,7 +10155,6 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const source = query2(`[data-market-release="${p.id}"] .market-bottle`), countSource = query2(`[data-market-release="${p.id}"] .market-count`), origin = source ? { rect: source.getBoundingClientRect(), art: source.innerHTML, countRect: countSource?.getBoundingClientRect() } : null;
       const ok2 = await act2((before2) => directStore(before2, shopId4) ? D2.placeLocalShelf(before2, { shopId: shopId4, productId: p.id, count: count3, index: before2.operations.length }) : shopId4 === "retail" ? D2.setMarketRetail(before2, { productId: p.id, count: inv.retail + count3 }) : D2.assignStoreProduct(before2, { productId: p.id, shopId: shopId4, count: count3 }));
       if (ok2) {
-        notice = "";
         signature = "";
         update({ visible, sessionActive: sessionActive2 });
         placed(shopId4, count3, p.id, origin);
