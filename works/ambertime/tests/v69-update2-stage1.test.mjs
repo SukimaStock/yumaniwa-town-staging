@@ -9,7 +9,8 @@ const audio = html.match(/<script id="amber-audio-rhythm-c-integration">([\s\S]*
 const bundle = readFileSync(new URL('v69/game.js', root), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-async function audioFixture() {
+async function audioFixture(bgmPreference = null) {
+  const preferences = new Map();
   const window = new EventTarget(), document = new EventTarget(), elements = new Map();
   document.body = {dataset:{entry:'false'}};
   document.hidden = false;
@@ -49,7 +50,8 @@ async function audioFixture() {
   window.AudioContext = TestContext;
   vm.runInNewContext(audio, {window, document, URL, URLSearchParams,
     location:new URL('https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/?debug=1&audio-test'),
-    localStorage:{getItem: key => key.includes('sfx') ? '{"on":false,"volume":23}' : null},
+    localStorage:{getItem: key => key.includes('sfx') ? '{"on":false,"volume":23}' : bgmPreference,
+      setItem:(key,value) => preferences.set(key,JSON.parse(value))},
     fetch:async () => ({ok:true, arrayBuffer:async () => new ArrayBuffer(4)}),
     setTimeout(fn, ms) { if (!ms) queueMicrotask(fn); else timers.set(++serial, fn); return serial; },
     clearTimeout(id) { timers.delete(id); }, MutationObserver:class { observe() {} }
@@ -62,8 +64,27 @@ async function audioFixture() {
   gesture();
   await flush();
   assert.equal(active().length, 1);
-  return {window, contexts, tracks, gesture, visibility, active, checkClock, recall};
+  return {window, contexts, tracks, gesture, visibility, active, checkClock, recall, preferences, elements};
 }
+
+test('off-step preferences migrate to the step used by the range, output and mixer', async () => {
+  const f = await audioFixture('{"on":true,"volume":32}');
+  for (const [id, value] of [['bgm',30],['sfx',25]]) {
+    const slider = f.elements.get('amber-'+id+'-volume');
+    const output = f.elements.get('amber-'+id+'-volume-value');
+    assert.equal(slider.value, String(value));
+    assert.equal(output.textContent, value+'%');
+    const migrated = [...f.preferences].find(([key]) => key.includes(id))[1];
+    assert.equal(migrated.volume, value);
+    assert.equal(migrated.on, id === 'bgm');
+    assert.equal(f.window.__amberAudioDiagnostics.options[id+'Volume'], value);
+    slider.value = '78';
+    slider.dispatchEvent(new Event('input'));
+    assert.equal(slider.value, '80');
+    assert.equal(output.textContent, '80%');
+    assert.equal(f.window.__amberAudioDiagnostics.options[id+'Volume'], 80);
+  }
+});
 
 test('resume failure, stuck sample clock and page cache recover one loop at the saved offset', async () => {
   const f = await audioFixture();

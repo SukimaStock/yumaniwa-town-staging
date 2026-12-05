@@ -38,7 +38,9 @@ async function formalOffer() {
       if (g.shop?.offer?.shopId==='department') break;
     }
     globalThis.fixture = {game:g, projects:departmentBoardProjects, quote:departmentBoardQuote,
-      createMarketUI, model:partner_orders_exports, shops:availableMarketShops};
+      createMarketUI, model:partner_orders_exports, shops:availableMarketShops,
+      confirm:confirmDepartmentBoard, eligible:departmentBrandRelease, expire:expiredDepartmentOfferIds,
+      maybeOffer:s=>maybeDepartmentOffer(s,SHOPS4.find(shop=>shop.id==="department"))};
     globalThis.raw = serializeSession(g,{userPaused:true,elapsed:0,caskSlots:initializeCaskSlots(g),
       recentLedger:migrateRecentLedger(g,{replay:observer=>D.replayDistilleryOperations(g,observer)}),
       historyRecord:history,recallRecord:recall},{enabled:true,serialize:D.serializeDistillery,
@@ -184,10 +186,94 @@ test('department reveal is queued once per selection, and not on each render', a
   assert.deepEqual(api.pendingStoreReveals,['department']);
 });
 
-test('department shelf reserves exactly five after confirmation, settles once and survives reload',{
+test('journal boundary preserves a booked delivery and verifies brand-level immediate payment', async()=>{
+  const f = await (boardFixture ??= formalOffer());
+  const model = f.model, g = f.game, old = g.shop.offer;
+  const r = g.releases.find(r=>r.id===old.sourceReleaseId);
+  const target = {offerId:old.id,selectionId:old.selectionId,releaseId:r.id,productId:r.productId};
+  const pending = f.confirm(g,target,model);
+  assert.equal(pending.operations.at(-1).key,'department-accept-queue');
+  const migrated = model.enableImmediateDepartment(pending);
+  assert.equal(model.enableImmediateDepartment(migrated),migrated);
+  assert.equal(migrated.operations.at(-1).key,'enable-immediate-department');
+  assert.equal(JSON.stringify(migrated.department.interests),JSON.stringify(pending.department.interests));
+  assert.equal(JSON.stringify(migrated.shop.deliveries),JSON.stringify(pending.shop.deliveries));
+  const settled = model.tickDistillery(migrated);
+  const delivery = settled.shop.deliveries.filter(d=>d.selectionId===old.selectionId);
+  assert.equal(delivery.length,1);
+  assert.equal(delivery[0].count,5);
+  assert.equal(delivery[0].month,pending.core.month+1);
+  assert.equal(model.serializeDistillery(model.restoreDistillery(model.serializeDistillery(settled))),model.serializeDistillery(settled));
+
+  const branded = model.enableImmediateDepartment(g);
+  assert.equal(branded.shop.offer.selectionMode,'brand');
+  assert.equal(branded.shop.offer.sourceReleaseId,undefined);
+  assert.ok(f.quote(branded,target).ok);
+  const sold = f.confirm(branded,target,model);
+  const before = branded.core.products.find(p=>p.id===r.productId), after=sold.core.products.find(p=>p.id===r.productId);
+  const receipt = sold.shop.deliveries.at(-1);
+  assert.equal(sold.operations.at(-1).key,'stockist-accept-delivery');
+  assert.equal(before.stock-after.stock,5);
+  assert.equal(after.sold-before.sold,5);
+  assert.equal(receipt.month,branded.core.month);
+  assert.equal(receipt.revenue,Math.round(f.quote(branded,target).unitPrice*500)/100);
+  assert.equal(Math.round((sold.core.cash-branded.core.cash)*100),Math.round(receipt.revenue*100));
+  assert.equal(sold.department.adoptions.at(-1).deliveryId,receipt.id);
+  assert.deepEqual(Array.from(f.projects(sold)),[]);
+  assert.throws(()=>f.confirm(sold,target,model));
+  assert.equal(model.serializeDistillery(model.restoreDistillery(model.serializeDistillery(sold))),model.serializeDistillery(sold));
+  assert.equal(sold.shop.nextOfferMonth,branded.shop.nextOfferMonth);
+  assert.equal(sold.department.nextOfferMonth,sold.core.month+6);
+  const afterPayment=JSON.stringify(sold.shop);
+  f.maybeOffer(sold);
+  assert.equal(JSON.stringify(sold.shop),afterPayment);
+});
+
+test('brand offer accepts another eligible release but excludes assigned stock, other brands and repeat lots',async()=>{
+  const f = await (boardFixture ??= formalOffer()), g = f.model.enableImmediateDepartment(f.game);
+  const old=f.game.shop.offer, r=g.releases.find(r=>r.id===old.sourceReleaseId);
+  const other=g.releases.find(lot=>lot.id!==r.id);
+  const projection=structuredClone(g), lot=projection.releases.find(x=>x.id===other.id);
+  const p={...projection.core.products.find(x=>x.id===r.productId),id:lot.productId};
+  projection.core.products=projection.core.products.filter(x=>x.id!==p.id).concat(p);
+  projection.productsById[p.id]={...projection.productsById[r.productId],listed:true};
+  Object.assign(lot,{brandId:r.brandId,age:r.age,profile:r.profile});
+  Object.assign(p,{age:r.age,roughness:r.profile.roughness,stock:10});
+  const target={offerId:old.id,selectionId:old.selectionId,releaseId:lot.id,productId:p.id};
+  assert.ok(f.quote(projection,target).ok);
+  lot.brandId++;
+  assert.equal(f.quote(projection,target).ok,false);
+  lot.brandId=r.brandId;
+  projection.placement.retailByProduct[p.id]=6;
+  assert.equal(f.quote(projection,target).ok,false);
+  projection.placement.retailByProduct[p.id]=0;
+  projection.shop.deliveries.push({shopId:'department',releaseId:lot.id});
+  assert.equal(f.quote(projection,target).ok,false);
+  projection.shop.deliveries.pop();
+  projection.shop.offer=null;
+  projection.shop.nextOfferMonth=projection.core.month+1;
+  f.maybeOffer(projection);
+  assert.equal(projection.shop.offer,null);
+  projection.shop.nextOfferMonth=projection.core.month;
+  for(const product of projection.core.products) product.stock=4;
+  f.maybeOffer(projection);
+  assert.equal(projection.shop.offer,null);
+  p.stock=10;
+  projection.department.seenSources=projection.department.seenSources.filter(id=>id!==lot.id);
+  f.maybeOffer(projection);
+  assert.equal(projection.shop.nextOfferMonth,projection.core.month,'ordinary partners retain their offer date');
+  assert.equal(projection.department.nextOfferMonth,projection.core.month+6);
+  assert.equal(projection.shop.offer?.selectionMode,'brand');
+  assert.equal(projection.shop.offer?.sourceReleaseId,undefined);
+  const offerId=projection.shop.offer.id;
+  p.stock=4;
+  assert.ok(f.expire(projection).includes(offerId));
+});
+
+test('department shelf delivers exactly five after confirmation, completes its handover and survives reload',{
   skip:!process.env.AMBER_BROWSER_MODULE, timeout:120000
 },async()=>{
-  const {raw} = await formalOffer();
+  const {raw,game} = await formalOffer();
   const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
   const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
   try {
@@ -208,7 +294,7 @@ test('department shelf reserves exactly five after confirmation, settles once an
     const row = page.locator('[data-market-shop="department"]');
     async function salesRoom() {
       await tap('#entry-continue');
-      await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave);
+      await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave && window.amberPlacement.diagnostics().sessionActive && window.amberPlacement.snapshot()?.shop);
       for(let i=0;i<8 && await page.locator('#action-dialog').isVisible();i++) {
         await tap('[data-action="map-continue"]:visible,#close-dialog:visible');
       }
@@ -221,8 +307,7 @@ test('department shelf reserves exactly five after confirmation, settles once an
     await page.goto(origin+'?debug=1');
     await salesRoom();
     const initial = await snapshot(), offer=initial.shop.offer;
-    const productId = initial.releases.find(r=>r.id===offer.sourceReleaseId).productId;
-    const project = '[data-market-department="'+offer.selectionId+'"]';
+    const productId = initial.releases.find(r=>r.id===game.shop.offer.sourceReleaseId).productId;
     const place = '[data-market-place="department"]';
     // The automatic reveal must not force the town again after a manual stage change.
     await tap('[data-market-stage="-1"]');
@@ -237,6 +322,7 @@ test('department shelf reserves exactly five after confirmation, settles once an
     assert.equal(await page.locator('[data-market-confirm="department"]').count(),1);
     await tap('[data-market-cancel]');
     await tap('[data-room="warehouse"]:visible');
+    await page.waitForFunction(()=>!window.amberPlacement.diagnostics().market.visible);
     await tap('[data-room="sales"]:visible');
     await row.waitFor({state:'visible'});
     assert.equal(await page.locator('[data-market-release="'+productId+'"]').getAttribute('aria-pressed'),'true');
@@ -250,30 +336,30 @@ test('department shelf reserves exactly five after confirmation, settles once an
     await tap('[data-market-cancel]');
     assert.deepEqual(await snapshot(),initial);
     await tap(place);
+    await page.evaluate(()=>{
+      window.handoverPhases=[];
+      new MutationObserver(changes=>{
+        for(const change of changes) for(const node of change.addedNodes) {
+          if(node.nodeType!==1) continue;
+          const phase=node.matches('.market-regional-stage')?'shelf':node.matches('.market-flight[data-shop-id="department"]')?'sale':
+            node.matches('.market-truck-lane[data-shop-id="department"]')?'truck':null;
+          if(phase && !window.handoverPhases.includes(phase)) window.handoverPhases.push(phase);
+        }
+      }).observe(document.getElementById('market-board'),{subtree:true,childList:true});
+    });
     await page.locator('[data-market-confirm="department"]').evaluate(el=>{el.click();el.click();});
-    await page.waitForFunction(()=>window.amberPlacement.snapshot().department.interests.some(i=>i.pendingDelivery));
-    const pending = await snapshot(), reservation=pending.department.interests.find(i=>i.selectionId===offer.selectionId);
-    assert.equal(reservation.pendingDelivery.count,5);
-    assert.equal(pending.operations.length,initial.operations.length+2);
-    assert.deepEqual(pending.shop.deliveries,initial.shop.deliveries);
-    await page.reload();
-    await salesRoom();
-    assert.deepEqual(await snapshot(),pending);
-    await tap(project);
-    assert.ok(await page.locator('[data-market-confirm="department-cancel"]').isVisible());
-    await tap('[data-market-cancel]');
-    await tap('#toggle-time');
-    await page.waitForFunction(()=>!!document.querySelector('.department-receipt'));
-    assert.match(await row.innerText(),/5本 納品/);
-    await row.waitFor({state:'detached'});
-    const done = await snapshot();
-    assert.equal(done.department.adoptions.filter(a=>a.selectionId===offer.selectionId).length,1);
-    const receipts=done.shop.deliveries.filter(d=>d.selectionId===offer.selectionId);
+    await page.waitForFunction(()=>window.amberPlacement.snapshot().shop.deliveries.some(d=>d.shopId==='department'));
+    const done=await snapshot(), receipts=done.shop.deliveries.filter(d=>d.selectionId===offer.selectionId);
     assert.equal(receipts.length,1);
-    assert.equal(receipts[0].revenue,Math.round(reservation.pendingDelivery.unitPrice*5*100)/100);
+    assert.equal(done.department.interests.length,0);
+    assert.equal(done.department.adoptions.filter(a=>a.selectionId===offer.selectionId).length,1);
+    assert.equal(done.core.month,initial.core.month);
+    assert.equal(Math.round((done.core.cash-initial.core.cash)*100),Math.round(receipts[0].revenue*100));
+    await row.waitFor({state:'detached'});
+    assert.deepEqual(await page.evaluate(()=>window.handoverPhases),['shelf','sale','truck']);
     await page.reload();
     await tap('#entry-continue');
-    await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave);
+    await page.waitForFunction(()=>window.amberPlacement?.diagnostics()?.canSave && window.amberPlacement.diagnostics().sessionActive && window.amberPlacement.snapshot()?.shop);
     assert.deepEqual((await snapshot()).shop.deliveries,done.shop.deliveries);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }

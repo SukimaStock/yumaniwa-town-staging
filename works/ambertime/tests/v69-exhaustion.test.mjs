@@ -117,7 +117,7 @@ test('exhaustion leaves the account book openable and cancelling restart preserv
     assert.equal(await dialog.isVisible(), true);
     assert.equal(await readMain(), before);
     await tap('#ledger-section-shops');
-    await tap('#close-dialog');
+    await tap('#dialog-actions [data-close="true"]');
     await tap('#open-aux-menu');
     assert.equal(await page.locator('#toggle-time').isDisabled(), true);
     await tap('[data-action="settings-reset"]:visible');

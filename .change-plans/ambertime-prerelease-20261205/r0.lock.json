@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "43f4673147d11867d205be8473187517781a28d7cc3bd3842f74ae414f9f038b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-prerelease-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Eight approved pre-release changes for AmberTime v69, with versioned department history and recovery of interrupted IndexedDB saves.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "07390a4d9439b9a19a1bc3ecb4ca0b81c72ad604",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-prerelease-20261205/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Serialize and reconcile formal saves on hide/resume while retaining CAS, verification and backup.",
+      "Version department rules at an explicit history boundary. Respect legacy reservations; settle new five-bottle single-release purchases before shared dispatch animation.",
+      "Normalize authored ellipses and sound steps, share generational bottle presentation, suppress browser gestures while preserving scrolling and map gestures, deduplicate the first three-year line.",
+      "Use the real flavor calculation to preview the collecting spirit with reduced-motion-aware pixel movement."
+    ],
+    "ownerDecisions": [
+      "2026-12-05 author instruction, sections 01–08, approves eight changes and safe Staging merge. New department purchases explicitly replace the old next-month UI rule; historical operations retain its original semantics."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone Safari app switching, lock/unlock, extended suspend, storage/quota recovery and multi-tab collision, scroll/pinch controls, audio resume, reduced-motion distillation, bottle recall and delivery choreography."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Before distribution revert candidate on Staging. After new department history is written, retain a compatible reader for that history and disable creation of new deliveries in a forward fix. Preserve original saves and backups.",
+    "outOfScope": [
+      "Production, other works, shared runtime, save keys and schema, authored copy rewrites, new audio or visuals."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari, real-world suspension and heat, author adoption and Production release."
+    ],
+    "hqDecisions": [
+      "Technical review only: keep the work-local v8 keys, replay boundary and transactional read-back semantics."
+    ],
+    "alternativesRejected": [
+      "Reinterpret old month/department records",
+      "Global touch-action:none or extra persistent animation timers"
+    ],
+    "boundaryCases": [
+      "Unknown save commit outcome, concurrent tab, interrupted recovery, quota, legacy queued delivery, repeated same-release purchase, replay versus live commands, old generation recall, reduced motion."
+    ],
+    "testPlan": [
+      "Formal storage tests with error injection; new/legacy history replay, long play saves; department acceptance and accounting; stage-specific UI and distillation fixtures; browser regression and physical device checks tracked separately."
+    ],
+    "problem": "Reported lifecycle save failures and eight approved pre-release changes touch storage, replay, economy and presentation.",
+    "currentContract": "Formal v8 uses IndexedDB revisions, verified writes, backup and deterministic command replay. Existing department reservations settle the following month.",
+    "whyExistingIsInsufficient": "Reported overlapping lifecycle writes and legacy-only department actions cannot express immediate brand-scoped purchases with historical compatibility.",
+    "design": "Keep read-back/CAS safety and distinguish pending requests from external revisions; explicitly identify new market rules at replay boundary; render existing model outputs through existing UI loops.",
+    "migration": "Apply new department semantics only after the explicit replay boundary. Complete pending reservations under old rules. Preserve existing keys and version.",
+    "compatibility": "Read current formal and long-term saves; no reinterpretation of legacy actions or substitution of current-generation brand in past recall.",
+    "promotionRisk": "Recovery and deterministic finance histories affect long-lived player records. Staging only; physical device confirmation and author adoption remain outstanding."
+  }
+}

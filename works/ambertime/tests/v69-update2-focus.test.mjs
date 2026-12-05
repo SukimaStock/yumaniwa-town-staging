@@ -68,6 +68,10 @@ test('touch and keyboard keep focus on the current room, dialog, notice and reca
       }
       await page.locator('[data-room="sales"]:visible').first().tap();
       await page.waitForFunction(()=>document.body.dataset.room==='sales');
+      // The half map stays open over room changes. Return to the normal room
+      // before testing ordinary notices, which wait while the map is visible.
+      await page.locator('[data-m0="close"]').tap();
+      await page.locator('.m0-map-window').waitFor({state:'hidden'});
       await page.locator('#open-staff-panel').tap();
       await dialog.waitFor();
       assert.ok(await dialog.evaluate(node=>node.contains(document.activeElement)));

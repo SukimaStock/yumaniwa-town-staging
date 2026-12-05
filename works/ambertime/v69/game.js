@@ -1309,6 +1309,30 @@ function departmentUsedRelease(s, id3) {
 function departmentSource(s, brandId, availability = s) {
   return [...s.releases ?? []].reverse().find((r) => r.brandId === brandId && (bottleStorageMode(s) || r.listed) && departmentReleaseEligible(r) && (!delegationMode(s) || availability.core.products.some((p) => p.id === r.productId && p.stock >= 5)) && (!s.monthlyTiming || r.bottledMonth < s.core.month) && !departmentUsedRelease(availability, r.id) && !availability.department.seenSources.includes(r.id));
 }
+// A brand invitation is fulfilled by one release. Shelves and old reservations remain allocated.
+function departmentBrandRelease(s, r, brandId, requireHand = true) {
+  if (!r || r.brandId !== brandId || !departmentReleaseEligible(r) || departmentUsedRelease(s, r.id) ||
+      shopProductCondition(s, r.productId, "department")) return false;
+  const inventory = placementInventory(s, r.productId);
+  return (requireHand ? inventory.hand : inventory.stock - inventory.held) >= DEPARTMENT.quantity;
+}
+function departmentMatchesRelease(s, offer, release) {
+  return offer?.selectionMode === "brand" ? departmentBrandRelease(s, release, offer.brandId)
+    : !!release && offer?.sourceReleaseId === release.id;
+}
+function enableImmediateDepartment(s) {
+  if (s.department.immediateVersion === 1) return s;
+  assert17(s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "帳面がいっぱいです。");
+  const next = clone8(s);
+  next.department.immediateVersion = 1;
+  for (const offer of [next.shop.offer, ...next.shop.pendingOffers, ...next.department.interests]) {
+    if (offer?.shopId !== "department" || offer.pendingDelivery) continue;
+    offer.selectionMode = "brand";
+    delete offer.sourceReleaseId;
+  }
+  next.operations.push({key:"enable-immediate-department", value:{progress:shopProgress(s)}});
+  return next;
+}
 function departmentSelection(s, brandId, offered = false) {
   if (offered) return s.shop?.offer?.shopId === "department" && s.shop.offer.brandId === brandId ? s.shop.offer : null;
   return departmentInterests(s, brandId)[0] ?? null;
@@ -3132,7 +3156,7 @@ var init_bar_dialogue_text = __esm({
   "run18/src/ambertime/bar-dialogue-text.mjs"() {
     BAR_DIALOGUE_TEXT = Object.freeze({
       daily: Object.freeze({
-        aroma: "\u2026\u2026\u9762\u767D\u3044\u9999\u308A\u3067\u3059\u306D\u3002",
+        aroma: "\u2026\u9762\u767D\u3044\u9999\u308A\u3067\u3059\u306D\u3002",
         good: "\u60AA\u304F\u306A\u3044\u3067\u3059\u306D\u3002",
         almond: "\u30A2\u30FC\u30E2\u30F3\u30C9\u306B\u5408\u3046\u30A6\u30A4\u30B9\u30AD\u30FC\u306F\u3042\u308A\u307E\u3059\u304B\u3002",
         smoke: "\u3082\u3046\u5C11\u3057\u30B9\u30E2\u30FC\u30AD\u30FC\u3067\u3082\u3044\u3044\u304B\u3082\u3002",
@@ -8063,7 +8087,7 @@ function distillToolsView({ phase, collection = {}, litres = 0, flowLitres = lit
   const recovery = expired && leverEnabled, showLeverArrow = leverEnabled && (recovery || phase === "ready" && completedRuns < 3);
   return { visible: available, leverEnabled, glassEnabled, glassMode: glassEnabled ? collecting ? "stop" : "start" : null, leverDown: countdown2 || !expired && phase === "distilling", glassPosition: collecting ? 0 : 1, prepared, leverInactive: phase === "ready" && !countdown2 && !leverEnabled, showLeverArrow, guideLevel: recovery ? "recovery" : completedRuns === 0 ? "first" : completedRuns < 3 ? "practice" : "learned", guideDistance: showLeverArrow ? leverGuideTravel : 0, glassArrow: available && !automatic && (countdown2 || phase === "distilling" && !expired), glassArrowActive: glassEnabled, glassArrowBlink: available && !automatic && (countdown2 || glassEnabled), litres: amount, fill: fill2, hint: phase === "ready" || expired ? "\u30EC\u30D0\u30FC\u3092\u4E0B\u306B\u5F15\u304F" : phase === "distilling" && !automatic ? !collectingAllowed ? "\u3082\u3046\u5C11\u3057\u5F85\u3061\u307E\u3059" : collecting ? "\u30BF\u30C3\u30D7\u304B\u53F3\u3078\u30B9\u30E9\u30A4\u30C9\u3067\u7D42\u3048\u308B" : "\u30BF\u30C3\u30D7\u304B\u5DE6\u3078\u30B9\u30E9\u30A4\u30C9\u3067\u53D7\u3051\u308B" : "", arrow: leverEnabled && showLeverArrow };
 }
-function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.waitX, arrowBright = true, arrowOffset = 0 } = {}) {
+function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.waitX, surfaceTilt = 0, arrowBright = true, arrowOffset = 0 } = {}) {
   const r = (x2, y2, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x2 / 3), Math.round(y2 / 3), Math.round(w / 3), Math.round(h / 3));
@@ -8109,8 +8133,15 @@ function drawDistillTools(ctx, view, { leverStep = null, glassX = TOOL_GEOMETRY.
   }
   if (view.fill > 0) {
     const h = Math.max(1, Math.round(8 * view.fill)) * 3;
-    r(x + 6, y + 27 - h, 24, h, view.liquidColor ?? "#b8aa7c");
-    r(x + 6, y + 27 - h, 24, 3, view.liquidHighlight ?? "#e7ddb6");
+    const color = view.liquidColor ?? "#b8aa7c", highlight = view.liquidHighlight ?? "#e7ddb6";
+    r(x + 6, y + 27 - h, 24, h, color);
+    r(x + 6, y + 27 - h, 24, 3, highlight);
+    if (surfaceTilt) {
+      const crest = x + (surfaceTilt > 0 ? 9 : 21), surface = y + 27 - h;
+      // The full glass has room for the glint one dot below its level.
+      r(crest, surface, 9, 3, color);
+      r(crest, surface + (h < 24 ? -3 : 3), 9, 3, highlight);
+    }
   }
   r(x, y, 36, 3, edge);
   r(x, y + 3, 3, 24, edge);
@@ -9207,17 +9238,17 @@ function commitMarketRulesUpdate(storage, key2, expected, text2) {
   return { text: text2, backupKey };
 }
 var availableMarketShops = (s) => [...ordinary.filter((shop) => shop.id === "retail" || (shop.id !== "bar" || s.alleyBar?.version === 1) && s.shop.relations.some((r) => r.shopId === shop.id)), ...regionalDeliveryPartners(s), ...STORE_CANDIDATES.filter((c) => directStore(s, c.id))];
-// A department project is a reservation for one particular release, never ordinary stock.
+// Old reservations keep their release. New invitations name a brand until the player chooses.
 function departmentBoardProjects(s) {
   const offers = [s.shop?.offer, ...(s.shop?.pendingOffers ?? [])];
   return [...offers, ...(s.department?.interests ?? [])].filter(o =>
-    o?.shopId === "department" && o.selectionId && s.releases.some(r => r.id === o.sourceReleaseId && r.brandId === o.brandId));
+    o?.shopId === "department" && o.selectionId && (o.selectionMode === "brand" || s.releases.some(r => r.id === o.sourceReleaseId && r.brandId === o.brandId)));
 }
 function departmentBoardQuote(s, target) {
   const item = departmentBoardProjects(s).find(o => o.selectionId === target.selectionId &&
-    o.id === target.offerId && o.sourceReleaseId === target.releaseId);
+    o.id === target.offerId && (o.selectionMode === "brand" || o.sourceReleaseId === target.releaseId));
   const release = s.releases.find(r => r.id === target.releaseId);
-  if (!item || release?.productId !== target.productId) return {ok:false, reason:"この発売回の申し出は終了しました。"};
+  if (!item || !release || release.productId !== target.productId || item.brandId !== release.brandId) return {ok:false, reason:"この発売回の申し出は終了しました。"};
   if (item.pendingDelivery) return {ok:target.reserved && item.pendingDelivery.productId === target.productId, item};
   if (target.reserved) return {ok:false, reason:"この予約は終了しました。"};
   if (placementInventory(s, target.productId).hand < 5) return {ok:false, reason:"この発売回のビンが手元に5本必要です。"};
@@ -9229,7 +9260,7 @@ function departmentBoardQuote(s, target) {
     const candidate = departmentOfferQuoteCandidate(source, target.productId);
     const quote = offered ? partner_orders_exports.shopOfferQuote(candidate, target.productId, "department")
       : partner_orders_exports.shopQuote(candidate, target.productId, "department");
-    return {...quote, offered, item, ok:quote.ok && quote.selectionId === target.selectionId && quote.sourceReleaseId === target.releaseId};
+    return {...quote, offered, item, ok:quote.ok && quote.selectionId === target.selectionId && departmentMatchesRelease(s, item, release)};
   } catch (error) { return {ok:false, reason:error.message}; }
 }
 function confirmDepartmentBoard(s, target, model) {
@@ -9307,6 +9338,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   let order2 = [], sessionActive2 = false, needsOrder = true, modalFocus = null, anchor2 = null, scrollTimer = null, scrolling = false, selected = null, portion2 = "1", visible = false, notice = "", signature = "", editing = null, feedback = [], feedbackTimer = null, epoch = 0, lastConsumed = null;
   const motions = /* @__PURE__ */ new Set(), deltaTimers = /* @__PURE__ */ new Map(), scrollTasks = /* @__PURE__ */ new Set(), positions = /* @__PURE__ */ new Map();
   let regionalStage = null, priceSelection = null, truckLane = null, dispatchToken = null;
+  let departmentDispatch = null;
   let departmentReceipt = [], departmentTimer = null, departmentBusy = false, departmentSelectionNotice = null;
   const query2 = (selector) => root2.querySelector(selector), all = (selector) => [...root2.querySelectorAll(selector)];
   const iconMarkup = (id3) => typeof icon2 === "function" ? icon2("store", id3) : icon2;
@@ -9398,6 +9430,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   function reset2() {
     clearTimeout(departmentTimer);
     departmentReceipt = [];
+    departmentDispatch = null;
     departmentBusy = false;
     departmentSelectionNotice = null;
     cancel();
@@ -9464,9 +9497,9 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     root2.style.overflowY = "hidden";
     const s = state();
     if (!s) return;
-    const scope = marketScope(s), projects = scope.requestedStage === 3 ? departmentBoardProjects(s) : [];
+    const scope = departmentDispatch?.scope ?? marketScope(s), projects = scope.requestedStage === 3 ? departmentBoardProjects(s) : [];
     const receipts = scope.requestedStage === 3 ? departmentReceipt : [];
-    const hasDepartment = projects.length || receipts.length;
+    const hasDepartment = projects.length || receipts.length || departmentDispatch;
     const available = hasDepartment ? [...scope.shops, {id:"department", name:shopName("department")}] : scope.shops, scopeLabel = scope.label ?? "", mapSelected = scope.selectedShop ?? null;
     const allowedStages = Array.isArray(scope.allowedStages) && scope.allowedStages.length ? scope.allowedStages : [1];
     const displayStage = allowedStages.includes(scope.requestedStage) ? scope.requestedStage : allowedStages[0];
@@ -9489,7 +9522,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const p = product(selected), inventory = p ? D2.storeMarketInventory(s, p.id) : { hand: 0 };
     const shops3 = order2.map((id3) => available.find((shop) => shop.id === id3)).filter(Boolean), rows2 = shops3.map((shop) => shop.id === "department" ? [] : visibleMarketRows(s, D2, shop.id, feedback));
     const capacities = shops3.map(shop => shop.tradeMethod === "regional-delivery" && Object.hasOwn(WHOLESALE_TERMS, shop.id) ? officeReport(s, shop.id).remaining : null);
-    const nextSignature = JSON.stringify([capacities, projects, receipts, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
+    const nextSignature = JSON.stringify([capacities, projects, receipts, !!departmentDispatch, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
     if (nextSignature === signature) {
       if (!wasVisible) {
         restorePosition();
@@ -9520,9 +9553,9 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const q = departmentBoardQuote(s, editing);
       const text = !q.ok ? q.reason || "この申し出は終了しました。" : editing.reserved ? "翌月5本の予約を取り消しますか？"
         : s.productsById[editing.productId]?.listed ? "" : "この発売回の販売を始めます。";
-      departmentPane = '<section class="market-return" role="group" aria-label="大屋百貨店の予約確認"><p>大屋百貨店　' +
+      departmentPane = '<section class="market-return" role="group" aria-label="大屋百貨店の納品確認"><p>大屋百貨店　' +
         esc7(brandName(s, editing.productId) + "　" + releaseDate(s, editing.productId)) + '</p>' + (text ? '<p>' + esc7(text) + '</p>' : '') +
-        '<div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : "翌月分を5本預ける", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
+        '<div class="market-buttons">' + (q.ok ? button2(editing.reserved ? "予約を取り消す" : editing.immediate ? "5本届ける" : "翌月分を5本預ける", "confirm", editing.reserved ? "department-cancel" : "department") : "") +
         button2("戻る", "cancel", "department") + '</div></section>';
     }
     const returnPane = departmentPane || (editing ? editing.newRegional ? `<section class="market-return" role="group" aria-label="窓口への納品確認">
@@ -9540,6 +9573,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const listStart = index === 1 ? '<div class="market-partners" id="market-partners" role="region" tabindex="0" aria-label="\u53D6\u6271\u5E97\u4E00\u89A7">' + (scopeLabel ? '<h3 class="market-scope-heading">' + esc7(scopeLabel) + "</h3>" : "") : "";
       if (shop.id === "department") {
         const items = projects.map(o => {
+          if (o.selectionMode === "brand")
+            return '<span class="department-offer-label">' + esc7(s.brands.find(b => b.id === o.brandId)?.name ?? "") + '　特選5本</span>';
           const release = s.releases.find(r => r.id === o.sourceReleaseId);
           const date = compactReleaseDate(s, release.productId);
           if (!o.pendingDelivery) return '<span class="department-offer-label">' + esc7(date + "　特選5本") + "</span>";
@@ -9771,7 +9806,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const token = epoch;
     dispatchToken = token;
     try {
-      if (target.newRegional) {
+      if (target.newRegional || target.immediate) {
         await regionalDelivered(target.shopId, target.count, target.productId, origin);
       } else {
         await shopSold({ shopId: target.shopId, productId: target.productId, units: target.count, delay: 0, kind: "delivery-flight" }, token, origins);
@@ -9947,14 +9982,21 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const release = s.releases.find(r => r.productId === selected);
       const availableProjects = projects.filter(o => !o.pendingDelivery);
       const item = data.marketDepartment ? projects.find(o => o.selectionId === data.marketDepartment)
-        : availableProjects.find(o => o.sourceReleaseId === release?.id) ?? (availableProjects.length === 1 ? availableProjects[0] : null);
+        : availableProjects.find(o => departmentMatchesRelease(s, o, release)) ?? (availableProjects.length === 1 ? availableProjects[0] : null);
       if (!item) {
         notice = departmentSelectionNotice = "申し出のあった発売回のビンを手元から選んでください。";
         signature = "";
         update({visible, sessionActive:sessionActive2});
         return;
       }
-      const requestedRelease = s.releases.find(r => r.id === item.sourceReleaseId);
+      const immediate = item.selectionMode === "brand";
+      const requestedRelease = immediate ? release : s.releases.find(r => r.id === item.sourceReleaseId);
+      if (immediate && !departmentMatchesRelease(s, item, release)) {
+        notice = departmentSelectionNotice = "対象ブランドから、手元に5本ある発売回を選んでください。";
+        signature = "";
+        update({visible, sessionActive:sessionActive2});
+        return;
+      }
       if (!item.pendingDelivery && (selected !== requestedRelease.productId || D2.storeMarketInventory(s, requestedRelease.productId).hand < 5)) {
         const hand = D2.storeMarketInventory(s, requestedRelease.productId).hand;
         notice = departmentSelectionNotice = compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
@@ -9964,7 +10006,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       }
       notice = "";
       departmentSelectionNotice = null;
-      editing = {shopId:"department", department:true, offerId:item.id, selectionId:item.selectionId,
+      editing = {shopId:"department", department:true, immediate, count:5, offerId:item.id, selectionId:item.selectionId,
         releaseId:requestedRelease.id, productId:requestedRelease.productId, reserved:!!item.pendingDelivery};
       setEditing(true);
       update({visible, sessionActive:sessionActive2});
@@ -9980,11 +10022,26 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       if (!target) return;
       if (target.department) {
         if (data.marketConfirm !== (target.reserved ? "department-cancel" : "department")) return;
+        const hand = target.immediate && query2(`[data-market-release="${target.productId}"] .market-bottle`);
+        const origin = hand ? {rect:hand.getBoundingClientRect(), art:hand.innerHTML} : null;
+        const presentation = target.immediate ? {scope:marketScope(state())} : null;
+        departmentDispatch = presentation;
         departmentBusy = true;
         try {
           const ok = await act2(s => confirmDepartmentBoard(s, target, D2));
-          if (ok && editing === target) closeEditing({focus:false});
-        } finally { departmentBusy = false; }
+          if (ok && editing === target) {
+            closeEditing({focus:false});
+            if (presentation && visible && !doc.hidden) {
+              const sale = state().shop.deliveries.at(-1);
+              announceSaved(`5本 納品　入金 £${sale.revenue.toFixed(2)}`);
+              await presentDispatch(target, origin, new Map());
+            }
+          }
+        } finally {
+          if (departmentDispatch === presentation) departmentDispatch = null;
+          departmentBusy = false;
+          update({visible, sessionActive:sessionActive2});
+        }
         return;
       }
       const delivering = target.regional && data.marketConfirm === "deliver", origins = /* @__PURE__ */ new Map();
@@ -11326,10 +11383,13 @@ function firstBrandEditor(draft, { art, esc: esc13, button: button2, error }) {
   )).join("");
   return '<section class="first-brand" aria-label="\u6700\u521D\u306E\u30D6\u30E9\u30F3\u30C9\u3092\u6C7A\u3081\u308B"><div class="first-brand-preview"><div class="first-brand-preview-bottle" aria-hidden="true">' + art(draft) + '</div><output id="first-brand-preview-name" for="brand-name">' + esc13(draft.name.trim()) + '</output></div><fieldset><legend>\u30D3\u30F3\u306E\u5F62</legend><div class="brand-bottles">' + bottleChoices2 + '</div></fieldset><fieldset><legend>\u30E9\u30D9\u30EB</legend><div class="brand-labels">' + labelChoices + '</div></fieldset><label for="brand-name">\u30D6\u30E9\u30F3\u30C9\u540D</label><input id="brand-name" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="brand-name-error" value="' + esc13(draft.name) + '"><p id="brand-name-error" role="status">' + esc13(error(draft.name)) + "</p></section>";
 }
-function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null, ageMonths = null) {
+function completedBottleArt(brand, priceTier, snapshot, ageMonths, esc13) {
   const shape = bottleShape(brand);
   const bare = packageLayer(firstBottleBareBottle(brand, priceTier, ageMonths), snapshot, { shape });
-  return '<section class="first-bottle-complete"' + (staticDone ? ' data-static="true"' : "") + ' aria-label="\u6700\u521D\u306E\u4E00\u672C\u304C\u5B8C\u6210"><button type="button" class="first-bottle-proceed" data-action="first-bottle-proceed" data-id="' + productId + '" aria-label="' + esc13(brand.name) + '\u3002\u5B8C\u6210\u3057\u305F\u30D3\u30F3\u3092\u30BF\u30C3\u30D7\u3057\u3066\u8CA9\u58F2\u5BA4\u3078\u9032\u3080"><span class="first-bottle-assembly" aria-hidden="true"><span class="first-bottle-base">' + bare + '</span><span class="first-bottle-label">' + packageLayer(firstBottleLabelLayer(brand), snapshot, { box: false, shape }) + '</span></span><span class="first-bottle-finished-name">' + esc13(brand.name) + "</span></button></section>";
+  return '<span class="first-bottle-assembly" aria-hidden="true"><span class="first-bottle-base">' + bare + '</span><span class="first-bottle-label">' + packageLayer(firstBottleLabelLayer(brand), snapshot, { box: false, shape }) + '</span></span><span class="first-bottle-finished-name">' + esc13(brand.name) + "</span>";
+}
+function firstBottleCompletion(brand, productId, priceTier, { esc: esc13 }, staticDone = false, snapshot = null, ageMonths = null) {
+  return '<section class="first-bottle-complete"' + (staticDone ? ' data-static="true"' : "") + ' aria-label="\u6700\u521D\u306E\u4E00\u672C\u304C\u5B8C\u6210"><button type="button" class="first-bottle-proceed" data-action="first-bottle-proceed" data-id="' + productId + '" aria-label="' + esc13(brand.name) + '\u3002\u5B8C\u6210\u3057\u305F\u30D3\u30F3\u3092\u30BF\u30C3\u30D7\u3057\u3066\u8CA9\u58F2\u5BA4\u3078\u9032\u3080">' + completedBottleArt(brand, priceTier, snapshot, ageMonths, esc13) + "</button></section>";
 }
 
 // run18/src/ambertime/ui-details.mjs
@@ -11380,7 +11440,7 @@ init_shop_remarks();
 init_local_direct_market();
 init_player_news();
 function threeYearNotice() {
-  return {id: "first-three-years", kind: "message", text: "ようやく、3年か。"};
+  return {id: "first-three-years", kind: "milestone", text: "ようやく、3年か。"};
 }
 function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = () => "") {
   const events = selectedTownEvents(before2, after);
@@ -11458,7 +11518,7 @@ function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = 
   return events;
 }
 function noticeText(events) {
-  if(events.length===1 && events[0].kind==="prologue")return events[0].text;
+  if(events.length===1 && ["prologue", "milestone"].includes(events[0].kind))return events[0].text;
   const total2 = (kind2) => events.filter((e) => e.kind === kind2).reduce((a, e) => ({ count: a.count + (e.count ?? 0), revenue: a.revenue + (e.revenue ?? 0), shipped: a.shipped + (e.shipped ?? 0), unmet: a.unmet + (e.unmet ?? 0) }), { count: 0, revenue: 0, shipped: 0, unmet: 0 }), filled = total2("filled"), bottled = total2("bottled"), completed = events.filter((e) => e.kind === "bottled" && e.mode === "age"), completionCount = completed.reduce((n, e) => n + e.count, 0), sales = total2("sales"), orders = total2("orders"), shipping = total2("shipping");
   return [...events.filter((e) => e.kind === "bottling-finished").map((e) => e.text), ...events.filter((e) => e.kind === "department-delivered").map((e) => "\u5927\u5C4B\u767E\u8CA8\u5E97\u3078" + e.count + "\u672C\u7D0D\u54C1\u3057\u307E\u3057\u305F\u3002"), filled.count ? "\u4ED5\u8FBC\u307F\u5B8C\u4E86 " + filled.count + "\u305F\u308B" : "", bottled.count > completionCount ? "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + (bottled.count - completionCount) + "\u672C" : "", ...completed.map((e) => "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + e.count + "\u672C" + (Number.isFinite(e.remainingLitres) ? " \xB7 " + (e.caskLabel ? e.caskLabel + " " : "") + "\u6B8B\u308A " + e.remainingLitres.toFixed(1) + "L" : "")), ...events.filter((e) => e.kind === "sold-out").map((e) => (e.releaseLabel ? e.releaseLabel + " " : Number.isInteger(e.releaseId) ? "\u767A\u58F2" + e.releaseId + " " : "") + "\u5B8C\u58F2"), sales.count ? "\u8CA9\u58F2 " + sales.count + "\u672C \xB7 \u5165\u91D1 \xA3" + sales.revenue.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : "", shipping.count ? "\u767A\u9001 " + shipping.count + "\u672C" : "", events.some((e) => e.kind === "orders") ? "\u6CE8\u6587 " + orders.count + "\u672C \xB7 \u767A\u9001 " + orders.shipped + "\u672C" + (orders.unmet ? " \xB7 \u672A\u767A\u9001 " + orders.unmet + "\u672C" : "") : "", events.filter((e) => e.kind === "message").reduce((best, e) => (e.priority ?? 0) >= (best?.priority ?? -1) ? e : best, null)?.text ?? ""].filter(Boolean).join(" / ");
 }
@@ -11470,7 +11530,7 @@ const PROLOGUE_TEXT = Object.freeze({
   filled: "初めてのたる詰めが終わった。",
   warehouse: "時間が経つと、どんなかおりに変わっていくんだろう。",
   aging: "少しずつ熟成が進んでいる。試飲してみようか。",
-  taste: "もう少し寝かせるか、ビン詰めするか……。",
+  taste: "もう少し寝かせるか、ビン詰めするか…。",
   bottled: "初めてのウイスキーができたぞ。",
   sales: "このウイスキーを販売してみよう。",
   sold: "私のウイスキーが初めてお客さんに渡った。"
@@ -11512,7 +11572,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   const pending = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
   const stats = { received: 0, displayed: 0, discarded: 0, interrupted: 0 };
   const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, anniversary: 4, heritage: 5, ambient: 6 };
-  const fleeting = n => n.kind === "ambient" || n.kind === "heritage";
+  const fleeting = n => n.kind === "ambient" || n.kind === "heritage" || n.kind === "milestone" && n.startedOnce;
   const key2 = (n) => n.kind === "operation" ? "operation:" + n.room : n.kind;
   const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || n.kind === "anniversary" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
   function stop() {
@@ -11576,7 +11636,7 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       stats.received++;
     }
     const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], anniversary: [], heritage: [], ambient: [] };
-    for (const e of fresh) groups[e.id === "first-three-years" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
+    for (const e of fresh) groups[e.kind === "milestone" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
     if(groups.prologue.length) {
       const e=groups.prologue.at(-1);
       if(current && current.kind!=="prologue") {
@@ -11637,7 +11697,8 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
 var NOTIFICATION_MOTION = Object.freeze({ ambient: "ambient", news: "news", operation: "operation", important: "important" });
 function noticePresentation(events) {
   const item = Array.isArray(events) && events.length === 1 ? events[0] : null;
-  if (item?.id === "first-three-years" || item?.id?.startsWith("heritage:") || item?.id?.startsWith("anniversary:")) return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
+  if (item?.kind === "milestone") return {motion:"ambient", heading:generationName(1) + "のつぶやき"};
+  if (item?.id?.startsWith("heritage:") || item?.id?.startsWith("anniversary:")) return {motion:"ambient", heading:generationName(generationState()?.id ?? 1) + "のつぶやき"};
   if (item?.kind === "prologue") return {motion:"prologue",heading:""};
   if (item?.kind === "message" && item.id?.startsWith("daily-display:")) return { motion: "ambient", heading: item.sourceLabel ?? "\u84B8\u7559\u6240のつぶやき" };
   if (item?.id?.startsWith("world-display:")) return { motion: "news", heading: "\u753A\u306E\u77E5\u3089\u305B" };
@@ -11873,10 +11934,18 @@ function createDistilleryPresentation(storage, key, fresh) {
     label: IDENTITY_LABELS.some(row => row.id === stored.draft.label) ? stored.draft.label : "cream"
   } : null;
   function write() {
+    const previous = load();
+    if (previous?.lineage === lineage && previous.matureSeen === true) matureSeen = true;
     try { storage?.setItem(key, JSON.stringify({ lineage, ids, draft, matureSeen })); } catch {}
   }
   if (!stored) write();
-  return { ids, get matureSeen() { return matureSeen; }, rememberMature() {
+  return { ids, get matureSeen() {
+    if (!matureSeen) {
+      const previous = load();
+      matureSeen = previous?.lineage === lineage && previous.matureSeen === true;
+    }
+    return matureSeen;
+  }, rememberMature() {
     matureSeen = true;
     if (load()?.lineage === lineage) write();
   }, get draft() { return draft; }, setDraft(value) {
@@ -12856,13 +12925,14 @@ var CanvasScene = class {
         this.toolLayer.height = this.world.height;
         this.toolLayerCtx = this.toolLayer.getContext("2d");
       }
-      const toolsKey = JSON.stringify([v.tools, this.toolPaintLeverStep, this.toolPaintX, this.toolArrowBright,
+      const surfaceTilt = this.liquidSurfaceTilt ?? 0;
+      const toolsKey = JSON.stringify([v.tools, surfaceTilt, this.toolPaintLeverStep, this.toolPaintX, this.toolArrowBright,
         this.toolArrowOffset, this.completionStep ?? 0]);
       if (toolsKey !== this.toolsKey) {
         this.toolsKey = toolsKey;
         const context = this.toolLayerCtx;
         context.clearRect(0, 0, this.toolLayer.width, this.toolLayer.height);
-        drawDistillTools(context, v.tools, { leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX,
+        drawDistillTools(context, v.tools, { surfaceTilt, leverStep: this.toolPaintLeverStep, glassX: this.toolPaintX,
           arrowBright: this.toolArrowBright, arrowOffset: this.toolArrowOffset });
         this.paintDistillCompletion(context);
         const dataset = JSON.stringify({ ...v.tools, leverStep: this.toolPaintLeverStep, arrowOffset: this.toolArrowOffset, glassX: this.toolPaintX });
@@ -13311,6 +13381,16 @@ var CanvasScene = class {
         this.toolPaintX = base;
         this.toolSlide = null;
       }
+      this.liquidSurfaceTilt = 0;
+      if (!this.reducedMotion.matches && tools.fill > 0) {
+        if (this.toolSliding || drag) this.liquidSurfaceTilt = this.toolPaintX < base ? -1 : 1;
+        else if (this.stillMoving && tools.glassPosition === 0) {
+          // A single-dot crest after the existing spout drop reaches the glass.
+          const phase = this.stillFrame;
+          if (phase === 3 || phase === 17) this.liquidSurfaceTilt = 1;
+          else if (phase === 9) this.liquidSurfaceTilt = -1;
+        }
+      }
       this.toolArrowBright = !tools.glassArrowBlink || this.reducedMotion.matches || Math.floor(now / 900) % 2 === 0;
       this.toolGuideMoving = visible && this.view.room === "distill" && tools.visible && tools.arrow && this.toolGesture?.leverStep == null && !this.reducedMotion.matches;
       this.toolArrowOffset = this.toolGesture?.leverStep != null ? null : this.toolGuideMoving
@@ -13616,6 +13696,7 @@ __export(partner_orders_exports, {
   departmentStatus: () => departmentStatus,
   distillStep: () => distillStep3,
   enableBottlingScope: () => enableBottlingScope,
+  enableImmediateDepartment: () => enableImmediateDepartment,
   enableRealityAging: () => enableRealityAging,
   enableShopProfiles: () => enableShopProfiles,
   enableAutoSupply: () => enableAutoSupply,
@@ -16067,6 +16148,8 @@ function expiredDepartmentOfferIds(s) {
   const undecided = s.department.interests.filter(o => !o.pendingDelivery);
   return [s.shop.offer, ...s.shop.pendingOffers, ...undecided].filter(o => {
     if (o?.shopId !== "department") return false;
+    if (o.selectionMode === "brand")
+      return !s.releases.some(r => departmentBrandRelease(s, r, o.brandId, false));
     const release = s.releases.find(r => r.id === o.sourceReleaseId);
     const product = release && s.core.products.find(p => p.id === release.productId);
     return !product || product.stock - heldDepartmentCount(s, product.id) < DEPARTMENT.quantity;
@@ -16646,6 +16729,7 @@ function acceptCurrentShopOffer(s, shopId, offerId) {
   if (shopId === "department" && monthlyTimingMode(s)) {
     const offer = stockistOffer(s, shopId, offerId);
     const source = s.releases.find(r => r.id === offer.sourceReleaseId);
+    assert17(offer.selectionMode !== "brand", "販売室で届ける酒を選んでください。");
     return acceptShopDelivery(s, source?.productId, DEPARTMENT.quantity, shopId, offerId);
   }
   return acceptShop(s, shopId, offerId);
@@ -16741,12 +16825,13 @@ function departmentQuote(s, productId, offered = false) {
   else if (monthlyTimingMode(s) && o.pendingDelivery) reason = "\u7FCC\u67085\u672C\u7D0D\u54C1";
   else if (monthlyTimingMode(s) && !s.productsById[productId]?.listed) reason = "\u8CA9\u58F2\u3092\u59CB\u3081\u308B\u3068\u627F\u8A8D\u3067\u304D\u307E\u3059\u3002";
   else if (bottleActionBlocked(s)) reason = "\u5148\u306B\u8A66\u98F2\u30FB\u6A3D\u306E\u5224\u65AD\u30FB\u5378\u58F2\u306E\u7533\u3057\u51FA\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002";
-  else if (delegationMode(s) && r?.id !== o.sourceReleaseId) reason = "\u7533\u3057\u51FA\u306E\u767A\u58F2\u56DE\u3092\u9078\u3073\u307E\u3059\u3002";
+  else if (delegationMode(s) && o.selectionMode !== "brand" && r?.id !== o.sourceReleaseId) reason = "\u7533\u3057\u51FA\u306E\u767A\u58F2\u56DE\u3092\u9078\u3073\u307E\u3059\u3002";
   else if (!r || !departmentReleaseEligible(r) || shopProductCondition(s, productId, "department")) reason = shopProductCondition(s, productId, "department") || "\u5BFE\u8C61\u306E\u767A\u58F2\u56DE\u3092\u9078\u3073\u307E\u3059\u3002";
   else if (departmentUsedRelease(s, r.id)) reason = "\u4ECA\u56DE\u306E\u4F01\u753B\u306F\u5B8C\u4E86\u3057\u307E\u3057\u305F\u3002";
   else if (!p || !bottleStorageMode(s) && !s.productsById[productId]?.listed || p.stock - (placementMode(s) ? placementInventory(s, p.id).retail + (storeMarketMode(s) ? placementInventory(s, p.id).assigned : 0) : 0) < 5) reason = "5\u672C\u4EE5\u4E0A\u306E\u5728\u5EAB\u304C\u5FC5\u8981\u3067\u3059\u3002";
   else if (s.shop.deliveries.length + pendingDepartmentCount(s) >= SHOP.maxDeliveries) reason = "\u7D0D\u54C1\u5E33\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002";
-  return { shopId: "department", ok: !reason, reason, unitPrice, quantities: reason ? [] : [5], remaining: reason ? 0 : 5, selectionId: o?.selectionId, sourceReleaseId: o?.sourceReleaseId, releaseId: r?.id, projectId: DEPARTMENT.projectId };
+  if (!reason && o?.selectionMode === "brand" && !departmentBrandRelease(s, r, o.brandId)) reason = "同じ発売回のビンが手元に5本必要です。";
+  return { shopId: "department", ...(o?.selectionMode === "brand" ? {immediate:true} : {}), ok: !reason, reason, unitPrice, quantities: reason ? [] : [5], remaining: reason ? 0 : 5, selectionId: o?.selectionId, sourceReleaseId: o?.sourceReleaseId, releaseId: r?.id, projectId: DEPARTMENT.projectId };
 }
 function deliverShopInto(j, productId, count3, unitPrice, shopId4) {
   const p = j.core.products.find((p2) => p2.id === productId), r = j.releases.find((r2) => r2.productId === productId), revenue = round9(unitPrice * count3);
@@ -16759,8 +16844,11 @@ function deliverShopInto(j, productId, count3, unitPrice, shopId4) {
   const item = { id: (j.shop.deliveries.at(-1)?.id ?? 0) + 1, month: j.core.month, brandId: r.brandId, releaseId: r.id, productId, count: count3, unitPrice, revenue };
   if (stockistsMode(j)) item.shopId = shopId4;
   if (selection) {
-    Object.assign(item, { projectId: selection.projectId, selectionId: selection.selectionId, sourceReleaseId: selection.sourceReleaseId });
-    j.department.adoptions.push({ id: selection.selectionId, selectionId: selection.selectionId, projectId: selection.projectId, projectName: selection.projectName, brandId: r.brandId, sourceReleaseId: selection.sourceReleaseId, releaseId: r.id, month: j.core.month, count: count3, revenue, unitPrice, deliveryId: item.id });
+    Object.assign(item, { projectId: selection.projectId, selectionId: selection.selectionId, sourceReleaseId: selection.sourceReleaseId ?? r.id });
+    j.department.adoptions.push({ id: selection.selectionId, selectionId: selection.selectionId, projectId: selection.projectId, projectName: selection.projectName, brandId: r.brandId, sourceReleaseId: selection.sourceReleaseId ?? r.id, releaseId: r.id, month: j.core.month, count: count3, revenue, unitPrice, deliveryId: item.id });
+    if (selection.selectionMode === "brand") {
+      j.department.nextOfferMonth = j.core.month + SHOP.offerGap;
+    }
     j.department.interests = j.department.interests.filter((x) => x.selectionId !== selection.selectionId);
   }
   j.shop.deliveries.push(item);
@@ -16779,9 +16867,10 @@ function deliverShop(s, productId, count3, shopId4, selectionId) {
     const q2 = shopQuote(s, productId, shopId4);
     assert17(typeof shopId4 === "string" && q2.ok && Number.isInteger(count3) && q2.quantities.includes(count3), q2.reason || "\u5C4A\u3051\u3089\u308C\u308B\u672C\u6570\u3092\u9078\u3073\u307E\u3059\u3002");
     const j2 = clone8(s);
-    if (monthlyTimingMode(j2) && shopId4 === "department") queueDepartmentInto(j2, productId, count3, q2.unitPrice);
+    const reserve = monthlyTimingMode(j2) && shopId4 === "department" && !q2.immediate;
+    if (reserve) queueDepartmentInto(j2, productId, count3, q2.unitPrice);
     else deliverShopInto(j2, productId, count3, q2.unitPrice, shopId4);
-    return action6(j2, monthlyTimingMode(j2) && shopId4 === "department" ? "department-queue" : "stockist-deliver", { productId, count: count3, shopId: shopId4, ...departmentMode(s) && shopId4 === "department" ? { selectionId } : {}, progress: shopProgress(s) });
+    return action6(j2, reserve ? "department-queue" : "stockist-deliver", { productId, count: count3, shopId: shopId4, ...departmentMode(s) && shopId4 === "department" ? { selectionId } : {}, progress: shopProgress(s) });
   }
   const q = shopQuote(s, productId);
   assert17(q.ok && Number.isInteger(count3) && q.quantities.includes(count3), q.reason || "\u5C4A\u3051\u3089\u308C\u308B\u672C\u6570\u3092\u9078\u3073\u307E\u3059\u3002");
@@ -16799,9 +16888,10 @@ function acceptShopDelivery(s, productId, count3, shopId4, offerId) {
     assert17(s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "\u5E33\u9762\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002");
     const j2 = clone8(s);
     acceptStockistInto(j2);
-    if (monthlyTimingMode(j2) && shopId4 === "department") queueDepartmentInto(j2, productId, count3, q2.unitPrice);
+    const reserve = monthlyTimingMode(j2) && shopId4 === "department" && !q2.immediate;
+    if (reserve) queueDepartmentInto(j2, productId, count3, q2.unitPrice);
     else deliverShopInto(j2, productId, count3, q2.unitPrice, shopId4);
-    return action6(j2, monthlyTimingMode(j2) && shopId4 === "department" ? "department-accept-queue" : "stockist-accept-delivery", { productId, count: count3, shopId: shopId4, offerId, progress: shopProgress(s) });
+    return action6(j2, reserve ? "department-accept-queue" : "stockist-accept-delivery", { productId, count: count3, shopId: shopId4, offerId, progress: shopProgress(s) });
   }
   const q = shopOfferQuote(s, productId);
   assert17(q.ok && Number.isInteger(count3) && q.quantities.includes(count3), q.reason || "\u5C4A\u3051\u3089\u308C\u308B\u672C\u6570\u3092\u9078\u3073\u307E\u3059\u3002");
@@ -16837,15 +16927,26 @@ function maybeStockistOffers(s, evidence2 = s) {
   }
 }
 function maybeDepartmentOffer(s, store, evidence2 = s) {
+  const immediate = s.department.immediateVersion === 1;
+  if (immediate && (blocked4(s) || s.still.phase !== "ready" || s.core.month < Math.max(s.shop.nextOfferMonth, s.department.nextOfferMonth ?? 0) ||
+      s.department.interests.length || s.shop.deliveries.length >= SHOP.maxDeliveries)) return;
+  const sourceFor = brandId => immediate
+    ? s.releases.findLast(r => !s.department.seenSources.includes(r.id) && departmentBrandRelease(s, r, brandId))
+    : departmentSource(evidence2, brandId, s);
   if ([s.shop.offer, ...s.shop.pendingOffers].some((o) => o?.shopId === "department")) return;
-  const b = s.brands.find((b2) => !s.department.interests.some((o) => o.brandId === b2.id) && s.core.month >= (s.shop.declinedUntil[`department:${b2.id}`] ?? 0) && shopEvidence(evidence2, b2.id, "department").eligible && brandReputation(evidence2, b2.id).bonus > 0 && departmentSource(evidence2, b2.id, s));
+  const b = s.brands.find((b2) => !s.department.interests.some((o) => o.brandId === b2.id) && s.core.month >= (s.shop.declinedUntil[`department:${b2.id}`] ?? 0) && shopEvidence(evidence2, b2.id, "department").eligible && brandReputation(evidence2, b2.id).bonus > 0 && sourceFor(b2.id));
   if (!b) return;
-  const source = departmentSource(evidence2, b.id, s), offer = { id: ++s.shop.offerSerial, shopId: "department", name: store.name, brandId: b.id, month: s.core.month };
+  const source = sourceFor(b.id), offer = { id: ++s.shop.offerSerial, shopId: "department", name: store.name, brandId: b.id, month: s.core.month };
   decorateDepartmentOffer(offer, source);
+  if (immediate) {
+    offer.selectionMode = "brand";
+    delete offer.sourceReleaseId;
+  }
   s.department.seenSources.push(source.id);
   if (!s.shop.offer) s.shop.offer = offer;
   else s.shop.pendingOffers.push(offer);
-  s.shop.nextOfferMonth = s.core.month + SHOP.offerGap;
+  if (immediate) s.department.nextOfferMonth = s.core.month + SHOP.offerGap;
+  else s.shop.nextOfferMonth = s.core.month + SHOP.offerGap;
 }
 function retailMirror(s, p) {
   const native = deliveryTotals(s, p.id), regional2 = regionalProductTotals(s, p.id), d = { bottles: native.bottles + regional2.count, revenue: round9(native.revenue + regional2.revenue) };
@@ -16866,6 +16967,10 @@ function startWithModel(s, automatic = false) {
   }
   return j;
 }
+function collectedFlavorChoice(d) {
+  const fullRange = d.collectionVersion === 2;
+  return { ...d.labChoice, cask: "refill", start: fullRange ? d.collectStart / 99 : (d.collectStart - 30) / 69, end: fullRange ? d.progress / 99 : (d.progress - 30) / 69, ...fullRange ? { collectionVersion: 2 } : {} };
+}
 function stopWithModel(s) {
   const d = s.still.distillation;
   if (d.labChoice) assert17(collectionState(s).canStop, "\u3082\u3046\u5C11\u3057\u63A1\u53D6\u3057\u3066\u304B\u3089\u6B62\u3081\u307E\u3059\u3002");
@@ -16875,7 +16980,7 @@ function stopWithModel(s) {
     j.still.distillation.litres = j.still.batch.initialLitres = s.realityAging.litres;
   }
   if (d.labChoice) {
-    const choice = { ...d.labChoice, cask: "refill", start: fullRange ? d.collectStart / 99 : (d.collectStart - 30) / 69, end: fullRange ? d.progress / 99 : (d.progress - 30) / 69, ...fullRange ? { collectionVersion: 2 } : {} };
+    const choice = collectedFlavorChoice(d);
     j.core.spirit = attachFlavor(j.core.spirit, choice);
     j.still.batch.flavorChoice = clone8(choice);
   } else if (s.still.distillation.model === AROMA_MODEL) j.core.spirit.character = Math.min(1, aromaPreview(s.still.distillation.progress).character * s.still.distillation.variation);
@@ -17044,6 +17149,8 @@ function brandedBottling(s, id3, selection = {}, count3 = null, automatic = fals
   j.releases.push(release3);
   Object.assign(r, { flavorName: r.name, name: brand.name, brandId: brand.id, releaseId });
   if (bottlingPolicyMode(j)) j.workPreferences.last.bottleCount = r.bottles;
+  if (j.department?.immediateVersion === 1)
+    maybeDepartmentOffer(j, SHOPS4.find(store => store.id === "department"));
   return action6(j, count3 === null ? "bottle-branded" : "bottle-counted-branded", { id: id3, selection: clone8(selection), ...count3 === null ? {} : { count: count3 } });
 }
 function enablePromisedCare(s) {
@@ -17622,6 +17729,9 @@ function applyOperation(s, o, context) {
     case "enable-shop-profiles":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       return enableShopProfiles(s, o.value);
+    case "enable-immediate-department":
+      if (o.value.progress !== null) s = progress4(s, o.value.progress);
+      return enableImmediateDepartment(s);
     case "enable-reality-aging":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       return enableRealityAging(s, o.value.premium, o.value.litres);
@@ -18606,7 +18716,20 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       add('tenure',finish,'quiet','この蒸留所で'+tenure+'過ごした。');
     }
     add('quiet-return',finish,'quiet','');
-    film.at(-1).silent = true;
+    const ending = film.at(-1);
+    ending.silent = true;
+    // Use the release operation, not its month: two generations can share a month.
+    const release = sourceGame.releases?.find(r => inEra(timeline.releaseOperations?.get(r.id)));
+    const brand = release && sourceGame.brands?.find(b => b.id === release.brandId);
+    if (brand) {
+      const roomBeat = ending.beats[0];
+      const bottleBeat = {...roomBeat, durationMs: roomBeat.durationMs - 750, bottle: {
+        brand: {name:brand.name, bottle:brand.bottle, label:brand.label},
+        profile:release.profile, age:release.age
+      }};
+      roomBeat.durationMs = 750;
+      ending.beats.push(bottleBeat);
+    }
     return film;
   } catch (error) {
     console.warn('B方式回想：旧方式へフォールバック',error);
@@ -18747,6 +18870,8 @@ var RECALL_DEBUG_SCENES = Object.freeze([
 var legacyArt = Object.freeze({ cask:"bottling", bottle:"bottling", counter:"sale", distant:"arrival", street:"arrival", visitor:"visit", distillery:"visit", letter:"inquiry", shop:"delivery", supermarket:"delivery", neutral:"delivery" });
 var STYLES = `
 .at-recall-player{box-sizing:border-box;color:#f0e6c8;background:#19141e;border:0;padding:0;width:min(360px,100vw);max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;font-family:AmberMisaki,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;box-shadow:none}
+.at-recall-player[data-bottle]{padding:12px;border:var(--pixel) solid #858995;background:#2e3143;box-shadow:var(--pixel) var(--pixel) #19141e}
+.at-recall-player[data-bottle] .at-recall-picture{padding:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
 .at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
@@ -18759,7 +18884,7 @@ var STYLES = `
 .at-recall-player header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
 .at-recall-player h2,.at-recall-player p{margin:0;font:inherit}
 .at-recall-player h2{font-weight:400}
-.at-recall-player button{font:inherit;color:inherit;background:#303547;border:2px solid #858995;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+.at-recall-player button{font:inherit;color:inherit;background:#303547;border:2px solid #858995;border-radius:0;min-height:44px;padding:8px 12px;box-shadow:none;cursor:pointer;touch-action:pan-x pan-y}
 .at-recall-player button:disabled{opacity:1;color:#898b97;background:#242735;border-color:#484b59;cursor:default}
 .at-recall-player button:hover:not(:disabled){background:#282832;border-color:#f0e6c8}
 .at-recall-player button:focus-visible{outline:2px solid #dca050;outline-offset:3px}
@@ -18822,7 +18947,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.className = "at-recall-player";
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span></header>
- <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
+ <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas><span class="at-recall-bottle" hidden></span></button>
  <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
@@ -18830,6 +18955,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
  <button type="button" data-recall-action="close" hidden>歩みへ戻る</button>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
+  const bottlePanel = picture.querySelector(".at-recall-bottle");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
   const plaque = $3(".at-keepsake"), portrait = plaque.querySelector("canvas");
   let index = 0, playing = [], mode = "debug", onComplete = null, onPending = null, returnFocus = null, finishing = false;
@@ -18912,11 +19038,21 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const clip = clips[beat], changed = beat !== activeBeat;
       if (changed) {
         activeBeat = beat;
+        const bottle = clip.bottle;
+        bottlePanel.hidden = !bottle;
+        canvas.hidden = !!bottle;
+        dialog.toggleAttribute("data-bottle", !!bottle);
+        if (bottle) {
+          bottlePanel.innerHTML = completedBottleArt(bottle.brand, "standard", bottle.profile, bottle.age, esc3);
+          picture.setAttribute("aria-label", bottle.brand.name + "。次の場面へ");
+        } else {
+          picture.setAttribute("aria-label", "次の場面へ");
+        }
         $3('[data-recall-sentence]').textContent = view.silent || clip.fadeCaption ? '' : view.sentence;
         $3('[data-recall-date]').textContent = view.silent || clip.fadeCaption ? '' : (clip.date ?? view.date);
         $3('[data-recall-beat-cue]').textContent = view.silent ? '' : (clip.cue || '');
       }
-      if (!reduced || changed) {
+      if (!clip.bottle && (!reduced || changed)) {
         const ms = reduced ? 1999 : Math.min(1999, rest / durations[beat] * 1999);
         drawScene(ctx,{...view,...clip,art:clip.art||view.art},ms);
         if (mode === "closing" && clip.lightsOut) {
@@ -19010,6 +19146,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     dialog.toggleAttribute("data-keepsake", !!keepsake);
     plaque.hidden = !keepsake;
     if (keepsake) {
+      dialog.removeAttribute("data-bottle");
       stopRecallAnimation();
       duration = elapsed = 0;
       updateToggle();
@@ -19126,6 +19263,9 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       holdMs:Number.isFinite(v.holdMs)?Math.max(0,v.holdMs):null, role:v.role||'legacy' }));
     if (options.keepsake) playing.push({date:"",sentence:"",scene:"neutral",keepsake:options.keepsake});
     dialog.removeAttribute("data-keepsake");
+    dialog.removeAttribute("data-bottle");
+    bottlePanel.hidden = true;
+    canvas.hidden = false;
     plaque.hidden = true;
     mode = nextMode;
     onComplete = options.onComplete ?? null;
@@ -19349,13 +19489,15 @@ var placementEnabled = true;
 var SAVE_KEY = FORMAL_SAVE_KEY;
 const previousSaveKey = "sukimastock.local-ambertime.main.v1";
 const saveScope = location.pathname.replace(/(?:index\.html)?\/?$/, "/").replace(/\/{2,}/g, "/");
-const {createFormalStorage} = await import("./formal-storage.mjs");
+const {createFormalStorage} = await import("./formal-storage.mjs?resume=2");
+let lifecycleParked = false, lifecycleChecking = false, lifecycleEpoch = 0;
+let lifecycleWork = Promise.resolve(), lifecycleCheckpoint = false, lifecycleRestored = false;
 const versionedStorage = createFormalStorage({scope:saveScope, main:SAVE_KEY, previous:previousSaveKey, legacy:LEGACY_SAVE_KEYS, onChange:otherTabChanged});
 // An action may now yield while its transaction commits. Keep native prompts,
 // buttons and gestures from starting a second mutation against the same game.
 for (const type of ["click", "keydown", "pointerdown", "pointerup", "input", "change"]) {
   window.addEventListener(type, event => {
-    if (!versionedStorage.pending) return;
+    if (!versionedStorage.pending && !lifecycleChecking && !lifecycleParked) return;
     event.stopImmediatePropagation();
     if (event.cancelable) event.preventDefault();
   }, true);
@@ -19463,7 +19605,7 @@ var entryDiagnostic = null;
 var entryOperation = "title-inspect";
 var debugSkipJob = null;
 var debugSkipFeedback = "";
-var newNativeGame = (initialSeed = seed) => enableRealityAging(newBottlingAssignmentDistillery(initialSeed));
+var newNativeGame = (initialSeed = seed) => enableImmediateDepartment(enableRealityAging(newBottlingAssignmentDistillery(initialSeed)));
 var marketEditing = false;
 var marketMessageId = 0;
 var placementUI = placementEnabled ? createPlacementUI({ document, model: D, state: () => game, art: (p) => productArt(p), icon: symbolMarkup("store"), commit: commitPlacement, render: () => {
@@ -19649,6 +19791,7 @@ var automaticNews = scopedNotices({
   eventCurrent: e => !e.id.startsWith("shop-invitation:department:") ||
     !!game && shopOffers().some(o => o.shopId === "department" && e.id === "shop-invitation:department:" + o.id),
   expired: (n) => {
+    if(n.kind==="milestone" && !n.startedOnce) return distilleryPresentation.matureSeen;
     if(n.kind==="prologue")return n.events[0].id!=="prologue:"+prologueDesired || (n.events[0].id==="prologue:sold" && game?.core.month>n.events[0].month+1);
     if(n.kind === "heritage" || n.kind === "anniversary") {
       return historyLineExpired(n.events[0],game);
@@ -19956,10 +20099,9 @@ function openDepartmentSales() {
   return true;
 }
 function resetSalesStage() {
-  // Return to the broadest actual trading area, not the broadest rumor reach.
-  // The user can still step down to smaller trading areas in the sales room.
+  // Open at the invitation while it is active; in-room browsing remains free.
   const allowed = tradeStagesForSales(game);
-  salesStage = allowed[allowed.length - 1];
+  salesStage = allowed.includes(3) && departmentBoardProjects(game).length ? 3 : allowed[allowed.length - 1];
 }
 function adoptMapSalesView() {
   const view = currentMapBrowse();
@@ -20218,7 +20360,7 @@ function showStaffOpportunity(returnModal = null) {
 }
 async function acknowledgeStaffOpportunity() {
   const target = modal;
-  if (versionedStorage.pending || target?.kind !== "staff-opportunity" || !target.noticePending || document.hidden || !$2("action-dialog").open) return;
+  if (lifecycleChecking || lifecycleParked || versionedStorage.pending || target?.kind !== "staff-opportunity" || !target.noticePending || document.hidden || !$2("action-dialog").open) return;
   try {
     const next = D.noticeStaffOpportunity(game, target.job);
     if (!await saveCandidate(next)) return;
@@ -20772,7 +20914,7 @@ function queueNoticeAcknowledgement() {
 }
 async function acknowledgeDecisionNotice() {
   const target = modal, dialog = $2("action-dialog");
-  if (versionedStorage.pending || !target || document.hidden || !dialog.open || dialog.dataset.kind !== target.kind) return;
+  if (lifecycleChecking || lifecycleParked || versionedStorage.pending || !target || document.hidden || !dialog.open || dialog.dataset.kind !== target.kind) return;
   if (!["shop-offer", "generation-notice", "generation-review"].includes(target.kind)) return;
   try {
     if (target.noticePending) {
@@ -21271,10 +21413,10 @@ function recoveryAccess() {
   const dialog = $2("action-dialog");
   if (dialog.open) dialog.close();
   $2("recovery").hidden = false;
-  $2("recovery-export").hidden = !debugEnabled || lastSavedText === null && legacyRecord === null;
+  $2("recovery-export").hidden = lastSavedText === null && legacyRecord === null;
   const recoverable = !!game && isCurrentSession(lastSavedText);
   $2("retry-save").hidden = !recoverable;
-  $2("recovery-new").hidden = recoverable;
+  $2("recovery-new").hidden = recoverable || lastSavedText !== null || legacyRecord !== null;
 }
 function recordSaveError(error, phase) {
   lastSaveError = { phase, code: error?.code ?? error?.name ?? "error", message: error?.message ?? String(error) };
@@ -21292,7 +21434,7 @@ function saveFailure(error, phase = "\u4FDD\u5B58") {
   stopClock();
   recoveryAccess();
   const recoverable = !!game && isCurrentSession(lastSavedText);
-  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "別の画面で保存が変わりました。記録を再確認してください。" : error?.name === "QuotaExceededError" ? "保存容量が足りません。記録を再確認してください。" : recoverable ? "保存できません。直前の記録から保存を再確認してください。" : "保存できません。記録を確認してください。");
+  storageNotice(error?.code === "conflict" || error?.message === "conflict" ? "別の画面で保存が変わりました。記録を再確認してください。" : error?.name === "QuotaExceededError" ? "保存容量が足りません。記録を再確認してください。" : error?.name === "TimeoutError" ? "保存領域から応答がありません。記録を書き出すか、保存を再確認してください。" : recoverable ? "保存できません。直前の記録から保存を再確認してください。" : "保存できません。記録を確認してください。");
   $2("save-status").textContent = "\u672A\u4FDD\u5B58";
 }
 var initializeLedger = (next) => migrateRecentLedger(next, { replay: (observer) => D.replayDistilleryOperations(next, observer) });
@@ -21307,7 +21449,7 @@ function sessionText(next, paused = userPaused, time = elapsed, slots = reconcil
   return serializeSession(next, { userPaused: paused, elapsed: time, caskSlots: slots, recentLedger: ledger, historyRecord: history5, recallRecord: recall3 }, { serialize: D.serializeDistillery, restore: D.restoreDistillery, enabled: true, monthMs: PARALLEL_PARAMETERS2.monthMs, stepMs: PARALLEL_PARAMETERS2.distillStepMs });
 }
 async function saveCandidate(next, paused = userPaused, time = elapsed, writer = writeCandidate, ledgerOverride = null) {
-  const dialogueBefore = committedSession?.game;
+  const dialogueBefore = committedSession?.game, initialLifecycle = lifecycleEpoch;
   if (preview) {
     recallRecord = pendingRecall;
     historyRecord = candidateHistory(next);
@@ -21319,7 +21461,7 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     queueNoticeAcknowledgement();
     return true;
   }
-  if (!sessionActive || !canSave) return false;
+  if (!sessionActive || !canSave || versionedStorage.pending) return false;
   if (lastSavedText && next.localDistribution && !dialogueBefore?.localDistribution) writer = commitMarketRulesUpdate;
   let phase = "\u5E33\u9762";
   try {
@@ -21329,7 +21471,8 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     phase = "\u4FDD\u5B58\u691C\u8A3C";
     const text2 = sessionText(next, paused, time, slots, ledger, history5);
     phase = "\u66F8\u8FBC\u307F\u30FB\u8AAD\u623B\u3057";
-    await versionedStorage.commit(lastSavedText, store => writer(store, SAVE_KEY, lastSavedText, text2));
+    const expected = lastSavedText;
+    await versionedStorage.commit(expected, store => writer(store, SAVE_KEY, expected, text2));
     lastSavedText = text2;
     caskSlots = slots;
     recentLedger = ledger;
@@ -21345,6 +21488,12 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     queueNoticeAcknowledgement();
     return true;
   } catch (error) {
+    if (error?.code === "previous-confirmed" && (lifecycleCheckpoint || initialLifecycle !== lifecycleEpoch) &&
+        committedSession && lastSavedText !== null) {
+      restoreCommitted();
+      lifecycleRestored = true;
+      return false;
+    }
     saveFailure(error, phase);
     return false;
   }
@@ -21487,7 +21636,7 @@ function fundsExhausted(s) {
   });
 }
 var hasMonthlyWork = () => game && !fundsExhausted(game) && !openingClockPending(game) && (game.core.casks.length > 0 || game.core.products.some((p) => p.stock > 0) || game.still.phase === "distilling" || D.usualNeedsClock(game) || D.generationNeedsClock(game));
-var blocked5 = () => marketUI.presentingDispatch || versionedStorage.pending || !sessionActive || !game || openingClockPending(game) || countdown.active || generationState()?.phase === "review" || !preview && !canSave || userPaused || runtimeHalted || heldRange() || manualDistilling() && room !== "distill" || document.hidden || scene2.isDistillCompletion(game.core.spirit?.id) || marketEditing || modal !== null || game.tastingId !== null || game.decisions.length > 0 || game.trade.offer !== null;
+var blocked5 = () => lifecycleParked || lifecycleChecking || marketUI.presentingDispatch || versionedStorage.pending || !sessionActive || !game || openingClockPending(game) || countdown.active || generationState()?.phase === "review" || !preview && !canSave || userPaused || runtimeHalted || heldRange() || manualDistilling() && room !== "distill" || document.hidden || scene2.isDistillCompletion(game.core.spirit?.id) || marketEditing || modal !== null || game.tastingId !== null || game.decisions.length > 0 || game.trade.offer !== null;
 // v24: A store or regional contact becomes available without a separate
 // acceptance chore. Stock remains on hand until the player ships/allocates it.
 // Special department-store invitations are EXCLUDED: accepting those can queue
@@ -21883,9 +22032,21 @@ function finishDistillation() {
     }
   });
 }
+// Read the same integrated cut as the confirmed spirit, without making a batch.
+function distillLiquidTint(s, collection) {
+  let profile;
+  if (s.still.phase === "filling") profile = s.core.spirit?.flavor?.profile;
+  else if (s.still.phase === "distilling" && collection.enabled && collection.canStop) {
+    profile = normalized(distill(collectedFlavorChoice(s.still.distillation)));
+  }
+  return profile ? glassColor2(profile) : null;
+}
 function currentDistillTools(collection = game && D.collectionState(game)) {
   if (!game) return { visible: false };
-  return distillToolsView({ phase: game.still.phase, collection: { ...collection, canStop: collection.enabled ? collection.canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
+  const tools = distillToolsView({ phase: game.still.phase, collection: { ...collection, canStop: collection.enabled ? collection.canStop : (game.still.distillation?.progress ?? 0) >= PARALLEL_PARAMETERS2.minimumStop }, litres: distillationReadout(game)?.litres ?? 0, flowLitres: game.still.distillation?.litres ?? 0, prepared: distillRoom.isPreparedFor(game.core.lastDistillation), available: room === "distill" && !modal && !document.hidden && (preview || canSave), canStart: D.canStart(game).ok && manualStartAvailable(), countdown: countdown.active, automatic: game.usual?.reservation?.status === "active", completedRuns: manualCompletedRuns(game), canRestart: rangeRestartAvailable(game) && manualStartAvailable() });
+  const tint = (tools.visible || game.still.phase === "filling") && tools.fill > 0 && distillLiquidTint(game, collection);
+  if (tint) Object.assign(tools, { liquidColor: tint.color, liquidHighlight: tint.highlight, liquidFamily: tint.family });
+  return tools;
 }
 function startFromLever() {
   const tools = currentDistillTools();
@@ -22045,7 +22206,7 @@ function knownStockists() {
 }
 function stockistProducts(shopId4) {
   return game.releases.filter(r => shopId4 === "department"
-    ? D.departmentInterests(game, r.brandId).some(i => !i.pendingDelivery && i.sourceReleaseId === r.id)
+    ? D.departmentInterests(game, r.brandId).some(i => !i.pendingDelivery && departmentMatchesRelease(game, i, r))
     : D.shopBrandStats(game, r.brandId, shopId4)).map((r) => ({ r, p: game.core.products.find((p) => p.id === r.productId), q: placementEnabled && shopId4 === "town-liquor" ? D.placementQuote(game, r.productId, { retail: 0 }) : D.shopQuote(game, r.productId, shopId4) })).filter((x) => x.p?.stock > 0).reverse();
 }
 function stockistStatus(shopId4) {
@@ -22093,6 +22254,8 @@ function departmentOfferQuoteCandidate(s, productId) {
   return s.productsById[productId]?.listed ? s : partner_orders_exports.listBottles(s, productId);
 }
 function departmentOfferInventory(offer) {
+  if (offer.selectionMode === "brand")
+    return "<p>" + esc12(game.brands.find(b => b.id === offer.brandId)?.name ?? "") + "　5本</p>" + button("販売室へ", "department-sales");
   const r = game.releases.find((entry) => entry.id === offer.sourceReleaseId);
   const p = game.core.products.find((entry) => entry.id === r?.productId);
   modal.productId = p?.id ?? null;
@@ -22115,7 +22278,7 @@ function departmentOfferInventory(offer) {
 }
 function departmentDestination(p, release3, invitation) {
   const interest = D.departmentInterests(game, release3?.brandId).find(i =>
-    i.pendingDelivery ? i.pendingDelivery.productId === p.id : i.sourceReleaseId === release3?.id), adoptions = D.departmentAdoptions(game, release3?.brandId), adopted = adoptions.some((a) => a.releaseId === release3?.id), q = D.shopQuote(game, p.id, "department");
+    i.pendingDelivery ? i.pendingDelivery.productId === p.id : departmentMatchesRelease(game, i, release3)), adoptions = D.departmentAdoptions(game, release3?.brandId), adopted = adoptions.some((a) => a.releaseId === release3?.id), q = D.shopQuote(game, p.id, "department");
   let body = '<section class="sales-destination shop-delivery" data-destination="department"><h3>' + esc12(shopName("department")) + '</h3><p class="quiet">' + esc12(shopTerms("department")) + "</p>";
   if (D.storeMarketMode(game) && (interest || invitation)) {
     body += interest?.pendingDelivery ? "<p>翌月5本納品予定</p>" : "<p>特選5本の申し出</p>";
@@ -22807,9 +22970,9 @@ function syncModal() {
     title = (brandFor(id3)?.name ?? "AmberTime") + " 第" + placementReleaseNumber(p) + "回";
     body = '<div class="product-overview"><div class="modal-bottle">' + productArt(p) + "</div><p>" + ageLabel(p.age) + " 手元 " + inv.hand + "本</p></div>";
     body += '<details><summary>酒の記録</summary>' + flavorTypeView3(r.profile) + (entry ? button("元の記録", "ledger-release", entry.key) : "") + releaseComparisonButton(r) + '</details>';
-    const invitation = shopOffers().find(o => o.shopId === "department" && o.sourceReleaseId === r.id);
+    const invitation = shopOffers().find(o => o.shopId === "department" && departmentMatchesRelease(game, o, r));
     const interest = D.departmentInterests(game, r.brandId).some(i =>
-      i.pendingDelivery ? i.pendingDelivery.productId === p.id : i.sourceReleaseId === r.id);
+      i.pendingDelivery ? i.pendingDelivery.productId === p.id : departmentMatchesRelease(game, i, r));
     if (interest) modal.destination = "department";
     if (interest || D.departmentAdoptions(game, r.brandId).some(a => a.releaseId === r.id) || invitation) body += departmentDestination(p, r, invitation);
     actions = button("閉じる", "cancel");
@@ -23252,10 +23415,6 @@ function render2() {
   const brewing = D.stage4Mode(game) ? brewingPanelState(game, distillRoom.confirmation) : null;
   if (brewing && countdown.active) brewing.editable = false;
   const tools = currentDistillTools(collection);
-  if (phase === "filling" && game.core.spirit?.flavor?.version === 1) {
-    const tint2 = glassColor2(game.core.spirit.flavor.profile);
-    Object.assign(tools, { liquidColor: tint2.color, liquidHighlight: tint2.highlight, liquidFamily: tint2.family });
-  }
   syncDistillTools(tools);
   scene2.update({
     room,
@@ -24362,12 +24521,19 @@ async function handleModal(e) {
     return;
   }
 }
-async function suspend() {
+function suspend() {
+  if (lifecycleParked) return;
+  lifecycleParked = true;
+  lifecycleEpoch++;
+  resetNoticeInput();
+  pauseLastThought();
+  pauseArrival();
+  if (debugSkipJob) finishDebugSkip("画面を離れたため中断しました。");
   if (!sessionActive) {
     if (sessionEntry.busy && !sessionEntry.writing) {
       sessionEntry.cancel();
       entryView = entryIntent === "new" ? "confirm" : "title";
-      entryMessage = "\u958B\u59CB\u3092\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002";
+      entryMessage = "開始を中断しました。";
       paintEntry();
     }
     return;
@@ -24377,36 +24543,52 @@ async function suspend() {
   placementUI?.cancel();
   countdown.cancel();
   stopClock();
-  if (versionedStorage.pending) return;
-  if (manualDistilling()) userPaused = true;
-  await save();
-  if (game) render2();
+  const epoch = sessionEpoch;
+  lifecycleWork = lifecycleWork.then(async () => {
+    while (versionedStorage.pending) {
+      await versionedStorage.whenIdle();
+      // Allow the original action to install its committed game and post-save UI.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (sessionEpoch !== epoch || !sessionActive || !game || !preview && !canSave) return;
+    if (manualDistilling()) userPaused = true;
+    if (game !== committedSession?.game || elapsed !== committedSession.elapsed ||
+        userPaused !== committedSession.userPaused || pendingRecall !== committedSession.recallRecord) {
+      lifecycleCheckpoint = true;
+      try {await save();} finally {lifecycleCheckpoint = false;}
+    }
+  }).catch(error => saveFailure(error, "画面切替"));
 }
 function resume() {
-  if (sessionActive && game) {
-    render2();
-    schedule();
-  }
+  if (!lifecycleParked || document.hidden) return;
+  lifecycleParked = false;
+  lifecycleChecking = true;
+  const own = ++lifecycleEpoch;
+  const checking = "記録を確認しています";
+  const notice = setTimeout(() => {
+    if (own === lifecycleEpoch && lifecycleChecking && sessionActive && canSave) storageNotice(checking);
+  }, 650);
+  lifecycleWork = lifecycleWork.then(async () => {
+    if (own !== lifecycleEpoch || !sessionActive || !game || preview || !canSave) return;
+    await versionedStorage.verify(lastSavedText);
+    if (own === lifecycleEpoch && lifecycleRestored) {
+      lifecycleRestored = false;
+      storageNotice("最後に保存した記録から再開します");
+    }
+  }).catch(error => saveFailure(error, "画面復帰")).finally(() => {
+    clearTimeout(notice);
+    if ($2("storage-notice").textContent === checking) storageNotice("");
+    if (own !== lifecycleEpoch) return;
+    lifecycleChecking = false;
+    if (sessionActive && game) {render2(); schedule();}
+  });
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    resetNoticeInput();
-    pauseLastThought();
-    pauseArrival();
-    if (debugSkipJob) finishDebugSkip("\u30BF\u30D6\u304C\u975E\u8868\u793A\u306B\u306A\u3063\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
-    suspend();
-  } else resume();
+  if (document.hidden) suspend();
+  else resume();
 });
-window.addEventListener("pagehide", () => {
-  resetNoticeInput();
-  pauseLastThought();
-  pauseArrival();
-  if (debugSkipJob) finishDebugSkip("\u30DA\u30FC\u30B8\u3092\u96E2\u308C\u305F\u305F\u3081\u4E2D\u65AD\u3057\u307E\u3057\u305F\u3002");
-  suspend();
-});
-window.addEventListener("pageshow", (e) => {
-  if (e.persisted) resume();
-});
+window.addEventListener("pagehide", suspend);
+window.addEventListener("pageshow", resume);
 function otherTabChanged() {
   if (!preview) {
     if (!sessionActive) {
@@ -24422,8 +24604,8 @@ function otherTabChanged() {
   }
 }
 var sessionOptions = { restore: D.restoreDistillery, monthMs: PARALLEL_PARAMETERS2.monthMs, stepMs: PARALLEL_PARAMETERS2.distillStepMs };
-function exportRaw(text2, name2 = "ambertime-save.json") {
-  if (!debugEnabled) return;
+function exportRaw(text2, name2 = "ambertime-save.json", recovery = false) {
+  if (!debugEnabled && !recovery) return;
   const url = URL.createObjectURL(new Blob([text2], { type: "application/json" })), link = document.createElement("a");
   link.href = url;
   link.download = name2;
@@ -24432,6 +24614,7 @@ function exportRaw(text2, name2 = "ambertime-save.json") {
 }
 async function installSession(session, { fresh = false } = {}) {
   clearEntryDiagnostic();
+  lifecycleRestored = false;
   offerPresentation.reset();
   clearLastThought();
   lastThoughtEra = null;
@@ -24617,6 +24800,16 @@ async function installSession(session, { fresh = false } = {}) {
     } catch (error) {
       barMigrationFailed = true;
       saveFailure(error, "熟成設定の更新");
+    }
+  }
+  if (!barMigrationFailed && game.department && !game.department.immediateVersion && !fundsExhausted(game)) {
+    try {
+      const next = D.enableImmediateDepartment(game);
+      if (await saveCandidate(next)) game = next;
+      else barMigrationFailed = true;
+    } catch (error) {
+      barMigrationFailed = true;
+      saveFailure(error, "百貨店の取引の更新");
     }
   }
   if (!barMigrationFailed && expiredDepartmentOfferIds(game).length) {
@@ -25043,9 +25236,9 @@ function protectedRecordExports() {
 }
 $2("reset").addEventListener("click", startNew);
 $2("recovery-new").addEventListener("click", startNew);
-if (debugEnabled) $2("recovery-export").addEventListener("click", () => {
+$2("recovery-export").addEventListener("click", () => {
   const raw = lastSavedText ?? legacyRecord?.raw;
-  if (raw != null) exportRaw(raw);
+  if (!$2("recovery").hidden && raw != null) exportRaw(raw, "ambertime-save.json", true);
 });
 $2("retry-save").addEventListener("click", async () => {
   if (!sessionActive || lastSaveError?.code === "conflict") {

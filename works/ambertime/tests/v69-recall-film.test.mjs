@@ -64,6 +64,21 @@ test('handover presentation is identical to a later ledger replay, including sam
   const next = api.build(second,mixed.game,mixed.historyRecord);
   assert.ok(next.some(x=>x.role==='inherit'));
   for (const row of next) assert.ok(row.evidence[0].operationIndex>first.boundary.operationIndex);
+  for (const [edition, film, start] of [[first,api.build(first,mixed.game,mixed.historyRecord),-1],
+                                         [second,next,first.boundary.operationIndex]]) {
+    const release = mixed.game.releases.find(r => {
+      const index = early.releaseOperations.get(r.id);
+      return index > start && index < edition.boundary.operationIndex;
+    });
+    const brand = mixed.game.brands.find(b => b.id === release.brandId);
+    const ending = film.at(-1);
+    assert.equal(ending.role, 'quiet-return');
+    assert.equal(ending.beats[0].art, 'quiet');
+    assert.equal(ending.beats.at(-1).bottle.brand.name, brand.name);
+    assert.equal(ending.beats.at(-1).bottle.brand.label, brand.label);
+    assert.equal(ending.beats.at(-1).bottle.brand.bottle, brand.bottle);
+    assert.deepEqual(ending.beats.at(-1).bottle.profile, release.profile);
+  }
   const before = JSON.stringify(api.build(first,mixed.game,mixed.historyRecord));
   assert.equal(JSON.stringify(api.build(first,mixed.game,mixed.historyRecord)),before);
 });

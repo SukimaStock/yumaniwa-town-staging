@@ -55,7 +55,7 @@ async function careerAtOffer() {
   return context.record;
 }
 
-test('department invitation, reservation, settlement and sellout through player controls', {
+test('department immediate delivery and alternative sellout through public player controls', {
   skip: !process.env.AMBER_BROWSER_MODULE, timeout: 120000,
 }, async () => {
   const record = await careerAtOffer();
@@ -75,7 +75,7 @@ test('department invitation, reservation, settlement and sellout through player 
       await page.goto(url);
       const tap = selector => page.locator(selector).first().tap();
       async function closeDialogs() {
-        for (let i=0; i<5 && await page.locator('#action-dialog').isVisible(); i++) await tap('#close-dialog');
+        for (let i=0; i<5 && await page.locator('#action-dialog').isVisible(); i++) await tap('#dialog-actions [data-close="true"]:visible,#dialog-actions [data-return="true"]:visible,#close-dialog:visible');
       }
       async function ledger() {
         await tap('#open-ledger');
@@ -96,31 +96,20 @@ test('department invitation, reservation, settlement and sellout through player 
       await tap('[data-room="sales"]:visible');
       await tap('#shop-offer');
       await tap('[data-action="stockist-open"][data-id="department"]');
-      await tap('[data-action="stockist-offer"]');
-      await tap('[data-action="shop-start-sale"]');
-      await page.locator('[data-action="shop-accept-deliver"]').waitFor();
+      await page.locator('[data-market-shop="department"]').waitFor();
       if (accept) {
-        await tap('[data-action="shop-accept-deliver"]');
-        await page.locator('#dialog-body').filter({ hasText: '5本確保' }).waitFor();
-        await closeDialogs();
-        await ledger();
-        await tap('#ledger-shop-department');
-        assert.match(await page.locator('#dialog-body').innerText(), /納品待ち/);
-        await closeDialogs();
-        await mapAtTown();
-        await tap('.m0-pin[data-m0-shop="department"]');
-        assert.match(await page.locator('.m0-report').innerText(), /5本確保/);
-        await tap('[data-m0="close"]');
-        await tap('#toggle-time');
-        await page.waitForFunction(() => document.querySelector('#calendar').textContent.includes('10月'));
-        await tap('#toggle-time');
+        const calendar = await page.locator('#calendar').innerText();
+        await tap('[data-market-place="department"]');
+        await tap('[data-market-confirm="department"]');
+        await page.locator('[data-market-shop="department"]').waitFor({state:'detached'});
+        assert.equal(await page.locator('#calendar').innerText(),calendar);
         await ledger();
         await tap('#ledger-shop-department');
         const text = await page.locator('#dialog-body').innerText();
         assert.match(text,/5本 特選納品/);
         assert.doesNotMatch(text,/納品待ち/);
       } else {
-        await closeDialogs();
+        await tap('[data-market-stage="1"]');
         for (let month=0; month<8; month++) {
           await tap('[data-market-release="15"]');
           await tap('[data-market-portion="all"]');
