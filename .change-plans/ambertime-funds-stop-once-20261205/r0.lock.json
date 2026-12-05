@@ -1,0 +1,92 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "07d0a36e8ab2bea2bf4f32706f8f72ce9d983ecdcaf4c56f0f7ae0e14efc65f4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-funds-stop-once-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Stop the clock once for low funds, then permit continuing sales to the existing closure decision.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "408e4f51532e3e93e0ff43a091e10ced2bbfb4d7",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-funds-stop-once-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "A single low-funds stop, sustained manual restart, and regression coverage through formal restore and the existing closure path."
+    ],
+    "ownerDecisions": [
+      "Author requests one low-funds stop and access to the existing close-distillery choice. Staging only."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone Safari low-funds warning, manual restart and closure choice."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the work-local clock adjustment; preserve the save reader and existing journals.",
+    "outOfScope": [
+      "Production, other works, changes to prices or past transaction outcomes."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Keep existing v69 save format and historical month accounting."
+    ],
+    "alternativesRejected": [
+      "Automatically close the distillery",
+      "Remove the initial low-funds warning"
+    ],
+    "boundaryCases": [
+      "No sellable stock; insufficient cost of one month; pending orders; reload; manual pause; exhausted career."
+    ],
+    "testPlan": [
+      "Exercise stop, resume, later month boundaries and the account book closure option; run formal and long-career replay regressions."
+    ],
+    "problem": "Repeated mandatory restarts obstruct access to the existing end-of-career choice.",
+    "currentContract": "Manual restart presently authorizes one monthly sales transition.",
+    "whyExistingIsInsufficient": "Low cash repeatedly clears the monthly approval and pauses the game.",
+    "design": "Distinguish the first liquidity warning from subsequent eligible sales months without modifying historical transactions.",
+    "migration": "Reuse compatible session/history information while preserving existing formal saves.",
+    "compatibility": "Existing save keys, formal payload readers, prior economic operations, and manual pause semantics are protected.",
+    "promotionRisk": "Local sales progression affects long-lived careers; Staging only."
+  }
+}
