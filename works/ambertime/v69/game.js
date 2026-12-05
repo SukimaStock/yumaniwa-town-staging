@@ -9326,7 +9326,6 @@ function salesPanelBounds(scale, reserve = 0) {
   return { top, height: 516 * scale - top };
 }
 function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = "", act: act2, openProduct, openStockist, openRetailInfo = () => {
-}, announce = () => {
 }, announceSaved = () => {
 }, setEditing = () => {
 }, resumeAfterDispatch = () => {}, shopsForState = availableMarketShops, scopeForState = null, onStageChange = () => {} }) {
@@ -9339,7 +9338,29 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   const motions = /* @__PURE__ */ new Set(), deltaTimers = /* @__PURE__ */ new Map(), scrollTasks = /* @__PURE__ */ new Set(), positions = /* @__PURE__ */ new Map();
   let regionalStage = null, priceSelection = null, truckLane = null, dispatchToken = null;
   let departmentDispatch = null;
-  let departmentReceipt = [], departmentTimer = null, departmentBusy = false, departmentSelectionNotice = null;
+  let departmentReceipt = [], departmentTimer = null, departmentBusy = false;
+  let selectionIssue = null, issueTimer = null;
+  function clearIssue() {
+    clearTimeout(issueTimer);
+    selectionIssue = null;
+  }
+  function showIssue(text) {
+    if (!visible || doc.hidden) return;
+    clearIssue();
+    selectionIssue = { text, game:state() };
+    update({visible, sessionActive:sessionActive2});
+    issueTimer = setTimeout(() => {
+      clearIssue();
+      update({visible, sessionActive:sessionActive2});
+    }, 3500);
+  }
+  function clearMarketFeedback() {
+    clearIssue();
+    clearTimeout(feedbackTimer);
+    clearTimeout(departmentTimer);
+    feedback = [];
+    departmentReceipt = [];
+  }
   const query2 = (selector) => root2.querySelector(selector), all = (selector) => [...root2.querySelectorAll(selector)];
   const iconMarkup = (id3) => typeof icon2 === "function" ? icon2("store", id3) : icon2;
   const button2 = (label, key2, value, extra = "") => `<button type="button" data-market-${key2}="${esc7(value)}" ${extra}>${label}</button>`;
@@ -9432,7 +9453,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     departmentReceipt = [];
     departmentDispatch = null;
     departmentBusy = false;
-    departmentSelectionNotice = null;
+    clearMarketFeedback();
+    notice = "";
     cancel();
     clearTimeout(feedbackTimer);
     feedback = [];
@@ -9477,7 +9499,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     if (entering) needsOrder = true;
     if (wasVisible && !visible && active2 && priorFocus) modalFocus = priorFocus;
     if (!active2) { modalFocus = null; priceSelection = null; }
-    if (options.notice != null) departmentSelectionNotice = null;
+    if (!visible) clearMarketFeedback();
+    else if (selectionIssue && (selectionIssue.game !== state() || options.notice)) clearIssue();
     notice = options.notice ?? notice;
     root2.hidden = !visible;
     geometry();
@@ -9522,7 +9545,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const p = product(selected), inventory = p ? D2.storeMarketInventory(s, p.id) : { hand: 0 };
     const shops3 = order2.map((id3) => available.find((shop) => shop.id === id3)).filter(Boolean), rows2 = shops3.map((shop) => shop.id === "department" ? [] : visibleMarketRows(s, D2, shop.id, feedback));
     const capacities = shops3.map(shop => shop.tradeMethod === "regional-delivery" && Object.hasOwn(WHOLESALE_TERMS, shop.id) ? officeReport(s, shop.id).remaining : null);
-    const nextSignature = JSON.stringify([capacities, projects, receipts, !!departmentDispatch, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, scopeLabel, mapSelected, displayStage, allowedStages]);
+    const nextSignature = JSON.stringify([capacities, projects, receipts, !!departmentDispatch, products, s.releases, s.brands, s.productsById, s.shop.relations, s.shop.offer, s.marketRules?.version, selected, portion2, order2, rows2, feedback, handProducts.map((p2) => [p2.id, D2.storeMarketInventory(s, p2.id).hand]), editing, notice, selectionIssue?.text, scopeLabel, mapSelected, displayStage, allowedStages]);
     if (nextSignature === signature) {
       if (!wasVisible) {
         restorePosition();
@@ -9543,7 +9566,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     }).join("");
     const handPrice = priceSelection !== null && p?.id === priceSelection && inventory.hand > 0
       ? brandName(s, p.id) + "　自家販売　1本 £" + p.price.toFixed(2) : "";
-    const panelNotice = notice || handPrice;
+    const panelNotice = notice || selectionIssue?.text || handPrice;
     const deliveryQuote2 = editing?.regional ? D2.regionalDeliveryQuote(s, editing.productId, editing.shopId) : null;
     const unitPrice = editing && !editing.department ? deliveryQuote2?.unitPrice ?? shelfIncomeUnitPrice(s, editing.productId, editing.shopId) : null;
     const priceLine = unitPrice == null ? "" : editing.newRegional ? '<p>合計 £' + round5(unitPrice * editing.count).toFixed(2) + '</p>' : '<p>1本の入金 £' + unitPrice.toFixed(2) +
@@ -9860,8 +9883,8 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   function consume(before2, after) {
     // Do not interrupt a manually committed regional handover with the
     // ordinary monthly sale visualization. The accounting has already run.
-    if (regionalStage) return;
-    if (visible && !doc.hidden && after.core.month > before2.core.month && marketScope(before2).requestedStage === 3) {
+    if (regionalStage || !visible || doc.hidden) return;
+    if (after.core.month > before2.core.month && marketScope(before2).requestedStage === 3) {
       const reserved = new Set((before2.department?.interests ?? []).filter(o => o.pendingDelivery).map(o => o.selectionId));
       const settled = after.shop.deliveries.filter(d => d.shopId === "department" && d.month === after.core.month && reserved.has(d.selectionId));
       if (settled.length) {
@@ -9953,6 +9976,10 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     }
     if (!b || b.disabled || !root2.contains(b)) return;
     const data = b.dataset;
+    if (selectionIssue) {
+      clearIssue();
+      update({visible, sessionActive:sessionActive2});
+    }
     if (data.marketStage && !editing) {
       onStageChange(Number(data.marketStage));
       return;
@@ -9963,8 +9990,6 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       cancel();
       selected = id3;
       priceSelection = id3;
-      if (departmentSelectionNotice !== null && notice === departmentSelectionNotice) notice = "";
-      departmentSelectionNotice = null;
       signature = "";
       update({ visible, sessionActive: sessionActive2 });
       return;
@@ -9984,28 +10009,20 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       const item = data.marketDepartment ? projects.find(o => o.selectionId === data.marketDepartment)
         : availableProjects.find(o => departmentMatchesRelease(s, o, release)) ?? (availableProjects.length === 1 ? availableProjects[0] : null);
       if (!item) {
-        notice = departmentSelectionNotice = "申し出のあった発売回のビンを手元から選んでください。";
-        signature = "";
-        update({visible, sessionActive:sessionActive2});
+        showIssue("申し出のあった発売回のビンを手元から選んでください。");
         return;
       }
       const immediate = item.selectionMode === "brand";
       const requestedRelease = immediate ? release : s.releases.find(r => r.id === item.sourceReleaseId);
       if (immediate && !departmentMatchesRelease(s, item, release)) {
-        notice = departmentSelectionNotice = "対象ブランドから、手元に5本ある発売回を選んでください。";
-        signature = "";
-        update({visible, sessionActive:sessionActive2});
+        showIssue("対象ブランドから、手元に5本ある発売回を選んでください。");
         return;
       }
       if (!item.pendingDelivery && (selected !== requestedRelease.productId || D2.storeMarketInventory(s, requestedRelease.productId).hand < 5)) {
         const hand = D2.storeMarketInventory(s, requestedRelease.productId).hand;
-        notice = departmentSelectionNotice = compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。");
-        signature = "";
-        update({visible, sessionActive:sessionActive2});
+        showIssue(compactReleaseDate(s, requestedRelease.productId) + (hand < 5 ? "のビンが手元に5本必要です。" : "のビンを手元から選んでください。"));
         return;
       }
-      notice = "";
-      departmentSelectionNotice = null;
       editing = {shopId:"department", department:true, immediate, count:5, offerId:item.id, selectionId:item.selectionId,
         releaseId:requestedRelease.id, productId:requestedRelease.productId, reserved:!!item.pendingDelivery};
       setEditing(true);
@@ -10076,7 +10093,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
           const receipt = state().regionalDeliveries?.recentReceipts?.at(-1);
           announceSaved(`${target.count}本 納品${receipt?.revenue != null ? "　入金 £" + receipt.revenue.toFixed(2) : ""}`);
           await presentDispatch(target, regionalOrigin, origins);
-        } else announce(`${target.count}\u672C\u3092\u624B\u5143\u3078`);
+        } else announceSaved(`${target.count}\u672C\u3092\u624B\u5143\u3078`);
       }
       return;
     }
@@ -10113,10 +10130,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
       if (count3 < 1) return;
       const regional2 = regionalPartner(s, shopId4), regionalQuote = regional2 ? D2.regionalDeliveryQuote(s, p.id, shopId4) : null;
       if (regional2 && !regionalQuote.ok) {
-        notice = regionalQuote.reason;
-        signature = "";
-        update({ visible, sessionActive: sessionActive2 });
-        announce(uiText(regionalQuote.reason));
+        showIssue(uiText(regionalQuote.reason));
         return;
       }
       if (regional2) {
@@ -10134,14 +10148,13 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
         if (!quote2.ok) {
           const relation = s.shop.relations.some((r) => r.shopId === shopId4 && shopCarriesBrand(s, r, releaseFor(s, p.id)?.brandId));
           if (!relation) openStockist(shopId4);
-          else announce(quote2.reason);
+          else showIssue(quote2.reason);
           return;
         }
       }
       const source = query2(`[data-market-release="${p.id}"] .market-bottle`), countSource = query2(`[data-market-release="${p.id}"] .market-count`), origin = source ? { rect: source.getBoundingClientRect(), art: source.innerHTML, countRect: countSource?.getBoundingClientRect() } : null;
       const ok2 = await act2((before2) => directStore(before2, shopId4) ? D2.placeLocalShelf(before2, { shopId: shopId4, productId: p.id, count: count3, index: before2.operations.length }) : shopId4 === "retail" ? D2.setMarketRetail(before2, { productId: p.id, count: inv.retail + count3 }) : D2.assignStoreProduct(before2, { productId: p.id, shopId: shopId4, count: count3 }));
       if (ok2) {
-        notice = "";
         signature = "";
         update({ visible, sessionActive: sessionActive2 });
         placed(shopId4, count3, p.id, origin);
@@ -10171,10 +10184,11 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
   syncSalesGlintVisibility();
   doc.addEventListener("visibilitychange", () => {
     syncSalesGlintVisibility();
-    if (doc.hidden) cancel();
+    if (doc.hidden) {clearMarketFeedback(); cancel();}
+    else update({visible,sessionActive:sessionActive2});
   });
   window.addEventListener("resize", cancel);
-  window.addEventListener("pagehide", () => { root2.dataset.v53AmbientPaused = "true"; cancel(); });
+  window.addEventListener("pagehide", () => { root2.dataset.v53AmbientPaused = "true"; clearMarketFeedback(); cancel(); });
   window.addEventListener("pageshow", syncSalesGlintVisibility);
   reduced.addEventListener("change", cancel);
   const sceneRoot = doc.getElementById("scene-root");
@@ -10182,7 +10196,7 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     cancel();
     geometry();
   }).observe(sceneRoot, { attributes: true, attributeFilter: ["data-viewport"] });
-  return { update, consume, cancel, get presentingDispatch() { return dispatchToken !== null; }, requestShopReveal(id) { revealShop = id; }, reset: reset2, diagnostics: () => ({ visible, selected, portion: portion2, order: [...order2], anchor: anchor2 ? { ...anchor2 } : null, editing: editing ? { ...editing } : null, motions: motions.size, scrollTasks: scrollTasks.size, feedback: feedback.map((x) => ({ ...x })) }) };
+  return { update, consume, cancel, showIssue, get presentingDispatch() { return dispatchToken !== null; }, requestShopReveal(id) { revealShop = id; }, reset: reset2, diagnostics: () => ({ visible, selected, portion: portion2, order: [...order2], anchor: anchor2 ? { ...anchor2 } : null, editing: editing ? { ...editing } : null, motions: motions.size, scrollTasks: scrollTasks.size, feedback: feedback.map((x) => ({ ...x })) }) };
 }
 
 // run18/src/ambertime/m0-observation.mjs
@@ -11442,7 +11456,7 @@ init_player_news();
 function threeYearNotice() {
   return {id: "first-three-years", kind: "milestone", text: "ようやく、3年か。"};
 }
-function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = () => "") {
+function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = () => "", automatic = false) {
   const events = selectedTownEvents(before2, after);
   if (before2.realityAging?.matureMonth === null && after.realityAging?.matureMonth === after.core.month && after.core.month > before2.core.month) {
     events.push(threeYearNotice());
@@ -11450,77 +11464,67 @@ function automaticEvents(before2, after, caskLabel2 = () => "", releaseLabel2 = 
   const previousCount = before2.localDistribution?.offers.length ?? 0;
   for (const offer of after.localDistribution?.offers.slice(previousCount) ?? []) {
     const store = STORE_CANDIDATES.find((c) => c.id === offer.storeId);
-    if (store) events.push({ kind: "message", id: "direct-offer:" + offer.id, shopId: store.id, text: store.name + (offer.status === "accepted" ? "とつながりました。" : "から連絡が届きました。") });
+    if (store && offer.status === "pending") events.push({ kind: "message", id: "direct-offer:" + offer.id, shopId: store.id, offerId: offer.id, freshness: "offer", text: store.name + "から連絡が届きました。" });
   }
-  if (after.bottlingAssignment?.version === 1) {
-    const old = new Map((before2.automation?.reservations ?? []).map((r) => [r.caskId, r]));
-    const reservations = after.automation?.reservations ?? [];
-    const finished = reservations.filter((r) => r.status === "completed" && old.get(r.caskId)?.status === "active");
-    if (finished.length && !reservations.some((r) => r.status === "active" || r.status === "paused")) events.push({ id: "bottling-finished:" + after.core.month + ":" + finished.map((r) => r.caskId).join(","), kind: "bottling-finished", text: "\u4EFB\u305B\u305F\u30D3\u30F3\u8A70\u3081\u304C\u3059\u3079\u3066\u7D42\u308F\u308A\u307E\u3057\u305F\u3002" });
-  }
-  // A relationship begins without shipping any bottles. Treat it as a short
-  // world event, not as a task that must be accepted.
-  const relatedBefore = new Set((before2.shop?.relations ?? []).map((r) => r.shopId + ":" + r.brandId));
-  for (const relation of after.shop?.relations ?? []) {
-    const key2 = relation.shopId + ":" + relation.brandId;
-    if (relation.shopId !== "department" && !relatedBefore.has(key2)) events.push({ id: "shop-connected:" + key2, kind: "message", shopId: relation.shopId, priority: 2, text: (SHOPS4?.find((shop) => shop.id === relation.shopId)?.name ?? relation.name ?? "取扱店") + "とつながりました。" });
-  }
-  const regionalContractsBefore = new Set((before2.regionalPartners?.contracts ?? []).map((c) => c.partnerId));
-  for (const contract of after.regionalPartners?.contracts ?? []) {
-    if (!regionalContractsBefore.has(contract.partnerId)) events.push({ id: "regional-connected:" + contract.partnerId, kind: "message", priority: 2, text: (tradingPartner(contract.partnerId)?.name ?? "地域の窓口") + "とつながりました。" });
-  }
+  // The committed connection already reveals its store on the sales board.
   // Only offers requiring a shipment decision (department / rare legacy saves)
   // are still shown as pending.
   const localBefore = new Set([before2.shop?.offer, ...(before2.shop?.pendingOffers ?? [])].filter(Boolean).map((o) => o.shopId + ":" + o.id));
   for (const offer of [after.shop?.offer, ...(after.shop?.pendingOffers ?? [])].filter(Boolean)) {
     const key2 = offer.shopId + ":" + offer.id;
-    if (!localBefore.has(key2)) events.push({ id: "shop-invitation:" + key2, kind: "message", shopId: offer.shopId, priority: 2, text: (SHOPS4?.find((shop) => shop.id === offer.shopId)?.name ?? offer.name ?? "取扱店") + "から申し出が届きました。" });
+    if (!localBefore.has(key2)) events.push({ id: "shop-invitation:" + key2, kind: "message", shopId: offer.shopId, offerId: offer.id, freshness: "offer", priority: 2, text: (SHOPS4?.find((shop) => shop.id === offer.shopId)?.name ?? offer.name ?? "取扱店") + "から申し出が届きました。" });
   }
   const regionalBefore = new Set((before2.regionalPartners?.offers ?? []).filter((o) => o.status === "pending").map((o) => o.id));
   for (const offer of after.regionalPartners?.offers ?? []) {
     if (offer.status !== "pending" || regionalBefore.has(offer.id)) continue;
-    events.push({ id: "regional-invitation:" + offer.id, kind: "message", priority: 2, text: (tradingPartner(offer.partnerId)?.name ?? "地域の窓口") + "から申し出が届きました。" });
+    events.push({ id: "regional-invitation:" + offer.id, offerId: offer.id, shopId: offer.partnerId, freshness: "offer", kind: "message", priority: 2, text: (tradingPartner(offer.partnerId)?.name ?? "地域の窓口") + "から申し出が届きました。" });
   }
   const beforeStaff = new Set(D.staffOpportunities(before2).map((o) => o.kind));
   for (const opportunity of D.staffOpportunities(after)) {
-    if (!beforeStaff.has(opportunity.kind)) events.push({ id: "staff-invitation:" + opportunity.kind, kind: "message", priority: 2, text: jobName(opportunity.kind) + "から声がかかりました。" });
+    if (!beforeStaff.has(opportunity.kind)) events.push({ id: "staff-invitation:" + opportunity.kind, job: opportunity.kind, freshness: "offer", kind: "message", priority: 2, text: jobName(opportunity.kind) + "から声がかかりました。" });
   }
   const knownDeliveries = new Set((before2.shop?.deliveries ?? []).map((d) => d.id));
   const department = (after.shop?.deliveries ?? []).filter((d) => !knownDeliveries.has(d.id) && d.shopId === "department" && d.month === after.core.month && d.count > 0);
-  for (const d of department) events.push({ id: "department-delivery:" + d.id, kind: "department-delivered", count: d.count, month: d.month, shopId: d.shopId, receiptId: d.id, releaseId: d.releaseId, productId: d.productId, revenue: d.revenue });
-  if (before2.usual?.reservation?.status === "active") {
-    const known3 = new Set(before2.core.casks.map((c) => c.id));
-    for (const c of after.core.casks) if (!known3.has(c.id)) events.push({ id: "fill:" + c.id, kind: "filled", count: 1 });
+  if (automatic && before2.usual?.reservation?.status === "active") {
+    const known = new Set(before2.core.casks.map(c => c.id));
+    for (const c of after.core.casks) if (!known.has(c.id)) events.push({
+      id:"fill:" + c.id, kind:"filled", caskId:c.id, litres:c.litres, count:1, freshness:"recent", month:after.core.month
+    });
+  }
+  const monthly = automatic && after.core.month !== before2.core.month;
+  if (monthly) {
+    const lastRelease = after.releases?.at(-1)?.id;
+    for (const b of after.automation?.lastBottlings ?? []) {
+      if (b.month !== after.core.month) continue;
+      events.push({id:"bottle:" + b.productId, kind:"bottled", productId:b.productId, count:b.count,
+        freshness:"recent", month:b.month, lastRelease,
+        ...(after.bottlingRoles?.version === 1 && b.mode === "age" ? {mode:"age", caskId:b.caskId, caskLabel:caskLabel2(b.caskId), remainingLitres:b.remainingLitres} : {})});
+    }
   }
   if (after.freeAging?.version === 1) {
-    const known3 = new Set((before2.releases ?? []).map((r) => r.productId));
-    for (const r of after.releases ?? []) if (!known3.has(r.productId)) {
-      const b = (after.automation?.lastBottlings ?? []).find((b2) => b2.productId === r.productId);
-      events.push({ id: "bottle:" + r.productId, kind: "bottled", count: r.bottles, ...b?.mode === "age" ? { mode: "age", caskId: b.caskId, caskLabel: caskLabel2(b.caskId), remainingLitres: b.remainingLitres } : {} });
-    }
+    if (!monthly) return events;
     for (const old of before2.core.products ?? []) if (old.stock > 0) {
       const p = after.core.products?.find((p2) => p2.id === old.id), r = after.releases?.find((r2) => r2.productId === old.id);
-      if ((after.productsById?.[old.id]?.listed ?? r?.listed) && (p ? p.stock === 0 : r?.status === "sold-out")) events.push({ id: "sold-out:" + old.id, kind: "sold-out", releaseId: r?.id, ...releaseLabel2(old.id) ? { releaseLabel: releaseLabel2(old.id) } : {} });
+      if ((after.productsById?.[old.id]?.listed ?? r?.listed) && (p ? p.stock === 0 : r?.status === "sold-out")) events.push({ id: "sold-out:" + old.id, kind: "sold-out", productId:old.id, freshness:"recent", month:after.core.month, releaseId: r?.id, ...releaseLabel2(old.id) ? { releaseLabel: releaseLabel2(old.id) } : {} });
     }
     return events;
   }
-  if (after.core.month !== before2.core.month) {
-    for (const b of after.automation?.lastBottlings ?? []) if (b.month === after.core.month) events.push({ id: "bottle:" + b.productId, kind: "bottled", count: b.count, ...after.bottlingRoles?.version === 1 && b.mode === "age" ? { mode: "age", caskId: b.caskId, caskLabel: caskLabel2(b.caskId), remainingLitres: b.remainingLitres } : {} });
+  if (monthly) {
     const orders = after.shopDemand?.lastOrders ?? [];
     const quiet = after.workPreferences?.version === 1, shipped = orders.reduce((n, o) => n + o.shipped, 0);
     if (quiet) {
-      if (shipped > 0) events.push({ id: "shipping:" + after.core.month, kind: "shipping", count: shipped });
-    } else if (orders.length) events.push({ id: "orders:" + after.core.month, kind: "orders", count: orders.reduce((n, o) => n + o.requested, 0), shipped, unmet: orders.reduce((n, o) => n + o.unmet, 0) });
+      if (shipped > 0) events.push({ id: "shipping:" + after.core.month, kind: "shipping", freshness:"recent", month:after.core.month, count: shipped });
+    } else if (orders.length) events.push({ id: "orders:" + after.core.month, kind: "orders", freshness:"recent", month:after.core.month, count: orders.reduce((n, o) => n + o.requested, 0), shipped, unmet: orders.reduce((n, o) => n + o.unmet, 0) });
     const sales = after.core.lastMonth;
     const count3 = (sales?.bottles ?? 0) - department.reduce((n, d) => n + d.count, 0), revenue = (sales?.revenue ?? 0) - department.reduce((n, d) => n + d.revenue, 0);
-    if (count3 > 0) events.push({ id: "sales:" + after.core.month, kind: "sales", count: count3, revenue: Math.max(0, revenue) });
+    if (count3 > 0) events.push({ id: "sales:" + after.core.month, kind: "sales", freshness:"recent", month:after.core.month, count: count3, revenue: Math.max(0, revenue) });
   }
   return events;
 }
 function noticeText(events) {
   if(events.length===1 && ["prologue", "milestone"].includes(events[0].kind))return events[0].text;
   const total2 = (kind2) => events.filter((e) => e.kind === kind2).reduce((a, e) => ({ count: a.count + (e.count ?? 0), revenue: a.revenue + (e.revenue ?? 0), shipped: a.shipped + (e.shipped ?? 0), unmet: a.unmet + (e.unmet ?? 0) }), { count: 0, revenue: 0, shipped: 0, unmet: 0 }), filled = total2("filled"), bottled = total2("bottled"), completed = events.filter((e) => e.kind === "bottled" && e.mode === "age"), completionCount = completed.reduce((n, e) => n + e.count, 0), sales = total2("sales"), orders = total2("orders"), shipping = total2("shipping");
-  return [...events.filter((e) => e.kind === "bottling-finished").map((e) => e.text), ...events.filter((e) => e.kind === "department-delivered").map((e) => "\u5927\u5C4B\u767E\u8CA8\u5E97\u3078" + e.count + "\u672C\u7D0D\u54C1\u3057\u307E\u3057\u305F\u3002"), filled.count ? "\u4ED5\u8FBC\u307F\u5B8C\u4E86 " + filled.count + "\u305F\u308B" : "", bottled.count > completionCount ? "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + (bottled.count - completionCount) + "\u672C" : "", ...completed.map((e) => "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + e.count + "\u672C" + (Number.isFinite(e.remainingLitres) ? " \xB7 " + (e.caskLabel ? e.caskLabel + " " : "") + "\u6B8B\u308A " + e.remainingLitres.toFixed(1) + "L" : "")), ...events.filter((e) => e.kind === "sold-out").map((e) => (e.releaseLabel ? e.releaseLabel + " " : Number.isInteger(e.releaseId) ? "\u767A\u58F2" + e.releaseId + " " : "") + "\u5B8C\u58F2"), sales.count ? "\u8CA9\u58F2 " + sales.count + "\u672C \xB7 \u5165\u91D1 \xA3" + sales.revenue.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : "", shipping.count ? "\u767A\u9001 " + shipping.count + "\u672C" : "", events.some((e) => e.kind === "orders") ? "\u6CE8\u6587 " + orders.count + "\u672C \xB7 \u767A\u9001 " + orders.shipped + "\u672C" + (orders.unmet ? " \xB7 \u672A\u767A\u9001 " + orders.unmet + "\u672C" : "") : "", events.filter((e) => e.kind === "message").reduce((best, e) => (e.priority ?? 0) >= (best?.priority ?? -1) ? e : best, null)?.text ?? ""].filter(Boolean).join(" / ");
+  return [filled.count ? "\u4ED5\u8FBC\u307F\u5B8C\u4E86 " + filled.count + "\u305F\u308B" : "", bottled.count > completionCount ? "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + (bottled.count - completionCount) + "\u672C" : "", ...completed.map((e) => "\u30D3\u30F3\u8A70\u3081\u5B8C\u4E86 " + e.count + "\u672C" + (Number.isFinite(e.remainingLitres) ? " \xB7 " + (e.caskLabel ? e.caskLabel + " " : "") + "\u6B8B\u308A " + e.remainingLitres.toFixed(1) + "L" : "")), ...events.filter((e) => e.kind === "sold-out").map((e) => (e.releaseLabel ? e.releaseLabel + " " : Number.isInteger(e.releaseId) ? "\u767A\u58F2" + e.releaseId + " " : "") + "\u5B8C\u58F2"), sales.count ? "\u8CA9\u58F2 " + sales.count + "\u672C \xB7 \u5165\u91D1 \xA3" + sales.revenue.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : "", shipping.count ? "\u767A\u9001 " + shipping.count + "\u672C" : "", events.some((e) => e.kind === "orders") ? "\u6CE8\u6587 " + orders.count + "\u672C \xB7 \u767A\u9001 " + orders.shipped + "\u672C" + (orders.unmet ? " \xB7 \u672A\u767A\u9001 " + orders.unmet + "\u672C" : "") : "", events.filter((e) => e.kind === "message").reduce((best, e) => (e.priority ?? 0) >= (best?.priority ?? -1) ? e : best, null)?.text ?? ""].filter(Boolean).join(" / ");
 }
 // Local v59: prologue is a presentation of already committed milestones.
 const PROLOGUE_TEXT = Object.freeze({
@@ -11567,14 +11571,24 @@ function prologueHint(s, room, prepared, soldPending, seen) {
   if(s.still.phase==="ready")return {key:"opening",text:monthLabel(0)+"、ずっと夢だった蒸留所を開いた。まずは原酒を造ってみよう。",hold:true};
   return null;
 }
-function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, clearTimer = clearTimeout, now = () => performance.now(), eligible = () => true, expired = () => false, eventCurrent = () => true }) {
+function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now, month = () => null, eligible = () => true, expired = () => false, eventCurrent = () => true }) {
   let current = null, timer2 = null, serial = 0, epoch = 0;
   const pending = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
   const stats = { received: 0, displayed: 0, discarded: 0, interrupted: 0 };
-  const priority = { prologue: -1, operation: 0, world: 1, shop: 2, milestone: 3, anniversary: 4, heritage: 5, ambient: 6 };
-  const fleeting = n => n.kind === "ambient" || n.kind === "heritage" || n.kind === "milestone" && n.startedOnce;
-  const key2 = (n) => n.kind === "operation" ? "operation:" + n.room : n.kind;
-  const allowed = (n) => safe() && (n.kind === "prologue" ? room2() === n.room : n.startedOnce || n.kind === "milestone" || n.kind === "anniversary" || (n.kind === "world" || n.kind === "shop" ? room2() === "sales" : room2() === n.room)) && eligible(n);
+  const priority = { prologue: -1, operation: 0, offer: 1, recent: 2, milestone: 3, world: 4, shop: 5, anniversary: 6, heritage: 7, ambient: 8 };
+  const key2 = n => n.kind;
+  const ephemeral = n => ["operation","recent","shop","world","heritage","ambient"].includes(n.kind);
+  const limit = n => n.kind === "anniversary" ? 13000 : n.kind === "recent" ? 3500 : n.duration;
+  function stale(n) {
+    if (expired(n)) return true;
+    if (n.kind === "prologue" || n.kind === "milestone" || n.kind === "offer") return false;
+    return room2() !== n.room || (ephemeral(n) && month() !== n.month) || now() - n.created >= limit(n);
+  }
+  const allowed = n => safe() && (n.kind === "milestone" || n.kind === "offer" || room2() === n.room) &&
+    (!(n.kind === "world" || n.kind === "shop") || room2() === "sales") && eligible(n);
+  function mayWait(n) {
+    return ["prologue","offer","anniversary"].includes(n.kind) || n.kind === "milestone" && !n.startedOnce;
+  }
   function stop() {
     if (timer2 !== null) clearTimer(timer2);
     timer2 = null;
@@ -11595,19 +11609,19 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   function update() {
     for (const [k,n] of pending) {
       if (n.events.some(e => !eventCurrent(e))) n.events = n.events.filter(eventCurrent);
-      if (!n.events.length || expired(n)) { pending.delete(k); stats.discarded++; }
+      if (!n.events.length || stale(n)) { pending.delete(k); stats.discarded++; }
     }
     const changed = current?.events.some(e => !eventCurrent(e));
-    const interrupted = current && (fleeting(current) || current.kind === "anniversary" || current.kind === "milestone") &&
-      [...pending.values()].some(n => priority[n.kind] < priority[current.kind] && allowed(n));
-    if (current && (interrupted || changed || !allowed(current) || expired(current))) {
+    const interrupted = current && [...pending.values()].some(n => allowed(n) &&
+      (priority[n.kind] < priority[current.kind] || n.kind === current.kind && !mayWait(current)));
+    if (current && (interrupted || changed || !allowed(current) || stale(current))) {
       const old = current, visible = now() - old.started;
       stop();
       stats.interrupted++;
       old.remaining = Math.max(0, (old.remaining ?? old.duration) - visible);
       old.resuming = true;
       if (changed) old.events = old.events.filter(eventCurrent);
-      if (!fleeting(old) && old.events.length && old.remaining > 0 && !expired(old)) retain2(old);
+      if (old.events.length && (mayWait(old) || changed && !interrupted && allowed(old)) && old.remaining > 0 && !stale(old)) retain2(old);
       else stats.discarded++;
     }
     if (current) return;
@@ -11618,8 +11632,10 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
     next.started = now();
     next.startedOnce = true;
     if (!next.resuming) stats.displayed++;
+    // Show and open the same currently actionable invitation.
+    if (next.kind === "offer") next.events = [next.events.at(-1)];
     const entries = next.kind === "world" ? [{ ...next.events[0], id: "world-display:" + next.serial }] : next.kind === "ambient" ? [{ ...next.events[0], kind: "message", id: "daily-display:" + next.serial }] : next.events;
-    const remaining2 = next.remaining ?? next.duration;
+    const remaining2 = Math.min(next.remaining ?? next.duration, next.kind === "anniversary" || ephemeral(next) ? Math.max(0, limit(next) - (now() - next.created)) : Infinity);
     show(noticeText(entries), entries, remaining2, next.kind, !next.resuming);
     if(Number.isFinite(remaining2)) timer2 = setTimer(() => {
       stop();
@@ -11635,25 +11651,27 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
       fresh.push(e);
       stats.received++;
     }
-    const groups = { prologue: [], operation: [], world: [], shop: [], milestone: [], anniversary: [], heritage: [], ambient: [] };
-    for (const e of fresh) groups[e.kind === "milestone" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
+    const groups = { offer: [], recent: [], prologue: [], operation: [], world: [], shop: [], milestone: [], anniversary: [], heritage: [], ambient: [] };
+    for (const e of fresh) groups[e.freshness === "offer" ? "offer" : e.freshness === "recent" ? "recent" : e.kind === "milestone" ? "milestone" : e.id.startsWith("anniversary:") ? "anniversary" : e.id.startsWith("heritage:") ? "heritage" : ["prologue","shop","ambient"].includes(e.kind) ? e.kind : e.id.startsWith("town:") ? "world" : "operation"].push(e);
     if(groups.prologue.length) {
       const e=groups.prologue.at(-1);
       if(current && current.kind!=="prologue") {
         const old=current; old.remaining=Math.max(0,(old.remaining??old.duration)-(now()-old.started)); old.resuming=true;
-        stop(); if(!fleeting(old) && old.remaining>0&&!expired(old))retain2(old);
+        stop(); if(mayWait(old) && old.remaining>0&&!stale(old))retain2(old);
       }
       retain2({kind:"prologue",events:[e],room:room2(),serial:++serial,duration:e.hold?Infinity:Math.max(6500,e.text.length*125)});
     }
-    for (const kind2 of ["operation", "world", "shop", "milestone", "anniversary", "heritage"]) if (groups[kind2].length) {
-      const entries = kind2 === "operation" ? groups[kind2] : [groups[kind2].at(-1)];
+    for (const kind2 of ["offer","operation","recent","world","shop","milestone","anniversary","heritage"]) if (groups[kind2].length) {
+      const entries = ["operation","recent","offer"].includes(kind2) ? groups[kind2] : [groups[kind2].at(-1)];
       stats.discarded += groups[kind2].length - entries.length;
       const length = noticeText(entries).length;
-      retain2({ kind: kind2, events: entries, room: room2(), serial: ++serial, duration: kind2 === "operation" ? 3500 : kind2 === "world" ? Math.max(6500, length * 90) : 6500 });
+      retain2({ kind: kind2, events: entries, room: room2(), created: now(), month: month(), serial: ++serial, duration: ["operation","recent","offer"].includes(kind2) ? 3500 : kind2 === "world" ? Math.max(6500, length * 90) : 6500 });
     }
     update();
+    // Only still-actionable notices may wait for a later display opportunity.
+    for (const [k,n] of pending) if (!mayWait(n)) {pending.delete(k); stats.discarded++;}
     if (groups.ambient.length) {
-      const n = { kind: "ambient", events: [groups.ambient.at(-1)], room: room2(), serial: ++serial, duration: 6e3 };
+      const n = { kind: "ambient", events: [groups.ambient.at(-1)], room: room2(), created: now(), month: month(), serial: ++serial, duration: 6e3 };
       if (!current && pending.size === 0 && allowed(n)) {
         retain2(n);
         update();
@@ -11664,6 +11682,9 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
   return {
     push,
     update,
+    invalidateOperations() {
+      if (current?.kind === "operation") {stop(); stats.discarded++;}
+    },
     clear() {
       stop();
       update();
@@ -19627,7 +19648,6 @@ var debugSkipJob = null;
 var debugSkipFeedback = "";
 var newNativeGame = (initialSeed = seed) => enableImmediateDepartment(enableRealityAging(newBottlingAssignmentDistillery(initialSeed)));
 var marketEditing = false;
-var marketMessageId = 0;
 var placementUI = placementEnabled ? createPlacementUI({ document, model: D, state: () => game, art: (p) => productArt(p), icon: symbolMarkup("store"), commit: commitPlacement, render: () => {
   render2();
   schedule();
@@ -19668,9 +19688,6 @@ var marketUI = createMarketUI({
     modal = { kind: "stockist", shopId: shopId4, ...D.regionalDeliveryPartners(game).some((p) => p.id === shopId4) ? { regional: true } : {} };
     render2();
     schedule();
-  },
-  announce: (text2) => {
-    if (text2) automaticNews.push([{ id: "market-message:" + ++marketMessageId, kind: "message", priority: 1, text: text2 }]);
   },
   announceSaved: (text2) => {
     const status = $2("market-action-status");
@@ -19717,7 +19734,7 @@ function prepareDistillation(start) {
   countdown.start((finishCountdown) => act(start, () => distillRoom.clearPrepared(), null, { finishCountdown, paused: false, ...(openingClockPending(game) ? { time: 0 } : {}) }));
 }
 function ordinaryNoticeSafe() {
-  return sessionActive && !!game && !modal && !document.hidden && !runtimeHalted && !fundsExhausted(game) && (preview || canSave) && !marketEditing && !countdown.active && game.tastingId === null && !game.decisions.length && !game.trade.offer && generationState()?.phase !== "review" && $2("storage-notice").hidden && $2("generation-notice").hidden && !m0.isOpen;
+  return !lifecycleParked && !lifecycleChecking && sessionActive && !!game && !modal && !document.hidden && !runtimeHalted && !fundsExhausted(game) && (preview || canSave) && !marketEditing && !countdown.active && game.tastingId === null && !game.decisions.length && !game.trade.offer && generationState()?.phase !== "review" && $2("storage-notice").hidden && $2("generation-notice").hidden && !m0.isOpen;
 }
 var prologueSeen=new Set(), prologueDesired=null, prologueSoldBefore=false, prologueSalePending=false;
 function resetPrologue(s,fresh) {
@@ -19785,6 +19802,7 @@ function noteRepeatedInput(target) {
 document.addEventListener("pointerdown", e => {
   if (!sessionActive || e.isPrimary === false) return;
   noticePointer = {id:e.pointerId, x:e.clientX, y:e.clientY, drag:false};
+  if (!e.target?.closest?.("#automatic-news,#shop-dialogue-notice,#automatic-news-close")) automaticNews.invalidateOperations();
   noteRepeatedInput(e.target);
 }, true);
 document.addEventListener("pointermove", e => {
@@ -19803,13 +19821,32 @@ for (const type of ["pointerup","pointercancel","lostpointercapture"])
   window.addEventListener(type, releaseNoticePointer, true);
 window.addEventListener("blur", () => { if (noticePointer) { resetNoticeInput(); automaticNews.update(); } });
 document.addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === " ") noteRepeatedInput(e.target);
+  if (e.key === "Enter" || e.key === " ") {
+    if (!e.target?.closest?.("#automatic-news,#shop-dialogue-notice,#automatic-news-close")) automaticNews.invalidateOperations();
+    noteRepeatedInput(e.target);
+  }
 }, true);
+function noticeEventCurrent(e, state) {
+  if (!state) return false;
+  if (e.freshness === "recent" && e.month !== state.core.month) return false;
+  if (e.kind === "filled") return state.core.casks.some(c => c.id === e.caskId && c.litres === e.litres);
+  if (e.kind === "bottled") {
+    const p = state.core.products.find(p => p.id === e.productId);
+    return !!p && !p.sold && state.releases?.at(-1)?.id === e.lastRelease && placementInventory(state, p.id).hand > 0;
+  }
+  if (e.freshness !== "offer") return true;
+  if (e.job) return D.staffOpportunities(state).some(o => o.kind === e.job);
+  if (e.id.startsWith("shop-invitation:"))
+    return [state.shop?.offer, ...(state.shop?.pendingOffers ?? [])].some(o => o && o.id === e.offerId && o.shopId === e.shopId);
+  if (e.id.startsWith("regional-invitation:"))
+    return state.regionalPartners?.offers.some(o => o.id === e.offerId && o.partnerId === e.shopId && o.status === "pending");
+  return state.localDistribution?.offers.some(o => o.id === e.offerId && o.storeId === e.shopId && o.status === "pending");
+}
 var automaticNews = scopedNotices({
   room: () => room,
+  month: () => game?.core.month,
   safe: ordinaryNoticeSafe,
-  eventCurrent: e => !e.id.startsWith("shop-invitation:department:") ||
-    !!game && shopOffers().some(o => o.shopId === "department" && e.id === "shop-invitation:department:" + o.id),
+  eventCurrent: e => noticeEventCurrent(e, game),
   expired: (n) => {
     if(n.kind==="milestone" && !n.startedOnce) return distilleryPresentation.matureSeen;
     if(n.kind==="prologue")return n.events[0].id!=="prologue:"+prologueDesired || (n.events[0].id==="prologue:sold" && game?.core.month>n.events[0].month+1);
@@ -19823,7 +19860,8 @@ var automaticNews = scopedNotices({
   },
   eligible: n => {
     if (n.kind === "prologue" && arrival && room === "distill") return false;
-    if (n.kind === "shop") return game.still.phase === "ready" && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry);
+    if (n.kind === "world") return quietNoticeSafe();
+    if (n.kind === "shop") return quietNoticeSafe() && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry);
     if (["ambient","heritage","anniversary","milestone"].includes(n.kind)) return quietNoticeSafe();
     return true;
   },
@@ -19896,6 +19934,8 @@ function updateImportantTop() {
 }
 function noticeTarget(events) {
   for (const e of events) {
+    if (!noticeEventCurrent(e, game)) continue;
+    if (e.job && e.freshness === "offer") return {kind:"staff", job:e.job};
     const dailyStage=MAP_DAILY_STAGES[e.eventId];
     if(dailyStage&&game&&dailyStage<=mapViewMax()&&dailySceneMatches(e.eventId,game.seed,game.core.month))return {kind:"daily-map",stage:dailyStage};
     const caskId = e.caskId;
@@ -19913,6 +19953,11 @@ function activateNotice() {
   const target = noticeTarget(automaticNews.events);
   automaticNews.clear();
   if (!target || modal) return;
+  if (target.kind === "staff") {
+    const offer = staffOfferModal(target.job);
+    if (offer) {stopClock(); modal = offer; render2();}
+    return;
+  }
   if(target.kind==="daily-map"){
     setMapBrowse({...currentMapBrowse(),stage:target.stage,selectedShop:null});
     openDailyMap();return;
@@ -21876,7 +21921,7 @@ function schedule(continuing = false) {
         return;
       }
       if (saved) {
-        const notices = automaticEvents(beforeStep, game, caskName, (id3) => soldOutLabel(game, id3, beforeStep));
+        const notices = automaticEvents(beforeStep, game, caskName, (id3) => soldOutLabel(game, id3, beforeStep), true);
         const advancedMonth = game.core.month === beforeStep.core.month + 1;
         const dailyAllowed = advancedMonth && !notices.some((e) => e.id.startsWith("town:")) && dialogueProjection.read(game)?.month !== game.core.month && !game.shop.offer && !game.trade.offer && !game.decisions.length;
         const visibleMessages = addDailyEvent(notices, beforeStep, game, { allow: dailyAllowed, recent: distilleryPresentation.ids }).map((e) => e.kind === "ambient" ? { ...e, sourceLabel: generationName(generationState()?.id ?? 1) + "のつぶやき" } : e);
@@ -21965,7 +22010,7 @@ async function actMarket(fn) {
     return true;
   } catch (error) {
     restoreCommitted();
-    storageNotice(error.message);
+    marketUI.showIssue(error.message);
     render2();
     schedule();
     return false;
@@ -23299,7 +23344,7 @@ function render2() {
   const banner = $2("generation-notice");
   banner.hidden = !gen || gen.phase === "working";
   banner.textContent = gen?.phase === "last-batch" ? "最後の仕込み · " + monthLabel(gen.fixedMonth + 12) + "\u307E\u3067" : gen?.phase === "review" ? generationName(gen.id) + "\u306E\u6B69\u307F\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002" : "";
-  const businessNotice = ["operation","world","shop","prologue"].includes(automaticNews.active);
+  const businessNotice = ["operation","offer","recent","world","shop","prologue"].includes(automaticNews.active);
   if (businessNotice) { pauseLastThought(); pauseArrival(); }
   const thought = businessNotice ? "" : finalBatchThought(gen) || arrivalThought();
   const topImportantShown = updateImportantTop(gen);
@@ -24426,7 +24471,7 @@ async function handleModal(e) {
         room = "sales";
       }, () => {
         deliveryNotice = "";
-        message(target.returnModal || target.returnProductId !== null ? "" : "翌月5本納品");
+        message(target.returnModal || target.returnProductId !== null || !game.department.interests.some(i => i.pendingDelivery?.productId === id3) ? "" : "翌月5本納品");
       });
     }
     return;
@@ -24445,7 +24490,7 @@ async function handleModal(e) {
     modal.deliveryCount = null;
     deliveryNotice = "";
     await act((s) => D.deliverShop(s, id3, n, shopId4, shopId4 === "department" ? q.selectionId : void 0), null, () => {
-      if (shopId4 === "department") deliveryNotice = "\u7FCC\u67085\u672C\u7D0D\u54C1";
+      if (shopId4 === "department" && game.department.interests.some(i => i.selectionId === q.selectionId && i.pendingDelivery?.productId === id3)) deliveryNotice = "\u7FCC\u67085\u672C\u7D0D\u54C1";
       else {
         const receipt = game.shop.deliveries.at(-1);
         deliveryNotice = receipt.count + "\u672C\u7D0D\u54C1\n" + unit4(receipt.revenue) + " \u5165\u91D1";
@@ -24551,6 +24596,7 @@ async function handleModal(e) {
 function suspend() {
   if (lifecycleParked) return;
   lifecycleParked = true;
+  automaticNews.update();
   lifecycleEpoch++;
   resetNoticeInput();
   pauseLastThought();

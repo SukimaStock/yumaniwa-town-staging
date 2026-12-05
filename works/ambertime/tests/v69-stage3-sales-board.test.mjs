@@ -134,6 +134,17 @@ test('correcting a department selection clears its warning and retains unrelated
   await h.click({marketPlace:'department'});
   assert.equal(h.ui.diagnostics().editing,null,'fewer than five bottles must remain blocked');
   assert.match(h.root.innerHTML,/手元に5本必要/);
+  await h.click({marketPortion:'5'});
+  assert.doesNotMatch(h.root.innerHTML,/手元に5本必要/);
+  await h.click({marketPlace:'department'});
+  h.replace(initial);
+  h.ui.update({visible:true,sessionActive:true});
+  assert.doesNotMatch(h.root.innerHTML,/手元に5本必要/,'inventory change dismisses the invalid quantity');
+  h.replace(scarce);
+  await h.click({marketPlace:'department'});
+  h.ui.update({visible:false,sessionActive:true});
+  h.ui.update({visible:true,sessionActive:true});
+  assert.doesNotMatch(h.root.innerHTML,/手元に5本必要/,'reopening the board cannot replay the last error');
   const external='資金を残して停止しています。';
   h.ui.update({visible:true,sessionActive:true,notice:external});
   await h.click({marketRelease:String(h.productId)});

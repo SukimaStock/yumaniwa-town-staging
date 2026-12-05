@@ -92,7 +92,8 @@ test('actual displays, stable seasons, scarcity, reload and same-seed distillery
     results.push([seed,draws,shown.length,new Set(shown).size,shown.filter(id=>mapped.has(id)).length]);
   }
   assert.deepEqual(results.map(r=>r[1]), [206,190,194,187,187]);
-  assert.deepEqual(results.map(r=>r[2]), [159,144,154,152,150]);
+  // Missed operation feedback no longer occupies the following month; its daily line may show.
+  assert.deepEqual(results.map(r=>r[2]), [161,145,157,155,150]);
   t.diagnostic('seed, opportunities, shown, distinct, mapped: '+JSON.stringify(results));
 });
 
