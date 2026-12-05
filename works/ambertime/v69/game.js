@@ -5461,8 +5461,22 @@ function mapSceneryButterflies(scenery, weatherSeed=1) {
     return [`<span class="map-scenery-butterfly" data-scenery-partner="${esc8(partner.id)}" style="left:${x / SIZE * 100}%;top:${y / SIZE * 100}%;width:${8 / SIZE * 100}%;height:${8 / SIZE * 100}%"><svg viewBox="0 0 8 8" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="map-scenery-drift"><g class="map-scenery-wings"><path fill="#eac17c" d="M0 0h2v4H0zM2 2h2v4H2zM6 0h2v4H6z"/><path fill="#6e4560" d="M4 2h2v4H4z"/></g></g></svg></span>`];
   }).join("");
 }
+// Shared 12 × 8 side view. Each cell is one stop on the sprite grid.
+const truckColors = { k: "#37363c", o: "#705548", h: "#d4ad79", w: "#a78968", c: "#9a6651",
+  g: "#adc1b1", s: "#617977", m: "#96897a", l: "#f4d6a1" };
+const truckPixels = [
+  ".ooooo......",
+  "ohhhhho.kk..",
+  "owwwwwooccko",
+  "owwwwwoogsgk",
+  "owwwwwooccck",
+  "okookoooockl",
+  ".kmkookokmkk",
+  ".kkk....kkk."
+].map((row,y) => [...row].map((cell,x) => cell === "." ? "" :
+  `<rect x="${x}" y="${y}" width="1" height="1" fill="${truckColors[cell]}"/>`).join("")).join("");
 function dispatchTruckGroup(distance = 0) {
-  return `<g class="map-truck" style="--drive:${distance}px"><path fill="#715748" d="M0 0h4v3H0z"/><path fill="#e7c899" d="M4 1h2v2H4z"/><path fill="#353542" d="M1 3h1v1H1zM4 3h1v1H4z"/></g>`;
+  return `<g class="map-truck" style="--drive:${distance}px" shape-rendering="crispEdges">${truckPixels}</g>`;
 }
 function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smokeActive = false) {
   if (!layer) return;
@@ -5475,7 +5489,7 @@ function syncSceneryLayer(layer, scenery, active2 = true, weatherSeed = 1, smoke
       // A near view follows the departure longer. Wide maps show only the depot exit.
       const distance = scenery.stage === 4 ? 16 : 6;
       const cell = scenery.stage === 4 ? MAP_CELL : 1;
-      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell})">${dispatchTruckGroup(distance / cell)}</g></svg>`);
+      layer.insertAdjacentHTML("beforeend", `<svg class="map-dispatch" aria-hidden="true" viewBox="0 0 144 144" preserveAspectRatio="none"><g transform="translate(${x+w} ${y+h}) scale(${cell / 2})">${dispatchTruckGroup(2 * distance / cell)}</g></svg>`);
     }
     layer.dataset.shipment = shipment;
   }
@@ -9836,15 +9850,15 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     const y = row.top + row.height / 2;
     if (y < clip.top || y >= clip.bottom) return;
     const scale = parseFloat(root2.style.getPropertyValue("--market-scale")) || 1;
-    const cell = Math.max(2, Math.round(4 * scale));
-    const width = cell * 6, height = cell * 4;
+    const cell = Math.max(1, Math.round(2 * scale));
+    const width = cell * 12, height = cell * 8;
     const roadWidth = shop.clientWidth;
     const lane = doc.createElement("span");
     lane.className = "market-truck-lane";
     lane.setAttribute("aria-hidden", "true");
     lane.dataset.shopId = shopId;
     Object.assign(lane.style, { position: "absolute", left: "0", right: "0", top: "calc(50% - " + height / 2 + "px)", height: height + "px" });
-    lane.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 6 4" shape-rendering="crispEdges" focusable="false">${dispatchTruckGroup()}</svg>`;
+    lane.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 12 8" shape-rendering="crispEdges" focusable="false">${dispatchTruckGroup()}</svg>`;
     truckLane?.remove();
     truckLane = lane;
     shop.append(lane);
@@ -22561,9 +22575,9 @@ function mapVisualBounds(id3, p) {
   return p?.bounds ?? mapObservationBounds(worldMapStage)[id3] ?? null;
 }
 function mapCursor(bounds, selected = true) {
-  if (!bounds) return "";
+  if (!selected || !bounds) return "";
   const [x, y, w, h] = bounds;
-  return '<span class="' + (selected ? "map-selection-cursor" : "map-place-affordance") + '" aria-hidden="true" style="left:' + (x - 2) / 144 * 100 + "%;top:" + (y - 2) / 144 * 100 + "%;width:" + (w + 4) / 144 * 100 + "%;height:" + (h + 4) / 144 * 100 + '%"></span>';
+  return '<span class="map-selection-cursor" aria-hidden="true" style="left:' + (x - 2) / 144 * 100 + "%;top:" + (y - 2) / 144 * 100 + "%;width:" + (w + 4) / 144 * 100 + "%;height:" + (h + 4) / 144 * 100 + '%"></span>';
 }
 function mapSalesMarkup(data, selected) {
   return data.pins.map((p) => {
