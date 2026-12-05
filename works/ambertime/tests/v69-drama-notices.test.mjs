@@ -129,7 +129,9 @@ test('visible notices on the formal entry respect touch gestures and survive a g
     });
     async function enter(){
       await page.goto(url+'?debug=1');await page.locator('#entry-continue').click();
-      await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.regionalDeliveries);
+      // The old fixture becomes visible to debug readers before its rules
+      // migration finishes. Compare both sessions at the same committed boundary.
+      await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.department?.immediateVersion === 1);
       for(let i=0;i<12 && await page.locator('#action-dialog').evaluate(el=>el.open);i++){
         const next=page.locator('[data-action="map-continue"]');
         await (await next.isVisible()?next:page.locator('#close-dialog')).click();
@@ -137,6 +139,7 @@ test('visible notices on the formal entry respect touch gestures and survive a g
     }
     await enter();
     const before=await page.evaluate(()=>window.amberPlacement.snapshot());
+    assert.equal(before.operations.filter(op=>op.key==='enable-immediate-department').length,1);
     const el=page.locator('#automatic-news');
     async function push(id,kind='ambient'){
       await page.evaluate(({id,kind})=>window.noticeTest.push([{id,kind,text:id}]),{id,kind});

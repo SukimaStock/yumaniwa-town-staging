@@ -35,7 +35,7 @@ test('new mash choice survives resume and map navigation reveals the requested s
     await page.locator('#open-world-map').click();
     for (let step = 0; step < 4; step++) await page.locator('[data-m0="stage-prev"]').click();
     await page.locator('.m0-pin[data-m0-shop="town-liquor"]').click();
-    await page.locator('[data-room="sales"]:visible').first().click();
+    await page.locator('.m0-report [data-m0="trade"]').click();
     await page.waitForFunction(() => document.querySelector('.market-stage-label')?.textContent === '近所'
       && document.querySelector('.market-map-selected')?.dataset.marketShop === 'town-liquor');
     assert.equal(await page.locator('.market-map-selected').count(), 1);
