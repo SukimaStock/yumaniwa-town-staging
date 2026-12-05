@@ -1,0 +1,92 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f4d11df6e07006c69afd58c77fed2371609c70034ca62762eb2dde4ecf94756a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-notice-freshness-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Expire stale AmberTime notices before showing or resuming them.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f38c6a70be41bcb38b3e76dd52e50f3500a25c58",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-notice-freshness-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Fresh actions, valid business and context-bound ambient presentations."
+    ],
+    "ownerDecisions": [
+      "2026-12-05 author notice freshness implementation brief, sections 01–11; Staging only."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iPhone unlock, app switch, map and room transitions and bursts of sales actions."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert notice presentation changes.",
+    "outOfScope": [
+      "Production, other works, changes to prices or past transaction outcomes."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Keep notification lifetime out of saved model and journal."
+    ],
+    "alternativesRejected": [
+      "Notification history UI",
+      "One expiry time for all messages"
+    ],
+    "boundaryCases": [
+      "First bottle and milestone; extended absence; invalidated inventory, cask, job and offer; preserved mandatory decisions."
+    ],
+    "testPlan": [
+      "Baseline vs revised cases A and B, seeded clock/state, UI interruption, long save and economic regression."
+    ],
+    "problem": "Queued and interrupted notices can outlive the action and referenced objects.",
+    "currentContract": "Automatic and dialogue notices queue and restore previous duration.",
+    "whyExistingIsInsufficient": "Pending notices are not uniformly revalidated before rendering.",
+    "design": "Use presentation-only freshness by kind, current target checks, interruption and bounded retention.",
+    "migration": "No formal save migration.",
+    "compatibility": "Keep all business records, histories and recovery behavior.",
+    "promotionRisk": "Staging only. Real-device verification remains separate."
+  }
+}
