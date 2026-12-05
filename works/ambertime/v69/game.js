@@ -13696,6 +13696,7 @@ __export(partner_orders_exports, {
   departmentStatus: () => departmentStatus,
   distillStep: () => distillStep3,
   enableBottlingScope: () => enableBottlingScope,
+  recordFundsStop: () => recordFundsStop,
   enableImmediateDepartment: () => enableImmediateDepartment,
   enableRealityAging: () => enableRealityAging,
   enableShopProfiles: () => enableShopProfiles,
@@ -17446,6 +17447,20 @@ function reconcileTradeHistory(s) {
   j.trade.relationship.startedMonth = start;
   return action6(j, "reconcile-trade-start");
 }
+// Record the first warning and, if necessary, the point at which sales cannot
+// fund another month. The existing month operation still owns every sale and cost.
+function recordFundsStop(s, waiting) {
+  const key = waiting ? "funds-wait" : "funds-warning";
+  assert17(waiting ? s.fundsWarning === true && !waitingForFunds(s) : !s.fundsWarning, "資金の記録を確認してください。");
+  assert17(s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "帳面がいっぱいです。");
+  const next = clone8(s);
+  next.fundsWarning = true;
+  next.operations.push({key, value:{progress:shopProgress(s)}});
+  return next;
+}
+function waitingForFunds(s) {
+  return s?.fundsWarning === true && s.operations.at(-1)?.key === "funds-wait";
+}
 function reserve5(s) {
   return s.core.casks.reduce((n, c) => n + bottleQuote(s.core, c.id).cost, 0) + (s.core.spirit ? (usualMode(s) && s.usual.reservation?.status === "active" ? ECONOMY_PARAMETERS.casks[s.usual.reservation.recipe.type].cost : Math.min(...Object.values(ECONOMY_PARAMETERS.casks).map((c) => c.cost))) + Math.floor((s.still.phase === "distilling" ? ECONOMY_PARAMETERS.baseLitres + ECONOMY_PARAMETERS.extraLitres : s.core.spirit.litres) / ECONOMY_PARAMETERS.bottleLitres) * ECONOMY_PARAMETERS.bottlingCost : 0);
 }
@@ -17684,6 +17699,7 @@ function tickDistillery4(s, expectedMonth = s.core.month, { legacyFunds = false,
     maybeOffer4(j);
     maybeShopOffer(j, monthlyTimingMode(s) ? { ...s, core: { ...s.core, month: j.core.month } } : j);
   }
+  if (j.fundsWarning && j.core.month === expectedMonth + 1 && !belowReserve) delete j.fundsWarning;
   if (reachesThree && j.core.month === expectedMonth + 1) j.realityAging.matureMonth = j.core.month;
   const firstBrandHold = boundary.held && !s.operations.some(op => op.key === "month" && op.value?.holdForBrand === true);
   return action6(j, "month", { ...(firstBrandHold ? {holdForBrand:true} : {}), progress: s.still.phase === "distilling" ? s.still.distillation.progress : null, ...(salesMonth ? { fundsSales: true } : {}), ...(finishRemainders && j.automation?.lastBottlings?.some(b => b.mode === "age" && j.automation.reservations.some(r => r.caskId === b.caskId && r.status === "active")) ? { finishRemainders: true } : {}) });
@@ -17729,6 +17745,10 @@ function applyOperation(s, o, context) {
     case "enable-shop-profiles":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       return enableShopProfiles(s, o.value);
+    case "funds-warning":
+    case "funds-wait":
+      if (o.value.progress !== null) s = progress4(s, o.value.progress);
+      return recordFundsStop(s, o.key === "funds-wait");
     case "enable-immediate-department":
       if (o.value.progress !== null) s = progress4(s, o.value.progress);
       return enableImmediateDepartment(s);
@@ -19583,7 +19603,7 @@ var room = "distill";
 var selectedProductId = null;
 var userPaused = false;
 var runtimeHalted = false;
-var approvedSalesMonth = null;
+
 var modal = null;
 var timer = null;
 var generation = 0;
@@ -21635,7 +21655,7 @@ function fundsExhausted(s) {
     return q.count > 0 && s.core.cash >= (partialMode(s) ? ECONOMY_PARAMETERS.bottlingCost : q.cost);
   });
 }
-var hasMonthlyWork = () => game && !fundsExhausted(game) && !openingClockPending(game) && (game.core.casks.length > 0 || game.core.products.some((p) => p.stock > 0) || game.still.phase === "distilling" || D.usualNeedsClock(game) || D.generationNeedsClock(game));
+var hasMonthlyWork = () => game && !waitingForFunds(game) && !fundsExhausted(game) && !openingClockPending(game) && (game.core.casks.length > 0 || game.core.products.some((p) => p.stock > 0) || game.still.phase === "distilling" || D.usualNeedsClock(game) || D.generationNeedsClock(game));
 var blocked5 = () => lifecycleParked || lifecycleChecking || marketUI.presentingDispatch || versionedStorage.pending || !sessionActive || !game || openingClockPending(game) || countdown.active || generationState()?.phase === "review" || !preview && !canSave || userPaused || runtimeHalted || heldRange() || manualDistilling() && room !== "distill" || document.hidden || scene2.isDistillCompletion(game.core.spirit?.id) || marketEditing || modal !== null || game.tastingId !== null || game.decisions.length > 0 || game.trade.offer !== null;
 // v24: A store or regional contact becomes available without a separate
 // acceptance chore. Stock remains on hand until the player ships/allocates it.
@@ -21814,28 +21834,33 @@ function schedule(continuing = false) {
         const recallBeforeSupply = pendingRecall;
         const prepared = applyAutoSupplyBeforeMonth(game);
         let progressed;
-        try { progressed = D.tickDistillery(prepared, expectedMonth, { fundsSales: approvedSalesMonth === expectedMonth }); }
+        try { progressed = D.tickDistillery(prepared, expectedMonth, { fundsSales: game.fundsWarning === true }); }
         catch (error) {
           if (prepared === game) throw error;
           pendingRecall = recallBeforeSupply;
           console.warn("補充を行わず月を進めます:", error?.message ?? error);
-          progressed = D.tickDistillery(game, expectedMonth, { fundsSales: approvedSalesMonth === expectedMonth });
+          progressed = D.tickDistillery(game, expectedMonth, { fundsSales: game.fundsWarning === true });
         }
         // If the month could not advance, do not commit delegated moves.
         if (progressed.core.month === before2 && prepared !== beforeMonth) {
           pendingRecall = recallBeforeSupply;
-          progressed = D.tickDistillery(beforeMonth, expectedMonth, { fundsSales: approvedSalesMonth === expectedMonth });
+          progressed = D.tickDistillery(beforeMonth, expectedMonth, { fundsSales: game.fundsWarning === true });
         }
         game = progressed;
         // Apply only after a successful month transition. Older saves retain
         // their historic operations; only new operations are appended here.
         if (game.core.month === before2 + 1) game = autoWelcomeConnections(game);
         elapsed = 0;
-        approvedSalesMonth = null;
         if (!game.decisions.length && generationState()?.phase !== "review" && (game.core.month === before2 || game.core.cash < reserve5(game))) {
-          runtimeHalted = true;
-          userPaused = true;
-          message("資金が少なくなりました。時間を止めています。");
+          if (!fundsExhausted(game) && !game.fundsWarning) {
+            game = D.recordFundsStop(game, false);
+            runtimeHalted = true;
+            userPaused = true;
+            message("資金が少なくなりました。時間を止めています。");
+          } else if (game.fundsWarning && game.core.month === before2) {
+            game = D.recordFundsStop(game, true);
+            message("資金を確認してください。帳面から店をたためます。");
+          }
         }
         saved = await save();
         if (!saved) {
@@ -22458,7 +22483,10 @@ function closeModal() {
   }
   if (modal?.kind === "decision") {
     const first = game.decisions[0];
-    if (first?.eventId === "funds") act(s => D.chooseDistillery(s, first.caskId, "review-funds"), () => {
+    if (first?.eventId === "funds") act(s => {
+      const reviewed = D.chooseDistillery(s, first.caskId, "review-funds");
+      return reviewed.fundsWarning ? reviewed : D.recordFundsStop(reviewed, false);
+    }, () => {
       modal = null;
       message("資金が少なくなりました。時間を止めています。");
       runtimeHalted = true;
@@ -22747,7 +22775,7 @@ function syncModal() {
   } else if (kind2 === "ledger") {
     title = "\u5E33\u9762";
     body = (fundsExhausted(game) ? '<p class="quiet">' + exhaustedNotice + " これまでの記録を読めます。</p>" : "") + ledgerView();
-    actions = (fundsExhausted(game) ? button("店をたたむ", "close-distillery") : "") + button("\u9589\u3058\u308B", "cancel");
+    actions = (fundsExhausted(game) || waitingForFunds(game) ? button("店をたたむ", "close-distillery") : "") + button("\u9589\u3058\u308B", "cancel");
   } else if (kind2 === "ledger-recipe" || kind2 === "ledger-cask" || kind2 === "ledger-recipe-comparison") {
     title = kind2 === "ledger-recipe" ? "\u4ED5\u8FBC\u307F" : kind2 === "ledger-cask" ? "\u305F\u308B" : "\u6BD4\u3079\u308B";
     body = kind2 === "ledger-recipe" ? ledgerRecipeDetail() : kind2 === "ledger-cask" ? ledgerCaskDetail() : ledgerRecipeComparison();
@@ -23392,7 +23420,7 @@ function render2() {
   $2("sales-empty").hidden = game.core.products.some((p) => p.stock > 0);
   const last = game.core.lastMonth;
   $2("sales-result").textContent = last ? monthLabel(last.month) + " " + last.bottles + "\u672C\n\u58F2\u4E0A " + money(last.revenue) : "";
-  $2("toggle-time").textContent = exhausted ? "時間は止まりました" : !preview && !canSave ? "\u4FDD\u5B58\u5F85\u3061" : userPaused || runtimeHalted || heldRange() ? phase === "distilling" && !atLimit ? "\u84B8\u7559\u3092\u518D\u958B\u3059\u308B" : "\u6642\u9593\u3092\u9032\u3081\u308B" : "\u6642\u9593\u3092\u6B62\u3081\u308B";
+  $2("toggle-time").textContent = exhausted || waitingForFunds(game) ? "時間は止まりました" : !preview && !canSave ? "\u4FDD\u5B58\u5F85\u3061" : userPaused || runtimeHalted || heldRange() ? phase === "distilling" && !atLimit ? "\u84B8\u7559\u3092\u518D\u958B\u3059\u308B" : "\u6642\u9593\u3092\u9032\u3081\u308B" : "\u6642\u9593\u3092\u6B62\u3081\u308B";
   const clockPending = openingClockPending(game);
   $2("time-controls").hidden = clockPending || tasting2 || !!modal;
   $2("v42-menu-time").hidden = clockPending;
@@ -23590,7 +23618,6 @@ $2("toggle-time").addEventListener("click", async () => {
     runtimeHalted = false;
     userPaused = false;
   } else userPaused = !userPaused;
-  approvedSalesMonth = userPaused ? null : game.core.month;
   if (!userPaused) offerPresentation.continue();
   await save();
   render2();
@@ -23687,7 +23714,7 @@ async function handleModal(e) {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled || !modal) return;
   const a = b.dataset.action, id3 = Number(b.dataset.id), kind2 = modal.kind;
-  if (kind2 === "ledger" && a === "close-distillery" && fundsExhausted(game)) {
+  if (kind2 === "ledger" && a === "close-distillery" && (fundsExhausted(game) || waitingForFunds(game))) {
     recallScenePlayer.open({
       mode: "closing",
       title: "店をたたむ",
@@ -24668,7 +24695,6 @@ async function installSession(session, { fresh = false } = {}) {
   runtimeHalted = false;
   lastSaveError = null;
   distillRoom.reset();
-  approvedSalesMonth = null;
   scene2.resetMotion();
   marketUI.reset();
   m0.reset();
