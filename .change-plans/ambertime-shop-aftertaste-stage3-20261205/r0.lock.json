@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4b352154efff5dbd5160ae2cee6f177400d3bd3202e7af38d28325f5637353d2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-shop-aftertaste-stage3-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Complete the 21 ordinary shopkeeper replies with the fourteen approved cases.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "a3d40cd3f3e4e1778b87de45047b82ac8cbbde8d",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/experiments/hand-and-place/v03/REPORT.md",
+      "works/ambertime/design/store-market-main.md",
+      "works/ambertime/design/world-network.md",
+      "works/ambertime/design/flavor-feedback-0254.md",
+      "works/ambertime/design/shop-dialogue-v02-20261107/REPORT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-shop-aftertaste-stage3-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-aftertaste*.test.mjs",
+      "works/ambertime/design/aftertaste-stage3.md"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Add the fourteen approved partner replies and reuse existing committed sales and notification windows."
+    ],
+    "ownerDecisions": [
+      "Author Stage 3 instruction, 14 specified lines, approved staging implementation and merge."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check actual bottle and box, authored shop name and text, ordinary shop dialogue and shelf controls, quiet sales room and reading on physical iPhone."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert Stage 3 without invalidating previous saved records or Stage 1/2 scenes.",
+    "outOfScope": [
+      "Production, unlisted shops, economic effects, new consumer models or UI."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Extend the established mechanism and preserve legacy-reader compatibility."
+    ],
+    "alternativesRejected": [
+      "Random consumer simulation",
+      "General notification queue persistence"
+    ],
+    "boundaryCases": [
+      "Stage 1 saves, no retroactive replies, wholesale receipt, automated-only supply, shop-specific profile and age, simultaneous candidates, normal shop conversation, resale, expiration, restart and generational handover."
+    ],
+    "testPlan": [
+      "Exercise all 21 stores, play styles, six density scenarios, long careers, old/new formal save readers and exact model parity."
+    ],
+    "problem": "Fourteen ordinary stockists have no later reply.",
+    "currentContract": "Seven active shop replies, formal save validation, shared dialogue and economic model.",
+    "whyExistingIsInsufficient": "The fourteen additional authored cases are not deployed.",
+    "design": "Use existing shop-specific condition and dialogue definitions and bounded receipt verification.",
+    "migration": "Keep Stage 1 and 2 data and old-reader round trips. No retrospective generation.",
+    "compatibility": "Keep all business and historical records, ordinary conversations, existing UI and recovery paths.",
+    "promotionRisk": "Staging only. Real-device verification remains separate."
+  }
+}
