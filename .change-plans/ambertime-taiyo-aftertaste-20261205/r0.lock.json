@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4eee2cff9644a9d4600fdef4344358bcda3d09937ba0a99aa0e8a50773e7a4df",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-taiyo-aftertaste-20261205",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Let Taiyo diner recount one customer response after a confirmed smoky release sale.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "eddff627da88400a0d9fbb5c123839c661ebbaa0",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/experiments/hand-and-place/v03/REPORT.md",
+      "works/ambertime/design/store-market-main.md",
+      "works/ambertime/design/world-network.md",
+      "works/ambertime/design/flavor-feedback-0254.md",
+      "works/ambertime/design/shop-dialogue-v02-20261107/REPORT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-taiyo-aftertaste-20261205/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/**",
+      "works/ambertime/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "One post-sale dialogue for r-valley, derived from confirmed release-specific facts, using existing dialogue and stockist display."
+    ],
+    "ownerDecisions": [
+      "Author implementation brief dated 2026-12-05 sections 1–17 authorizes this one scene, conditional delivery, specified text, tests and safe staging merge."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, work-local AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, OPERATIONS.md. No production approval."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Small screens, exact release artwork after sellout, shop interaction, room switching, lock/resume; physical iPhone feel and adoption remain with author."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this work change on staging, retaining compatibility with old records.",
+    "outOfScope": [
+      "Production, other shops, economic effects, new customer simulations, dedicated queues or extra UI."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone feel and author adoption."
+    ],
+    "hqDecisions": [
+      "Use a minimal compatible introduction boundary and shared shop dialogue projection; stop if save compatibility cannot be ensured."
+    ],
+    "alternativesRejected": [
+      "Random consumer simulation",
+      "General notification queue persistence"
+    ],
+    "boundaryCases": [
+      "No sale, wholesale, other shop, non-smoky, no manual placement, failed commit, old save, reload, sale month, stale or repeated toast, succession."
+    ],
+    "testPlan": [
+      "Compare same seed/state/actions against baseline; verify actual sale provenance, release art, expiry, rollback, restoration and long play; run existing notices, dialogue, sales UI and save regressions."
+    ],
+    "problem": "Confirmed sales provide no later glimpse of a diner tasting the delivered release.",
+    "currentContract": "Regional direct sales, existing shelf operations and notifications retain current semantics.",
+    "whyExistingIsInsufficient": "Regional stockist information currently has no corresponding delayed shop conversation.",
+    "design": "Derive one durable response from eligible committed facts, show transiently in the next month or following month only when safe.",
+    "migration": "Use compatible introduction boundary without retrospectively converting previous sales or changing formal save version/keys.",
+    "compatibility": "Economics, random state, operations, recurring sales, other shop text and existing save restoration retain existing semantics.",
+    "promotionRisk": "Staging only. Real-device verification remains separate."
+  }
+}
