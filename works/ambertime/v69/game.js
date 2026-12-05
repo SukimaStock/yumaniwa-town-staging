@@ -11632,6 +11632,8 @@ function scopedNotices({ room: room2, safe, show, hide, setTimer = setTimeout, c
     next.started = now();
     next.startedOnce = true;
     if (!next.resuming) stats.displayed++;
+    // Show and open the same currently actionable invitation.
+    if (next.kind === "offer") next.events = [next.events.at(-1)];
     const entries = next.kind === "world" ? [{ ...next.events[0], id: "world-display:" + next.serial }] : next.kind === "ambient" ? [{ ...next.events[0], kind: "message", id: "daily-display:" + next.serial }] : next.events;
     const remaining2 = Math.min(next.remaining ?? next.duration, next.kind === "anniversary" || ephemeral(next) ? Math.max(0, limit(next) - (now() - next.created)) : Infinity);
     show(noticeText(entries), entries, remaining2, next.kind, !next.resuming);

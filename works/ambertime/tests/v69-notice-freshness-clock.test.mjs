@@ -51,3 +51,10 @@ test('a hidden but unresolved offer survives, while resolved offers and old anni
   q.clear();q.push([item('anniversary:20')]);h.safe=false;q.update();
   h.time+=120000;h.safe=true;q.update();assert.equal(q.active,null);
 });
+
+test('simultaneous offers expose only the destination named on screen',()=>{
+  const h=fixture(),q=h.queue;
+  q.push([item('department',{freshness:'offer'}),item('staff',{freshness:'offer'})]);
+  assert.equal(h.shown.at(-1),'staff');
+  assert.deepEqual(q.events.map(e=>e.id),['staff']);
+});
