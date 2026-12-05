@@ -18811,7 +18811,7 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       return [{event,index,month:event.month,manual:manualBottleKeys.has(log[index].key)}];
     });
     const bottled = routine(bottleWork,row => row.manual);
-    if (bottled && bottled.event !== inherited)
+    if (bottled && bottled.event !== inherited && bottled.event !== bottles[0])
       add('ordinary-bottling',bottled,'bottling',bottled.manual ? 'ビンを一本ずつ並べた。' : 'ビンが棚に並んだ。',
         artCask(bottled.event),{eventId:bottled.event.id});
     const recipes = new Map();
@@ -18935,21 +18935,6 @@ function buildBRecallViews(edition, sourceGame, sourceHistory) {
       const years = Math.floor(months/12), remainder = months%12;
       const tenure = (years ? years+'年' : '') + (remainder ? remainder+'か月' : '');
       add('tenure',finish,'quiet','この蒸留所で'+tenure+'過ごした。');
-    }
-    add('quiet-return',finish,'quiet','');
-    const ending = film.at(-1);
-    ending.silent = true;
-    // Use the release operation, not its month: two generations can share a month.
-    const release = sourceGame.releases?.find(r => inEra(timeline.releaseOperations?.get(r.id)));
-    const brand = release && sourceGame.brands?.find(b => b.id === release.brandId);
-    if (brand) {
-      const roomBeat = ending.beats[0];
-      const bottleBeat = {...roomBeat, durationMs: roomBeat.durationMs - 750, bottle: {
-        brand: {name:brand.name, bottle:brand.bottle, label:brand.label},
-        profile:release.profile, age:release.age
-      }};
-      roomBeat.durationMs = 750;
-      ending.beats.push(bottleBeat);
     }
     return film;
   } catch (error) {
@@ -19091,8 +19076,6 @@ var RECALL_DEBUG_SCENES = Object.freeze([
 var legacyArt = Object.freeze({ cask:"bottling", bottle:"bottling", counter:"sale", distant:"arrival", street:"arrival", visitor:"visit", distillery:"visit", letter:"inquiry", shop:"delivery", supermarket:"delivery", neutral:"delivery" });
 var STYLES = `
 .at-recall-player{box-sizing:border-box;color:#f0e6c8;background:#19141e;border:0;padding:0;width:min(360px,100vw);max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;font-family:AmberMisaki,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;box-shadow:none}
-.at-recall-player[data-bottle]{padding:12px;border:var(--pixel) solid #858995;background:#2e3143;box-shadow:var(--pixel) var(--pixel) #19141e}
-.at-recall-player[data-bottle] .at-recall-picture{padding:0}
 .at-recall-player[data-intro]{background:transparent}
 .at-recall-player[data-intro]>*{visibility:hidden}
 .at-recall-player[data-intro=last] .at-recall-picture,.at-recall-player[data-intro=first] .at-recall-picture{visibility:visible;pointer-events:none}
@@ -19138,7 +19121,9 @@ var STYLES = `
 .at-keepsake .keepsake-title{font-size:1.1em;color:#704823;letter-spacing:.04em}
 .at-keepsake h3{font:inherit;font-size:1.18em;margin:2px 0}
 .at-keepsake .keepsake-period{font-size:.86em}
-.at-keepsake canvas{margin:9px auto;border:3px solid #725437;box-sizing:content-box;background:#302a28}
+.at-keepsake canvas,.at-keepsake .keepsake-package{display:block;margin:9px auto}
+.at-keepsake canvas[hidden],.at-keepsake .keepsake-package[hidden]{display:none}
+.at-keepsake .keepsake-package svg{display:block;width:96px!important;height:96px!important;margin:auto;image-rendering:pixelated}
 .at-keepsake .keepsake-brand{margin:0 auto 7px;max-width:100%;font:inherit;color:#453023;overflow-wrap:anywhere;line-height:1.2}
 .at-keepsake .keepsake-brand[hidden]{display:none}
 .at-keepsake dl{margin:0 auto 8px;border-block:2px solid #ab8b60;padding:4px 0;text-align:left}
@@ -19148,7 +19133,7 @@ var STYLES = `
 .at-recall-player[data-keepsake] header{padding-block:3px}
 .at-recall-player[data-keepsake] nav{padding-block:2px 5px}
 .at-recall-player[data-keepsake] [data-recall-action=pending]{margin-bottom:5px}
-@media(max-height:620px){.at-recall-player .at-keepsake{padding-block:7px}.at-keepsake canvas{margin-block:6px}}
+@media(max-height:620px){.at-recall-player .at-keepsake{padding-block:7px}.at-keepsake canvas,.at-keepsake .keepsake-package{margin-block:6px}.at-keepsake .keepsake-package svg{width:72px!important;height:72px!important}}
 /* The player controls progression; animations only run inside the current cut. */
 .at-recall-player,.at-recall-player *{animation:none!important;transition:none!important}
 `;
@@ -19168,15 +19153,14 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
   dialog.className = "at-recall-player";
   dialog.setAttribute("aria-labelledby", "at-recall-title");
   dialog.innerHTML = `<header><h2 id="at-recall-title" tabindex="-1"></h2><span data-recall-counter aria-label="\u5834\u9762\u756A\u53F7"></span></header>
- <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas><span class="at-recall-bottle" hidden></span></button>
- <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
+ <button type="button" class="at-recall-picture" data-recall-action="picture" aria-label="\u6B21\u306E\u5834\u9762\u3078"><canvas width="120" height="72" aria-hidden="true"></canvas></button>
+ <article class="at-keepsake" hidden aria-labelledby="at-keepsake-generation"><p class="keepsake-title" lang="en">AmberTime</p><h3 id="at-keepsake-generation"></h3><p class="keepsake-period"></p><span class="keepsake-package" role="img" hidden></span><canvas width="32" height="32" role="img"></canvas><p class="keepsake-brand" hidden></p><dl></dl></article>
  <div class="at-recall-caption" aria-live="polite" aria-atomic="true"><p data-recall-date></p><p data-recall-beat-cue aria-hidden="true"></p><p data-recall-sentence></p></div>
  <button type="button" data-recall-action="pending" hidden>\u5F15\u304D\u7D99\u3050\u7533\u3057\u51FA\u3092\u898B\u308B</button>
  <nav aria-label="\u56DE\u60F3\u306E\u5834\u9762"><button type="button" data-recall-action="previous">\u623B\u308B</button><button type="button" data-recall-action="toggle" aria-label="一時停止">Ⅱ</button><button type="button" data-recall-action="next">\u6B21\u3078</button></nav>
  <button type="button" data-recall-action="close" hidden>歩みへ戻る</button>`;
   document2.body.append(dialog);
   const $3 = (q) => dialog.querySelector(q), picture = $3(".at-recall-picture"), canvas = $3("canvas");
-  const bottlePanel = picture.querySelector(".at-recall-bottle");
   const previous = $3('[data-recall-action="previous"]'), forward = $3('[data-recall-action="next"]');
   const plaque = $3(".at-keepsake"), portrait = plaque.querySelector("canvas");
   let index = 0, playing = [], mode = "debug", onComplete = null, onPending = null, returnFocus = null, finishing = false;
@@ -19259,21 +19243,11 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const clip = clips[beat], changed = beat !== activeBeat;
       if (changed) {
         activeBeat = beat;
-        const bottle = clip.bottle;
-        bottlePanel.hidden = !bottle;
-        canvas.hidden = !!bottle;
-        dialog.toggleAttribute("data-bottle", !!bottle);
-        if (bottle) {
-          bottlePanel.innerHTML = completedBottleArt(bottle.brand, "standard", bottle.profile, bottle.age, esc3);
-          picture.setAttribute("aria-label", bottle.brand.name + "。次の場面へ");
-        } else {
-          picture.setAttribute("aria-label", "次の場面へ");
-        }
         $3('[data-recall-sentence]').textContent = view.silent || clip.fadeCaption ? '' : view.sentence;
         $3('[data-recall-date]').textContent = view.silent || clip.fadeCaption ? '' : (clip.date ?? view.date);
         $3('[data-recall-beat-cue]').textContent = view.silent ? '' : (clip.cue || '');
       }
-      if (!clip.bottle && (!reduced || changed)) {
+      if (!reduced || changed) {
         const ms = reduced ? 1999 : Math.min(1999, rest / durations[beat] * 1999);
         drawScene(ctx,{...view,...clip,art:clip.art||view.art},ms);
         if (mode === "closing" && clip.lightsOut) {
@@ -19367,7 +19341,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
     dialog.toggleAttribute("data-keepsake", !!keepsake);
     plaque.hidden = !keepsake;
     if (keepsake) {
-      dialog.removeAttribute("data-bottle");
       stopRecallAnimation();
       duration = elapsed = 0;
       updateToggle();
@@ -19387,8 +19360,16 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       const caption = plaque.querySelector(".keepsake-brand");
       caption.hidden = !brand;
       caption.textContent = brand?.name ?? "";
+      const packagePanel = plaque.querySelector(".keepsake-package");
+      const release = keepsake.portrait.release;
+      packagePanel.hidden = !release;
+      portrait.hidden = !!release;
+      packagePanel.replaceChildren();
       const ctx = portrait.getContext("2d");
-      if (brand) {
+      if (release) {
+        packagePanel.innerHTML = packageArt(release.profile, brand, "standard", release.age);
+        packagePanel.setAttribute("aria-label", keepsake.artLabel);
+      } else if (brand) {
         const image = sprite(brandArt(0, brand));
         const scale = Math.floor(Math.min(portrait.width / image.width, portrait.height / image.height));
         const w = image.width * scale, h = image.height * scale;
@@ -19484,9 +19465,6 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       holdMs:Number.isFinite(v.holdMs)?Math.max(0,v.holdMs):null, role:v.role||'legacy' }));
     if (options.keepsake) playing.push({date:"",sentence:"",scene:"neutral",keepsake:options.keepsake});
     dialog.removeAttribute("data-keepsake");
-    dialog.removeAttribute("data-bottle");
-    bottlePanel.hidden = true;
-    canvas.hidden = false;
     plaque.hidden = true;
     mode = nextMode;
     onComplete = options.onComplete ?? null;
@@ -19519,6 +19497,11 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
           dialog.dataset.intro = "quiet";
           audioPhase("quiet");
           afterIntro(1000, () => {
+            // The portrait palette only distinguishes refill from fresh wood.
+            if ((options.casks.first.type === "refill") === (options.casks.last.type === "refill")) {
+              start();
+              return;
+            }
             drawCask("first", options.casks.first);
             afterIntro(2000, start);
           });
@@ -20868,7 +20851,21 @@ function generationKeepsake(state, history, id) {
   }
   const brand = keepsakeBrand(state, history, id);
   const portrait = brand ? {art:"brand-bottle", brand:{id:brand.id, name:brand.name, bottle:brand.bottle, label:brand.label}} : {art:"quiet"};
-  const artLabel = brand ? brand.name + "のビン" : "蒸留室";
+  if (brand && Array.isArray(state.operations)) {
+    const timeline = verifiedTimeline(state, state.operations.length);
+    // Two generations can bottle in the same month. Use the actual release operation.
+    const from = id === 1 ? -1 : timeline.handovers.get(id - 1);
+    const until = timeline.handovers.get(id) ?? (state.generations.active.id === id ? state.operations.length : null);
+    if (Number.isInteger(from) && Number.isInteger(until)) {
+      const release = state.releases.find(row => {
+        const index = timeline.releaseOperations?.get(row.id);
+        return Number.isInteger(index) && from < index && index < until;
+      });
+      if (release?.brandId === brand.id && packageFamily(release.profile))
+        portrait.release = {profile:release.profile, age:release.age};
+    }
+  }
+  const artLabel = brand ? brand.name + (portrait.release ? "のビンと箱" : "のビン") : "蒸留室";
   const stores = history ? generationNewStores(state, history.events, id).length : null;
   return {
     name:generationName(id) + "の歩み",

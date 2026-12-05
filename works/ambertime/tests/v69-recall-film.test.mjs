@@ -14,12 +14,13 @@ async function launch() {
     document:{documentElement:{dataset:{}},dispatchEvent(){}}});
   vm.runInContext('globalThis.window=globalThis;'+a+b,ctx);
   await vm.runInContext(bundle.replace(cut,`
+    generationName = String;
     shopName = id => SHOPS4.find(x=>x.id===id)?.name ?? id;
     globalThis.tools={
       read(id){return readSession(amberTimePreviewCasesA[id] || amberTimePreviewCasesB[id],
         {enabled:true,restore:D.restoreDistillery,monthMs:PARALLEL_PARAMETERS2.monthMs,stepMs:PARALLEL_PARAMETERS2.distillStepMs});},
       edition(s,id){return s.recallRecord.completed.find(e=>e.generation===id) || prepareRecall(s.recallRecord,s.game);},
-      build:buildBRecallViews, timeline:verifiedTimeline
+      build:buildBRecallViews, timeline:verifiedTimeline, keepsake:generationKeepsake
     };return;
     ${cut}`),ctx);
   return ctx.tools;
@@ -34,7 +35,7 @@ test('real v8 current review combines home, shops and wholesale, advances in ord
   const before = JSON.stringify(s), film = api.build(edition,s.game,s.historyRecord);
   const tags = roles(film);
   for (const tag of ['first-fill','first-bottle','home-shelf','home-sale','new-shop','shop-shelf','regional-delivery',
-    'visit','aging','fills-total','bottles-total','sales-total','last-cask','quiet-return']) assert.ok(tags.includes(tag),tag);
+    'visit','aging','fills-total','bottles-total','sales-total','last-cask','tenure']) assert.ok(tags.includes(tag),tag);
   assert.ok(film.length >= 18);
   assert.ok(elapsed(film)>=60000 && elapsed(film)<=125000);
   for (let i=1;i<film.length;i++) {
@@ -71,16 +72,29 @@ test('handover presentation is identical to a later ledger replay, including sam
       return index > start && index < edition.boundary.operationIndex;
     });
     const brand = mixed.game.brands.find(b => b.id === release.brandId);
-    const ending = film.at(-1);
-    assert.equal(ending.role, 'quiet-return');
-    assert.equal(ending.beats[0].art, 'quiet');
-    assert.equal(ending.beats.at(-1).bottle.brand.name, brand.name);
-    assert.equal(ending.beats.at(-1).bottle.brand.label, brand.label);
-    assert.equal(ending.beats.at(-1).bottle.brand.bottle, brand.bottle);
-    assert.deepEqual(ending.beats.at(-1).bottle.profile, release.profile);
+    assert.ok(film.every(view => view.role !== 'quiet-return' && view.beats.every(beat => !beat.bottle)));
+    const {portrait} = api.keepsake(mixed.game,mixed.historyRecord,edition.generation);
+    assert.equal(portrait.brand.name, brand.name);
+    assert.equal(portrait.brand.label, brand.label);
+    assert.equal(portrait.brand.bottle, brand.bottle);
+    assert.deepEqual(portrait.release.profile, release.profile);
+    assert.equal(portrait.release.age, release.age);
   }
   const before = JSON.stringify(api.build(first,mixed.game,mixed.historyRecord));
   assert.equal(JSON.stringify(api.build(first,mixed.game,mixed.historyRecord)),before);
+});
+
+test('sparse legacy evidence never borrows a box or brand from another generation',async () => {
+  const api = await launch(), {game,historyRecord} = api.read('national-successor');
+  const first = api.keepsake(game,historyRecord,1);
+  assert.ok(first.portrait.release);
+  const missingProfile = {...game, releases:game.releases.map((r,i) => i ? r : {...r,profile:null})};
+  const legacy = api.keepsake(missingProfile,historyRecord,1);
+  assert.equal(legacy.portrait.brand.id,first.portrait.brand.id);
+  assert.equal(legacy.portrait.release,undefined);
+  assert.equal(api.keepsake(game,historyRecord,2).portrait.art,'quiet');
+  const missingLog = api.keepsake({...game, operations:[]},historyRecord,1);
+  assert.equal(missingLog.portrait.release,undefined);
 });
 
 // Isolate the projection for styles with no shipped formal save. These are

@@ -33,7 +33,10 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await page.addInitScript(on => {
       localStorage.setItem('ambertime-bgm-preferences-v1',JSON.stringify({on,volume:32}));
       window.phases=[];
+      window.caskPhases=[];
       new MutationObserver(records=>{
+        const intro=document.querySelector('.at-recall-player')?.dataset.intro;
+        if (intro) window.caskPhases.push(intro);
         if (!window.lastCaskShown && records.some(r=>r.target.matches('.at-recall-player[data-intro="last"]')))
           window.lastCaskShown=performance.now();
       }).observe(document,{attributes:true,attributeFilter:['data-intro'],subtree:true});
@@ -62,11 +65,11 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     assert.ok(Number.isFinite(started));
     const savedOperations = await page.evaluate(() => window.amberPlacement.snapshot().operations.length);
     assert.equal(await intro.getAttribute('data-intro-cask'), '20');
-    await page.waitForFunction(() => document.querySelector('.at-recall-player[open]')?.dataset.intro === 'first');
-    assert.equal(await intro.getAttribute('data-intro-cask'), '2');
     await next.waitFor();
+    // Both evidenced casks use the identical refill portrait.
+    assert.equal(await page.evaluate(()=>window.caskPhases.includes('first')),false);
     assert.equal(await page.evaluate(() => window.amberPlacement.snapshot().operations.length), savedOperations);
-    assert.ok(await page.evaluate(() => performance.now()) - started >= 7600);
+    assert.ok(await page.evaluate(() => performance.now()) - started >= 5700);
     const phases=await page.evaluate(()=>window.phases);
     assert.deepEqual(phases.map(p=>p[0]),['fade','quiet']);
     assert.ok(phases[0][1] - started >= 2600);
@@ -83,30 +86,24 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     assert.match(await player.locator('[data-recall-counter]').innerText(),/^1 \/ /);
     const total=Number((await player.locator('[data-recall-counter]').innerText()).split('/')[1]);
     for(let n=1;n<total-1;n++)await next.click();
-    const bottlePanel = player.locator('.at-recall-bottle');
-    await bottlePanel.waitFor({state:'visible'});
-    await toggle.click();
+    assert.match(await player.locator('[data-recall-sentence]').innerText(),/過ごした/);
     const debut=JSON.parse(record).game.brands[0];
-    assert.equal(await bottlePanel.locator('.first-bottle-finished-name').textContent(), debut.name);
-    assert.equal(await bottlePanel.locator('.first-bottle-base .package-box').count(), 1);
-    assert.equal(await bottlePanel.locator('.first-bottle-assembly').evaluate(el=>el.offsetWidth),144);
-    assert.equal(await player.locator('.at-keepsake').isVisible(),false);
-    assert.equal(await player.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(46, 49, 67)');
     await next.click();
     assert.equal(await next.innerText(),'次の代へ');
     const plaque=player.locator('.at-keepsake');
     assert.equal(await plaque.locator('h3').innerText(),'初代の歩み');
     assert.equal(await page.locator("body").getAttribute("data-room"),"distill");
-    const text=await plaque.innerText(), image=await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL());
+    const text=await plaque.innerText(), image=await plaque.locator('.keepsake-package').innerHTML();
     assert.equal(await plaque.locator('.keepsake-brand').innerText(), debut.name);
-    assert.equal(await plaque.locator('canvas').getAttribute('aria-label'), debut.name+'のビン');
+    assert.equal(await plaque.locator('.keepsake-package').getAttribute('aria-label'), debut.name+'のビンと箱');
+    assert.equal(await plaque.locator('.keepsake-package .package-box').count(),1);
     const facts=JSON.parse(record).historyRecord.generations.find(row=>row.id===1);
     const values=await plaque.locator('dd').allTextContents();
     assert.equal(values.length,5);
     assert.deepEqual([values[0],values[1],values[2],values[4]],
       [facts.totals.filled+'たる',facts.totals.bottled.toLocaleString('ja-JP')+'本',
         facts.totals.sold.toLocaleString('ja-JP')+'本',facts.estate.casks+'たる']);
-    for (const [width,height] of [[360,568],[375,620],[390,680],[430,740]]) {
+    for (const [width,height] of [[390,844],[360,568],[375,620],[390,680],[430,740]]) {
       await page.setViewportSize({width,height});
       const box=await plaque.boundingBox();
       assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=width+1 && box.y+box.height<=height+1);
@@ -168,7 +165,7 @@ for (const bgmOn of [true, false]) test('recall entrance, chapter controls and s
     await tap('[data-action="history-generation"][data-id="1"]');
     await tap('[data-action="history-keepsake"]');
     assert.equal(await plaque.innerText(),text);
-    assert.equal(await plaque.locator('canvas').evaluate(canvas=>canvas.toDataURL()),image);
+    assert.equal(await plaque.locator('.keepsake-package').innerHTML(),image);
     assert.equal(await next.innerText(),'歩みへ戻る');
     await next.click();
     assert.equal(await page.evaluate(()=>window.amberPlacement.snapshot().operations.length),beforeReplay);

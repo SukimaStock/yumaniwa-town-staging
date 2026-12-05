@@ -1073,14 +1073,14 @@ details[open]>summary>.pixel-disclosure>[data-symbol=chevronDown]{display:inline
 #action-dialog[data-kind=first-bottle-complete] #dialog-body{overflow:auto}
 #action-dialog[data-kind=first-bottle-complete] #dialog-actions{display:none}
 #action-dialog[data-kind=first-bottle-complete] .first-bottle-complete{width:100%;text-align:center}
-#action-dialog[data-kind=first-bottle-complete] .first-bottle-proceed,.at-recall-player .at-recall-bottle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:232px;padding:13px 8px;background:transparent;border:0;box-shadow:none}
+#action-dialog[data-kind=first-bottle-complete] .first-bottle-proceed{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:232px;padding:13px 8px;background:transparent;border:0;box-shadow:none}
 #action-dialog[data-kind=first-bottle-complete] .first-bottle-proceed:focus-visible{outline:3px solid #e4bc66;outline-offset:-4px}
-:is(#action-dialog,.at-recall-player) .first-bottle-assembly{position:relative;display:block;width:144px;height:144px;max-width:100%;flex:none}
-:is(#action-dialog,.at-recall-player) .first-bottle-assembly>span{position:absolute;inset:0;display:block}
-:is(#action-dialog,.at-recall-player) .first-bottle-assembly svg{display:block;width:100%;height:100%;image-rendering:pixelated}
+#action-dialog .first-bottle-assembly{position:relative;display:block;width:144px;height:144px;max-width:100%;flex:none}
+#action-dialog .first-bottle-assembly>span{position:absolute;inset:0;display:block}
+#action-dialog .first-bottle-assembly svg{display:block;width:100%;height:100%;image-rendering:pixelated}
 #action-dialog .first-bottle-base{animation:first-bottle-arrive 150ms steps(2,end) both}
 #action-dialog .first-bottle-label{animation:first-bottle-apply-label 250ms steps(5,end) 150ms both}
-:is(#action-dialog,.at-recall-player) .first-bottle-finished-name{max-width:100%;overflow-wrap:anywhere;text-align:center;font-size:16px!important;line-height:24px!important}
+#action-dialog .first-bottle-finished-name{max-width:100%;overflow-wrap:anywhere;text-align:center;font-size:16px!important;line-height:24px!important}
 @keyframes first-bottle-arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes first-bottle-apply-label{from{opacity:0;transform:translateX(15px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){
@@ -1093,7 +1093,7 @@ details[open]>summary>.pixel-disclosure>[data-symbol=chevronDown]{display:inline
 /* The native 36px !important bottle rule must be overridden only in A5 previews. */
 #action-dialog .first-brand-preview-bottle svg[data-codea="bottle"]{width:94px!important;height:94px!important}
 #action-dialog .first-brand .first-brand-choice-art svg[data-codea="bottle"]{width:36px!important;height:36px!important}
-:is(#action-dialog,.at-recall-player) .first-bottle-base svg[data-codea="bottle"]{width:100%!important;height:100%!important}
+#action-dialog .first-bottle-base svg[data-codea="bottle"]{width:100%!important;height:100%!important}
 @media(max-height:620px){
  #action-dialog .first-brand-preview-bottle svg[data-codea="bottle"]{width:78px!important;height:78px!important}
 }
