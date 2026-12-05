@@ -25160,7 +25160,14 @@ function paintEntry() {
   $2("entry-transfer").hidden = !debugEnabled || preview || entryView !== "title" || entrySnapshot?.kind !== "empty" || busy;
   $2("entry-confirm-copy").textContent = entrySnapshot?.raw !== null || entrySnapshot?.legacy.length ? "\u4ECA\u306E\u8A18\u9332\u3092\u6D88\u3057\u3066\u3001\u306F\u3058\u3081\u304B\u3089\u904A\u3073\u307E\u3059\u304B\uFF1F" : "\u65B0\u3057\u3044\u84B8\u7559\u6240\u3092\u59CB\u3081\u307E\u3059\u3002";
 }
-async function showTitle() {
+let lastTitleTransition = null;
+async function showTitle(reason) {
+  if (debugEnabled) lastTitleTransition = {
+    reason, from: entryView, wasPlaying: sessionActive,
+    navigation: performance.getEntriesByType("navigation")[0]?.type ?? null,
+    discarded: typeof document.wasDiscarded === "boolean" ? document.wasDiscarded : null,
+    documentStart: performance.timeOrigin
+  };
   entryOperation = "title-inspect";
   sessionActive = false;
   stopClock();
@@ -25221,7 +25228,7 @@ async function startNew() {
   return true;
 }
 function cancelEntry() {
-  if (!sessionEntry.cancel()) return;
+  if (sessionActive || !sessionEntry.cancel()) return;
   if (entryReturn) {
     let compared = false;
     try {
@@ -25246,7 +25253,7 @@ function cancelEntry() {
     paintEntry();
     render2();
     schedule();
-  } else showTitle();
+  } else showTitle("entry-back");
 }
 var sessionEntry = createSessionEntry({
   storage: () => versionedStorage,
@@ -25340,14 +25347,20 @@ async function updateLocalSaveNamesV35(entry) {
 }
 
 async function enterSession(kind2) {
-  if (!entrySnapshot || sessionEntry.busy) return false;
+  if (sessionActive || !entrySnapshot || sessionEntry.busy) return false;
   if (kind2 === "continue") entryOperation = "continue";
   clearEntryDiagnostic();
   entryIntent = kind2;
   if (kind2 === "continue") {
+    const snapshot = entrySnapshot, epoch = lifecycleEpoch;
+    const stillEntering = () => !sessionActive && snapshot === entrySnapshot && entryIntent === kind2;
     try {
-      entrySnapshot = await updateLocalSaveNamesV35(entrySnapshot);
+      const updated = await updateLocalSaveNamesV35(snapshot);
+      if (!stillEntering()) return false;
+      entrySnapshot = updated;
+      if (epoch !== lifecycleEpoch || lifecycleParked) { paintEntry(); return false; }
     } catch (error) {
+      if (!stillEntering()) return false;
       // All failed name updates leave the original formal record unchanged.
       entryMessage = "店名を更新できませんでした。元のセーブは残っています。" + (debugEnabled ? error?.message ?? "" : "");
       paintEntry();
@@ -25378,8 +25391,8 @@ $2("entry-begin").addEventListener("click", () => enterSession("new"));
 $2("entry-continue").addEventListener("click", () => enterSession("continue"));
 $2("entry-back").addEventListener("click", cancelEntry);
 $2("entry-recheck").addEventListener("click", () => {
-  sessionEntry.cancel();
-  showTitle();
+  if (sessionActive || !sessionEntry.cancel()) return;
+  showTitle("entry-recheck");
 });
 $2("local-export").hidden = !debugEnabled || preview;
 if (debugEnabled) $2("local-export").addEventListener("click", () => {
@@ -25401,7 +25414,8 @@ if (debugEnabled) $2("entry-load-file").addEventListener("change", async (e) => 
       ? sessionText(restored.game, restored.userPaused, restored.elapsed, restored.caskSlots, restored.recentLedger, restored.historyRecord, restored.recallRecord)
       : text2;
     await versionedStorage.commit(null, store => writeCandidate(store, SAVE_KEY, null, candidate));
-    await showTitle();
+    if (entry !== entrySnapshot || entryView !== "title" || sessionActive) return;
+    await showTitle("debug-import");
     entryMessage = monthLabel(restored.game.core.month) + "\u306E\u8A18\u9332\u3092\u8AAD\u307F\u8FBC\u307F\u307E\u3057\u305F\u3002\u300C\u3064\u3065\u304D\u304B\u3089\u300D\u3067\u518D\u958B\u3067\u304D\u307E\u3059\u3002";
   } catch (error) {
     if (entryView !== "title") return;
@@ -25503,12 +25517,13 @@ $2("recovery-export").addEventListener("click", () => {
   if (!$2("recovery").hidden && raw != null) exportRaw(raw, "ambertime-save.json", true);
 });
 $2("retry-save").addEventListener("click", async () => {
+  if ($2("recovery").hidden || $2("retry-save").hidden) return;
   if (!sessionActive || lastSaveError?.code === "conflict") {
-    await showTitle();
+    await showTitle("recovery-recheck");
     return;
   }
   if (!game || !isCurrentSession(lastSavedText)) {
-    boot();
+    boot("recovery-restart");
     return;
   }
   canSave = true;
@@ -25556,7 +25571,7 @@ if (debugEnabled) $2("restore-file").addEventListener("change", async (event2) =
   event2.target.value = "";
   await importRecord(file);
 });
-async function boot() {
+async function boot(reason = "document-start") {
   try {
     shadowObserver?.reset();
   } catch (error) {
@@ -25601,9 +25616,9 @@ async function boot() {
     }
     return;
   }
-  showTitle();
+  showTitle(reason);
 }
-if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
+if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, lastTitleTransition: lastTitleTransition && { ...lastTitleTransition }, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
 var scene2 = new CanvasScene();
 var m0WasOpen = false, smallMapBackdrop = false;
 var m0 = createM0Observation({ document, state: () => game, model: D, room: () => room, modal: () => modal, view: currentMapBrowse, onViewChange: (view) => {
