@@ -10,7 +10,7 @@ const types = {html:'text/html', js:'text/javascript', mjs:'text/javascript', tt
 
 // Generate this career through recorded operations, including the ordinary
 // maintenance and final retail sale. No fixture edits balances or inventory.
-async function exhaustedCareer() {
+async function freshCareer() {
   const bundle = await readFile(new URL('v69/game.js', root), 'utf8');
   const context = vm.createContext({structuredClone, Event, console, setTimeout, clearTimeout,
     document:{documentElement:{dataset:{}},dispatchEvent(){}}});
@@ -31,8 +31,35 @@ async function exhaustedCareer() {
         enabled:true,monthMs:PARALLEL_PARAMETERS2.monthMs,stepMs:PARALLEL_PARAMETERS2.distillStepMs})};
     return;
     ${boundary}`), context);
-  const {native, fundsExhausted, encode} = context.api;
-  let state = context.api.state;
+  return context.api;
+}
+
+async function shortageRecord() {
+  const {native, encode, state:initial} = await freshCareer();
+  let state = initial;
+  for (let i = 0; i < 100; i++) {
+    if (state.core.casks.length < 4 && native.canStart(state).ok) {
+      state = native.beginCollection(native.startRangeDistillation(state));
+      while (state.still.distillation.progress < 65) state = native.distillStep(state);
+      state = native.fillBarrel(native.stopDistillation(state), 'bourbon');
+    }
+    if (state.core.month === 2) {
+      state = native.bottleBranded(state, state.core.casks[0].id, {name:'AmberTime'}, 12);
+      state = native.listBottles(state, state.result.productId);
+    }
+    const next = native.tickDistillery(state, state.core.month);
+    if (next.core.month === state.core.month) {
+      state = native.setMarketRetail(state,{productId:state.result.productId,count:12});
+      return encode(state);
+    }
+    state = next;
+  }
+  assert.fail('expected a career at the bottling reserve');
+}
+
+async function exhaustedCareer() {
+  const {native, fundsExhausted, encode, state:initial} = await freshCareer();
+  let state = initial;
   assert.equal(fundsExhausted(state), false);
   state = native.beginCollection(native.startRangeDistillation(state));
   while (state.still.distillation.progress < 65) state = native.distillStep(state);
@@ -134,4 +161,67 @@ test('exhaustion leaves the account book openable and cancelling restart preserv
   } finally {
     await browser.close();
   }
+});
+
+test('one low-funds warning lets shelf sales continue across reload and leads to the closing choice', {
+  skip: !process.env.AMBER_BROWSER_MODULE, timeout:90000
+}, async () => {
+  const record = await shortageRecord();
+  const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
+  const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', async route => {
+      if (!route.request().url().startsWith(url)) return route.abort();
+      const file = route.request().url().slice(url.length).split('?')[0] || 'index.html';
+      let body = await readFile(new URL(file,root));
+      if (file === 'v69/game.js') {
+        // Advance the real scheduler more quickly while retaining every tick, commit and input gate.
+        const delay = 'wallClock.delay(performance.now(), playbackRate, manualDistilling())';
+        assert.ok(body.includes(delay));
+        body = body.toString().replace(delay, '4');
+      }
+      await route.fulfill({body,contentType:types[file.split('.').at(-1)]});
+    });
+    await page.addInitScript(({saveKey,record}) => {
+      if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey,record);
+    }, {saveKey,record});
+    const tap = selector => page.locator(selector).first().tap();
+    async function enter() {
+      await tap('#entry-continue');
+      await page.locator('#open-ledger').waitFor();
+      if (await page.locator('[data-action="map-continue"]').isVisible()) await tap('[data-action="map-continue"]');
+    }
+    await page.goto(url);
+    await enter();
+    // A newly unlocked map pauses the running clock independently of funds.
+    await page.evaluate(() => {
+      const dialog = document.querySelector('#action-dialog');
+      const dismissUnlock = () => dialog.querySelector('[data-action="map-continue"]')?.click();
+      new MutationObserver(() => { if (dialog.open) dismissUnlock(); })
+        .observe(dialog, {subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+      if (dialog.open) dismissUnlock();
+    });
+    const clock = page.locator('#toggle-time');
+    await page.waitForFunction(()=>document.querySelector('#work-notice').textContent.includes('資金が少なく'));
+    await page.waitForFunction(()=>document.querySelector('#toggle-time').textContent==='時間を進める');
+    assert.equal(await page.locator('#calendar').innerText(), '2027年5月');
+    await clock.tap();
+    // The month-18 sale restores the reserve. The next shortage is a new episode.
+    await page.waitForFunction(() => document.querySelector('#calendar').textContent === '2027年7月' &&
+      document.querySelector('#toggle-time').textContent === '時間を進める');
+    await clock.tap();
+    await page.waitForFunction(() => document.querySelector('#calendar').textContent === '2027年9月');
+    await page.reload();
+    await enter();
+    await page.waitForFunction(() => document.querySelector('#toggle-time').textContent === '時間は止まりました',
+      null, {timeout:25000});
+    assert.equal(await page.locator('#calendar').innerText(),'2028年2月');
+    await tap('#open-ledger');
+    await tap('[data-action="close-distillery"]');
+    assert.equal(await page.locator('.at-recall-player h2').textContent(),'店をたたむ');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
 });
