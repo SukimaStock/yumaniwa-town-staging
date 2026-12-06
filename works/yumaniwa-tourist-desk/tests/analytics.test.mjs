@@ -8,3 +8,14 @@ test('first object interaction queues once, never each drag/frame',()=>{const h=
 test('area, town and notice links track aggregate intent without blocking navigation',()=>{for(const href of ['https://sukimastock.github.io/yumaniwa-town/','https://sukimastock.github.io/yumaniwa-town/?place=station_plaza','https://sukimastock.github.io/yumaniwa-town/?place=tomogushi_alley_map','https://sukimastock.github.io/yumaniwa-town/?place=leisure_center_map','https://sukimastock.github.io/yumaniwa-town/?work=pumpoko','https://sukimastock.github.io/yumaniwa-town/?work=orbit']){const h=run(),e=click(h,href);assert.equal(h.win.plausible.q[0][0],'Tourist Desk to Town');assert.equal(e.defaultPrevented,false);}});
 test('hashes, external/invalid routes and prevented clicks do not track',()=>{const h=run();for(const href of ['https://sukimastock.github.io/yumaniwa-town/works/yumaniwa-tourist-desk/#town-map','https://example.org/','https://sukimastock.github.io/yumaniwa-town/?place=unknown'])click(h,href);click(h,'https://sukimastock.github.io/yumaniwa-town/',{defaultPrevented:true});assert.equal(h.win.plausible.q,undefined);});
 test('tracker failures do not break touch or link handlers',()=>{const h=run(undefined,()=>{throw new Error('blocked');});assert.doesNotThrow(()=>h.win.trackTouristDeskTouch());assert.doesNotThrow(()=>click(h,'https://sukimastock.github.io/yumaniwa-town/'));});
+
+test('v36 six town destinations, introductions and the explicit room exit retain the existing aggregate event',()=>{
+ for(const place of ['station_plaza','tomogushi_alley_map','leisure_center_map','yumado_street_map','onsen_slope_map','recreation_road_map']){
+  const h=run();click(h,'https://sukimastock.github.io/yumaniwa-town/?place='+place);assert.equal(h.win.plausible.q.length,1);assert.equal(h.win.plausible.q[0][0],'Tourist Desk to Town');
+ }
+ for(const id of ['yakitori-wars','oden','midnight-cola','coffee-factory','junkissa-dive','rojiura-masala','dotweather','steamclock','diorama-calendar','pumpoko','orbit']){
+  const h=run();click(h,'https://sukimastock.github.io/yumaniwa-town/w/'+id+'/');assert.equal(h.win.plausible.q.length,1);
+ }
+ const h=run();h.win.trackTouristDeskToTown();assert.equal(h.win.plausible.q[0][0],'Tourist Desk to Town');assert.equal(h.win.plausible.q.length,1);
+ const staging=run('https://sukimastock.github.io/yumaniwa-town-staging/works/yumaniwa-tourist-desk/');assert.equal(staging.win.trackTouristDeskToTown,undefined);
+});
