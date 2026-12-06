@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1335fd79ae7d53082d06dbbb8c39a28210d6f5fcb7eb619259f8d347cf49fdb8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-share-to-x",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Offer X post composer from the ODEN share menu on Staging.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "1970a488258d426a25309bb42eb7505bab6f362e",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "town-analytics.js",
+      "ODEN personal best and sharing instructions"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-share-to-x/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Show the inline options first, with a link to prefill the X composer using the existing share text.",
+      "Keep save image, copy text, and compatible system sharing available. Preserve analytics and release cleanup."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check desktop and touch-sized share options, X URL and exact text, image save, clipboard, native sharing, and replay."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, title, BGM, shared runtime, Production deployment"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Physical iPhone handoff into the X app and signed-in X composer."
+    ],
+    "ownerDecisions": [
+      "User approved adding the X composer action alongside image save and text copy. Staging only."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Keep changes local to ODEN."
+    ],
+    "testPlan": [
+      "Run the ODEN rotation tests, targeted browser checks, repository gates, and Staging deployment verification."
+    ]
+  }
+}
