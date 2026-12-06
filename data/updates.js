@@ -7,6 +7,12 @@
 var TOWN_UPDATES = [
     // [UPDATES:ADD_NEWEST_HERE]
     {
+        date: "2026-12-06",
+        title: "観光協会をリニューアル",
+        body: "町のジオラマや作品のミニチュアを展示しています。部屋の小物にも触れて遊べます。",
+        tags: ["station-plaza", "open"]
+    },
+    {
         "date": "2026-11-27",
         "title": "レジャーセンターに『By the Way.』を設置",
         "body": "一枚のビラから、三つの物語へ。16×16ドットのワンボタンゲーム。",
