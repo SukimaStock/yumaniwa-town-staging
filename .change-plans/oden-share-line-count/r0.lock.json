@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "75317f6dfb2aa79d842d76036fa59597007d90ea272106a295ba851ed4f66b7c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-share-line-count",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Make ODEN shared scores read as cleared lines in Japanese.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "4e1707d5c8d60bc6e60ff601ddb604ce75293a89",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "town-analytics.js",
+      "ODEN personal best and sharing instructions"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-share-line-count/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Use Japanese share text that names cleared lines and marks a new best. Preserve the public game URL."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify the X composer link, clipboard text and native share payload for normal scores and new records."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, title, BGM, shared runtime, Production deployment"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Physical device rendering in the X composer."
+    ],
+    "ownerDecisions": [
+      "User chose Japanese-first share text after reviewing candidate wordings. Staging only."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Keep changes local to ODEN."
+    ],
+    "testPlan": [
+      "Run ODEN rotation tests, browser share tests and Staging release gates."
+    ]
+  }
+}
