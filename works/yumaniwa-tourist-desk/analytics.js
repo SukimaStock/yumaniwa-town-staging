@@ -11,12 +11,16 @@
  function track(name){try{window.plausible(name);}catch{}}
  let touched=false;
  window.trackTouristDeskTouch=function(){if(touched)return;touched=true;track('Tourist Desk Touch');};
+ window.trackTouristDeskToTown=function(){track('Tourist Desk to Town');};
  document.addEventListener('click',function(event){
   const a=event.target?.closest?.('a[href]');if(!a||event.defaultPrevented||a.hasAttribute('download'))return;
   try{
    const url=new URL(a.href,location.href);
-   if(url.origin!==location.origin||url.pathname!=='/yumaniwa-town/')return;
-   if(!url.search||(url.searchParams.get('place')&&['station_plaza','tomogushi_alley_map','leisure_center_map'].includes(url.searchParams.get('place')))||(url.searchParams.get('work')&&['pumpoko','orbit'].includes(url.searchParams.get('work'))))track('Tourist Desk to Town');
+   if(url.origin!==location.origin)return;
+   const introduction=url.pathname.match(/^\/yumaniwa-town\/w\/([a-z0-9-]+)\/$/);
+   if(introduction&&!url.search&&["yakitori-wars","oden","midnight-cola","coffee-factory","junkissa-dive","rojiura-masala","dotweather","steamclock","diorama-calendar","pumpoko","orbit"].includes(introduction[1])){window.trackTouristDeskToTown();return;}
+   if(url.pathname!=='/yumaniwa-town/')return;
+   if(!url.search||(url.searchParams.get('place')&&["station_plaza","tomogushi_alley_map","leisure_center_map","yumado_street_map","onsen_slope_map","recreation_road_map"].includes(url.searchParams.get('place')))||(url.searchParams.get('work')&&['pumpoko','orbit'].includes(url.searchParams.get('work'))))window.trackTouristDeskToTown();
   }catch{}
  });
 })();

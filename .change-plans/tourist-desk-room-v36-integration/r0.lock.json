@@ -1,0 +1,93 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "29380e5aebd49259cfb03f25fe68ebedecda31f73aa56fc6252f4634b69b5ed9",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "tourist-desk-room-v36-integration",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "baseSha": "5ab69d80fde4f56de3717ccb5f8ea341bf5bd92c",
+    "change": "Replace the existing tourist association entry with the owner's approved v36 pixel-art room, staging only.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/yumaniwa-tourist-desk/ANALYTICS.md",
+      "data/works.js",
+      "data/station-plaza.js",
+      "data/town-maps.js",
+      "data/work-lifecycle.json",
+      "EXPRESSION-AUDIT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/tourist-desk-room-v36-integration/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/yumaniwa-tourist-desk/analytics.js",
+      "works/yumaniwa-tourist-desk/ANALYTICS.md",
+      "works/yumaniwa-tourist-desk/README.md",
+      "works/yumaniwa-tourist-desk/tests/guide.test.mjs",
+      "works/yumaniwa-tourist-desk/tests/analytics.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "index.html",
+      "style.css",
+      "data/**",
+      "engine/**",
+      "lab/**",
+      "w/**",
+      "en/**",
+      "tools/**",
+      ".github/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Keep existing works/yumaniwa-tourist-desk/ entry and replace only its active HTML with author-approved v36; retain all artwork and animation code.",
+      "Use same-environment existing place and work introduction routes; preserve staging noindex and existing Production analytics event names without sending from Staging.",
+      "Keep author editor available via dev=1 on the hosted page and use the approved default room for ordinary visitors; preserve existing v36 local prototype independently.",
+      "Update tests for six valid town destinations, eleven introduction destinations, approved artwork, visitor and editor behavior, and existing analytics contract. Retain historical 3D sources and their unit tests."
+    ],
+    "ownerDecisions": [
+      "2026-12-06: user accepts completed v36 and explicitly requests connection by replacing existing tourist association page."
+    ],
+    "rulesApplied": [
+      "AGENTS.md: ordinary staging PR uses prior Plan Lock; no Production without separate explicit approval.",
+      "No extra visible explanation or decorative UI; preserve v36 artwork and interactions.",
+      "Existing place route and canonical introduction URLs only; no new work registration or physical town prop."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare v36 approved artwork and layout, verify all route targets against current data and introduction pages, run Chromium portrait and landscape smoke including room, map, poster, links and editor.",
+      "Inspect PR diff and trusted checks; physical iPhone/iPad and actual Production tracker reception remain unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the isolated Staging PR; previous 3D files and URL are retained.",
+    "outOfScope": [
+      "Production repository and deployment",
+      "New town building or permanent town UI",
+      "Town map geometry and shared runtime",
+      "Other works, source art, lifecycle and public set"
+    ],
+    "promotion": "None in this task; separate owner authorization and release verification required.",
+    "unverified": [
+      "Physical iPhone/iPad",
+      "Production deployment and analytics reception",
+      "Existing town does not contain a physical tourist office entrance; adding one is outside this replacement scope."
+    ]
+  }
+}
