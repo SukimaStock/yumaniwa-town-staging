@@ -1,0 +1,147 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b42190648629bfa83faa4d7505925d8c7067b72f50c64c886d291e1748ecaed4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-visual-polish-preview-20261206",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Add an independent AmberTime visual comparison page under the existing work, with no main-game integration or LAB registration.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "7dc3c29cf834888fb44a5c91bc465edff76ccc35",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "EXPRESSION-AUDIT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-visual-polish-preview-20261206/r0.lock.json",
+      "works/ambertime/visual-polish/README.md",
+      "works/ambertime/visual-polish/VERIFICATION.md",
+      "works/ambertime/visual-polish/app.mjs",
+      "works/ambertime/visual-polish/baseline-map.mjs",
+      "works/ambertime/visual-polish/baseline-props.mjs",
+      "works/ambertime/visual-polish/baseline-recall.mjs",
+      "works/ambertime/visual-polish/extract-map.mjs",
+      "works/ambertime/visual-polish/extract-props.mjs",
+      "works/ambertime/visual-polish/extract-recall.mjs",
+      "works/ambertime/visual-polish/fonts/PROVENANCE.md",
+      "works/ambertime/visual-polish/fonts/misaki.txt",
+      "works/ambertime/visual-polish/fonts/misaki_gothic_2nd.ttf",
+      "works/ambertime/visual-polish/fonts/official-license-2026-10-19.html",
+      "works/ambertime/visual-polish/fonts/readme.txt",
+      "works/ambertime/visual-polish/index.html",
+      "works/ambertime/visual-polish/map-changes.json",
+      "works/ambertime/visual-polish/map-notes.md",
+      "works/ambertime/visual-polish/maps.mjs",
+      "works/ambertime/visual-polish/prop-changes.json",
+      "works/ambertime/visual-polish/prop-notes.md",
+      "works/ambertime/visual-polish/props.mjs",
+      "works/ambertime/visual-polish/recall-changes.json",
+      "works/ambertime/visual-polish/recall-notes.md",
+      "works/ambertime/visual-polish/recalls.mjs",
+      "works/ambertime/visual-polish/review/maps.png",
+      "works/ambertime/visual-polish/review/recalls.png",
+      "works/ambertime/visual-polish/review/shops.png",
+      "works/ambertime/visual-polish/style.css",
+      "works/ambertime/visual-polish/verify.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/ambertime/v69/**",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime-visual-polish/**",
+      "assets/**",
+      "data/**",
+      "lab/**",
+      "research/**",
+      "main.js",
+      "index.html",
+      "style.css",
+      "tools/**",
+      ".github/**",
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "CHANGE-VERIFICATION.md"
+    ],
+    "expectedChanges": [
+      "Copy the completed, unmerged comparison prototype into works/ambertime/visual-polish/ after this lock; adapt development-only source paths and documentation to the final placement.",
+      "Provide 15 recall scenes, 6 maps, 11 props and a keepsake, with current/proposed views, integer zoom, synchronized playback and applicable fixture controls.",
+      "Keep baseline draw data pinned to the base commit, preserve original low-resolution art and palettes, and document each restrained proposal or retained asset.",
+      "Persist tentative choices only under ambertime-visual-polish.review.v1; provide JSON export/import without reading or writing game state.",
+      "Keep all runtime imports and font assets local to the new comparison directory; the existing game entry, runtime, shared assets, town routes, LAB, lifecycle and Production remain untouched.",
+      "Publish the independent direct URL to Staging through the normal Plan Lock, Scope, Risk, Impact, CI and Pages workflow."
+    ],
+    "ownerDecisions": [
+      "The user requested an independent HTML for visual review before connecting to the main work and subsequently instructed implementation.",
+      "This authorizes the reversible Staging prototype and its delivery; visual adoption, main-game integration, physical iPhone acceptance and Production publication are pending."
+    ],
+    "hqDecisions": [
+      "Root and independent operations review found that a new works-root directory automatically changes generated LAB content. Place the comparison inside the existing active AmberTime work as an unlinked subpage, with a fresh pre-implementation lock and no gate or shared metadata edits."
+    ],
+    "rulesApplied": [
+      "CHANGE-PLAN.md normal Standard WORK route",
+      "works/ambertime/AGENTS.md preserved main-game contracts",
+      "Original pixel dimensions, composition and palette; source font license retained",
+      "User-directed independent comparison precedes integration"
+    ],
+    "dependencies": [
+      "Self-contained preview runtime and local font; no main-game runtime import or external network APIs.",
+      "Development extraction and fidelity verification read the pinned original game without mutating it."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "preview.route-and-render",
+      "preview.controls",
+      "preview.review-persistence-and-export"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "testPlan": [
+      "Run preview verify.mjs for exact-source fidelity, all map conditions, 25 shops, props, brands and runtime isolation.",
+      "Run unchanged lifecycle --check and relevant Release Validator CI.",
+      "Confirm the final Git diff contains only the lock and the declared new subdirectory; verify existing game blob unchanged.",
+      "Use the deployed Staging page for actual rendering, playback, condition switches, choices persistence and export; record the deployed SHA and limits."
+    ],
+    "rollback": "Revert the isolated addition through a normal PR; no save migration, existing entry changes or data rollback is required.",
+    "outOfScope": [
+      "Main-game integration or replacement of v69 assets",
+      "Town or LAB navigation and lifecycle changes",
+      "Shared runtime or gate changes",
+      "Production publication",
+      "Changes to gameplay, sales rules, inventory, save schema or historical records"
+    ],
+    "promotion": "none; Staging direct preview only",
+    "unverified": [
+      "Author visual adoption",
+      "Physical iPhone checks",
+      "Main-game integration",
+      "Production publication"
+    ],
+    "notes": [
+      "Supersedes the unmerged new-work placement in PR #1054, whose supplemental lifecycle CI correctly required LAB regeneration. No bypass or shared generated-file update is used."
+    ]
+  }
+}

@@ -1,0 +1,4980 @@
+{
+  "format": "ambertime-visual-polish-patches/1",
+  "source": {
+    "commit": "7dc3c29cf834888fb44a5c91bc465edff76ccc35",
+    "path": "works/ambertime/v69/game.js",
+    "sha256": "2e4ab5d811d6a1c9fa18c69497886987333690cdea10f5a8e56baa76bc489362"
+  },
+  "defaultSelection": {
+    "bottleShape": "round",
+    "label": "cream"
+  },
+  "cases": [
+    {
+      "id": "home-shelf",
+      "label": "自家販売棚",
+      "changed": true,
+      "reason": "棚の上面と影、ビンの栓・肩・ラベルを整えた。棚の位置と置く動きは維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": true
+    },
+    {
+      "id": "pickup",
+      "label": "ビンの引き取り",
+      "changed": true,
+      "reason": "棚板と支柱に厚みを付け、移動するビンをブランドの形にそろえた。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": true,
+      "brand": true
+    },
+    {
+      "id": "distillation",
+      "label": "蒸留",
+      "changed": false,
+      "reason": "蒸留機・グラス・滴・湯気は現行を維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "fill",
+      "label": "たる詰め",
+      "changed": true,
+      "reason": "たるの四隅を削り、右側と底の陰影を整えた。口と吐出口の位置は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "bottling",
+      "label": "ビン詰め",
+      "changed": true,
+      "reason": "たるの輪郭とビンの肩を整え、選んだ形・ラベルを反映。栓を閉める順序は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": true
+    },
+    {
+      "id": "sale",
+      "label": "販売",
+      "changed": true,
+      "reason": "ビンだけを共通の回想用素材にそろえた。人物・カウンター・足元は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": true
+    },
+    {
+      "id": "reaction",
+      "label": "客の反応",
+      "changed": true,
+      "reason": "ビンだけを共通の回想用素材にそろえた。客の向きと足元は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": true
+    },
+    {
+      "id": "shop-start",
+      "label": "取引開始",
+      "changed": true,
+      "reason": "札の木枠の明暗を整えた。店舗別の外観も同じ条件で比較。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": true,
+      "brand": false
+    },
+    {
+      "id": "delivery",
+      "label": "納品",
+      "changed": true,
+      "reason": "木箱の板の境目と右側の影、ビンの形をそろえた。移動経路は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": true,
+      "brand": true
+    },
+    {
+      "id": "arrival",
+      "label": "口コミの到達",
+      "changed": false,
+      "reason": "街並みと窓明かりの順序を維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "inquiry",
+      "label": "問い合わせ",
+      "changed": false,
+      "reason": "封筒の形、影、置く位置は現行を維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "visit",
+      "label": "訪問",
+      "changed": true,
+      "reason": "歩いている間の手を顔と同じ色に修正。入口、足元、歩幅、コマ数は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "handover",
+      "label": "世代交代",
+      "changed": true,
+      "reason": "挨拶中の手をそれぞれの顔と同じ色に修正。人物・入口・動きは維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "quiet",
+      "label": "蒸留室の静止場面",
+      "changed": false,
+      "reason": "既存の蒸留室と蒸留機だけを表示する場面を維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    },
+    {
+      "id": "cask",
+      "label": "最後のたる",
+      "changed": true,
+      "reason": "たるの素材だけを共通化。架台・画面構成は維持。",
+      "width": 32,
+      "height": 32,
+      "nativeScale": 6,
+      "duration": 2000,
+      "category": "recall",
+      "store": false,
+      "brand": false
+    }
+  ],
+  "patches": [
+    {
+      "scene": "distillation",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "fill",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "fill",
+      "asset": "asset_5",
+      "name": "回想用に調整した樽（bourbon）",
+      "width": 8,
+      "height": 8,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 0,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 1,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 3,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 4,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 5,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 0,
+              "y": 6,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 6,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#503214",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#503214",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "bottling",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "bottling",
+      "asset": "asset_5",
+      "name": "回想用に調整した樽（bourbon）",
+      "width": 8,
+      "height": 8,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 0,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 1,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 3,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 4,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#dca050",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 5,
+              "from": "#b46e28",
+              "to": "#503214"
+            },
+            {
+              "x": 0,
+              "y": 6,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#282832",
+              "to": "#b46e28"
+            },
+            {
+              "x": 7,
+              "y": 6,
+              "from": "#b46e28",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#503214",
+              "to": null
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#503214",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "bottling",
+      "asset": "asset_31",
+      "name": "本編の瓶（round・cream）",
+      "width": 7,
+      "height": 7,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        },
+        {
+          "frame": 1,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        },
+        {
+          "frame": 3,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "sale",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 0,
+              "from": "#ffc832",
+              "to": "#b87333"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "from": "#ffc832",
+              "to": "#b87333"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "from": "#ffc832",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "from": "#8f9a7d",
+              "to": "#c89632"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#c89632"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#c89632"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "from": "#303e3a",
+              "to": "#d9cba4"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "from": "#303e3a",
+              "to": "#d9cba4"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#303e3a",
+              "to": "#5f6654"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "from": "#303e3a",
+              "to": "#d9cba4"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "from": "#303e3a",
+              "to": "#d9cba4"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#303e3a",
+              "to": "#5f6654"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#c89632",
+              "to": "#5f6654"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "handover",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "handover",
+      "asset": "asset_person_d",
+      "name": "先代",
+      "width": 9,
+      "height": 13,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 4,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        },
+        {
+          "frame": 5,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        },
+        {
+          "frame": 6,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        },
+        {
+          "frame": 7,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        },
+        {
+          "frame": 8,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        },
+        {
+          "frame": 9,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88b67"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "handover",
+      "asset": "asset_person_c",
+      "name": "後継者",
+      "width": 9,
+      "height": 13,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 8,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88e6d"
+            }
+          ]
+        },
+        {
+          "frame": 9,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#b88e6d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "shop-start",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "shop-start",
+      "asset": "asset_60",
+      "name": "取扱札（瓶印）",
+      "width": 8,
+      "height": 9,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 1,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            }
+          ]
+        },
+        {
+          "frame": 3,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            }
+          ]
+        },
+        {
+          "frame": 4,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "from": "#2b262c",
+              "to": "#a0785a"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#644632"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "from": "#2b262c",
+              "to": "#3c281e"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "reaction",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "delivery",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "delivery",
+      "asset": "asset_4",
+      "name": "納品箱",
+      "width": 11,
+      "height": 8,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "from": "#b9a680",
+              "to": "#a0785a"
+            },
+            {
+              "x": 9,
+              "y": 1,
+              "from": "#b9a680",
+              "to": "#a0785a"
+            },
+            {
+              "x": 9,
+              "y": 2,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 9,
+              "y": 3,
+              "from": "#a0785a",
+              "to": "#3c281e"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 9,
+              "y": 4,
+              "from": "#a0785a",
+              "to": "#3c281e"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 7,
+              "y": 5,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 9,
+              "y": 5,
+              "from": "#a0785a",
+              "to": "#644632"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#644632",
+              "to": "#3c281e"
+            },
+            {
+              "x": 9,
+              "y": 6,
+              "from": "#644632",
+              "to": "#3c281e"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "arrival",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "inquiry",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "visit",
+      "asset": "asset_3",
+      "name": "AmberTimeブランド瓶（回想用7×7）",
+      "width": 7,
+      "height": 7,
+      "visible": false,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 4,
+              "y": 2,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": "#5f6654"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "from": "#8f9a7d",
+              "to": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scene": "visit",
+      "asset": "asset_person_b",
+      "name": "お客さん",
+      "width": 9,
+      "height": 13,
+      "visible": true,
+      "frames": [
+        {
+          "frame": 0,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 1,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 3,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 4,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 5,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 6,
+          "pixels": [
+            {
+              "x": 6,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        },
+        {
+          "frame": 7,
+          "pixels": [
+            {
+              "x": 2,
+              "y": 7,
+              "from": "#c89632",
+              "to": "#c39b7c"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "newAssets": {
+    "homeShelf": {
+      "format": "sukimastock.pixel-scene",
+      "version": 1,
+      "title": "自家販売棚",
+      "canvas": {
+        "width": 32,
+        "height": 32
+      },
+      "palette": [
+        "#282630",
+        "#473a36",
+        "#765940",
+        "#a0785a",
+        "#3c281e",
+        "#b87333",
+        "#c89632",
+        "#8f9a7d",
+        "#5f6654",
+        "#d9cba4"
+      ],
+      "assets": {
+        "home_shelf": {
+          "id": "home_shelf",
+          "name": "自家販売棚",
+          "width": 32,
+          "height": 32,
+          "pivot": [
+            0,
+            0
+          ],
+          "frames": [
+            {
+              "pixels": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                2,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                2,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "shelf_bottle_round_cream": {
+          "id": "shelf_bottle_round_cream",
+          "name": "棚のビン",
+          "width": 5,
+          "height": 6,
+          "pivot": [
+            1,
+            5
+          ],
+          "frames": [
+            {
+              "pixels": [
+                -1,
+                -1,
+                5,
+                -1,
+                -1,
+                -1,
+                -1,
+                6,
+                -1,
+                -1,
+                -1,
+                7,
+                6,
+                8,
+                -1,
+                -1,
+                7,
+                9,
+                8,
+                -1,
+                -1,
+                7,
+                9,
+                8,
+                -1,
+                -1,
+                8,
+                8,
+                8,
+                -1
+              ]
+            }
+          ]
+        }
+      },
+      "layers": [
+        {
+          "id": "home_shelf",
+          "name": "home_shelf",
+          "assetId": "home_shelf",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_0",
+          "name": "bottle_0",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 6,
+            "y": 13
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_1",
+          "name": "bottle_1",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 11,
+            "y": 13
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_2",
+          "name": "bottle_2",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 16,
+            "y": 13
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_3",
+          "name": "bottle_3",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 6,
+            "y": 24
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_4",
+          "name": "bottle_4",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 11,
+            "y": 24
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "bottle_5",
+          "name": "bottle_5",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 16,
+            "y": 24
+          },
+          "visible": true,
+          "motion": {
+            "kind": "path",
+            "loop": false,
+            "stepDurationsMs": [
+              250,
+              250,
+              1500
+            ],
+            "keys": [
+              {
+                "step": 0,
+                "x": 0,
+                "y": -2
+              },
+              {
+                "step": 1,
+                "x": 0,
+                "y": -1
+              },
+              {
+                "step": 2,
+                "x": 0,
+                "y": 0
+              }
+            ]
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        }
+      ]
+    },
+    "pickup": {
+      "format": "sukimastock.pixel-scene",
+      "version": 1,
+      "title": "ビンの引き取り（重ね描画）",
+      "canvas": {
+        "width": 32,
+        "height": 32
+      },
+      "palette": [
+        "#322b30",
+        "#997754",
+        "#746249",
+        "#3c281e",
+        "#a0785a",
+        "#473a36",
+        "#b87333",
+        "#c89632",
+        "#8f9a7d",
+        "#5f6654",
+        "#d9cba4"
+      ],
+      "assets": {
+        "pickup_shelves": {
+          "id": "pickup_shelves",
+          "name": "引き取り先の棚",
+          "width": 32,
+          "height": 32,
+          "pivot": [
+            0,
+            0
+          ],
+          "frames": [
+            {
+              "pixels": [
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                5,
+                0,
+                0,
+                0,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                0,
+                0,
+                0,
+                1,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                0,
+                0,
+                0,
+                0,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                0,
+                0,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1
+              ]
+            }
+          ]
+        },
+        "shelf_bottle_round_cream": {
+          "id": "shelf_bottle_round_cream",
+          "name": "棚のビン",
+          "width": 5,
+          "height": 5,
+          "pivot": [
+            1,
+            4
+          ],
+          "frames": [
+            {
+              "pixels": [
+                -1,
+                -1,
+                6,
+                -1,
+                -1,
+                -1,
+                -1,
+                7,
+                -1,
+                -1,
+                -1,
+                8,
+                7,
+                9,
+                -1,
+                -1,
+                8,
+                10,
+                9,
+                -1,
+                -1,
+                9,
+                9,
+                9,
+                -1
+              ]
+            }
+          ]
+        }
+      },
+      "layers": [
+        {
+          "id": "pickup_shelves",
+          "name": "pickup_shelves",
+          "assetId": "pickup_shelves",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true,
+          "motion": {
+            "kind": "static"
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        },
+        {
+          "id": "moving_bottle",
+          "name": "moving_bottle",
+          "assetId": "shelf_bottle_round_cream",
+          "position": {
+            "x": 5,
+            "y": 23
+          },
+          "visible": true,
+          "motion": {
+            "kind": "path",
+            "loop": false,
+            "stepDurationsMs": [
+              41.666666666666664,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              83.33333333333333,
+              541.6666666666666
+            ],
+            "keys": [
+              {
+                "step": 0,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "step": 18,
+                "x": 18,
+                "y": 0
+              }
+            ]
+          },
+          "animation": {
+            "durationsMs": [
+              2000
+            ],
+            "loop": false,
+            "paused": true,
+            "holdFrame": 0,
+            "speed": 1,
+            "phaseMs": 0
+          }
+        }
+      ]
+    },
+    "shelfBottle": {
+      "palette": [
+        "#b87333",
+        "#8f9a7d",
+        "#5f6654",
+        "#c89632",
+        "#d9cba4",
+        "#303e3a"
+      ],
+      "asset": {
+        "id": "shelf_bottle_round_cream",
+        "name": "棚のビン",
+        "width": 5,
+        "height": 6,
+        "pivot": [
+          1,
+          5
+        ],
+        "frames": [
+          {
+            "pixels": [
+              -1,
+              -1,
+              0,
+              -1,
+              -1,
+              -1,
+              -1,
+              3,
+              -1,
+              -1,
+              -1,
+              1,
+              3,
+              2,
+              -1,
+              -1,
+              1,
+              4,
+              2,
+              -1,
+              -1,
+              1,
+              4,
+              2,
+              -1,
+              -1,
+              2,
+              2,
+              2,
+              -1
+            ]
+          }
+        ]
+      }
+    },
+    "pickupBottle": {
+      "palette": [
+        "#b87333",
+        "#8f9a7d",
+        "#5f6654",
+        "#c89632",
+        "#d9cba4",
+        "#303e3a"
+      ],
+      "asset": {
+        "id": "shelf_bottle_round_cream",
+        "name": "棚のビン",
+        "width": 5,
+        "height": 5,
+        "pivot": [
+          1,
+          4
+        ],
+        "frames": [
+          {
+            "pixels": [
+              -1,
+              -1,
+              0,
+              -1,
+              -1,
+              -1,
+              -1,
+              3,
+              -1,
+              -1,
+              -1,
+              1,
+              3,
+              2,
+              -1,
+              -1,
+              1,
+              4,
+              2,
+              -1,
+              -1,
+              2,
+              2,
+              2,
+              -1
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "shelfChecks": [
+    {
+      "shape": "round",
+      "label": "cream",
+      "occupiedWidth": 3,
+      "minimumSlotGap": 2,
+      "bottomRow": 5
+    },
+    {
+      "shape": "round",
+      "label": "dark",
+      "occupiedWidth": 3,
+      "minimumSlotGap": 2,
+      "bottomRow": 5
+    },
+    {
+      "shape": "square",
+      "label": "cream",
+      "occupiedWidth": 4,
+      "minimumSlotGap": 1,
+      "bottomRow": 5
+    },
+    {
+      "shape": "square",
+      "label": "dark",
+      "occupiedWidth": 4,
+      "minimumSlotGap": 1,
+      "bottomRow": 5
+    },
+    {
+      "shape": "slender",
+      "label": "cream",
+      "occupiedWidth": 2,
+      "minimumSlotGap": 3,
+      "bottomRow": 5
+    },
+    {
+      "shape": "slender",
+      "label": "dark",
+      "occupiedWidth": 2,
+      "minimumSlotGap": 3,
+      "bottomRow": 5
+    },
+    {
+      "shape": "fancy",
+      "label": "cream",
+      "occupiedWidth": 4,
+      "minimumSlotGap": 1,
+      "bottomRow": 5
+    },
+    {
+      "shape": "fancy",
+      "label": "dark",
+      "occupiedWidth": 4,
+      "minimumSlotGap": 1,
+      "bottomRow": 5
+    }
+  ],
+  "verification": {
+    "originalRendererComparisons": 960,
+    "options": "15 scenes × 8 frames × 4 shapes × 2 labels; town-liquor exterior",
+    "maintainedCases": [
+      "distillation",
+      "arrival",
+      "inquiry",
+      "quiet"
+    ],
+    "adoptionSceneStructure": true,
+    "iphoneSafari": "unverified"
+  }
+}

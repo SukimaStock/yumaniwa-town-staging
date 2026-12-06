@@ -1,0 +1,1091 @@
+{
+  "format": "ambertime-map-patches/1",
+  "sourceCommit": "7dc3c29cf834888fb44a5c91bc465edff76ccc35",
+  "canvas": {
+    "width": 72,
+    "height": 72
+  },
+  "palette": "rpg_atlas_default.colors",
+  "patches": [
+    {
+      "stage": 2,
+      "x": 46,
+      "y": 26,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 53,
+      "y": 26,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 54,
+      "y": 26,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 52,
+      "y": 56,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 59,
+      "y": 56,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 60,
+      "y": 56,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 3,
+      "x": 12,
+      "y": 30,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 3,
+      "x": 17,
+      "y": 30,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 3,
+      "x": 48,
+      "y": 28,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 3,
+      "x": 54,
+      "y": 52,
+      "before": "E",
+      "after": "C",
+      "reason": "wall-base"
+    },
+    {
+      "stage": 2,
+      "x": 48,
+      "y": 18,
+      "before": "A",
+      "after": "B",
+      "reason": "roof-light"
+    },
+    {
+      "stage": 2,
+      "x": 49,
+      "y": 18,
+      "before": "A",
+      "after": "B",
+      "reason": "roof-light"
+    },
+    {
+      "stage": 2,
+      "x": 52,
+      "y": 20,
+      "before": "A",
+      "after": "B",
+      "reason": "roof-light"
+    },
+    {
+      "stage": 2,
+      "x": 53,
+      "y": 20,
+      "before": "A",
+      "after": "B",
+      "reason": "roof-light"
+    },
+    {
+      "stage": 3,
+      "x": 14,
+      "y": 25,
+      "before": "A",
+      "after": "B",
+      "reason": "roof-light"
+    },
+    {
+      "stage": 4,
+      "x": 21,
+      "y": 5,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 22,
+      "y": 6,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 8,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 16,
+      "y": 9,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 14,
+      "y": 11,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 12,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 9,
+      "y": 11,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 10,
+      "y": 11,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 11,
+      "y": 12,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 7,
+      "y": 13,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 3,
+      "y": 17,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 2,
+      "y": 18,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 2,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 3,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 4,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 5,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 6,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 7,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 8,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 17,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 20,
+      "before": "8",
+      "after": "7",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 28,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 29,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 30,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 31,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 32,
+      "y": 19,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 32,
+      "y": 18,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 32,
+      "y": 17,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 29,
+      "y": 16,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 30,
+      "y": 16,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 31,
+      "y": 16,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 32,
+      "y": 16,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 4,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 5,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 6,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 7,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 24,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 23,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 23,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 6,
+      "y": 23,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 5,
+      "y": 23,
+      "before": "7",
+      "after": "8",
+      "reason": "mountain-contour"
+    },
+    {
+      "stage": 4,
+      "x": 21,
+      "y": 7,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 21,
+      "y": 8,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 22,
+      "y": 8,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 21,
+      "y": 9,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 22,
+      "y": 9,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 9,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 22,
+      "y": 10,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 10,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 10,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 22,
+      "y": 11,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 11,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 11,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 11,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 12,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 12,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 12,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 12,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 23,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 24,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 28,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 28,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 25,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 28,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 29,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 30,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 28,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 29,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 30,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 26,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 27,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 10,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 11,
+      "y": 13,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 10,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 11,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 12,
+      "y": 14,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 11,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 12,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 15,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 11,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 12,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 14,
+      "y": 16,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 12,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 14,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 15,
+      "y": 17,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 12,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 14,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 15,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 16,
+      "y": 18,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 13,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 14,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 15,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 16,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    },
+    {
+      "stage": 4,
+      "x": 17,
+      "y": 19,
+      "before": "7",
+      "after": "5",
+      "reason": "near-mountain-slope"
+    }
+  ]
+}
