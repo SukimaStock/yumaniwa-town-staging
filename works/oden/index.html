@@ -367,7 +367,6 @@ html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <a class="text-button" id="shareToX" target="_blank" rel="noopener noreferrer">Xに投稿</a>
 <a class="text-button" id="saveRecordImage" download="oden-record.png" hidden>画像を保存</a>
 <button class="text-button" id="copyRecordText">文章をコピー</button>
-<button class="text-button" id="shareRecordNative" hidden>その他の共有</button>
 <textarea id="recordText" aria-label="共有文章" rows="4" readonly hidden></textarea>
 <p id="shareStatus" role="status"></p>
 </div></section></div>
@@ -1628,7 +1627,6 @@ function releaseShareResult(){
  $('shareRecord').setAttribute('aria-expanded','false');
  $('shareOptions').hidden=true;
  $('shareToX').removeAttribute('href');
- $('shareRecordNative').hidden=true;
  $('saveRecordImage').hidden=true;
  $('saveRecordImage').removeAttribute('href');
  $('recordText').hidden=true;
@@ -1681,10 +1679,9 @@ function prepareShareResult(score,updated){
    if(navigator.share&&navigator.canShare){
     try{
      const file=new File([blob],'oden-record.png',{type:'image/png'});
-     const payload={files:[file],text:result.text};
+     const payload={files:[file]};
      if(navigator.canShare(payload)){
       result.nativePayload=payload;
-      $('shareRecordNative').hidden=false;
      }
     }catch(_){}
    }
@@ -1701,16 +1698,21 @@ function toggleShareOptions(){
   $('shareToX').focus({preventScroll:true});
  }
 }
-async function shareRecordNative(){
+async function saveRecordImage(event){
  const result=shareResult;
- if(!result?.nativePayload||result.sharing)return;
+ if(!result?.url)return;
+ if(result.sharing){event.preventDefault();return;}
+ trackResult('ODEN: Image Save');
+ if(!result.nativePayload)return;
+ event.preventDefault();
  $('shareStatus').textContent='';
  try{
   result.sharing=true;
   await navigator.share(result.nativePayload);
  }catch(error){
   if(error?.name!=='AbortError'&&shareResult===result){
-   $('shareStatus').textContent='共有できませんでした';
+   result.nativePayload=null;
+   $('shareStatus').textContent='もう一度押すと画像をダウンロードできます';
   }
  }finally{result.sharing=false;}
 }
@@ -2236,9 +2238,8 @@ function closeHelp(){stopHelpAnimation();$('helpModal').hidden=true;setPause(hel
 $('pause').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));$('help').addEventListener('click',openHelp);$('closeHelp').addEventListener('click',closeHelp);$('restart').addEventListener('click',()=>reset());$('startGame').addEventListener('click',startGame);$('titleHowTo').addEventListener('click',openHelp);
 $('sound').addEventListener('click',toggleAllAudio);
 $('shareRecord').addEventListener('click',toggleShareOptions);
-$('shareRecordNative').addEventListener('click',shareRecordNative);
 $('copyRecordText').addEventListener('click',copyShareText);
-$('saveRecordImage').addEventListener('click',()=>{if(shareResult?.url)trackResult('ODEN: Image Save');});
+$('saveRecordImage').addEventListener('click',saveRecordImage);
 document.addEventListener('keydown',e=>{
  const modal=!$('resultModal').hidden?$('resultModal'):!$('helpModal').hidden?$('helpModal'):null;
  if(modal){if(e.key==='Escape'&&modal===$('helpModal')){e.preventDefault();closeHelp();}else if(e.key==='Tab'){const buttons=[...modal.querySelectorAll('button,a[href],textarea')].filter(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null),first=buttons[0],last=buttons[buttons.length-1];if(first&&last){if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}return;}
