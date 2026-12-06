@@ -1,0 +1,73 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3a6a59549595b686e08ad9f98e2bd0293f388dbbb93bc425ff2e2d72576819e5",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-image-save-menu",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Use the image save action to open the device image menu where supported.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "7905529bd821f6f3fb75a3b970b8a22344f28849",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "town-analytics.js",
+      "ODEN personal best and sharing instructions"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-image-save-menu/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Remove the separate native sharing control. Image save uses the platform image-share sheet or downloads the PNG directly. Keep the X composer and copy controls."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check native image-only payload, cancellation, fallback download, X and copy."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, title, BGM, shared runtime, Production deployment"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Physical iPhone Photos save from the system share sheet."
+    ],
+    "ownerDecisions": [
+      "User asked to consolidate the native sharing action into image save and remove the separate option. Staging only."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Keep changes local to ODEN."
+    ],
+    "testPlan": [
+      "Run ODEN rotation tests, targeted browser tests and Staging release checks."
+    ]
+  }
+}
