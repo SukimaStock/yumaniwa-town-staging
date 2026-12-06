@@ -1,0 +1,102 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1d42185974c6458847294b25d48a0348599a83551a975952e10ac301710c1d2d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-adopt-visual-polish-20261206",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Adopt the eight owner-selected visual polish cases in AmberTime v69 Staging only.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "482ec98c976a50686bc1c74f8ceb22201ec84e0d",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/visual-polish/map-changes.json",
+      "works/ambertime/visual-polish/recall-changes.json",
+      "works/ambertime/visual-polish/recalls.mjs",
+      "works/ambertime/visual-polish/maps.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-adopt-visual-polish-20261206/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-visual-polish-adoption.test.mjs",
+      "works/ambertime/visual-polish/verify.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/visual-polish/baseline-map.mjs",
+      "works/ambertime/visual-polish/baseline-recall.mjs",
+      "works/ambertime/visual-polish/baseline-props.mjs",
+      "data/**",
+      "assets/**",
+      "lab/**",
+      "research/**",
+      "tools/**",
+      ".github/**",
+      "main.js",
+      "index.html",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Adopt only map-2, map-3, map-4 at the base-map painting stage, preserving underlying atlas and weather inputs and all shop coordinates.",
+      "Adopt home-shelf, visit, handover, and the town-liquor pickup and shop-start variants using the approved preview pixel data and existing motion. Preserve other shops and all normal delivery cuts.",
+      "Keep every other preview selection, all gameplay, save, event selection, timing, UI layout and keepsake unchanged. Refresh the existing game script cache revision.",
+      "Add focused regression coverage for accepted and retained render paths; keep the independent preview baseline verification pinned to its original source."
+    ],
+    "ownerDecisions": [
+      "Owner supplied ambertime-visual-polish-selection (1)(1).json, exported 2026-12-06T04:11:11.502Z from 7dc3c29cf834888fb44a5c91bc465edff76ccc35, selecting 8 improved and 25 current, and explicitly requested integration.",
+      "Only town-liquor is approved for the two store-specific choices; do not extrapolate to other stores."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Candidate work requires normal pre-implementation Plan Lock and trusted checks.",
+      "Use exact trial pixel art and preserve existing work-local rendering and storage contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Selected and retained map and recall appearance comparison",
+      "Physical iPhone Safari check and save restoration remain unverified unless observed"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing bundled v69 runtime; no new runtime imports or network dependencies."
+    ],
+    "testPlan": [
+      "Compare base source blob with the reviewed source and validate the exact patch coordinates and selected frame data.",
+      "Run focused map/recall rendering parity and existing v69 map/recall/save regression where executable.",
+      "Require repository Plan, Scope, Risk, Impact, trusted static and applicable CI before safe Staging merge; record unavailable runtime checks."
+    ],
+    "rollback": "Revert the adoption PR, including the cache revision and focused test, without save migration.",
+    "outOfScope": [
+      "Production publication",
+      "All other art proposals, gameplay, persistent storage, history, shared runtime, lifecycle and town routing"
+    ],
+    "promotion": "none; Staging only",
+    "unverified": [
+      "Physical iPhone Safari",
+      "Production publication"
+    ]
+  }
+}

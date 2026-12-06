@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import * as baseMap from './baseline-map.mjs';
 import {recallPixelScenes} from './baseline-recall.mjs';
@@ -12,7 +13,13 @@ import {PROP_CASES,drawPropCase,keepsakeMarkup} from './props.mjs';
 const require=createRequire(import.meta.url);
 const {createCanvas}=require(process.env.AMBER_CANVAS_MODULE||'@napi-rs/canvas');
 globalThis.document={createElement(tag){assert.equal(tag,'canvas');return createCanvas(32,32);}};
-const source=readFileSync(new URL('../v69/game.js',import.meta.url),'utf8');
+// The lab must remain a comparison against the pre-adoption, immutable source.
+const pinnedHash='2e4ab5d811d6a1c9fa18c69497886987333690cdea10f5a8e56baa76bc489362';
+let source=readFileSync(new URL('../v69/game.js',import.meta.url),'utf8');
+if(createHash('sha256').update(source).digest('hex')!==pinnedHash){
+  source=execFileSync('git',['show','7dc3c29cf834888fb44a5c91bc465edff76ccc35:works/ambertime/v69/game.js'],{
+    cwd:new URL('.',import.meta.url),encoding:'utf8',maxBuffer:8*1024*1024});
+}
 assert.equal(createHash('sha256').update(source).digest('hex'),'2e4ab5d811d6a1c9fa18c69497886987333690cdea10f5a8e56baa76bc489362');
 const beforeRecall=JSON.stringify(recallPixelScenes),beforeAtlas=JSON.stringify(baseMap.rpg_atlas_default);
 const pixels=canvas=>Buffer.from(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data);

@@ -6334,6 +6334,19 @@ function marker(ctx, x, y, fill2) {
   ctx.fillStyle = fill2;
   ctx.fillRect(sx, sy, 2, 2);
 }
+// Owner-approved visual polish (2026-12-06, visual-polish map-2/3/4).
+// Keep the underlying atlas unchanged: weather masks and unselected recall
+// shop exteriors still use the original grid, just as in the comparison lab.
+const approvedMapPolish = {"2":[[46,26,"C"],[53,26,"C"],[54,26,"C"],[52,56,"C"],[59,56,"C"],[60,56,"C"],[48,18,"B"],[49,18,"B"],[52,20,"B"],[53,20,"B"]],"3":[[12,30,"C"],[17,30,"C"],[48,28,"C"],[54,52,"C"],[14,25,"B"]],"4":[[21,5,"7"],[22,6,"7"],[23,8,"7"],[16,9,"8"],[14,11,"8"],[13,12,"8"],[9,11,"8"],[10,11,"7"],[11,12,"7"],[7,13,"8"],[3,17,"8"],[2,18,"8"],[2,19,"8"],[3,19,"8"],[4,19,"8"],[5,20,"7"],[6,20,"7"],[7,20,"7"],[8,20,"7"],[17,20,"7"],[23,20,"7"],[24,20,"7"],[25,20,"7"],[26,20,"7"],[27,20,"7"],[28,19,"8"],[29,19,"8"],[30,19,"8"],[31,19,"8"],[32,19,"8"],[32,18,"8"],[32,17,"8"],[29,16,"8"],[30,16,"8"],[31,16,"8"],[32,16,"8"],[4,24,"8"],[5,24,"8"],[6,24,"8"],[7,24,"8"],[24,24,"8"],[25,24,"8"],[26,24,"8"],[25,23,"8"],[24,23,"8"],[6,23,"8"],[5,23,"8"],[21,7,"5"],[21,8,"5"],[22,8,"5"],[21,9,"5"],[22,9,"5"],[23,9,"5"],[22,10,"5"],[23,10,"5"],[24,10,"5"],[22,11,"5"],[23,11,"5"],[24,11,"5"],[25,11,"5"],[23,12,"5"],[24,12,"5"],[25,12,"5"],[26,12,"5"],[23,13,"5"],[24,13,"5"],[25,13,"5"],[26,13,"5"],[24,14,"5"],[25,14,"5"],[26,14,"5"],[27,14,"5"],[24,15,"5"],[25,15,"5"],[26,15,"5"],[27,15,"5"],[28,15,"5"],[25,16,"5"],[26,16,"5"],[27,16,"5"],[28,16,"5"],[25,17,"5"],[26,17,"5"],[27,17,"5"],[28,17,"5"],[29,17,"5"],[30,17,"5"],[26,18,"5"],[27,18,"5"],[28,18,"5"],[29,18,"5"],[30,18,"5"],[26,19,"5"],[27,19,"5"],[10,13,"5"],[11,13,"5"],[10,14,"5"],[11,14,"5"],[12,14,"5"],[11,15,"5"],[12,15,"5"],[13,15,"5"],[11,16,"5"],[12,16,"5"],[13,16,"5"],[14,16,"5"],[12,17,"5"],[13,17,"5"],[14,17,"5"],[15,17,"5"],[12,18,"5"],[13,18,"5"],[14,18,"5"],[15,18,"5"],[16,18,"5"],[13,19,"5"],[14,19,"5"],[15,19,"5"],[16,19,"5"],[17,19,"5"]]};
+function drawApprovedMapPolish(ctx, stage, month) {
+  const cells = approvedMapPolish[stage];
+  if (!cells) return;
+  const colors = mapSeasonPalette(stage, month, rpg_atlas_default.colors);
+  for (const [x,y,color] of cells) {
+    ctx.fillStyle = colors[color];
+    ctx.fillRect(x*MAP_CELL,y*MAP_CELL,MAP_CELL,MAP_CELL);
+  }
+}
 function drawGameMap(canvas, game2, stage, seenMax = 1, scenery = null) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const progress5 = mapProgress(game2);
@@ -6341,6 +6354,7 @@ function drawGameMap(canvas, game2, stage, seenMax = 1, scenery = null) {
   const scene3 = scenery ?? (Number.isSafeInteger(game2?.core?.month) ? mapSceneryProjection(game2, safe) : null);
   const month = game2?.core?.month;
   renderMap(ctx, safe, month);
+  drawApprovedMapPolish(ctx, safe, month);
   drawMapSeason(ctx, safe, month, scene3);
   drawMapWeather(ctx, safe, month, game2?.seed, scene3);
   if (safe === 2 || safe === 3) {
@@ -18977,23 +18991,69 @@ function recallFrameIndex(layer,asset,time){
   return Math.max(0,Math.min(asset.frames.length-1,
     recallStepIndex(f.durationsMs||[2000],time+(f.phaseMs||0),f.loop!==false)));
 }
-function drawHomeShelf(ctx, time, view) {
-  ctx.fillStyle = '#282630'; ctx.fillRect(0,0,32,32);
-  ctx.fillStyle = '#473a36'; ctx.fillRect(2,4,28,2); ctx.fillRect(2,6,2,21); ctx.fillRect(28,6,2,21);
-  ctx.fillStyle = '#765940'; ctx.fillRect(4,14,24,2); ctx.fillRect(4,25,24,2);
-  const bottle = (x,y) => {
-    const width = view.bottleShape === 'slender' ? 2 : 3;
-    ctx.fillStyle='#8f9a7d'; ctx.fillRect(x+1,y,1,2); ctx.fillRect(x,y+2,width,4);
-    if (view.bottleShape === 'round') ctx.fillRect(x-1,y+3,1,2);
-    if (view.bottleShape === 'fancy') ctx.fillRect(x-1,y+3,5,2);
-    ctx.fillStyle=view.label === 'dark' ? '#303e3a' : '#d9cba4'; ctx.fillRect(x,y+3,width-1,2);
-  };
-  const slots = [[6,8],[11,8],[16,8],[6,19],[11,19],[16,19]];
-  const visible = Math.min(slots.length, view.bottles);
-  for (let i=0; i<visible; i++) {
-    const [x,y] = slots[i];
-    bottle(x, i===visible-1 ? y-2+Math.min(2,Math.floor(time/250)) : y);
+// Approved recall art only. The original scenes and all unselected assets stay intact.
+const approvedRecallPixels = {"handover":{"asset_person_d":{"4":{"69":27},"5":{"65":27},"6":{"69":27},"7":{"65":27},"8":{"69":27},"9":{"65":27}},"asset_person_c":{"8":{"69":23},"9":{"65":23}}},"shop-start":{"asset_60":{"1":{"17":8,"18":8,"19":8,"20":8,"21":8,"22":8,"25":7,"30":6,"33":7,"38":6,"41":7,"46":6,"49":7,"54":6,"57":7,"62":6,"65":7,"66":6,"67":6,"68":6,"69":6,"70":6},"2":{"17":8,"18":8,"19":8,"20":8,"21":8,"22":8,"25":7,"30":6,"33":7,"38":6,"41":7,"46":6,"49":7,"54":6,"57":7,"62":6,"65":7,"66":6,"67":6,"68":6,"69":6,"70":6},"3":{"17":8,"18":8,"19":8,"20":8,"21":8,"22":8,"25":7,"30":6,"33":7,"38":6,"41":7,"46":6,"49":7,"54":6,"57":7,"62":6,"65":7,"66":6,"67":6,"68":6,"69":6,"70":6},"4":{"17":8,"18":8,"19":8,"20":8,"21":8,"22":8,"25":7,"30":6,"33":7,"38":6,"41":7,"46":6,"49":7,"54":6,"57":7,"62":6,"65":7,"66":6,"67":6,"68":6,"69":6,"70":6}}},"pickup":{"asset_4":{"0":{"12":8,"20":8,"31":7,"38":7,"42":6,"49":7,"53":6,"57":7,"62":7,"64":7,"67":6,"75":6}}},"visit":{"asset_person_b":{"0":{"69":19},"1":{"65":19},"2":{"69":19},"3":{"65":19},"4":{"69":19},"5":{"65":19},"6":{"69":19},"7":{"65":19}}}};
+const approvedHomeShelf = {"palette":["#282630","#473a36","#765940","#a0785a","#3c281e","#b87333","#c89632","#8f9a7d","#5f6654","#d9cba4"],"rows":["00000000000000000000000000000000","00000000000000000000000000000000","00000000000000000000000000000000","00000000000000000000000000000000","00122222222222222222222222222100","00114444444444444444444444441100","00120000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00110000000000000000000000004100","00110000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00123333333333333333333333324100","00121111111111111111111111114100","00124444444444444444444444444100","00120000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00110000000000000000000000004100","00110000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00120000000000000000000000004100","00123333333333333333333333324100","00111111111111111111111111111100","00004444444444444444444444440000","00000000000000000000000000000000","00000000000000000000000000000000","00000000000000000000000000000000","00000000000000000000000000000000"]};
+const approvedPickupShelf = {"palette":["#322b30","#997754","#746249","#3c281e","#a0785a","#473a36","#b87333","#c89632","#8f9a7d","#5f6654","#d9cba4"],"rows":["................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","................................","00000000000000000000000000000000","00000000000000000001444444444410","00000000000000000001333333333350","00000000000000000001000000000050","00000000000000000001000000000050","00000000000000000001000000000050","00000000000000000001000000000050","00444444444400000004444444444450","00155555555500000001555555555550","00033333333000000000333333333300","................................","................................","................................","................................","................................"]};
+const approvedRecallBottleRows = {
+  round:   ['..CC...','..AA...','.GAAg..','.GLLg..','.GLLg..','.GAAg..','..gg...'],
+  square:  ['..CC...','..AA...','.GGGg..','.GLLLg.','.GLLLg.','.GAAAg.','.ggggg.'],
+  slender: ['...C...','...C...','...G...','..GAg..','..GLg..','..GLg..','..Ggg..'],
+  fancy:   ['..CC...','..AA...','.GAAAg.','GLLLAg.','GLLLAg.','.GAAAg.','..ggg..'],
+};
+const approvedRecallSmallBottleRows = {
+  round:   ['..C..','..A..','.GAg.','.GLg.','.GLg.','.ggg.'],
+  square:  ['..CC.','..GG.','.GGGg','.GLLg','.GLLg','.gggg'],
+  slender: ['..C..','..C..','..G..','.Gg..','.LL..','.gg..'],
+  fancy:   ['..C..','..A..','.GAg.','GLLg.','GLLg.','.ggg.'],
+};
+function drawApprovedShelf(ctx, asset) {
+  for (let y=0;y<32;y++) for (let x=0;x<32;x++) {
+    const p=asset.rows[y][x];
+    if(p==='.')continue;
+    ctx.fillStyle=asset.palette[parseInt(p,16)];
+    ctx.fillRect(x,y,1,1);
   }
+}
+function drawApprovedRecallBottle(ctx,view,x,y,small=false,pickup=false) {
+  const art=small?approvedRecallSmallBottleRows:approvedRecallBottleRows;
+  const shape=Object.hasOwn(art,view.bottleShape)?view.bottleShape:'round';
+  const rows=pickup?art[shape].filter((_,i)=>i!==4):art[shape];
+  const colors={C:'#b87333',G:'#8f9a7d',g:'#5f6654',A:'#c89632',L:view.label==='dark'?'#303e3a':'#d9cba4'};
+  for(let yy=0;yy<rows.length;yy++)for(let xx=0;xx<rows[yy].length;xx++){
+    const p=rows[yy][xx],px=x+xx,py=y+yy;
+    if(p==='.'||px<0||px>=32||py<0||py>=32)continue;
+    ctx.fillStyle=colors[p];ctx.fillRect(px,py,1,1);
+  }
+}
+function approvedTownLiquor(view) {
+  return (view.shopId||view.storeExteriorId)==='town-liquor' &&
+    (!view.storeExteriorId||view.storeExteriorId==='town-liquor');
+}
+function approvedRecallPickup(view) {
+  return view.art==='delivery' && view.returned===true && approvedTownLiquor(view);
+}
+function approvedRecallCase(scene,view) {
+  if(scene===recallPixelScenes.visit)return 'visit';
+  if(scene===recallPixelScenes.handover)return 'handover';
+  if(scene===recallPixelScenes['shop-start']&&approvedTownLiquor(view))return 'shop-start';
+  if(scene===recallPixelScenes.delivery&&approvedRecallPickup(view))return 'pickup';
+  return '';
+}
+function drawHomeShelf(ctx, time, view) {
+  drawApprovedShelf(ctx,approvedHomeShelf);
+  const slots=[[6,8],[11,8],[16,8],[6,19],[11,19],[16,19]];
+  const visible=Math.min(slots.length,view.bottles);
+  for(let i=0;i<visible;i++){
+    const [x,y]=slots[i];
+    const dy=i===visible-1?y-2+Math.min(2,Math.floor(time/250)):y;
+    drawApprovedRecallBottle(ctx,view,x-1,dy,true);
+  }
+}
+function drawApprovedPickup(ctx,ms,view) {
+  drawApprovedShelf(ctx,approvedPickupShelf);
+  const x=5+Math.round(18*Math.min(1,ms/1500));
+  drawApprovedRecallBottle(ctx,view,x-1,19,true,true);
 }
 const recallShopExteriors = new Map();
 function recallShopExterior(id) {
@@ -19027,6 +19087,7 @@ function drawScene(ctx,view,time=2000){
   const scene=view.art==='cask'?recallPixelScenes.bottling:
      view.art==='quiet'?recallPixelScenes.distillation:
      (recallPixelScenes[view.art]||recallPixelScenes[legacyArt[view.scene]]||recallPixelScenes.arrival);
+  const approved=approvedRecallCase(scene,view);
   ctx.imageSmoothingEnabled=false;
   ctx.clearRect(0,0,32,32);
   for(const layer of scene.layers){
@@ -19043,13 +19104,18 @@ function drawScene(ctx,view,time=2000){
     if(view.art==='cask' && !['瓶詰め台','樽の架台','樽'].includes(layer.name))continue;
     const asset=scene.assets[layer.assetId];
     if(!asset)continue;
-    const frame=asset.frames[recallFrameIndex(layer,asset,time)];
+    const frameIndex=recallFrameIndex(layer,asset,time);
+    const frame=asset.frames[frameIndex];
+    const polishedPixels=approvedRecallPixels[approved]?.[layer.assetId]?.[frameIndex];
     const shift=recallMotion(layer.motion,time);
     const x0=layer.position.x-(asset.pivot?.[0]||0)+shift.x;
     const y0=layer.position.y-(asset.pivot?.[1]||0)+shift.y;
+    if(approved==='pickup'&&layer.assetId==='asset_3'){
+      drawApprovedRecallBottle(ctx,view,x0,y0);continue;
+    }
     let previous=-1;
     for(let i=0;i<frame.pixels.length;i++){
-      let p=frame.pixels[i];
+      let p=polishedPixels?.[i]??frame.pixels[i];
       if(p<0)continue;
       // Keep the same cask material across cuts, especially inherited barrels.
       if(view.caskType==='refill' && asset.width===8 && asset.height===8 &&
@@ -19058,6 +19124,31 @@ function drawScene(ctx,view,time=2000){
       if(x<0||x>=32||y<0||y>=32)continue;
       if(p!==previous){ctx.fillStyle=scene.palette[p];previous=p;}
       ctx.fillRect(x,y,1,1);
+    }
+  }
+}
+
+function drawRecallOverlay(ctx,clip,ms,drawView=clip) {
+  if(clip.shopId && (!clip.storeExteriorId || clip.storeExteriorId === 'town-liquor')){
+    ctx.fillStyle=clip.shopId==='supermarket'?'#90aa91':clip.shopId==='bar'?'#ad7d64':'#c3a06a';
+    ctx.fillRect(5,6,clip.shopId==='supermarket'?22:clip.shopId==='bar'?6:14,2);
+    if (clip.shopId === 'bar') {
+      ctx.fillStyle='#4b3d43'; ctx.fillRect(22,12,1,3);
+      ctx.fillStyle='#c99c63'; ctx.fillRect(21,15,3,3);
+      ctx.fillStyle='#efd090'; ctx.fillRect(22,15,1,2);
+    } else if (clip.shopId === 'town-liquor') {
+      ctx.fillStyle='#59483d'; ctx.fillRect(6,18,9,1);
+      for (const x of [7,10,13]) { ctx.fillStyle='#977c50'; ctx.fillRect(x,15,2,3); ctx.fillRect(x,14,1,1); }
+    }
+    if(clip.returned && approvedRecallPickup(drawView)){
+      drawApprovedPickup(ctx,ms,drawView);
+    } else if(clip.returned){
+      ctx.fillStyle='#322b30';ctx.fillRect(0,17,32,10);
+      ctx.fillStyle='#997754';ctx.fillRect(2,24,10,2);ctx.fillRect(19,24,12,2);
+      ctx.fillRect(19,18,1,8);ctx.fillRect(30,18,1,8);
+      ctx.fillStyle='#746249';ctx.fillRect(20,18,10,1);
+      const x=5+Math.round(18*Math.min(1,ms/1500));
+      ctx.fillStyle='#d5ad64';ctx.fillRect(x,20,3,4);ctx.fillRect(x+1,19,1,1);
     }
   }
 }
@@ -19249,7 +19340,8 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       }
       if (!reduced || changed) {
         const ms = reduced ? 1999 : Math.min(1999, rest / durations[beat] * 1999);
-        drawScene(ctx,{...view,...clip,art:clip.art||view.art},ms);
+        const drawView={...view,...clip,art:clip.art||view.art};
+        drawScene(ctx,drawView,ms);
         if (mode === "closing" && clip.lightsOut) {
           ctx.fillStyle = "#10101ddd";
           ctx.fillRect(0, 0, 32, 32);
@@ -19259,26 +19351,7 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
           ctx.fillRect(25, 7, 1, 1);
           ctx.fillRect(28, 6, 1, 1);
         }
-        if(clip.shopId && (!clip.storeExteriorId || clip.storeExteriorId === 'town-liquor')){
-          ctx.fillStyle=clip.shopId==='supermarket'?'#90aa91':clip.shopId==='bar'?'#ad7d64':'#c3a06a';
-          ctx.fillRect(5,6,clip.shopId==='supermarket'?22:clip.shopId==='bar'?6:14,2);
-          if (clip.shopId === 'bar') {
-            ctx.fillStyle='#4b3d43'; ctx.fillRect(22,12,1,3);
-            ctx.fillStyle='#c99c63'; ctx.fillRect(21,15,3,3);
-            ctx.fillStyle='#efd090'; ctx.fillRect(22,15,1,2);
-          } else if (clip.shopId === 'town-liquor') {
-            ctx.fillStyle='#59483d'; ctx.fillRect(6,18,9,1);
-            for (const x of [7,10,13]) { ctx.fillStyle='#977c50'; ctx.fillRect(x,15,2,3); ctx.fillRect(x,14,1,1); }
-          }
-          if(clip.returned){
-            ctx.fillStyle='#322b30';ctx.fillRect(0,17,32,10);
-            ctx.fillStyle='#997754';ctx.fillRect(2,24,10,2);ctx.fillRect(19,24,12,2);
-            ctx.fillRect(19,18,1,8);ctx.fillRect(30,18,1,8);
-            ctx.fillStyle='#746249';ctx.fillRect(20,18,10,1);
-            const x=5+Math.round(18*Math.min(1,ms/1500));
-            ctx.fillStyle='#d5ad64';ctx.fillRect(x,20,3,4);ctx.fillRect(x+1,19,1,1);
-          }
-        }
+        drawRecallOverlay(ctx,clip,ms,drawView);
       }
     };
     paintCut(0);
