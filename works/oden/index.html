@@ -283,9 +283,18 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 @media(max-width:360px){.clean-help .control-list.plain-marks{grid-template-columns:1fr;gap:8px 0;}.clean-help .control-list.plain-marks .gesture-mark{font-size:26px;min-width:26px;height:26px;}.clean-help .control-list.plain-marks strong{font-size:12px;}}
 /* The result is also part of this same visual system. */
 #resultModal{background:var(--oden-ground);}
-#resultModal .result{background:transparent;border:0;box-shadow:none;border-radius:0;max-width:480px;}
+#resultModal .result{background:transparent;border:0;box-shadow:none;border-radius:0;max-width:480px;container-type:inline-size;}
 #resultModal h2{color:var(--oden-ink);font-size:27px;letter-spacing:-.03em;}
-#resultModal .result-count{color:var(--oden-ink);font-weight:850;font-size:78px;}
+#resultModal .result-count{color:var(--oden-ink);font-weight:850;font-size:min(78px,var(--record-size,78px));margin-bottom:0}
+#resultBest{min-height:16px;margin:4px 0 8px;color:var(--oden-ink);font-size:12px;letter-spacing:.07em}
+#shareRecord{margin:0 auto;color:var(--oden-ink)}
+#shareRecord[hidden]{display:none}
+#shareOptions{max-width:290px;margin:0 auto;color:var(--oden-ink)}
+#shareOptions [hidden]{display:none}
+#shareOptions .text-button:not([hidden]){display:inline-flex;align-items:center;padding:0 8px}
+#shareOptions textarea{display:block;width:100%;font:inherit;font-size:16px;color:inherit;background:transparent;-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+#shareOptions textarea[hidden]{display:none}
+#shareStatus{font-size:12px;margin:0}
 #resultModal .primary{background:transparent;border:0;border-radius:0;min-width:0;color:var(--oden-ink);font-size:13px;letter-spacing:.05em;}
 
 /* ODEN 46 — readable rule sequence, monochrome and genuinely light-to-dark. */
@@ -307,7 +316,7 @@ html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <style>
 @keyframes result-title-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- #resultModal:not([hidden]) :is(#resultTitle,#resultCount,#restart span){animation:result-title-in 540ms ease-out both}
+ #resultModal:not([hidden]) :is(#resultTitle,#resultCount,#resultBest,#restart span,#shareRecord){animation:result-title-in 540ms ease-out both}
 }
 </style></head>
 <body>
@@ -352,7 +361,14 @@ html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <div class="help-steps" aria-hidden="true"><span>ならべる</span><span class="help-step-arrow">→</span><span>しみる</span><span class="help-step-arrow">→</span><span>きえる</span></div></div>
 <section class="help-controls" aria-labelledby="inputHelpTitle"><h3 id="inputHelpTitle">タッチ操作</h3><ul class="control-list plain-marks"><li><span class="gesture-mark">↔</span><div><strong>移動</strong><small data-touch="左右にスライド" data-mouse="左右にドラッグ">左右にスライド</small></div></li><li><span class="gesture-mark">⟲</span><div><strong>回転</strong><small data-touch="鍋の左側・右側をタップ" data-mouse="鍋の左側・右側をクリック">鍋の左側・右側をタップ</small></div></li><li><span class="gesture-mark">↓</span><div><strong>速く落とす</strong><small data-touch="下にスライドして指を止める" data-mouse="下にドラッグして押したまま">下にスライドして指を止める</small></div></li><li><span class="gesture-mark">⇣</span><div><strong>一気に落とす</strong><small data-touch="下にフリック" data-mouse="下に素早くドラッグして離す">下にフリック</small></div></li></ul><details class="keyboard-mini"><summary>キーボード操作</summary><p>← → 移動　↑ / Z 回転　↓ 高速落下　Space 一気に落とす　P 一時停止</p></details></section>
 </section></div>
-<div class="modal" id="resultModal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><section class="modal-card result"><h2 id="resultTitle" lang="en">GAME OVER</h2><div class="result-count" id="resultCount" aria-label="消去した列数：0">0</div><button class="primary" id="restart"><span>もう一度</span></button></section></div>
+<div class="modal" id="resultModal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><section class="modal-card result"><h2 id="resultTitle" lang="en">GAME OVER</h2><div class="result-count" id="resultCount" aria-label="消去した列数：0">0</div><p id="resultBest" lang="en"></p><button class="primary" id="restart"><span>もう一度</span></button>
+<button class="icon-button" id="shareRecord" aria-label="記録を共有" aria-expanded="false" aria-controls="shareOptions" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M8 11H5v10h14V11h-3"/></svg></button>
+<div id="shareOptions" hidden>
+<a class="text-button" id="saveRecordImage" download="oden-record.png" hidden>画像を保存</a>
+<button class="text-button" id="copyRecordText">文章をコピー</button>
+<textarea id="recordText" aria-label="共有文章" rows="4" readonly hidden></textarea>
+<p id="shareStatus" role="status"></p>
+</div></section></div>
 <script>
 /* A compact path fallback keeps all food outlines available in older Canvas implementations. */
 if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=typeof r==='number'?r:Array.isArray(r)?r[0]:0;r=Math.max(0,Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}
@@ -363,6 +379,7 @@ const defs={
  daikon:{name:'大根',shape:[[0,0],[1,0],[0,1],[1,1]],ready:3},
  chikuwa:{name:'ちくわ',shape:[[0,0],[0,1],[0,2],[0,3]],ready:1},
  konnyaku:{name:'こんにゃく',shape:[[0,0],[0,1],[0,2],[1,2]],ready:4},
+ fritter:{name:'がんも',shape:[[0,0],[1,0],[0,1],[1,1]],ready:1},
  ganmo:{name:'はんぺん',shape:[[0,0],[1,0],[2,0],[1,1]],ready:1},
  kombu:{name:'結び昆布',shape:[[1,0],[2,0],[0,1],[1,1]],ready:2},
  tamago:{name:'たまご',shape:[[0,0],[0,1]],ready:2}
@@ -380,6 +397,7 @@ const palettes={
  daikon:[[250,246,222],[194,148,76]],
  chikuwa:[[243,225,189],[192,136,68]],
  konnyaku:[[180,182,173],[112,104,85]],
+ fritter:[[217,166,91],[174,112,49]],
  ganmo:[[250,248,235],[221,191,137]],
  kombu:[[125,144,91],[49,65,35]],
  tamago:[[250,247,235],[193,136,79]]
@@ -402,6 +420,13 @@ function foodPath(c,type){
   c.lineTo(.89,1.95);c.quadraticCurveTo(.89,2.1,1.07,2.1);c.lineTo(1.73,2.105);
   c.quadraticCurveTo(1.9,2.11,1.9,2.28);c.lineTo(1.89,2.73);c.quadraticCurveTo(1.885,2.9,1.72,2.9);
   c.lineTo(.29,2.9);c.quadraticCurveTo(.11,2.91,.105,2.7);c.lineTo(.1,.3);c.quadraticCurveTo(.1,.115,.23,.09);
+ }else if(type==='fritter'){
+  c.moveTo(1.02,.18);c.bezierCurveTo(1.30,.13,1.62,.24,1.78,.47);
+  c.bezierCurveTo(1.97,.70,1.88,1.01,1.85,1.19);
+  c.bezierCurveTo(1.79,1.58,1.52,1.77,1.14,1.81);
+  c.bezierCurveTo(.80,1.91,.43,1.77,.24,1.51);
+  c.bezierCurveTo(.08,1.31,.12,.99,.17,.77);
+  c.bezierCurveTo(.24,.44,.55,.22,1.02,.18);
  }else if(type==='ganmo'){
   /* A cut, aerated fish-cake cushion; squared shoulders, no fritter lobes. */
   c.moveTo(.12,.28);c.quadraticCurveTo(.14,.10,.37,.10);c.bezierCurveTo(1.05,.065,1.92,.08,2.63,.11);
@@ -454,7 +479,7 @@ function baseSurface(type,p){
  const c=canvas(w,h),ctx=c.getContext('2d'),out=ctx.createImageData(w,h),data=out.data;
  const raw=palettes[type][0],cooked=palettes[type][1];
  const light=[-.39,-.51,.766],half=[-.21,-.27,.94];
- const mat={daikon:{rough:.18,shade:.27,spread:.23,grain:.026},chikuwa:{rough:.27,shade:.39,spread:.19,grain:.06},konnyaku:{rough:.62,shade:.30,spread:.25,grain:.10},ganmo:{rough:.04,shade:.22,spread:.33,grain:.045},kombu:{rough:.30,shade:.32,spread:.21,grain:.038},tamago:{rough:.25,shade:.34,spread:.32,grain:.012}}[type];
+ const mat={daikon:{rough:.18,shade:.27,spread:.23,grain:.026},chikuwa:{rough:.27,shade:.39,spread:.19,grain:.06},konnyaku:{rough:.62,shade:.30,spread:.25,grain:.10},fritter:{rough:.27,shade:.36,spread:.24,grain:.12},ganmo:{rough:.04,shade:.22,spread:.33,grain:.045},kombu:{rough:.30,shade:.32,spread:.21,grain:.038},tamago:{rough:.25,shade:.34,spread:.32,grain:.012}}[type];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=y*w+x,off=i*4;if(!alpha[off+3])continue;
   const d=clamp(dist[i]/r),co=cloud[i]-.5;
@@ -552,6 +577,13 @@ function details(c,type,p,g){
   stroked(c,z=>{z.moveTo(.22,1.19);z.lineTo(.22,1.35)},'rgba(255,255,238,.36)',.024);
   stroked(c,z=>{z.moveTo(.34,2.77);z.lineTo(1.65,2.77)},'rgba(50,60,46,.19)',.025);
   for(let k=0;k<4;k++)stroked(c,z=>{z.moveTo(.26,1.58+k*.13);z.lineTo(.66,1.31+k*.13)},'rgba(239,240,211,.07)',.01);
+ }else if(type==='fritter'){
+  for(let i=0;i<220;i++){
+   const x=rng()*2,y=rng()*2,r=.007+rng()*.024;
+   c.fillStyle=i%17===0?'#66604499':'#633d2270';
+   ellipse(c,x,y,r,r*.65);c.fill();
+   c.fillStyle='#f7ce8670';ellipse(c,x-.007,y-.009,r*.53,r*.34);c.fill();
+  }
  }else if(type==='ganmo'){
   /* Fine air pockets in the soft, matte hanpen; no oil or fried flecks. */
   for(let k=0;k<380;k++){
@@ -1392,6 +1424,46 @@ function newGameSeed(previous){
 }
 const fixedTestSeed=test?(test.seed===undefined?808:test.seed):undefined;
 const model=new OdenModel({seed:fixedTestSeed===undefined?newGameSeed():fixedTestSeed,mode:test&&test.mode||'simmer'});
+const productionURL='https://sukimastock.github.io/yumaniwa-town/works/oden/';
+const production=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')===productionURL;
+const testSession=!!(test||manual);
+const shareFoods=['daikon','tamago','konnyaku','chikuwa','kombu','fritter'];
+const records=new Map();
+let newBest=false, shareResult=null;
+function recordKey(){
+ const environment=testSession?'test':production?'production':'staging';
+ return 'oden.personalBest.'+environment+'.'+model.mode;
+}
+function readBest(key){
+ let best=records.get(key)||0;
+ try{
+  const saved=Number(localStorage.getItem(key));
+  if(Number.isSafeInteger(saved)&&saved>best)best=saved;
+ }catch(_){}
+ return best;
+}
+function recordClear(score){
+ const key=recordKey();
+ if(score<=readBest(key))return;
+ newBest=true;
+ records.set(key,score);
+ try{localStorage.setItem(key,String(score));}catch(_){}
+}
+function trackResult(event){
+ if(!production||testSession||model.mode!=='simmer')return;
+ try{
+  if(window.parent!==window)window.parent.trackYumaniwaEvent(event);
+  else if(window.trackYumaniwaEvent)window.trackYumaniwaEvent(event);
+  else window.plausible(event);
+ }catch(_){}
+}
+// Direct visits use the existing town integration when no ODEN loader is present.
+if(production&&!testSession&&model.mode==='simmer'&&window.parent===window&&!window.plausible&&
+   !document.querySelector('script[src="./analytics.js"]')){
+ const analytics=document.createElement('script');
+ analytics.src='../../town-analytics.js';
+ document.head.append(analytics);
+}
 const modeName=mode=>mode==='instant'?'すぐよそう':'しみてよそう';
 let rowsBefore=[],rowArrivals=new Map(),freshReady=new Map();
 const LOCK_DELAY=1000,MAX_LOCK_RESETS=15;
@@ -1512,7 +1584,9 @@ function commitServe(){
  if(!phase||phase.kind!=='serve'||phase.committed)return;
  const from=new Map();for(const row of model.grid)for(const c of row)if(c)from.set(c.id,progressOf(c));cookFrom=from;
  if(phase.surge&&!reduced.matches){duckMusic();sound.play('suction',phase.rows.length,phase.wave,phase.fragments.length);}
- const result=model.clearPending();rowArrivals.clear();phase.committed=true;phase.commitAt=t;phase.shifts=result.shifts;phase.shiftMap=new Map(result.shifts.map(c=>[c.id+':'+c.index,c.by]));phase.result=result;
+ const result=model.clearPending();
+ if(result.rows.length)recordClear(result.plates);
+ rowArrivals.clear();phase.committed=true;phase.commitAt=t;phase.shifts=result.shifts;phase.shiftMap=new Map(result.shifts.map(c=>[c.id+':'+c.index,c.by]));phase.result=result;
  const power=phase.power;for(const v of result.shifts)jellies.set(v.id,{at:t+240,amp:motionOf(v.type).amp*Math.min(1.35,.65+power*.14)});
  cookAt=t+(reduced.matches?0:120);simmerAt=cookAt;freshReady.clear();
  for(const row of model.grid)for(const c of row)if(c&&cookFrom.get(c.id)<1&&c.age>=OdenModel.defs[c.type].ready)freshReady.set(c.id,cookAt+360);
@@ -1545,8 +1619,119 @@ function showOverflow(piece){
  gesture=null;motion=null;fallAcc=0;
  render();
 }
-function endGame(){model.over=true;phase=null;frontBursts=[];fadeMusicAtEnd();$('resultCount').textContent=String(model.plates);$('resultCount').setAttribute('aria-label','消去した列数：'+model.plates);$('resultModal').hidden=false;setStatus('鍋がいっぱい');updateUI();$('restart').focus({preventScroll:true});}
+function releaseShareResult(){
+ if(shareResult?.url)URL.revokeObjectURL(shareResult.url);
+ shareResult=null;
+ $('shareRecord').hidden=true;
+ $('shareRecord').setAttribute('aria-expanded','false');
+ $('shareOptions').hidden=true;
+ $('saveRecordImage').hidden=true;
+ $('saveRecordImage').removeAttribute('href');
+ $('recordText').hidden=true;
+ $('recordText').value='';
+ $('shareStatus').textContent='';
+}
+function drawRecordCard(canvas,score,updated){
+ const c=canvas.getContext('2d',{alpha:false});
+ const colors=getComputedStyle(document.documentElement);
+ c.fillStyle=colors.getPropertyValue('--oden-ground').trim();
+ c.fillRect(0,0,1080,1080);
+ c.fillStyle=colors.getPropertyValue('--oden-ink').trim();
+ c.textAlign='center';
+ c.textBaseline='middle';
+ const logo=getComputedStyle($('titleLogo'));
+ c.font='900 144px '+logo.fontFamily;
+ if('letterSpacing' in c)c.letterSpacing='-8px';
+ c.fillText('ODEN',540,340);
+ if('letterSpacing' in c)c.letterSpacing='0px';
+ const digits=String(score);
+ c.font='850 '+Math.min(244,Math.floor(1180/digits.length))+'px '+getComputedStyle($('resultCount')).fontFamily;
+ c.fillText(digits,540,560,850);
+ if(updated){
+  c.font='600 34px system-ui, sans-serif';
+  c.fillText('NEW BEST',540,703);
+ }
+ const hash=Math.imul((score^(score>>>16))>>>0,0x45d9f3b)>>>0;
+ const type=shareFoods[((hash^(hash>>>16))>>>0)%shareFoods.length];
+ const size=art.dims(type),unit=142/Math.max(size.w,size.h);
+ art.draw(c,type,0,1,960-size.w*unit,960-size.h*unit,unit);
+}
+function prepareShareResult(score,updated){
+ const result={
+  text:'ODEN 🍢 '+score+(updated?' NEW BEST':'')+'\n\n'+productionURL,
+  file:null,url:null
+ };
+ shareResult=result;
+ $('shareRecord').hidden=false;
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=1080;
+ try{
+  drawRecordCard(canvas,score,updated);
+  canvas.toBlob(blob=>{
+   canvas.width=canvas.height=0;
+   if(!blob||result!==shareResult)return;
+   try{result.url=URL.createObjectURL(blob);}catch(_){return;}
+   try{result.file=new File([blob],'oden-record.png',{type:'image/png'});}catch(_){}
+   $('saveRecordImage').href=result.url;
+   $('saveRecordImage').hidden=false;
+  },'image/png');
+ }catch(_){canvas.width=canvas.height=0;}
+}
+function showShareOptions(){
+ $('shareOptions').hidden=false;
+ $('shareRecord').setAttribute('aria-expanded','true');
+ $('copyRecordText').focus({preventScroll:true});
+}
+async function shareRecord(){
+ const result=shareResult;
+ if(!result||result.sharing)return;
+ trackResult('ODEN: Share Click');
+ try{
+  if(result.file&&navigator.share&&navigator.canShare){
+   const payload={files:[result.file],text:result.text};
+   if(navigator.canShare(payload)){
+    result.sharing=true;
+    await navigator.share(payload);
+    return;
+   }
+  }
+ }catch(error){
+  if(error?.name==='AbortError')return;
+ }finally{result.sharing=false;}
+ if(shareResult===result)showShareOptions();
+}
+async function copyShareText(){
+ const result=shareResult;
+ if(!result)return;
+ try{
+  await navigator.clipboard.writeText(result.text);
+  if(result===shareResult)$('shareStatus').textContent='コピーしました';
+ }catch(_){
+  if(result!==shareResult)return;
+  const field=$('recordText');
+  field.value=result.text;
+  field.hidden=false;
+  field.focus();
+  field.select();
+ }
+}
+function endGame(){
+ if(!$('resultModal').hidden)return;
+ model.over=true;phase=null;frontBursts=[];fadeMusicAtEnd();
+ const score=model.plates,digits=String(score),best=readBest(recordKey());
+ const count=$('resultCount');
+ count.textContent=digits;
+ count.style.setProperty('--record-size',(140/digits.length)+'cqi');
+ count.setAttribute('aria-label','消去した列数：'+score);
+ $('resultBest').textContent=newBest?'NEW BEST':best?'BEST '+best:'';
+ $('resultModal').hidden=false;
+ setStatus('鍋がいっぱい');updateUI();$('restart').focus({preventScroll:true});
+ trackResult('ODEN: Game Over');
+ if(newBest)trackResult('ODEN: New Record');
+ prepareShareResult(score,newBest);
+}
 function reset(options={}){
+ releaseShareResult();newBest=false;
  stopHelpAnimation();soak.running=false;$('soakVeil').hidden=true;$('titleScreen').classList.remove('soaking');$('titleScreen').style.removeProperty('visibility');
  if(!options||typeof options!=='object')options={};
  const seed=options.seed!==undefined?options.seed:(fixedTestSeed!==undefined?fixedTestSeed:newGameSeed(model.seed));
@@ -2012,7 +2197,7 @@ touchArea.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.poin
 function cancelGesture(e){if(gesture&&gesture.pointer===e.pointerId)gesture=null;}
 touchArea.addEventListener('pointercancel',cancelGesture);touchArea.addEventListener('lostpointercapture',cancelGesture);
 for(const type of ['contextmenu','selectstart','copy']){
- document.addEventListener(type,event=>event.preventDefault());
+ document.addEventListener(type,event=>{if(event.target!==$('recordText'))event.preventDefault();});
 }
 let helpPointer='';
 for(const button of [$('help'),$('titleHowTo')]){
@@ -2036,9 +2221,12 @@ function openHelp(event){
 function closeHelp(){stopHelpAnimation();$('helpModal').hidden=true;setPause(helpWasPaused);if(helpFromTitle){titleOpen=true;syncTitle();helpFromTitle=false;}if(focusBeforeModal&&focusBeforeModal.focus)focusBeforeModal.focus({preventScroll:true});}
 $('pause').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));$('help').addEventListener('click',openHelp);$('closeHelp').addEventListener('click',closeHelp);$('restart').addEventListener('click',()=>reset());$('startGame').addEventListener('click',startGame);$('titleHowTo').addEventListener('click',openHelp);
 $('sound').addEventListener('click',toggleAllAudio);
+$('shareRecord').addEventListener('click',shareRecord);
+$('copyRecordText').addEventListener('click',copyShareText);
+$('saveRecordImage').addEventListener('click',()=>{if(shareResult?.url)trackResult('ODEN: Image Save');});
 document.addEventListener('keydown',e=>{
  const modal=!$('resultModal').hidden?$('resultModal'):!$('helpModal').hidden?$('helpModal'):null;
- if(modal){if(e.key==='Escape'&&modal===$('helpModal')){e.preventDefault();closeHelp();}else if(e.key==='Tab'){const buttons=[...modal.querySelectorAll('button')].filter(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null),first=buttons[0],last=buttons[buttons.length-1];if(first&&last){if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}return;}
+ if(modal){if(e.key==='Escape'&&modal===$('helpModal')){e.preventDefault();closeHelp();}else if(e.key==='Tab'){const buttons=[...modal.querySelectorAll('button,a[href],textarea')].filter(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null),first=buttons[0],last=buttons[buttons.length-1];if(first&&last){if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}return;}
  if(!$('titleScreen').hidden)return;
  if(e.key.toLowerCase()==='p'||e.key==='Escape'){e.preventDefault();if(!e.repeat)setPause(!paused);return;}
  const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',z:'rotateLeft',Z:'rotateLeft',ArrowDown:'down',' ':'drop'};if(map[e.key]){e.preventDefault();if(!e.repeat||map[e.key]==='left'||map[e.key]==='right'||map[e.key]==='down')action(map[e.key]);}
@@ -2048,7 +2236,7 @@ window.addEventListener('blur',()=>{if(engaged&&!model.over)setPause(true);else 
 let resizePending=false;window.addEventListener('resize',()=>{if(resizePending)return;resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize();});});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(!resizePending){resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize();});}});
 if(reduced.addEventListener)reduced.addEventListener('change',()=>render());
-if(test){window.__odenQA={model,action,resize,render,progressOf,get state(){return {phase:phase?{kind:phase.kind,at:phase.at,duration:phase.duration,committed:phase.committed,rows:phase.rows,fragments:phase.fragments&&phase.fragments.length}:null,paused,t,engaged,dishItems:lastDish.length,plateDeparture:!!plateDeparture,lockResets,groundAt,touchedGround,contactAt,plates:model.plates,turn:model.turn,chain:model.chain,chainRows:model.chainRows,bestChain:model.bestChain,serveSurge:!!phase?.surge,frontBursts:frontBursts.length,music:{started:musicStarted,enabled:musicEnabled,paused:bgm.paused,position:bgm.currentTime,bpm:MUSIC_BPM,phase:rhythm.phase,intensity:rhythm.intensity},mode:model.mode,seed:model.seed,waitingRows:model.waitingRows(),rowStates:model.rowStates()};},pause:()=>setPause(true),resume:()=>setPause(false),advance(ms){for(let left=ms;left>0;left-=16)step(Math.min(16,left));},setFixture(data){if(data.mode)model.mode=data.mode;rowsBefore=[];rowArrivals.clear();freshReady.clear();model.grid=data.grid||Array.from({length:H},()=>Array(W).fill(null));model.active=data.active===undefined?null:data.active;model.next=data.next||'daikon';model.turn=data.turn||0;model.plates=data.plates||0;model.chain=0;model.chainRows=0;model.bestChain=0;flowBursts=[];vaporBursts=[];frontBursts=[];vaporHeat=0;vaporLastAt=t;model.over=false;model.pendingRows=model.readyRows();phase=null;motion=null;paused=false;engaged=true;fallAcc=0;cookFrom.clear();lastDish=[];jellies.clear();bubbles.length=0;ripples.length=0;$('resultModal').hidden=true;$('helpModal').hidden=true;$('pauseScreen').hidden=true;if(!model.active&&!model.pendingRows.length)model.spawn();groundAt=null;contactAt=-Infinity;touchedGround=false;lockResets=0;plateDeparture=null;gesture=null;updateUI();showIdleStatus();render();},serve,reset,switchMode};}
+if(test){window.__odenQA={model,action,resize,render,progressOf,get state(){return {phase:phase?{kind:phase.kind,at:phase.at,duration:phase.duration,committed:phase.committed,rows:phase.rows,fragments:phase.fragments&&phase.fragments.length}:null,paused,t,engaged,dishItems:lastDish.length,plateDeparture:!!plateDeparture,lockResets,groundAt,touchedGround,contactAt,plates:model.plates,turn:model.turn,chain:model.chain,chainRows:model.chainRows,bestChain:model.bestChain,serveSurge:!!phase?.surge,frontBursts:frontBursts.length,music:{started:musicStarted,enabled:musicEnabled,paused:bgm.paused,position:bgm.currentTime,bpm:MUSIC_BPM,phase:rhythm.phase,intensity:rhythm.intensity},mode:model.mode,seed:model.seed,waitingRows:model.waitingRows(),rowStates:model.rowStates()};},pause:()=>setPause(true),resume:()=>setPause(false),advance(ms){for(let left=ms;left>0;left-=16)step(Math.min(16,left));},setFixture(data){releaseShareResult();newBest=false;if(data.mode)model.mode=data.mode;rowsBefore=[];rowArrivals.clear();freshReady.clear();model.grid=data.grid||Array.from({length:H},()=>Array(W).fill(null));model.active=data.active===undefined?null:data.active;model.next=data.next||'daikon';model.turn=data.turn||0;model.plates=data.plates||0;model.chain=0;model.chainRows=0;model.bestChain=0;flowBursts=[];vaporBursts=[];frontBursts=[];vaporHeat=0;vaporLastAt=t;model.over=false;model.pendingRows=model.readyRows();phase=null;motion=null;paused=false;engaged=true;fallAcc=0;cookFrom.clear();lastDish=[];jellies.clear();bubbles.length=0;ripples.length=0;$('resultModal').hidden=true;$('helpModal').hidden=true;$('pauseScreen').hidden=true;if(!model.active&&!model.pendingRows.length)model.spawn();groundAt=null;contactAt=-Infinity;touchedGround=false;lockResets=0;plateDeparture=null;gesture=null;updateUI();showIdleStatus();render();},serve,reset,switchMode};}
 updateUI();syncSoundButton();resize();showIdleStatus();if(!manual)requestAnimationFrame(frame);
 })();
 
