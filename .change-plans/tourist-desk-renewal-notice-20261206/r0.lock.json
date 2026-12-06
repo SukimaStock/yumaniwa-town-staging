@@ -1,0 +1,103 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6cf0e183ec9fc9f10d7267a3baacabac28f9ae6d56eb4a23a4a81a0a0639ece8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "tourist-desk-renewal-notice-20261206",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "baseSha": "7f7fb9d25af34aea086306d0ec261d65427f444a",
+    "change": "Add approved tourist association renewal entry and refresh only its script cache fingerprint.",
+    "planLevel": "full",
+    "classes": [
+      "CONTENT",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging-production",
+    "canonicalSources": [
+      "data/updates.js",
+      "index.html",
+      "town-update-sign.js",
+      "tools/YumaniwaDesk.py"
+    ],
+    "allowedPaths": [
+      ".change-plans/tourist-desk-renewal-notice-20261206/r0.lock.json",
+      "data/updates.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "style.css",
+      "works/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "data/town-maps.js",
+      "data/station-plaza.js",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Insert exactly one approved dated notice at the first array position. Preserve all historical records.",
+      "Change only the existing updates.js auto cache fingerprint in root index.html. No UI or runtime logic changes."
+    ],
+    "ownerDecisions": [
+      "User approved the proposed notice on 2026-12-06 and requested reflection following Production release."
+    ],
+    "hqDecisions": [
+      "Technical review: preserve existing update sign and its data contract. Root HTML edit limited to the canonical FNV-1a script revision, with no shared runtime behavior change."
+    ],
+    "rulesApplied": [
+      "Use existing update insertion marker and canonical cache fingerprint algorithm.",
+      "Production receives only the new entry and its independently calculated cache revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify new first record, exact old record suffix, valid tags, existing sign data source, cache key and unchanged unrelated HTML.",
+      "Confirm CI and exact SHA deployment; physical device verification not claimed."
+    ],
+    "impactChecks": [
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "problem": "The published tourist association renewal is missing from the station update sign.",
+    "currentContract": "The sign reads TOWN_UPDATES in array order, five entries per page; root index references updates.js via an auto fingerprint.",
+    "whyExistingIsInsufficient": "The latest record predates the renewal; a stale cache could hide the inserted entry.",
+    "design": "Add the approved facility notice with existing station-plaza and open tags, no workIds because it is not a new WORKS entry. Recompute only the updates.js fingerprint.",
+    "alternativesRejected": [
+      "Do not add a new building, work registration, sign renderer, or second announcement surface.",
+      "Do not copy unrelated Staging notices into Production."
+    ],
+    "migration": "None; retain the existing array schema and all prior entries.",
+    "compatibility": "Both environments retain their independent histories and use the existing sign rendering and cache contract.",
+    "boundaryCases": [
+      "Already present duplicate notice: stop rather than duplicate.",
+      "Changed base SHA: stop and inspect.",
+      "Different Staging and Production histories: insert independently."
+    ],
+    "testPlan": [
+      "Compare exact data and HTML diffs, verify FNV-1a, run trusted staging and production CI, check Pages deployment."
+    ],
+    "rollback": "Revert only this PR and its corresponding cache key.",
+    "promotionRisk": "Only the approved new entry and its cache fingerprint are promoted.",
+    "promotion": "After Staging checks and successful merge, apply the identical notice to current Production base via its own PR; no other Staging changes.",
+    "outOfScope": [
+      "Other notices, works, map geometry, artwork, analytics, external social posts."
+    ],
+    "unverified": [
+      "Actual browser interaction with the published sign and physical device verification."
+    ]
+  }
+}
