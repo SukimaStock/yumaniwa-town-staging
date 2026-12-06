@@ -1662,7 +1662,7 @@ function drawRecordCard(canvas,score,updated){
 }
 function prepareShareResult(score,updated){
  const result={
-  text:'ODEN 🍢 '+score+(updated?' NEW BEST':'')+'\n\n'+productionURL,
+  text:'今日のおでん 🍢 '+score+'列'+(updated?'\n自己ベスト更新':'')+'\n\n'+productionURL,
   nativePayload:null,url:null
  };
  shareResult=result;
