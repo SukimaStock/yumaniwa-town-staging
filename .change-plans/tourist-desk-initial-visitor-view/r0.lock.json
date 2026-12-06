@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4b88926627562a21a22d9d05c59515e655d601770ea00f37cd36f1849ccd173d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "tourist-desk-initial-visitor-view",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "baseSha": "a5cd7bbb371458001fabc53f7ecc04c1509c4475",
+    "change": "Prevent the placement editor from flashing before visitor mode initializes.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging-production",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/yumaniwa-tourist-desk/tests/guide.test.mjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/tourist-desk-initial-visitor-view/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/yumaniwa-tourist-desk/tests/guide.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "index.html",
+      "style.css",
+      "data/**",
+      "engine/**",
+      "lab/**",
+      "w/**",
+      "en/**",
+      "tools/**",
+      ".github/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Set initial body class to viewing and initial html data-tourist-author to false; preserve runtime mode and staging author opt-in.",
+      "Add regression assertions for pre-script visitor markup. No art, layout, audio, analytics or route change."
+    ],
+    "ownerDecisions": [
+      "2026-12-06: user asks to hide editor at startup and show only the viewer at the public tourist desk URL."
+    ],
+    "rulesApplied": [
+      "Keep staging author editing and production authorMode=false; no unrelated changes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check initial markup and CSS hide editor before any script; check runtime view and staging dev=1 opt-in. Run existing guide regression; physical iPhone Safari remains unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the isolated PR in each affected repository.",
+    "outOfScope": [
+      "Other works, shared runtime, assets, analytics, SEO and route changes."
+    ],
+    "promotion": "Only the same isolated startup fix and regression to existing public tourist desk after required checks; user requested correction of public URL.",
+    "unverified": [
+      "Physical iPhone Safari first paint and live Pages until observed."
+    ]
+  }
+}
