@@ -1,0 +1,125 @@
+{
+  "source": "7dc3c29cf834888fb44a5c91bc465edff76ccc35",
+  "sourceGameSha256": "2e4ab5d811d6a1c9fa18c69497886987333690cdea10f5a8e56baa76bc489362",
+  "sourceHtmlSha256": "21b8489d3fd0572e52aa3e60bdd3ca5f9a3c48552b62955ac2e9342ea66f0f5b",
+  "policy": "既存の小物を回想清書の基準にする。改善効果を立証できない素材は現行を維持する。",
+  "cases": [
+    {
+      "id": "bottle",
+      "label": "本編のビン",
+      "width": 12,
+      "height": 12,
+      "nativeScale": 3,
+      "changed": false,
+      "reason": "4種類の輪郭と2種類のラベルを維持。回想を清書する際の形の基準。"
+    },
+    {
+      "id": "cask",
+      "label": "本編のたる",
+      "width": 16,
+      "height": 16,
+      "nativeScale": 3,
+      "changed": false,
+      "reason": "丸み、たが、熟成による木の色を維持。年数の表現を上書きしない。"
+    },
+    {
+      "id": "crate",
+      "label": "地図の木箱",
+      "width": 6,
+      "height": 6,
+      "nativeScale": 1,
+      "changed": false,
+      "reason": "6×6の描画内に2ドット単位で置く現行の木箱。地図のマス目を維持。"
+    },
+    {
+      "id": "truck",
+      "label": "トラック",
+      "width": 12,
+      "height": 8,
+      "nativeScale": 1,
+      "changed": false,
+      "reason": "直近で清書された12×8素材を維持。車輪、窓、荷台がすでに読み取れる。"
+    },
+    {
+      "id": "mouse",
+      "label": "ネズミ",
+      "width": 5,
+      "height": 3,
+      "nativeScale": 3,
+      "duration": 1500,
+      "changed": false,
+      "reason": "6点の輪郭と、耳に少し遅れる尻尾を維持。位置を中央にそろえた既存動作の抜き出し。"
+    },
+    {
+      "id": "cat",
+      "label": "猫",
+      "width": 5,
+      "height": 3,
+      "nativeScale": 2,
+      "duration": 4000,
+      "changed": false,
+      "reason": "5×3の現行素材を維持。歩行・見回し・座る・丸くなる姿を順に確認。"
+    },
+    {
+      "id": "bird",
+      "label": "鳥",
+      "width": 3,
+      "height": 3,
+      "nativeScale": 2,
+      "duration": 4000,
+      "changed": false,
+      "reason": "現行の立つ・首をかしげる・ついばむ・飛ぶ姿を維持。"
+    },
+    {
+      "id": "butterfly",
+      "label": "蝶",
+      "width": 16,
+      "height": 16,
+      "nativeScale": 1,
+      "duration": 4800,
+      "changed": false,
+      "reason": "8×8の現行SVGと羽ばたき周期を維持。16×16の確認枠は移動時の余白。"
+    },
+    {
+      "id": "package",
+      "label": "記念額のビンと箱",
+      "width": 24,
+      "height": 24,
+      "nativeScale": 4,
+      "changed": false,
+      "reason": "本編と同じpackageArtを使用。ビン・箱の接地と紙面の余白を維持。"
+    },
+    {
+      "id": "recall-cask",
+      "label": "回想のたる",
+      "width": 8,
+      "height": 8,
+      "nativeScale": 4,
+      "changed": true,
+      "reason": "回想と同じ改善素材を拡大確認。角の置き方と右側の陰影を整理。"
+    },
+    {
+      "id": "recall-crate",
+      "label": "回想の木箱",
+      "width": 11,
+      "height": 8,
+      "nativeScale": 4,
+      "changed": true,
+      "reason": "納品場面と同じ改善素材を拡大確認。木の縁と板の区切りを整理。"
+    }
+  ],
+  "keepsake": {
+    "changed": false,
+    "reason": "枠・紙・情報順序・packageArtを維持。表示例の数値は確認用データ。"
+  },
+  "integration": [
+    {
+      "case": "recall-cask",
+      "source": "recalls.mjs getRecallAsset(fill,asset_5)"
+    },
+    {
+      "case": "recall-crate",
+      "source": "recalls.mjs getRecallAsset(delivery,asset_4)"
+    }
+  ]
+}
