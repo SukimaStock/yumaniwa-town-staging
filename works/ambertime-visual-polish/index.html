@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>AmberTime｜絵の仕上げ</title>
+  <meta name="description" content="AmberTimeの地図、回想、小物、記念額を同じ条件で比較する独立した確認画面。">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header class="page-header"><h1>AmberTime <span>絵の仕上げ</span></h1><span class="edition">試作</span></header>
+    <nav class="categories" aria-label="確認するもの">
+      <button type="button" data-category="recall" aria-pressed="true">回想</button>
+      <button type="button" data-category="map" aria-pressed="false">地図</button>
+      <button type="button" data-category="prop" aria-pressed="false">小物</button>
+      <button type="button" data-category="keepsake" aria-pressed="false">記念額</button>
+    </nav>
+    <div class="scene-picker">
+      <button type="button" id="previous" aria-label="前の素材">‹</button>
+      <label class="scene-field"><span class="sr-only">素材・場面</span><select id="scene"></select></label>
+      <button type="button" id="next" aria-label="次の素材">›</button>
+    </div>
+    <div class="view-options">
+      <div class="segmented" role="group" aria-label="比較方法">
+        <button type="button" data-view="compare" aria-pressed="true">並べる</button>
+        <button type="button" data-view="current" aria-pressed="false">現行</button>
+        <button type="button" data-view="improved" aria-pressed="false">仕上げ案</button>
+      </div>
+      <label class="scale-field"><span class="sr-only">表示サイズ</span><select id="scale">
+        <option value="fit">収まる整数倍</option>
+        <option value="native">本編の大きさ</option>
+        <option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="8">8倍</option><option value="12">12倍</option>
+      </select></label>
+    </div>
+    <section class="comparison" id="comparison" aria-label="同じ条件での比較">
+      <figure data-variant="current"><figcaption>現行</figcaption><div class="art-window" tabindex="0" aria-label="現行の絵。拡大時は横にスクロールできます"><canvas id="current-canvas" role="img"></canvas><div class="plaque-host" id="current-plaque" hidden></div></div></figure>
+      <figure data-variant="improved"><figcaption>仕上げ案</figcaption><div class="art-window" tabindex="0" aria-label="仕上げ案の絵。拡大時は横にスクロールできます"><canvas id="improved-canvas" role="img"></canvas><div class="plaque-host" id="improved-plaque" hidden></div></div></figure>
+    </section>
+    <div class="picture-meta"><span id="dimensions"></span><span id="change-state"></span></div>
+    <p id="change-note" class="change-note"></p>
+    <div id="timeline" class="timeline">
+      <div class="playback">
+        <button type="button" id="play" aria-label="アニメーションを再生">再生</button>
+        <button type="button" id="restart">最初から</button>
+        <button type="button" id="start-frame">開始</button>
+        <button type="button" id="middle-frame">途中</button>
+        <button type="button" id="end-frame">終了</button>
+        <output id="time-output" for="time">2.00秒</output>
+      </div>
+      <label class="time-field"><span class="sr-only">アニメーションの時刻</span><input type="range" id="time" min="0" max="2000" step="1" value="1999"></label>
+    </div>
+    <details id="conditions">
+      <summary>表示条件</summary>
+      <div class="conditions-grid">
+        <label data-condition="brand">ビン<select id="bottle-shape"><option value="round">丸ビン</option><option value="square">角ビン</option><option value="slender">細ビン</option><option value="fancy">丸胴ビン</option></select></label>
+        <label data-condition="brand">ラベル<select id="bottle-label"><option value="cream">クリーム</option><option value="dark">濃色</option></select></label>
+        <label data-condition="bottles">本数<select id="bottles"><option value="1">1本</option><option value="2">2本</option><option value="3">3本</option><option value="4">4本</option><option value="5">5本</option><option value="6" selected>6本</option></select></label>
+        <label data-condition="store">店舗<select id="store"></select></label>
+        <label data-condition="cask">たる<select id="cask"><option value="bourbon">バーボンだる</option><option value="refill">使い込んだたる</option></select></label>
+        <label data-condition="map">季節<select id="month"><option value="3">春</option><option value="6">夏</option><option value="9">秋</option><option value="0">冬</option></select></label>
+        <label data-condition="map">天候<select id="weather"><option value="auto">季節に合わせる</option><option value="clear">晴れ</option><option value="rain">雨</option><option value="snow">雪</option></select></label>
+        <label data-condition="map">取引<select id="relationship"><option value="active">続いている</option><option value="new">始まったばかり</option><option value="none">まだ取引なし</option></select></label>
+        <label data-condition="keepsake">ブランド名<input id="brand-name" value="AmberTime" maxlength="40" autocomplete="off"></label>
+      </div>
+    </details>
+    <section class="decision-section" aria-label="素材ごとの仮の選択">
+      <div class="decision-heading"><h2>この素材の選択</h2><span id="decision-count"></span></div>
+      <div class="segmented choices" role="group" aria-label="この素材の選択">
+        <button type="button" data-choice="undecided" aria-pressed="true">保留</button>
+        <button type="button" data-choice="current" aria-pressed="false">現行を残す</button>
+        <button type="button" data-choice="improved" aria-pressed="false">仕上げ案</button>
+      </div>
+      <p class="save-note" id="save-note">選択はこの端末に保存されます。本編への反映は別の工程です。</p>
+    </section>
+    <details id="catalogue">
+      <summary>素材と変更点の一覧</summary>
+      <div id="catalogue-items"></div>
+    </details>
+    <footer>
+      <div class="file-actions"><button type="button" id="export-choices">選択を書き出す</button><button type="button" id="import-choices">選択を読み込む</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <details class="source-details"><summary>比較元と確認範囲</summary><p>比較元：Staging <a href="https://github.com/SukimaStock/yumaniwa-town-staging/commit/7dc3c29cf834888fb44a5c91bc465edff76ccc35">7dc3c29</a>。現行の素材と描画処理を固定したコピーを使用しています。</p><p>地図の取引状況と記念額の数値は確認用データです。ゲームの保存データは使いません。</p><p>「本編の大きさ」は回想の表示計算と小物の基準サイズを使用します。地図は通常表示の目安です。</p><p><a href="./README.md">変更点・接続時のメモ</a></p></details>
+    </footer>
+    <noscript><p>比較画面を表示するにはJavaScriptを有効にしてください。</p></noscript>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
