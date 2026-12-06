@@ -56,3 +56,16 @@ test('the old desk list is replaced; staging remains noindex and poster has no l
  assert.match(html,/<script defer src="analytics\.js\?v=0\.36"><\/script>/);
  assert.doesNotMatch(html.match(/<section id="poster-stage"[\s\S]*?<\/section>/)[0],/<a\b/);
 });
+
+test('initial HTML hides author UI before the runtime executes',()=>{
+ const initial=html.split(/<script\b/i)[0];
+ assert.match(initial,/<html\b[^>]*data-tourist-author="false"/);
+ assert.match(initial,/<body class="viewing">/);
+ const head=initial.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1];
+ assert.match(head,/html\[data-tourist-author="false"\] #visitor-edit\{display:none!important\}/);
+ assert.match(head,/\.viewing #toolbox\{display:none\}/);
+ assert.match(head,/\.viewing #selection-area\{display:none\}/);
+ assert.match(head,/\.viewing \.site-header,\.viewing \.toolbar,[^{]*\{display:none!important\}/);
+ assert.match(html,/mode='view'/);
+ assert.match(html,/document\.body\.classList\.toggle\('viewing',mode==='view'\)/);
+});
