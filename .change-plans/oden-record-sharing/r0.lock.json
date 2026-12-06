@@ -1,0 +1,76 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5d11a6c79441cce25027a2963798f8e63d52b211a745f7ac0cf91b4e6910e7cc",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-record-sharing",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Save and share ODEN personal bests on Staging.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "d369752d59de2c29b297ab29894dcffcf7bd65e8",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "town-analytics.js",
+      "ODEN personal best and sharing instructions"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-record-sharing/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Persist isolated personal bests at row-clear commit and display them on the result screen.",
+      "Prepare one PNG and exact share text per result, with native share and fallback controls.",
+      "Gate ODEN result events to real Production play using the existing Plausible integration."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Browser result and PNG checks; verify iPhone Safari native share when device is available."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR. Local best values are isolated and are left on each device.",
+    "outOfScope": [
+      "Gameplay, title, BGM, shared runtime, Production deployment"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Physical iPhone Safari share sheet; real-device memory behavior."
+    ],
+    "ownerDecisions": [
+      "User requests the specified rollout and verification on Staging only."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Keep changes local to ODEN."
+    ],
+    "testPlan": [
+      "Run existing rotation regression and browser checks for persistence, result states, PNGs, sharing and replay.",
+      "Run Scope, Risk and Impact checks and inspect deployed Staging."
+    ]
+  }
+}
