@@ -1,0 +1,74 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "48091284d124990af0a98e6ba7ab57399cd5fdc9deb67d0edd2d33548e4f8540",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-suppress-play-paste",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Suppress mobile paste menus on the ODEN game surface.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "7158425b12e25badd2bb62690e025a01074dd3e6",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json",
+      "town-analytics.js",
+      "ODEN personal best and sharing instructions"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-suppress-play-paste/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**",
+      "works/oden/style.css"
+    ],
+    "expectedChanges": [
+      "Cancel native touch defaults on the play surface outside buttons. Cancel paste at the game document.",
+      "Preserve pointer controls, pause/help and the selectable read-only sharing text."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check cancelled touch/paste events, tap rotation, swipe controls and sharing fallback."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, title, BGM, shared runtime, Production deployment"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Exact menu suppression in the iOS X in-app browser."
+    ],
+    "ownerDecisions": [
+      "User requested blocking the Paste menu shown over the iOS game."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Keep changes local to ODEN."
+    ],
+    "testPlan": [
+      "Run touch browser regressions and staging checks."
+    ]
+  }
+}
