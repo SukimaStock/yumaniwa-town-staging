@@ -2212,6 +2212,11 @@ touchArea.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.poin
 });
 function cancelGesture(e){if(gesture&&gesture.pointer===e.pointerId)gesture=null;}
 touchArea.addEventListener('pointercancel',cancelGesture);touchArea.addEventListener('lostpointercapture',cancelGesture);
+// Cancel native touch handling on the game surface. Pointer events still drive the pot.
+$('app').addEventListener('touchstart',event=>{
+ if(!event.target.closest('button'))event.preventDefault();
+},{passive:false});
+document.addEventListener('paste',event=>event.preventDefault());
 for(const type of ['contextmenu','selectstart','copy']){
  document.addEventListener(type,event=>{if(event.target!==$('recordText'))event.preventDefault();});
 }
