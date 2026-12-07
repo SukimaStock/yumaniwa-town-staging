@@ -1,0 +1,71 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3190227688f1ba56edf2533ea300e85803701dccac063ce06f07aa98bff67f3c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-canonical-share-food",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Use only real ODEN ingredients in record cards.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "b9c70ad15448161b2cd0f977af405be1a61c9839",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-canonical-share-food/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**"
+    ],
+    "expectedChanges": [
+      "Replace share-only fritter with existing hanpen ingredient ganmo without changing the other five selections.",
+      "Remove unused share-only fritter artwork definitions and branches. Preserve the model, score hash, layout, sharing and storage."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check all six share candidates against model definitions and verify score 38 selects hanpen."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, scoring, storage, share text, UI layout, analytics, shared runtime"
+    ],
+    "promotion": "User authorized selective Production promotion after successful Staging validation.",
+    "unverified": [
+      "Native iPhone rendering and share sheet."
+    ],
+    "ownerDecisions": [
+      "User requested urgent correction to use only the six actual game ingredients and Production after Staging succeeds."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Preserve Production-specific integration."
+    ],
+    "testPlan": [
+      "Verify ingredient set and stable score mapping, exact diff, required CI and Staging Pages deployment."
+    ]
+  }
+}
