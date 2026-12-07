@@ -364,8 +364,8 @@ html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <div class="modal" id="resultModal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><section class="modal-card result"><h2 id="resultTitle" lang="en">GAME OVER</h2><div class="result-count" id="resultCount" aria-label="消去した列数：0">0</div><p id="resultBest" lang="en"></p><button class="primary" id="restart"><span>もう一度</span></button>
 <button class="icon-button" id="shareRecord" aria-label="記録を共有" aria-expanded="false" aria-controls="shareOptions" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M8 11H5v10h14V11h-3"/></svg></button>
 <div id="shareOptions" hidden>
-<a class="text-button" id="shareToX" target="_blank" rel="noopener noreferrer">Xに投稿</a>
 <a class="text-button" id="saveRecordImage" download="oden-record.png" hidden>画像を保存</a>
+<a class="text-button" id="shareToX" target="_blank" rel="noopener noreferrer">Xに投稿</a>
 <button class="text-button" id="copyRecordText">文章をコピー</button>
 <textarea id="recordText" aria-label="共有文章" rows="4" readonly hidden></textarea>
 <p id="shareStatus" role="status"></p>
@@ -1695,7 +1695,7 @@ function toggleShareOptions(){
  $('shareRecord').setAttribute('aria-expanded',String(opening));
  if(opening){
   trackResult('ODEN: Share Click');
-  $('shareToX').focus({preventScroll:true});
+  ($('saveRecordImage').hidden ? $('shareToX') : $('saveRecordImage')).focus({preventScroll:true});
  }
 }
 async function saveRecordImage(event){
