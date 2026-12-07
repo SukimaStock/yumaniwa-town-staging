@@ -1,0 +1,71 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5702fada119c490ddab8cb6d8d156fdb3aa705a5e50ccb322ce53579671827d2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-image-first",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Put image saving before X posting in the ODEN result share menu.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "e8ab87a792dada6651829bb854042e5b1c48572f",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-image-first/r0.lock.json",
+      "works/oden/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/oden/assets/**"
+    ],
+    "expectedChanges": [
+      "Place Save Image before X posting in DOM order.",
+      "Focus the image action when available, otherwise retain X as fallback. Preserve all share handlers and existing text."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check share action order, focus when PNG is ready or unavailable, and unchanged X, save, copy and replay actions."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this Staging PR.",
+    "outOfScope": [
+      "Gameplay, scoring, storage, image rendering, analytics, share text, shared runtime"
+    ],
+    "promotion": "User authorized selective Production promotion after successful Staging validation.",
+    "unverified": [
+      "Physical iPhone Safari and native share sheet."
+    ],
+    "ownerDecisions": [
+      "User approved image saving first and Production promotion after Staging succeeds."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work requires a Standard Plan Lock. Preserve Production-specific integration."
+    ],
+    "testPlan": [
+      "Check exact diff and share order and focus; run required CI and relevant ODEN regression; verify Staging deployment before promotion."
+    ]
+  }
+}
