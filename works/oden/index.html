@@ -380,7 +380,6 @@ const defs={
  daikon:{name:'大根',shape:[[0,0],[1,0],[0,1],[1,1]],ready:3},
  chikuwa:{name:'ちくわ',shape:[[0,0],[0,1],[0,2],[0,3]],ready:1},
  konnyaku:{name:'こんにゃく',shape:[[0,0],[0,1],[0,2],[1,2]],ready:4},
- fritter:{name:'がんも',shape:[[0,0],[1,0],[0,1],[1,1]],ready:1},
  ganmo:{name:'はんぺん',shape:[[0,0],[1,0],[2,0],[1,1]],ready:1},
  kombu:{name:'結び昆布',shape:[[1,0],[2,0],[0,1],[1,1]],ready:2},
  tamago:{name:'たまご',shape:[[0,0],[0,1]],ready:2}
@@ -398,7 +397,6 @@ const palettes={
  daikon:[[250,246,222],[194,148,76]],
  chikuwa:[[243,225,189],[192,136,68]],
  konnyaku:[[180,182,173],[112,104,85]],
- fritter:[[217,166,91],[174,112,49]],
  ganmo:[[250,248,235],[221,191,137]],
  kombu:[[125,144,91],[49,65,35]],
  tamago:[[250,247,235],[193,136,79]]
@@ -421,13 +419,6 @@ function foodPath(c,type){
   c.lineTo(.89,1.95);c.quadraticCurveTo(.89,2.1,1.07,2.1);c.lineTo(1.73,2.105);
   c.quadraticCurveTo(1.9,2.11,1.9,2.28);c.lineTo(1.89,2.73);c.quadraticCurveTo(1.885,2.9,1.72,2.9);
   c.lineTo(.29,2.9);c.quadraticCurveTo(.11,2.91,.105,2.7);c.lineTo(.1,.3);c.quadraticCurveTo(.1,.115,.23,.09);
- }else if(type==='fritter'){
-  c.moveTo(1.02,.18);c.bezierCurveTo(1.30,.13,1.62,.24,1.78,.47);
-  c.bezierCurveTo(1.97,.70,1.88,1.01,1.85,1.19);
-  c.bezierCurveTo(1.79,1.58,1.52,1.77,1.14,1.81);
-  c.bezierCurveTo(.80,1.91,.43,1.77,.24,1.51);
-  c.bezierCurveTo(.08,1.31,.12,.99,.17,.77);
-  c.bezierCurveTo(.24,.44,.55,.22,1.02,.18);
  }else if(type==='ganmo'){
   /* A cut, aerated fish-cake cushion; squared shoulders, no fritter lobes. */
   c.moveTo(.12,.28);c.quadraticCurveTo(.14,.10,.37,.10);c.bezierCurveTo(1.05,.065,1.92,.08,2.63,.11);
@@ -480,7 +471,7 @@ function baseSurface(type,p){
  const c=canvas(w,h),ctx=c.getContext('2d'),out=ctx.createImageData(w,h),data=out.data;
  const raw=palettes[type][0],cooked=palettes[type][1];
  const light=[-.39,-.51,.766],half=[-.21,-.27,.94];
- const mat={daikon:{rough:.18,shade:.27,spread:.23,grain:.026},chikuwa:{rough:.27,shade:.39,spread:.19,grain:.06},konnyaku:{rough:.62,shade:.30,spread:.25,grain:.10},fritter:{rough:.27,shade:.36,spread:.24,grain:.12},ganmo:{rough:.04,shade:.22,spread:.33,grain:.045},kombu:{rough:.30,shade:.32,spread:.21,grain:.038},tamago:{rough:.25,shade:.34,spread:.32,grain:.012}}[type];
+ const mat={daikon:{rough:.18,shade:.27,spread:.23,grain:.026},chikuwa:{rough:.27,shade:.39,spread:.19,grain:.06},konnyaku:{rough:.62,shade:.30,spread:.25,grain:.10},ganmo:{rough:.04,shade:.22,spread:.33,grain:.045},kombu:{rough:.30,shade:.32,spread:.21,grain:.038},tamago:{rough:.25,shade:.34,spread:.32,grain:.012}}[type];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=y*w+x,off=i*4;if(!alpha[off+3])continue;
   const d=clamp(dist[i]/r),co=cloud[i]-.5;
@@ -578,13 +569,6 @@ function details(c,type,p,g){
   stroked(c,z=>{z.moveTo(.22,1.19);z.lineTo(.22,1.35)},'rgba(255,255,238,.36)',.024);
   stroked(c,z=>{z.moveTo(.34,2.77);z.lineTo(1.65,2.77)},'rgba(50,60,46,.19)',.025);
   for(let k=0;k<4;k++)stroked(c,z=>{z.moveTo(.26,1.58+k*.13);z.lineTo(.66,1.31+k*.13)},'rgba(239,240,211,.07)',.01);
- }else if(type==='fritter'){
-  for(let i=0;i<220;i++){
-   const x=rng()*2,y=rng()*2,r=.007+rng()*.024;
-   c.fillStyle=i%17===0?'#66604499':'#633d2270';
-   ellipse(c,x,y,r,r*.65);c.fill();
-   c.fillStyle='#f7ce8670';ellipse(c,x-.007,y-.009,r*.53,r*.34);c.fill();
-  }
  }else if(type==='ganmo'){
   /* Fine air pockets in the soft, matte hanpen; no oil or fried flecks. */
   for(let k=0;k<380;k++){
@@ -1428,7 +1412,7 @@ const model=new OdenModel({seed:fixedTestSeed===undefined?newGameSeed():fixedTes
 const productionURL='https://sukimastock.github.io/yumaniwa-town/works/oden/';
 const production=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')===productionURL;
 const testSession=!!(test||manual);
-const shareFoods=['daikon','tamago','konnyaku','chikuwa','kombu','fritter'];
+const shareFoods=['daikon','tamago','konnyaku','chikuwa','kombu','ganmo'];
 const records=new Map();
 let newBest=false, shareResult=null;
 function recordKey(){
