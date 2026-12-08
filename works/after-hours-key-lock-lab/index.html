@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#20272d"><title>After Hours | Key Lock Lab</title>
+<style>
+:root{color-scheme:dark;--ink:#e4e0d0;--muted:#a7b2ac;--line:#48545a;--accent:#d4bb8f}*{box-sizing:border-box}body{margin:0;background:#20272d;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}main{width:min(100%,480px);margin:auto;padding:24px 18px max(28px,env(safe-area-inset-bottom))}h1{font-size:21px;margin:0 0 6px;letter-spacing:.04em}p{margin:0 0 16px;color:var(--muted);font-size:13px}button,label.file{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:9px;padding:12px 8px;color:var(--ink);background:#303b41;min-height:48px;touch-action:manipulation;text-align:center}button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#39413f}button:disabled,label.file[aria-disabled=true]{opacity:.45}button:focus-visible,label.file:focus-within,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.block{margin:18px 0}.label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:7px}input[type=range]{width:100%;accent-color:var(--accent);min-height:42px;margin:4px 0}input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}.readout{padding:14px;border:1px solid var(--line);border-radius:9px;background:#252e32;overflow-wrap:anywhere;font-size:14px}.readout div+div{margin-top:5px}.metric{font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:.02em}.status{color:var(--muted);font-size:13px}#detail{white-space:pre-wrap;color:#e0c1a0}#source{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#play{background:#b7bfa4;color:#202b25;border-color:#b7bfa4;width:100%}.presets button{font-size:13px;min-width:0;padding:10px 3px}a{color:var(--muted);font-size:13px}.hint{margin-top:12px}
+</style></head>
+<body><main>
+<h1>After Hours · Key Lock Lab</h1>
+<p>速度を変えて、音程と音質を比べる。</p>
+<div class="block"><div class="row"><button id="tone" type="button">440 Hz</button><label class="file" id="fileLabel">曲を選ぶ<input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a"></label></div><div class="status" id="source">テスト音 · 440 Hz</div></div>
+<div class="block"><div class="row" role="group" aria-label="再生方式"><button id="vinyl" aria-pressed="true">VINYL</button><button id="lock" aria-pressed="false">LOCK</button></div><p class="hint">VINYL：速度と音程が変化　LOCK：音程維持</p></div>
+<div class="block"><label class="label" for="rate">速度 <strong id="rateLabel">1.00×</strong></label><input id="rate" type="range" min="0.65" max="1.4" step="0.01" value="1"><div class="row presets" id="presets"><button data-rate=".65">0.65×</button><button data-rate=".8">0.8×</button><button data-rate="1">1×</button><button data-rate="1.2">1.2×</button><button data-rate="1.4">1.4×</button></div></div>
+<button id="play">再生</button>
+<div class="block readout" aria-live="polite"><div id="environment"></div><div id="worklet">Worklet：未確認</div><div id="detail"></div><div class="metric" id="frequency" aria-live="off">— Hz</div><div class="status" id="expected">テスト音の目安：440 Hz</div></div>
+<p>曲は端末内で処理し、アップロードしません。周波数の表示は440 Hzのテスト音のみ。</p>
+<a href="../../lab/#room-bench">LABへ戻る</a>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), mod=(x,n)=>((x%n)+n)%n;
+let ac=null,an=null,master=null,buffer=null,sourceName='テスト音 · 440 Hz',tone=true,mode='vinyl',rate=1,playing=false,busy=false,voice=null,origin=0,pos=0,modulePromise=null,moduleOK=false,rendering=false,detail='',workletState='未確認',spectrum=null,watch=0;
+const secure=window.isSecureContext;
+$('environment').textContent='接続：'+(secure?'Secure context':'非セキュア環境');
+function ui(){
+ $('vinyl').setAttribute('aria-pressed',String(mode==='vinyl'));$('lock').setAttribute('aria-pressed',String(mode==='lock'));
+ $('rateLabel').textContent=rate.toFixed(2)+'×';$('rate').value=rate;
+ $('source').textContent=sourceName;$('play').textContent=playing?'停止':'再生';$('worklet').textContent='Worklet：'+workletState;$('detail').textContent=detail;
+ for(const id of ['play','vinyl','lock','file','tone','rate'])$(id).disabled=busy;
+ for(const b of $('presets').querySelectorAll('button'))b.disabled=busy;
+ $('fileLabel').setAttribute('aria-disabled',String(busy));
+ $('expected').textContent=tone?'テスト音の目安：'+(mode==='lock'?440:Math.round(440*rate))+' Hz':'楽曲の音質・テンポを耳で比較';
+ if(!playing||!tone)$('frequency').textContent='— Hz';
+}
+function ensure(){
+ if(ac)return;
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio 非対応');
+ ac=new C();an=ac.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;spectrum=new Float32Array(an.frequencyBinCount);
+ master=ac.createGain();master.gain.value=.55;an.connect(master);master.connect(ac.destination);
+ if(!secure||!ac.audioWorklet||!window.AudioWorkletNode)workletState='非対応（Secure context / AudioWorklet）';
+}
+function makeTone(){ensure();const n=ac.sampleRate*8;const b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=.18*Math.sin(2*Math.PI*440*i/ac.sampleRate);return b;}
+function currentPos(){return buffer?mod(pos+(playing?(ac.currentTime-origin)*rate:0),buffer.duration):0;}
+function settle(){pos=currentPos();origin=ac.currentTime;}
+function stopVoice(){clearTimeout(watch);watch=0;const v=voice;voice=null;rendering=false;if(v){try{if(v.port){v.port.onmessage=null;v.onprocessorerror=null;v.port.close();}else v.stop();}catch(_){}try{v.disconnect();}catch(_){}}}
+function stop(){if(ac&&playing)settle();playing=false;stopVoice();if(moduleOK)workletState='読込済み';ui();}
+async function loadModule(){
+ if(!secure||!ac.audioWorklet||!window.AudioWorkletNode)throw Error('AudioWorkletを利用できない接続環境です。HTTPSで開いてください。');
+ if(!modulePromise){modulePromise=ac.audioWorklet.addModule('./stretch.js').then(()=>{moduleOK=true;workletState='読込済み';}).catch(e=>{modulePromise=null;throw e;});}
+ await modulePromise;
+}
+function failure(e){stopVoice();playing=false;detail=String(e?.message||e);if(mode==='lock')workletState='失敗';ui();}
+async function start(){
+ busy=true;detail='';ui();
+ try{
+  ensure();await ac.resume();if(!buffer){buffer=makeTone();pos=0;}
+  if(mode==='lock'){workletState='読込中';ui();await loadModule();}
+  stopVoice();const now=ac.currentTime;
+  if(mode==='lock'){
+   const sample=Array.from({length:Math.min(buffer.numberOfChannels,2)},(_,i)=>buffer.getChannelData(i));
+   const node=new AudioWorkletNode(ac,'ah-stretch',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],parameterData:{playbackRate:rate},processorOptions:{sample,fs:buffer.sampleRate,offset:pos,startFrame:Math.ceil(now*ac.sampleRate)}});
+   voice=node;node.port.onmessage=e=>{if(voice===node&&e.data?.type==='rendering'){rendering=true;clearTimeout(watch);workletState='LOCK 動作中';ui();}};
+   node.onprocessorerror=()=>{if(voice===node)failure('AudioWorklet processorerror');};
+   workletState='描画待ち';node.connect(an);
+   watch=setTimeout(()=>{if(voice===node&&!rendering)failure('Workletは読み込めましたが音声処理の応答がありません。');},5000);
+  }else{
+   const node=ac.createBufferSource();node.buffer=buffer;node.loop=true;node.playbackRate.value=rate;node.connect(an);node.start(now,pos);voice=node;if(moduleOK)workletState='読込済み（VINYL再生中）';
+  }
+  origin=now;playing=true;
+ }catch(e){failure(e);}finally{busy=false;ui();}
+}
+async function changeMode(m){if(busy||mode===m)return;const was=playing;stop();mode=m;detail='';ui();if(was)await start();}
+function setRate(v){if(busy)return;if(playing)settle();rate=Math.min(1.4,Math.max(.65,Number(v)));if(voice){const p=voice.port?voice.parameters.get('playbackRate'):voice.playbackRate;p.setValueAtTime(rate,ac.currentTime);}ui();}
+$('rate').oninput=e=>setRate(e.target.value);for(const b of $('presets').querySelectorAll('button'))b.onclick=()=>setRate(b.dataset.rate);
+$('vinyl').onclick=()=>changeMode('vinyl');$('lock').onclick=()=>changeMode('lock');$('play').onclick=()=>playing?stop():start();
+$('tone').onclick=()=>{if(busy)return;stop();try{buffer=makeTone();tone=true;pos=0;sourceName='テスト音 · 440 Hz';detail='';}catch(e){detail=e.message;}ui();};
+$('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;stop();busy=true;detail='';ui();try{ensure();const b=await ac.decodeAudioData(await file.arrayBuffer());if(!b.length)throw Error('空の音源');buffer=b;tone=false;pos=0;sourceName=file.name;}catch(err){detail='音源を読み込めません：'+err.message;}finally{busy=false;ui();}};
+function measure(){
+ if(playing&&tone&&an){an.getFloatFrequencyData(spectrum);const df=ac.sampleRate/an.fftSize;let best=Math.ceil(200/df);for(let i=best+1;i<=Math.floor(800/df);i++)if(spectrum[i]>spectrum[best])best=i;
+  const a=spectrum[best-1],b=spectrum[best],c=spectrum[best+1],den=a-2*b+c;const f=(best+(Number.isFinite(den)&&Math.abs(den)>1e-6?Math.max(-.5,Math.min(.5,.5*(a-c)/den)):0))*df;
+  $('frequency').textContent=b>-65?Math.round(f)+' Hz':'— Hz';}
+}
+setInterval(measure,180);window.addEventListener('pagehide',()=>{if(playing)stop();});
+ui();
+</script></body></html>

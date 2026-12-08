@@ -615,6 +615,13 @@
       "status": "candidate",
       "candidateDecision": "2026-11-27 作者指示：By the wayも公開に向けてstagingへの接続を進めてください。",
       "title": "By the Way."
+    },
+    {
+      "id": "after-hours-key-lock-lab",
+      "path": "works/after-hours-key-lock-lab",
+      "status": "active",
+      "title": "After Hours · Key Lock Lab",
+      "theme": "音程を保ったまま速度を変えられるか、実機で確認する。"
     }
   ]
 }

@@ -1,0 +1,117 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ad539f90c828329dc6fc2a6a865f8cd83b3f97baa9b8f6463f026c0d86b176ec",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "after-hours-key-lock-lab-20261208",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Independent HTTPS Key Lock diagnostic for After Hours",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "1fa83f8dc0a671309b9efdbb1b455d5eff31ab4a",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "OPERATIONS.md",
+      "EXPRESSION-AUDIT.md",
+      "data/work-lifecycle.json",
+      "tools/work-lifecycle.cjs",
+      "tools/lab-renderer.cjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/after-hours-key-lock-lab-20261208/r0.lock.json",
+      "works/after-hours-key-lock-lab/index.html",
+      "works/after-hours-key-lock-lab/stretch.js",
+      "data/work-lifecycle.json",
+      "lab/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/works.js",
+      "engine/**",
+      "main.js",
+      ".github/**",
+      "data/lab-rooms.json"
+    ],
+    "expectedChanges": [
+      "New independent same-origin AudioWorklet diagnostic page with synthetic tone and user-selected local audio",
+      "Register diagnostic as active staging-only; regenerate Prototype Bench entry from lifecycle source",
+      "No existing game, shared runtime, production, or music asset changes"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Secure origin and actual worklet rendering",
+      "440 Hz tone at 0.65 and 1.4 in both modes",
+      "Local audio playback and mode switching",
+      "Owner iPhone audio quality (unverified until tested)"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "Current request: keep development local; create a Staging lab only to test whether Key Lock works."
+    ],
+    "hqDecisions": [
+      "Isolate DSP diagnostic with no integration, use the existing lifecycle and Prototype Bench renderer; no changes to shared runtime or contracts."
+    ],
+    "rulesApplied": [
+      "Staging-only active work; no production promotion",
+      "Minimal controls and diagnostics only; no decorative copy or effects"
+    ],
+    "rollback": "Revert the diagnostic and its lifecycle/generated LAB entry as one change.",
+    "outOfScope": [
+      "After Hours game integration",
+      "Production",
+      "MP3 hosting",
+      "External dependencies"
+    ],
+    "promotion": "none; staging only",
+    "unverified": [
+      "Physical iPhone Safari",
+      "Actual music sound quality"
+    ],
+    "problem": "AudioWorklet was unavailable in local Working Copy preview.",
+    "currentContract": "Existing local prototype stays local; Staging is HTTPS and supports isolated active labs.",
+    "whyExistingIsInsufficient": "A secure same-origin audio processor must be tested on the actual target browser.",
+    "design": "Standalone diagnostic using the previous WSOLA algorithm, separate same-origin module, a test tone and local audio A/B at the same playback speed. Existing LAB entry generation and lifecycle schema remain unchanged.",
+    "alternativesRejected": [
+      "Deploy full prototype",
+      "Change shared audio engine",
+      "Upload music to GitHub"
+    ],
+    "migration": "None; append one active diagnostic entry only.",
+    "compatibility": "Native VINYL mode remains available; report explicit LOCK failure without silently substituting it.",
+    "boundaryCases": [
+      "Insecure origin",
+      "Worklet init error",
+      "Rate extremes",
+      "Load and replace local MP3",
+      "Stop/restart and mode switching"
+    ],
+    "testPlan": [
+      "Syntax and real Web Audio rendering where supported",
+      "Verify tone frequency at rate extremes",
+      "Canonical lifecycle/LAB and required PR checks"
+    ],
+    "promotionRisk": "No promotion; staging public noindex diagnostic only."
+  }
+}
