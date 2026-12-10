@@ -3,11 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import * as D from '../partner-orders.mjs';
 import {naturalDeliveryFixture} from './regional-delivery-helpers.mjs';
+import {serveComponentFile, withComponentBrowser} from './map-browser-runtime.mjs';
 const enabled=!!process.env.AMBER_BROWSER_MODULE;
 const sizes=[[360,568],[375,620],[390,680],[430,740]];
 function delivered(seed){
@@ -35,23 +35,20 @@ window.addEventListener('resize',()=>{resize();render();});render();m0.open();
 window.sceneryHarness={snapshot:()=>structuredClone(s),view:()=>structuredClone(view),scenery:()=>mapSceneryProjection(s,view.stage),daily:()=>dailyMapProjection(s,view.stage).scenery,m0,render,draws:()=>draws};document.documentElement.dataset.harnessReady='true';
 </script></body></html>`;
 
-test('actual map scenery: four phones, unchanged geography/selection, cached paint and paused motion',{skip:!enabled,timeout:180000},async()=>{
+test('actual map scenery: four phones, unchanged geography/selection, cached paint and paused motion',{skip:!enabled,timeout:180000},async t=>{
  const root=path.resolve(fileURLToPath(new URL('../../../',import.meta.url))),fixtures=new Map([3,6].map(seed=>[seed,delivered(seed)]));
  const server=createServer(async(req,res)=>{try{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/__scenery_harness__'){res.setHeader('Content-Type','text/html');res.end(html);return;}
   if(url.pathname==='/__fixture__'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(fixtures.get(Number(url.searchParams.get('seed')))));return;}
-  const filename=path.resolve(root,'.'+decodeURIComponent(url.pathname));if(!filename.startsWith(root+path.sep))throw Error('path');
-  res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf'})[path.extname(filename)]??'application/octet-stream');res.end(await readFile(filename));
+  await serveComponentFile(root,url.pathname,res);
  }catch{res.writeHead(404);res.end();}});
- let browser;
- try{
-  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
-  const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);
-  browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--disable-gpu']});
-  for(const seed of [3,6]){
-   const context=await browser.newContext({viewport:{width:390,height:680},hasTouch:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto('http://127.0.0.1:'+server.address().port+'/__scenery_harness__?seed='+seed);await page.waitForFunction(()=>document.documentElement.dataset.harnessReady==='true');
+ await withComponentBrowser(t,server,async(origin,withPage)=>{
+  for(const seed of [3,6])await withPage('seed '+seed,{
+   viewport:{width:390,height:680},hasTouch:true
+  },async(page,errors)=>{
+   await page.goto(origin+'/__scenery_harness__?seed='+seed);
+   await page.waitForFunction(()=>document.documentElement.dataset.harnessReady==='true');
    const initial=await page.evaluate(()=>window.sceneryHarness.snapshot());
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
@@ -72,7 +69,7 @@ test('actual map scenery: four phones, unchanged geography/selection, cached pai
    const anchor=await butterfly.evaluate(e=>[e.style.left,e.style.top]);await page.locator('[data-m0="advance"]').click();await page.locator('[data-m0="zoom-in"]').click();await page.locator('.m0-map-window').focus();await page.keyboard.press('ArrowLeft');assert.deepEqual(await butterfly.evaluate(e=>[e.style.left,e.style.top]),anchor);
    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await butterfly.locator('.map-scenery-wings').evaluate(e=>getComputedStyle(e).animationName),'none');
    await page.locator('[data-m0="close"]').click();assert.equal(await page.locator('.map-scenery-butterflies').getAttribute('data-active'),'false');await page.evaluate(()=>window.sceneryHarness.m0.open());assert.equal(await page.locator('.m0-stage').inputValue(),'4');assert.equal((await page.evaluate(()=>window.sceneryHarness.view())).selectedShop,'trial-region-desk');
-   assert.deepEqual(await page.evaluate(()=>window.sceneryHarness.snapshot()),initial);assert.deepEqual(errors,[]);await context.close();
-  }
- }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+   assert.deepEqual(await page.evaluate(()=>window.sceneryHarness.snapshot()),initial);assert.deepEqual(errors,[]);
+  });
+ });
 });
