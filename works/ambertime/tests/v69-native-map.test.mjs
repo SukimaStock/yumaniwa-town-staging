@@ -202,6 +202,9 @@ async function enterOverseasShelf(page, startingStage = stages[0]) {
   await page.locator('#market-board:visible').waitFor();
   assert.equal(await page.locator('body').getAttribute('data-room'), 'sales');
   assert.equal(await page.locator('.market-stage-label').innerText(), stages[5]);
+  assert.deepEqual(await page.locator('.market-shop.market-map-selected').evaluateAll(rows =>
+    rows.map(row => row.dataset.marketShop)), [overseas]);
+  assert.equal(await page.locator(`[data-market-shop="${overseas}"] .market-shop-name`).getAttribute('aria-current'), 'true');
   assert.equal(await page.locator('[data-market-place="trial-region-desk"],[data-market-place="town-liquor"]').count(), 0);
   return page.locator(`[data-market-place="${overseas}"]`);
 }
