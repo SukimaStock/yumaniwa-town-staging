@@ -1355,6 +1355,45 @@ function enableImmediateDepartment(s) {
   next.operations.push({key:"enable-immediate-department", value:{progress:shopProgress(s)}});
   return next;
 }
+const departmentOfferGapForStage = stage => stage >= 6 ? 24 : stage === 5 ? 12 : SHOP.offerGap;
+function departmentTradeStage(s) {
+  let stage = 1;
+  for (const {partnerId} of s.regionalPartners?.contracts ?? [])
+    stage = Math.max(stage, OFFICE_BY_ID[partnerId]?.stage ?? 1);
+  for (const offer of s.localDistribution?.offers ?? []) {
+    if (offer.status === "accepted")
+      stage = Math.max(stage, STORE_CANDIDATES.find(store => store.id === offer.storeId)?.stage ?? 1);
+  }
+  return stage;
+}
+function extendDepartmentOfferGap(s, stage) {
+  const gap = departmentOfferGapForStage(stage);
+  const previous = s.department.offerGap ?? SHOP.offerGap;
+  if (gap <= previous) return;
+  if (s.department.nextOfferMonth != null) s.department.nextOfferMonth += gap - previous;
+  s.department.offerGap = gap;
+}
+function enableDepartmentOfferGap(s, expected = null) {
+  assert17(s.department?.immediateVersion === 1 && s.department.offerGap === undefined && s.tastingId === null &&
+    s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "百貨店の待機期間を確認してください。");
+  const boundary = {version:1, month:s.core.month, progress:shopProgress(s)};
+  if (expected !== null) assert17(JSON.stringify(boundary) === JSON.stringify(expected), "百貨店の変更月を確認してください。");
+  const next = {...s, department:{...s.department, offerGap:SHOP.offerGap},
+    operations:[...s.operations, {key:"enable-department-offer-gap", value:boundary}]};
+  extendDepartmentOfferGap(next, departmentTradeStage(next));
+  return next;
+}
+function shouldEnableDepartmentOfferGap(s, name, args) {
+  if (s?.department?.immediateVersion !== 1 || s.department.offerGap !== undefined || s.tastingId !== null) return false;
+  if (name === "acceptRegionalOffer") return (OFFICE_BY_ID[args[1]]?.stage ?? 0) >= 5;
+  if (name === "decideLocalDirectOffer" && args[2] === "accepted") {
+    const pending = s.localDistribution?.offers.find(offer => offer.id === args[1] && offer.status === "pending");
+    return (STORE_CANDIDATES.find(store => store.id === pending?.storeId)?.stage ?? 0) >= 5;
+  }
+  const affectsDepartment = name === "tickDistillery" || name === "bottleBranded" ||
+    (name === "acceptShopDelivery" || name === "deliverShop") && args[3] === "department";
+  return affectsDepartment && departmentTradeStage(s) >= 5;
+}
 function departmentSelection(s, brandId, offered = false) {
   if (offered) return s.shop?.offer?.shopId === "department" && s.shop.offer.brandId === brandId ? s.shop.offer : null;
   return departmentInterests(s, brandId)[0] ?? null;
@@ -3537,6 +3576,40 @@ function shopDialogueHistory(state, history) {
     result.splice(next < 0 ? result.length : next, 0, reply);
   }
   return result;
+}
+const townDialogueShops = ["town-liquor", "supermarket", "bar"];
+function townDialogueChoice(state, entry, lastText, lastMemory, lastShop) {
+  const { month } = entry;
+  const mayRemember = month - lastMemory >= DIALOGUE_POLICY.memoryGap;
+  const canSay = (shopId, kind, key) => month - (lastText.get(shopId + ":" + key) ?? -Infinity) >= DIALOGUE_POLICY.sameTextGap &&
+    (kind !== "memory" || mayRemember);
+  const options = [];
+  for (const shopId of townDialogueShops) {
+    const candidates = dialogueCandidates(state, month, shopId);
+    for (const kind of ["daily", "memory"]) for (const candidate of candidates[kind]) {
+      const { key } = candidate;
+      if ((key !== "gap" && kind !== "memory") || !canSay(shopId, kind, key)) continue;
+      options.push({ ...candidate, shopId, kind, text: SHOP_DIALOGUE_TEXT[shopId][kind][key] });
+    }
+  }
+  options.sort((a, b) => (b.key === "gap") - (a.key === "gap") ||
+    (a.shopId === lastShop) - (b.shopId === lastShop) ||
+    hash(`${entry.id}:${a.shopId}:${a.key}:${a.releaseId ?? ""}`) -
+    hash(`${entry.id}:${b.shopId}:${b.key}:${b.releaseId ?? ""}`));
+  if (options.length) {
+    const { id, month } = entry;
+    return { id, month, ...options[0] };
+  }
+  return canSay(entry.shopId, entry.kind, entry.key) ? entry : null;
+}
+function shopDialogueStillRelevant(state, entry) {
+  if (state.core.month > entry.month + 1) return false;
+  // When delayed, check facts through the latest committed month. In
+  // particular, a gap greeting must not survive a new sale at that shop.
+  const month = state.core.month === entry.month && entry.key !== "gap" ? entry.month : state.core.month + 1;
+  return dialogueCandidates(state, month, entry.shopId)[entry.kind]?.some(candidate =>
+    candidate.key === entry.key && candidate.releaseId === entry.releaseId &&
+    candidate.productId === entry.productId && candidate.brandId === entry.brandId);
 }
 function createDialogueProjection() {
   let source, sourceHistory, latest, transient;
@@ -11198,14 +11271,14 @@ var FEEDBACK_MONTHS = 3;
 var recent = (game2, month) => Number.isInteger(month) && month >= 0 && month <= game2.core.month && game2.core.month - month < FEEDBACK_MONTHS;
 var tieOrder = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var newest = (a, b) => b.month - a.month || b.priority - a.priority || tieOrder(a.tie, b.tie);
-function caskFeedback(game2, cask2) {
+function caskFeedback(game2, cask2, shownFlavorLabel = null) {
   const notes = game2.notesById?.[cask2.id] ?? {}, last = notes.samples?.at(-1), after = last?.age ?? -1, candidates = [];
   const history5 = cask2.flavor?.history ?? [], named = (h) => typeof h?.label === "string" && h.label.trim().length > 0;
   const validHistory = Array.isArray(history5) && history5[0]?.months === 0 && history5.every((h, i) => named(h) && Number.isInteger(h.months) && h.months >= 0 && h.months <= cask2.age && (i === 0 || h.months > history5[i - 1].months));
   for (let i = 1; validHistory && i < history5.length; i++) {
     const h = history5[i], month = Number.isInteger(cask2.filledMonth) && Number.isInteger(h.months) ? cask2.filledMonth + h.months : null;
     if (!recent(game2, month) || typeof h.label !== "string" || !h.label || typeof history5[i - 1].label !== "string" || h.months <= after || h.months > cask2.age || h.label === history5[i - 1].label) continue;
-    candidates.push({ kind: "name", age: h.months, month, text: "\u300C" + h.label + "\u300D\u306B\u5909\u5316", priority: 3, tie: "name:" + i });
+    candidates.push({ kind: "name", label: h.label, age: h.months, month, text: "\u300C" + h.label + "\u300D\u306B\u5909\u5316", priority: 3, tie: "name:" + i });
   }
   for (const [i, o] of (notes.observations ?? []).entries()) {
     if (!recent(game2, o.month) || !Number.isInteger(o.age) || typeof o.title !== "string" || !o.title || o.age <= after || o.age > cask2.age || !["wood", "fading", "rough", "fruit", "rounded", "loss"].includes(o.eventId)) continue;
@@ -11216,7 +11289,7 @@ function caskFeedback(game2, cask2) {
     const change2 = shortChange({ profile: cask2 }, previous);
     if (change2 !== "\u5473\u308F\u3044\u306E\u5909\u5316\u306F\u308F\u305A\u304B") candidates.push({ kind: "sample", age: anchor2.age, month: anchor2.month, text: "\u524D\u56DE\u306E\u8A66\u98F2\u304B\u3089\uFF1A" + comparisonText(change2), priority: 2, tie: "sample:" + anchor2.tie });
   }
-  const fact = candidates.sort(newest)[0];
+  const fact = candidates.sort(newest).find((entry) => entry.kind !== "name" || entry.label !== shownFlavorLabel);
   return fact ? { ...fact, caskId: cask2.id } : null;
 }
 function warehouseFeedback(game2) {
@@ -13367,13 +13440,15 @@ var CanvasScene = class {
     panel.lines.forEach((line, i) => this.text(line, textX, panel.y + panel.padding + panel.step * (i + 0.5) + baseline, BODY_SIZE, align));
   }
   // Native dialogue shares Canvas font measurement, viewport and notice geometry.
-  dialogueLayout(entry) {
+  dialogueLayout(entry, { reserveShelfSpace = false } = {}) {
     if (!this.viewport || !this.view || !entry) return null;
     const v = this.viewport, obstacles = [];
     const board = $("market-board");
+    let shelf = null;
     if (board && !board.hidden) {
       const b = board.getBoundingClientRect();
-      obstacles.push({ x: (b.left - v.offsetX - v.left) / v.scale, y: (b.top - v.offsetY - v.top) / v.scale, w: b.width / v.scale, h: b.height / v.scale });
+      shelf = { x: (b.left - v.offsetX - v.left) / v.scale, y: (b.top - v.offsetY - v.top) / v.scale, w: b.width / v.scale, h: b.height / v.scale };
+      obstacles.push(shelf);
     }
     for (const a of this.layout?.controls ?? []) {
       const node2 = document.querySelector(a.selector);
@@ -13386,7 +13461,19 @@ var CanvasScene = class {
       if (this.view.spirit) obstacles.push({ x: 24, y: 141, w: 312, h: 114 });
     }
     const step3 = this.uniformTypography?.metrics.lineLogical ?? Math.max(26, this.textMetrics().logical + 4);
-    return dialogueNoticeLayout(entry.text, (t) => this.measure(t), { step: step3, image: entry.kind === "memory" || entry.kind === "aftertaste", obstacles });
+    const layout = () => dialogueNoticeLayout(entry.text, t => this.measure(t), { step: step3, image: entry.kind === "memory" || entry.kind === "aftertaste", obstacles });
+    const natural = layout();
+    if (natural || !reserveShelfSpace || !shelf) return natural;
+    const partnerList = board.querySelector(".market-partners");
+    if (!partnerList) return null;
+    // Leave the fixed shelf controls and at least one touch-target-height of
+    // the scrollable partner list available during a brief nearby conversation.
+    const list = partnerList.getBoundingClientRect();
+    const minimumHeight = (list.top - board.getBoundingClientRect().top + 44) / v.scale + 8;
+    if (shelf.h <= minimumHeight) return null;
+    shelf.h = minimumHeight;
+    const reserved = layout();
+    return reserved && { ...reserved, shelfMaxHeight: (reserved.y - shelf.y - 14) * v.scale };
   }
   positionDialogue() {
     const el = $("shop-dialogue-notice");
@@ -15794,6 +15881,8 @@ function directDecision(s, offerId, decision) {
   row.status = decision;
   row.decidedMonth = s.core.month;
   row.generationId = s.generations.active.id;
+  if (decision === "accepted" && next.department?.offerGap !== undefined)
+    extendDepartmentOfferGap(next, STORE_CANDIDATES.find(store => store.id === row.storeId)?.stage);
   next.operations.push({ key: "local-direct-decision", value: { offerId, decision, progress: shopProgress(s) } });
   return next;
 }
@@ -15807,6 +15896,8 @@ function regionalOfferTransaction(s, partnerId2, offerId, decision) {
   assert17(regionalPartnerMode(s) && !bottleActionBlocked(s), "\u5148\u306B\u8A66\u98F2\u30FB\u5378\u58F2\u306E\u7533\u3057\u51FA\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002");
   const j = clone8(s);
   if (!decideRegionalOffer(j, partnerId2, offerId, decision)) return s;
+  if (decision === "accept" && j.department?.offerGap !== undefined)
+    extendDepartmentOfferGap(j, OFFICE_BY_ID[partnerId2]?.stage);
   assert17(j.operations.length < PARALLEL_PARAMETERS2.maxOperations, "\u5E33\u9762\u304C\u3044\u3063\u3071\u3044\u3067\u3059\u3002");
   j.operations.push({ key: "regional-" + decision, value: { partnerId: partnerId2, offerId, progress: shopProgress(s) } });
   return j;
@@ -17189,8 +17280,8 @@ function deliverShopInto(j, productId, count3, unitPrice, shopId4) {
   if (selection) {
     Object.assign(item, { projectId: selection.projectId, selectionId: selection.selectionId, sourceReleaseId: selection.sourceReleaseId ?? r.id });
     j.department.adoptions.push({ id: selection.selectionId, selectionId: selection.selectionId, projectId: selection.projectId, projectName: selection.projectName, brandId: r.brandId, sourceReleaseId: selection.sourceReleaseId ?? r.id, releaseId: r.id, month: j.core.month, count: count3, revenue, unitPrice, deliveryId: item.id });
-    if (selection.selectionMode === "brand") {
-      j.department.nextOfferMonth = j.core.month + SHOP.offerGap;
+    if (selection.selectionMode === "brand" || j.department.offerGap !== undefined) {
+      j.department.nextOfferMonth = j.core.month + (j.department.offerGap ?? SHOP.offerGap);
     }
     j.department.interests = j.department.interests.filter((x) => x.selectionId !== selection.selectionId);
   }
@@ -17288,7 +17379,7 @@ function maybeDepartmentOffer(s, store, evidence2 = s) {
   s.department.seenSources.push(source.id);
   if (!s.shop.offer) s.shop.offer = offer;
   else s.shop.pendingOffers.push(offer);
-  if (immediate) s.department.nextOfferMonth = s.core.month + SHOP.offerGap;
+  if (immediate) s.department.nextOfferMonth = s.core.month + (s.department.offerGap ?? SHOP.offerGap);
   else s.shop.nextOfferMonth = s.core.month + SHOP.offerGap;
 }
 function retailMirror(s, p) {
@@ -18094,6 +18185,9 @@ function applyOperation(s, o, context) {
     case "funds-wait":
       if (o.value.progress !== null) s = progress4(s, o.value.progress);
       return recordFundsStop(s, o.key === "funds-wait");
+    case "enable-department-offer-gap":
+      if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
+      return enableDepartmentOfferGap(s, o.value);
     case "enable-immediate-department":
       if (o.value.progress !== null) s = progress4(s, o.value.progress);
       return enableImmediateDepartment(s);
@@ -18740,11 +18834,12 @@ function createObservedModel(native, onTransition) {
         worldNetworkMode(before2) && !shopProfilesEnabled(before2);
       const profiled = startProfiles ? enableShopProfiles(before2) : before2;
       const startAreaPrices = name2 === "tickDistillery" && hasAreaPricedStock(profiled) && !areaPricesEnabled(profiled);
-      const prepared = startAreaPrices ? enableAreaPrices(profiled) : profiled;
+      const priced = startAreaPrices ? enableAreaPrices(profiled) : profiled;
+      const prepared = shouldEnableDepartmentOfferGap(priced, name2, args) ? enableDepartmentOfferGap(priced) : priced;
       const after = value.apply(native, prepared === before2 ? args : [prepared,...args.slice(1)]);
       if (prepared !== before2) {
         if (after.operations.length === prepared.operations.length) return before2;
-        for (const boundary of [profiled, prepared]) {
+        for (const boundary of [profiled, priced, prepared]) {
           if (boundary === before2) continue;
           onTransition({index:before2.operations.length, operation:boundary.operations.at(-1), before:before2, after:boundary});
           before2 = boundary;
@@ -20085,7 +20180,10 @@ var marketUI = createMarketUI({
       status.textContent = text2;
     });
   },
-  resumeAfterDispatch: () => schedule(),
+  resumeAfterDispatch: () => {
+    dialogueNotice.update();
+    schedule();
+  },
   setEditing: (value) => {
     if (marketEditing === value) return;
     marketEditing = value;
@@ -20205,7 +20303,7 @@ const releaseNoticePointer = e => {
   const dragged = noticePointer.drag;
   noticePointer = null;
   if (dragged) dialogueNotice.update();
-  else if (pendingAftertaste) requestAnimationFrame(() => dialogueNotice.update());
+  else if (pendingAftertaste || pendingOrdinaryDialogue) requestAnimationFrame(() => dialogueNotice.update());
 };
 for (const type of ["pointerup","pointercancel","lostpointercapture"])
   window.addEventListener(type, releaseNoticePointer, true);
@@ -20219,6 +20317,7 @@ document.addEventListener("keydown", e => {
 function noticeEventCurrent(e, state) {
   if (!state) return false;
   if (e.freshness === "recent" && e.month !== state.core.month) return false;
+  if (e.kind === "shop" && e.entry?.kind !== "aftertaste") return shopDialogueStillRelevant(state, e.entry);
   if (e.kind === "filled") return state.core.casks.some(c => c.id === e.caskId && c.litres === e.litres);
   if (e.kind === "bottled") {
     const p = state.core.products.find(p => p.id === e.productId);
@@ -20251,7 +20350,7 @@ var automaticNews = scopedNotices({
   eligible: n => {
     if (n.kind === "prologue" && arrival && room === "distill") return false;
     if (n.kind === "world") return quietNoticeSafe();
-    if (n.kind === "shop") return quietNoticeSafe() && !debugSkipJob && !!scene2.dialogueLayout(n.events[0].entry);
+    if (n.kind === "shop") return quietNoticeSafe() && !debugSkipJob && !!(n.startedOnce ? scene2.dialogueLayout(n.events[0].entry) : shopDialogueLayout(n.events[0].entry));
     if (["ambient","heritage","anniversary","milestone"].includes(n.kind)) return quietNoticeSafe();
     return true;
   },
@@ -20259,6 +20358,9 @@ var automaticNews = scopedNotices({
     if (kind2 === "heritage" || kind2 === "anniversary") shownHistoryLines.add(entries[0].text);
     if (kind2 === "shop") {
       const entry = entries[0].entry;
+      if (firstDisplay) recordDialogueDisplay(entry);
+      const layout = shopDialogueLayout(entry);
+      if (layout?.shelfMaxHeight) $2("market-board").style.setProperty("--market-dialogue-height", layout.shelfMaxHeight + "px");
       dialogueElement.innerHTML = dialogueMarkup(entry, committedSession?.game ?? game, { heading: true });
       dialogueElement.dataset.text = entry.text;
       dialogueElement.style.setProperty("--notice-life", lifetime + "ms");
@@ -20297,6 +20399,7 @@ var automaticNews = scopedNotices({
     $2("automatic-news").textContent = "";
     dialogueElement.hidden = true;
     dialogueElement.innerHTML = "";
+    $2("market-board").style.removeProperty("--market-dialogue-height");
     queueMicrotask(() => {
       if (game && !modal && !versionedStorage.pending) render2();
     });
@@ -20346,9 +20449,15 @@ function noticeTarget(events) {
   return null;
 }
 function activateNotice() {
+  const conversation = automaticNews.events.find(event => event.kind === "shop");
   const target = noticeTarget(automaticNews.events);
   automaticNews.clear();
   if (!target || modal) return;
+  if (conversation && target.kind === "shop") {
+    const pin = mapPartnerProjection(game, target.stage).pins.find(pin => pin.id === target.id);
+    if (pin) inspectStockistPin(target.id, pin);
+    return;
+  }
   if (target.kind === "staff") {
     const offer = staffOfferModal(target.job);
     if (offer) {stopClock(); modal = offer; render2();}
@@ -20401,34 +20510,84 @@ for (const el of [$2("automatic-news"), dialogueElement]) {
 }
 // Only a live, committed month transition arms a transient reply. Reopening a
 // save restores the shop conversation but never replays a missed notification.
-var pendingAftertaste = null;
+var pendingAftertaste = null, pendingOrdinaryDialogue = null;
+let shelfScrollQuietTimer = null;
+$2("market-board").addEventListener("scroll", event => {
+  if (!event.target.matches(".market-partners,.market-hand-list,.market-stock-list")) return;
+  clearTimeout(shelfScrollQuietTimer);
+  shelfScrollQuietTimer = setTimeout(() => {
+    shelfScrollQuietTimer = null;
+    dialogueNotice.update();
+  }, 200);
+}, { capture: true, passive: true });
+let farSalesSince = null, lastDialogueDisplay = -Infinity, lastDialogueMemory = -Infinity, lastDialogueShop = null;
+const dialogueTextShown = new Map();
+function recordDialogueDisplay(entry) {
+  lastDialogueDisplay = performance.now();
+  if (entry.kind === "aftertaste") return;
+  dialogueTextShown.set(entry.shopId + ":" + entry.key, entry.month);
+  lastDialogueShop = entry.shopId;
+  if (entry.kind === "memory") lastDialogueMemory = entry.month;
+}
+function observingFarSales() {
+  return sessionActive && !!game && room === "sales" && !modal && !m0.isOpen &&
+    !document.hidden && !lifecycleParked && currentSalesStage() >= 5;
+}
+function shopDialogueLayout(entry) {
+  return scene2.dialogueLayout(entry, { reserveShelfSpace: entry.kind !== "aftertaste" &&
+    townDialogueShops.includes(entry.shopId) && observingFarSales() });
+}
+function readyForDialogue(entry) {
+  return room === "sales" && committedSession?.game.core.month === game?.core.month &&
+    !versionedStorage.pending && !marketUI.presentingDispatch && !debugSkipJob && !noticePointer &&
+    shelfScrollQuietTimer === null && !automaticNews.active &&
+    ordinaryNoticeSafe() && quietNoticeSafe() && !!shopDialogueLayout(entry);
+}
 var dialogueNotice = { update() {
+  const now = performance.now();
+  if (observingFarSales()) farSalesSince ??= now;
+  else farSalesSince = null;
   automaticNews.update();
-  if (!pendingAftertaste) return;
-  const entry = pendingAftertaste, month = committedSession?.game.core.month;
-  if (month == null || month > entry.month + 1) {
-    pendingAftertaste = null;
-    return;
-  }
-  if (room !== "sales" || month !== game?.core.month || versionedStorage.pending || debugSkipJob || noticePointer ||
-      automaticNews.active || !ordinaryNoticeSafe() || !quietNoticeSafe() || !scene2.dialogueLayout(entry)) return;
-  pendingAftertaste = null;
+  const state = committedSession?.game, month = state?.core.month;
+  if (pendingAftertaste && (month == null || month > pendingAftertaste.month + 1)) pendingAftertaste = null;
+  if (pendingOrdinaryDialogue && (!state || !shopDialogueStillRelevant(state, pendingOrdinaryDialogue))) pendingOrdinaryDialogue = null;
+  const entry = pendingAftertaste ?? pendingOrdinaryDialogue;
+  if (!entry || now - lastDialogueDisplay < 6500 || !readyForDialogue(entry)) return;
+  if (entry === pendingAftertaste) pendingAftertaste = null;
+  else pendingOrdinaryDialogue = null;
   automaticNews.push([{ id: "shop:" + entry.id, kind: "shop", entry }]);
 }, reset() {
-  pendingAftertaste = null;
+  pendingAftertaste = pendingOrdinaryDialogue = null;
+  farSalesSince = lastDialogueShop = null;
+  lastDialogueDisplay = lastDialogueMemory = -Infinity;
+  dialogueTextShown.clear();
+  clearTimeout(shelfScrollQuietTimer);
+  shelfScrollQuietTimer = null;
 }, commit(before2, next, entry) {
-  if (!before2 || next.core.month <= before2.core.month || !(entry?.month > before2.core.month)) return;
-  const epoch = automaticNews.epoch;
-  queueMicrotask(() => {
-    if (automaticNews.epoch === epoch) automaticNews.push([{ id: "shop:" + entry.id, kind: "shop", entry }]);
-  });
+  if (!before2 || next.core.month <= before2.core.month || !(entry?.month > before2.core.month) || document.hidden) return;
+  // Two normal-speed months of continuous distant shelf viewing. This is a
+  // real-time threshold so faster gameplay doesn't make the preference eager.
+  const favorTown = observingFarSales() && farSalesSince !== null && performance.now() - farSalesSince >= 12000;
+  const chosen = favorTown ? townDialogueChoice(next, entry, dialogueTextShown, lastDialogueMemory, lastDialogueShop) : entry;
+  if (chosen && chosen.month - (dialogueTextShown.get(chosen.shopId + ":" + chosen.key) ?? -Infinity) >= DIALOGUE_POLICY.sameTextGap &&
+      (chosen.kind !== "memory" || chosen.month - lastDialogueMemory >= DIALOGUE_POLICY.memoryGap)) pendingOrdinaryDialogue = chosen;
 } };
 $2("automatic-news").setAttribute("role", "status");
 $2("automatic-news").setAttribute("aria-atomic", "true");
 document.addEventListener("amber-recall-audio", event => {
   if (event.detail.phase === "end" && arrival) queueMicrotask(() => { if (arrival && sessionActive) render2(); });
 });
-document.addEventListener("visibilitychange", () => automaticNews.update());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    farSalesSince = null;
+    pendingOrdinaryDialogue = null;
+  }
+  dialogueNotice.update();
+});
+window.addEventListener("pagehide", () => {
+  farSalesSince = null;
+  pendingOrdinaryDialogue = null;
+});
 window.addEventListener("resize", () => requestAnimationFrame(() => dialogueNotice.update()));
 dialogueElement.addEventListener("dialogue-layout-blocked", () => automaticNews.update());
 for (const id3 of ["storage-notice", "scene-notice"]) new MutationObserver(() => automaticNews.update()).observe($2(id3), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
@@ -20657,7 +20816,9 @@ function inspectMapPartner(id3, parent = null, stage = currentMapBrowse().stage)
     return;
   }
   const p = mapPartnerProjection(game, stage).pins.find((p2) => p2.id === id3);
-  if (!p) return;
+  if (p) inspectStockistPin(id3, p, parent);
+}
+function inspectStockistPin(id3, p, parent = null) {
   const offer = D.regionalOffers(game).find((o) => o.partnerId === id3);
   if (offer) {
     showRegionalOffer(offer, parent);
@@ -23923,7 +24084,7 @@ function render2() {
     cp.hidden = !c.flavor || tasting2;
     if (c.flavor) cp.innerHTML = caskDetailProfile(c);
     $2("last-taste").textContent = n.samples.length ? "\u524D\u56DE " + ageLabel(n.samples.at(-1).age) : "\u8A66\u98F2\u8A18\u9332\u306A\u3057";
-    const feedback = caskFeedback(game, c);
+    const feedback = tasting2 ? null : caskFeedback(game, c, c.flavor ? flavorType(c)?.label : null);
     $2("cask-feedback").hidden = tasting2 || !feedback;
     $2("cask-feedback").textContent = feedback?.text ?? "";
     $2("tasting-panel").hidden = !tasting2 || modal?.kind !== "inspect";
