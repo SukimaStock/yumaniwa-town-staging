@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ce692cec8cc796abd4e5bfa6ebf8076007858621ec1815d6dd314d11645acef8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-quiet-notices-integration-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Remove duplicate cask detail copy, preserve quiet opportunities for local shop talk and extend department cooldown prospectively.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "fcafe712f0cb74bad8f643b41ff5401ca775aea2",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-quiet-notices-integration-20261210/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Deduplicate the current flavor name in cask detail.",
+      "Prioritize relevant local shop lines during sustained remote sales viewing and allow bounded deferred presentation.",
+      "Record a prospective department cooldown boundary keyed to contracted trading reach.",
+      "Integrate on top of merged PR #1068 while retaining both formal operation boundaries and the separated map state."
+    ],
+    "ownerDecisions": [
+      "2026-12-10: Author approved all three requirements, including intervals of 6, 12 and 24 months. PR only.",
+      "2026-12-10: Author approved merging both AmberTime PRs to Staging main."
+    ],
+    "rulesApplied": [
+      "Use current v69 entry, preserve formal v8 and existing operation order."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Review cask copy and quiet notices in Safari."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert before merge. A journal containing the new operation requires code that supports it.",
+    "outOfScope": [
+      "Merge, deploy, production, new content, shared runtime."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ],
+    "hqDecisions": [
+      "Use existing presentation surfaces and replay operations."
+    ],
+    "alternativesRejected": [
+      "Changing the original cooldown for all replays would alter historic offers."
+    ],
+    "boundaryCases": [
+      "Existing reservations and offers, new regional contract, failed save, hidden page, stale or obscured conversation."
+    ],
+    "testPlan": [
+      "Focus on cask detail, dialogue coverage, real browser IndexedDB and old/new cooldown replay."
+    ],
+    "problem": "Repeated tasting text, lost local conversations and frequent late-career department offers.",
+    "currentContract": "Deterministic journal replay; status and shop dialogue share the existing notices.",
+    "whyExistingIsInsufficient": "The cask name repeats, local lines can expire unseen, and department cooldown is static.",
+    "design": "Filter by presentation context and use a deterministic committed policy boundary.",
+    "migration": "Apply new cooldown after recording a prospective action boundary.",
+    "compatibility": "Old formal history replays with original cooldown and offers intact.",
+    "promotionRisk": "Verify new and old operations, presentation priority, and the prior price boundary."
+  }
+}

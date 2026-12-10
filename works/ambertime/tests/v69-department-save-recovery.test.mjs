@@ -4,7 +4,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const bundle = await readFile(new URL('../v69/game.js', import.meta.url), 'utf8');
-const fixtures = await readFile(new URL('../v69/preview-cases-a.js', import.meta.url), 'utf8');
+const fixtureScript = filename => readFile(new URL('../v69/'+filename, import.meta.url), 'utf8');
+const [fixtures, moreFixtures] = await Promise.all(['preview-cases-a.js','preview-cases-b.js'].map(fixtureScript));
 const stop = 'var caskSlots = [null, null, null, null];';
 const quoteStart = 'function departmentOfferCandidate(s, productId)';
 const quoteEnd = 'function departmentOfferInventory(offer)';
@@ -14,7 +15,7 @@ async function load() {
     document: {documentElement:{dataset:{}}, dispatchEvent(){}}});
   vm.runInContext('globalThis.window = globalThis', c);
   vm.runInContext(fixtures + ';globalThis.saved = JSON.parse(amberTimePreviewCasesA["pair-origin"]);', c);
-  vm.runInContext('const amberTimePreviewCasesB = {};', c);
+  vm.runInContext(moreFixtures, c);
   const start = bundle.indexOf(quoteStart), end = bundle.indexOf(quoteEnd, start);
   assert.ok(start >= 0 && end > start && bundle.includes(stop));
   await vm.runInContext(bundle.replace(stop, bundle.slice(start,end) + `
@@ -23,7 +24,10 @@ async function load() {
       initializeHistoryRecord, initializeRecall, migrateRecentLedger, initializeCaskSlots,
       advanceRecentLedger, advanceHistoryRecord, advanceRecall, PARALLEL_PARAMETERS2,
       reconcileCaskSlots, setRecall:r=>pendingRecall=r, getRecall:()=>pendingRecall,
-      departmentOfferCandidate, departmentOfferQuoteCandidate, saved };
+      departmentOfferCandidate, departmentOfferQuoteCandidate, saved,
+      fixtures: {...amberTimePreviewCasesA, ...amberTimePreviewCasesB},
+      departmentTradeStage, departmentOfferGapForStage, extendDepartmentOfferGap, maybeDepartmentOffer, debugSkipMonth, debugSkipBarrier,
+      departmentStore: SHOPS4.find(s => s.id === "department") };
     return;
     ${stop}`), c);
   return c.api;
@@ -108,4 +112,99 @@ test('recovery prioritizes retry and staff copy distinguishes hiring from store 
   const copy=slice('function autoSupplyControls(','  let stateLabel = "";');
   assert.ok(copy.indexOf('if (!autoSupplyStaffHired(game))') < copy.indexOf('if (!source)'));
   assert.ok(copy.includes('この店への'));
+});
+
+test('accepted national and overseas contracts set a replayable cooldown; rumor and pending offer alone do not', async()=>{
+  const api=await load(), cold=await load(), {D}=api;
+  const settings={enabled:true, restore:D.restoreDistillery,
+    monthMs:api.PARALLEL_PARAMETERS2.monthMs,stepMs:api.PARALLEL_PARAMETERS2.distillStepMs};
+  const read = name => api.readSession(api.fixtures[name], settings);
+  const cycle = (name, office, stage, gap) => {
+    const saved=read(name);
+    api.setRecall(saved.recallRecord);
+    const initial=D.enableImmediateDepartment(saved.game);
+    const invitation=initial.regionalPartners.offers.find(o=>o.partnerId===office && o.status==='pending');
+    assert.equal(api.departmentTradeStage(initial),stage-1);
+    assert.equal(api.departmentOfferGapForStage(api.departmentTradeStage(initial)),stage===5?6:12);
+    assert.ok(invitation);
+    assert.equal(initial.department.offerGap, undefined);
+    const renewed=D.acceptRegionalOffer(initial,office,invitation.id);
+    assert.equal(renewed.department.offerGap,gap);
+    assert.deepEqual(Array.from(renewed.operations.slice(-2),op=>op.key),
+      ['enable-department-offer-gap','regional-accept']);
+    assert.equal(api.departmentTradeStage(renewed),stage);
+    const during=D.tickDistillery(renewed);
+    assert.equal(during.department.offerGap,gap);
+    assert.equal(during.operations.filter(o=>o.key==='enable-department-offer-gap').length,1);
+    const restored=cold.D.restoreDistillery(D.serializeDistillery(during));
+    assert.equal(JSON.stringify(restored),JSON.stringify(during));
+    assert.deepEqual(JSON.parse(D.serializeDistillery(initial)).operations,
+      JSON.parse(D.serializeDistillery(during)).operations.slice(0,initial.operations.length));
+  };
+  cycle('founding-national','national-specialist-desk',5,12);
+  cycle('founding-overseas','overseas-import-desk',6,24);
+});
+
+test('a contract expansion extends the original department deadline and retains open work', async()=>{
+  const api=await load();
+  const oldOffer={shopId:'department',id:1,month:100};
+  const oldReservation={shopId:'department',id:2,pendingDelivery:{count:5}};
+  const state={core:{month:102},department:{offerGap:6,nextOfferMonth:106,interests:[oldReservation]},
+    shop:{offer:oldOffer,nextOfferMonth:109,declinedUntil:{bar:121}},
+    labConnection:{town:{events:[{type:'rumor',to:'world'}]}},
+    localDistribution:{offers:[{storeId:'w-port',status:'pending'},{storeId:'j-old',status:'accepted'}]},
+    regionalPartners:{contracts:[{partnerId:'trial-region-desk'}]}};
+  assert.equal(api.departmentTradeStage(state),5);
+  api.extendDepartmentOfferGap(state,api.departmentTradeStage(state));
+  assert.equal(state.department.nextOfferMonth,112);
+  state.localDistribution.offers[0].status='accepted';
+  api.extendDepartmentOfferGap(state,api.departmentTradeStage(state));
+  assert.equal(state.department.nextOfferMonth,124);
+  assert.equal(state.department.offerGap,24);
+  assert.equal(state.shop.offer,oldOffer);
+  assert.equal(state.department.interests[0],oldReservation);
+  assert.equal(state.shop.nextOfferMonth,109);
+  assert.equal(state.shop.declinedUntil.bar,121);
+});
+
+test('an eligible release has identical department rules at each deadline except for the gap', async()=>{
+  const api=await load(), seed=branchAtOffer(api);
+  for (const gap of [6,12,24]) {
+    const initial=api.D.enableImmediateDepartment(seed.game);
+    initial.shop.offer=null;
+    initial.shop.pendingOffers=[];
+    initial.shop.nextOfferMonth=initial.core.month;
+    initial.department.seenSources=[];
+    initial.department.offerGap=gap;
+    initial.department.nextOfferMonth=initial.core.month+1;
+    api.maybeDepartmentOffer(initial,api.departmentStore);
+    assert.equal(initial.shop.offer,null);
+    initial.department.nextOfferMonth=initial.core.month;
+    api.maybeDepartmentOffer(initial,api.departmentStore);
+    assert.equal(initial.shop.offer?.shopId,'department');
+    assert.equal(initial.shop.offer.selectionMode,'brand');
+    assert.equal(initial.department.nextOfferMonth,initial.core.month+gap);
+    assert.equal(initial.shop.nextOfferMonth,initial.core.month);
+    const listed=api.D.shopOfferQuote(api.departmentOfferQuoteCandidate(initial,seed.id),seed.id,'department');
+    assert.ok(listed.ok);
+    assert.deepEqual(Array.from(listed.quantities),[5]);
+  }
+});
+
+test('one debug month can save the applicable rule boundaries and replay the complete step', async () => {
+  const api = await load(), {D} = api;
+  const saved = api.readSession(api.fixtures['founding-overseas-sale'], {
+    enabled:true, restore:D.restoreDistillery,
+    monthMs:api.PARALLEL_PARAMETERS2.monthMs, stepMs:api.PARALLEL_PARAMETERS2.distillStepMs
+  });
+  api.setRecall(saved.recallRecord);
+  const initial = D.enableImmediateDepartment(saved.game);
+  assert.equal(api.debugSkipBarrier(initial, D), null);
+  const {advanced, next} = api.debugSkipMonth(initial, D);
+  assert.equal(advanced, true);
+  assert.equal(next.core.month, initial.core.month + 1);
+  assert.equal(next.department.offerGap, 24);
+  assert.deepEqual(Array.from(next.operations.slice(-4), op => op.key),
+    ['enable-shop-profiles','enable-area-store-prices','enable-department-offer-gap','month']);
+  assert.equal(JSON.stringify(D.restoreDistillery(D.serializeDistillery(next))), JSON.stringify(next));
 });
