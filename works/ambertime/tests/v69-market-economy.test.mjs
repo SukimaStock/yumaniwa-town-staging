@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {monthLabel} from '../model.mjs';
 import {marketValue, upkeep} from '../economy.mjs';
+import {PARALLEL_PARAMETERS as time} from '../economy-parameters.mjs';
 import {planSales} from '../market-sales.mjs';
 import {NORMAL_SHOP_DEMAND} from '../shop-demand.mjs';
 import {SHOPS} from '../shop-model.mjs';
@@ -12,13 +13,16 @@ const engine = process.env.AMBER_MARKET_ENGINE ?? 'chromium';
 const hand = (page,id) => page.locator(`[data-market-release="${id}"]`);
 const shelf = (page,shop,id) => page.locator(`[data-market-stock="${shop}:${id}"]`);
 const round = value => Math.round(value*100)/100;
+const beforeBoundary = time.monthMs - 10*time.distillStepMs;
 
 // This shipped replay has two established products, three ordinary contracts
 // and three bottles previously reserved by a direct outlet.
 async function establishedRecord() {
   const source = await readFile(new URL('../v69/preview-cases-a.js',import.meta.url),'utf8');
   const record = JSON.parse(vm.runInNewContext(source+';amberTimePreviewCasesA["pair-peat"]'));
-  return JSON.stringify({...record,userPaused:true});
+  // Resume the genuine timer shortly before its month boundary. All orders
+  // still go through the ordinary clicked controls while the game is paused.
+  return JSON.stringify({...record,userPaused:true,elapsed:beforeBoundary});
 }
 
 async function townSales(page) {
@@ -60,7 +64,7 @@ async function place(page,shop) {
 async function savedOperation(page, action) {
   const before = await snapshot(page), original = await disk(page);
   await action();
-  await page.waitForFunction(count=>window.amberPlacement.snapshot().operations.length>count,before.operations.length)
+  await page.waitForFunction(count=>window.amberPlacement.snapshot().operations.length>count,before.operations.length,{polling:120})
     .catch(async error=>{
       const detail = await page.evaluate(()=>({
         save:document.querySelector('#save-status').textContent,
@@ -114,8 +118,23 @@ function assertOnlyReserved(before,after) {
 
 async function oneMonth(page,before) {
   const toggle = page.locator('#toggle-time');
+  const paused = JSON.parse((await disk(page)).raw);
+  assert.equal(paused.elapsed,beforeBoundary);
+  assert.equal(paused.userPaused,true);
   await toggle.tap();
-  await page.waitForFunction(month=>window.amberPlacement.snapshot().core.month>month,before.core.month);
+  await page.waitForFunction(()=>document.querySelector('#toggle-time').textContent==='時間を止める' &&
+    window.amberPlacement.diagnostics().clockPending);
+  assert.equal(JSON.parse((await disk(page)).raw).userPaused,false);
+  // The native snapshot clones a long replay. Poll at a bounded interval so
+  // verification does not copy that history on every animation frame.
+  await page.waitForFunction(month=>window.amberPlacement.snapshot().core.month>month,before.core.month,
+    {polling:180,timeout:30000}).catch(async error=>{
+    const last = await page.evaluate(()=>({month:window.amberPlacement.snapshot().core.month,
+      time:document.querySelector('#time-status').textContent,
+      save:document.querySelector('#save-status').textContent,
+      diagnostics:window.amberPlacement.diagnostics()}));
+    throw new Error(JSON.stringify(last),{cause:error});
+  });
   await toggle.tap();
   await page.waitForFunction(()=>document.querySelector('#toggle-time').textContent==='時間を進める' &&
     document.querySelector('#save-status').textContent==='保存済み');
@@ -154,9 +173,9 @@ async function checkShopLedger(page,state,shop,newMonthReceipts) {
   }
   const newest = detail.locator('.shop-history summary').filter({hasText:monthLabel(state.core.month)});
   assert.equal(await newest.count(),newMonthReceipts.length);
-  for(const receipt of newMonthReceipts) {
-    const entry = newest.filter({hasText:new RegExp(`· ${receipt.count}本 ·`)});
-    assert.equal(await entry.count(),1);
+  for(const [index,receipt] of newMonthReceipts.entries()) {
+    const entry = newest.nth(index);
+    assert.match(await entry.textContent(),new RegExp(`(?:^|\\D)${receipt.count}本(?:\\D|$)`));
     await entry.tap();
     assert.match(await entry.locator('..').textContent(),new RegExp('入金 £'+receipt.revenue.toFixed(2).replace('.','\\.')));
   }
