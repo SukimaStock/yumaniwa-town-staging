@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {layoutScene,computeViewport,projectRect} from '../canvas-layout.mjs';
 import {SYMBOLS} from '../pixel-symbols.mjs';
-import {mapProgress,newlyUnlocked} from '../world-map-view.mjs';
+import {registerMapReveal} from './v69-map-reveal-browser.mjs';
 const source=fs.readFileSync(new URL('../shop-app.mjs',import.meta.url),'utf8');
 test('unlocked map joins native management row without overlaps or small touch targets',()=>{
  for(const mapAvailable of [false,true])for(const staffAvailable of [false,true])for(const room of ['distill','warehouse','sales']){
@@ -38,12 +38,4 @@ test('map close and nested shop close preserve the placement draft',()=>{
   assert.equal(x.read()?.kind??null,modal.kind==='world-map'?null:'world-map');
  }
 });
-test('host announces new factual reach even after earlier introduction without mutating game',()=>{
- const block=source.slice(source.indexOf('function noteMapReach('),source.indexOf('let modalReturnFocus'));
- for(const shown of [0,2]){
-  const game={core:{month:20},releases:[{bottles:5}],labConnection:{version:1,town:{arrivals:[{type:'arrival',to:'national-food',channel:'road'}],events:[]}},tastingId:null,decisions:[],trade:{offer:null},shop:{offer:null},still:{phase:'ready'}};
-  const before=JSON.stringify(game),x={game,document:{hidden:false},countdown:{active:false},mapProgress,newlyUnlocked,mapNoticeSave(){},stopClock(){},generationState:()=>({phase:'working'})};
-  vm.runInNewContext('let mapShown='+shown+',mapAnnounced='+shown+',mapPending=0,worldMapStage=2,modal=null,runtimeHalted=false,preview=true,canSave=true;'+block+';globalThis.read=()=>({worldMapStage,modal,mapAnnounced});',x);
-  assert.equal(x.showInitialMapNotice(),true);assert.equal(x.read().worldMapStage,5);assert.equal(x.read().mapAnnounced,5);assert.equal(JSON.stringify(game),before);
- }
-});
+registerMapReveal('host announces new factual reach even after earlier introduction without mutating game');
