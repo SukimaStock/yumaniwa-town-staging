@@ -1,0 +1,69 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a51f8627bf5f7bb029df1b1c396b698e86f0804cdda82e1f316028a3354c643b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-flavor-map-main-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Integrate adopted flavor map Lab into result and manual history.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "569a751fe4ebd47ff0e2a9bb2c3730c2da1e0c50",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-flavor-map-main-20261210/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-flavor-map.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Read verified manual spirits with transient cache. Render compact and detailed canvas, navigation and guarded manual card reuse. Test history and UI."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 Author approved attached Lab and requested integration and staging merge."
+    ],
+    "rulesApplied": [
+      "Expression audit: retain essential controls and labels only. Preserve save schema, economy, staff and sales."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare Lab and four mobile viewports, legacy history, rollback, performance and regressions."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, simulation and save format changes"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

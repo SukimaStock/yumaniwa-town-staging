@@ -20212,7 +20212,10 @@ var warehouseRoom = createWarehouseRoomController();
 // A successful manual start clears only the player's pause. Check forced
 // holds again during the countdown so an outstanding decision wins the race.
 function manualStartAvailable() {
-  return sessionActive && !!game && room === "distill" && !document.hidden &&
+  return room === "distill" && manualStartUnblocked();
+}
+function manualStartUnblocked() {
+  return sessionActive && !!game && !document.hidden &&
     (preview || canSave) && !versionedStorage.pending && !runtimeHalted &&
     !fundsExhausted(game) && !game.decisions.length && !game.trade.offer &&
     game.tastingId === null && generationState()?.phase !== "review" &&
@@ -21848,7 +21851,7 @@ function connectedTownView() {
 function ledgerView() {
   const section = modal.section, nav = '<nav class="ledger-sections" aria-label="\u5E33\u9762\u306E\u5206\u985E">' + [["recipes", "\u4ED5\u8FBC\u307F"], ["aging", "\u305F\u308B"], ["releases", "\u767A\u58F2"], ["shops", "\u53D6\u6271\u5E97"]].map(([id3, label]) => button(label, "ledger-section", id3, 'id="ledger-section-' + id3 + '" aria-pressed="' + (section === id3) + '"')).join("") + "</nav>";
   let body = "";
-  if (section === "recipes") body = ledgerRecipeList() + (D.staffStatus(game).hired ? button("\u4EFB\u305B\u308B", "ledger-request") : "");
+  if (section === "recipes") body = (flavorMapRows(game).length ? button("味わいの地図","map-open") : "") + ledgerRecipeList() + (D.staffStatus(game).hired ? button("\u4EFB\u305B\u308B", "ledger-request") : "");
   else if (section === "aging") body = ledgerCaskList();
   else if (section === "releases") {
     const data = ledgerData();
@@ -23374,7 +23377,134 @@ function dismissDialog(dialog) {
     });
   }
 }
+// The UI swaps game objects only after a successful fill. A failed candidate may
+// have moved the replay checkpoint, so never identify a career by seed or size.
+var flavorMapCache;
+function flavorMapProfile(flavor) {
+  if (flavor?.version !== 1) return null;
+  const original = flavor.spirit ?? (flavor.months === 0 ? flavor.profile : null);
+  if (!original || !FLAVOR_KEYS.every(k => finite(original[k], 0, 1))) return null;
+  return normalized(original);
+}
+function flavorMapRecipe(choice) {
+  // Both versions store model coordinates. Do not reinterpret a legacy
+  // (step - 30) / 69 cut as step / 99, even when reusing the cards.
+  return choice && (choice.collectionVersion === undefined || choice.collectionVersion === 2) && valid(choice)
+    ? { ...choice } : null;
+}
+function flavorMapCurrent(s) {
+  if (s.still.phase !== "filling" || s.usual?.reservation?.status === "active") return null;
+  const spirit = s.core.spirit, profile = flavorMapProfile(spirit?.flavor);
+  if (!profile) return null;
+  return { id: spirit.id, month: spirit.batchMonth, profile, recipe: flavorMapRecipe(spirit.flavor.choice),
+    type: null, generationId: s.generations?.active.id ?? null };
+}
+function flavorMapRows(s) {
+  flavorMapCache ??= new WeakMap();
+  if (flavorMapCache.has(s)) return flavorMapCache.get(s);
+  // Same sources as manualRecipeSources(), plus the original distillation month.
+  const context = checkpoint4?.length === s.operations.length && matchingPrefix(checkpoint4, s, JSON.stringify(s.origin))
+    ? checkpoint4.context : manualReplayContext(s);
+  const originals = new Map();
+  function remember(id, flavor) {
+    if (originals.has(id)) return;
+    const profile = flavorMapProfile(flavor);
+    if (profile) originals.set(id, profile);
+  }
+  for (const c of s.core.casks) remember(c.batchId, c.flavor);
+  for (const c of s.core.archive) remember(c.batchId, c.flavor);
+  for (const p of s.core.products) remember(p.batchId, p.flavor);
+  for (const r of s.releases ?? []) remember(r.batchId, r.profile?.flavor);
+  const rows = [], seen = new Set();
+  for (const source of context.manualSources.values()) {
+    const { batchId: id, caskId, type, generationId, filledMonth } = source;
+    if (seen.has(id)) continue;
+    const recipe = flavorMapRecipe(source.flavorChoice);
+    const profile = originals.get(id) ?? (recipe && normalized(distill(recipe)));
+    if (!profile) continue;
+    const month = context.nearbyCasks.get(caskId)?.distilledMonth ?? filledMonth;
+    rows.push({ id, month, profile, recipe, type, generationId });
+    seen.add(id);
+  }
+  flavorMapCache.set(s, rows);
+  return rows;
+}
+function flavorMapGlass(color){
+  const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  function blend(hex,to,amount){const n=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return '#'+n.map((x,i)=>Math.round(x*(1-amount)+to[i]*amount).toString(16).padStart(2,'0')).join('');}
+  const edge='#b9c0aa';return `<svg class="fm-glass" viewBox="0 0 12 11" aria-hidden="true" shape-rendering="crispEdges">${rect(2,4,8,5,color)}${rect(2,4,8,1,blend(color,[240,230,200],.28))}${[[0,0,12,1],[0,1,1,8],[11,1,1,8],[1,9,1,1],[10,9,1,1],[2,10,8,1]].map(p=>rect(...p,edge)).join('')}${rect(2,2,1,3,'#d4d7bf')}</svg>`;}
+function flavorPlot(rows, axis, index, height) {
+  const groups = new Map();
+  let selected;
+  rows.forEach(({profile:p}, i) => {
+    const yValue = axis === "fruit" ? p.fruit : Math.max(p.fruit,p.grain,p.smoke);
+    const x = 3 + Math.round(p.body * 77), y = 3 + Math.round((1-yValue)*(height-7));
+    const key = y*84+x, group = groups.get(key) ?? {x,y,indices:[]};
+    group.indices.push(i);
+    groups.set(key, group);
+    if (i === index) selected = group;
+  });
+  return {groups, selected, height};
+}
+function drawFlavorPlot(canvas, rows, index, plot) {
+  const ctx = canvas.getContext("2d"), h = plot.height;
+  const rect = (x,y,w,height,color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,w,height);
+  };
+  rect(0,0,84,h,"#535767");
+  rect(1,1,82,h-2,"#292b38");
+  for (let i=1;i<4;i++) {
+    for (let j=3;j<h-3;j+=3) rect(Math.round(3+77*i/4),j,1,1,"#404454");
+    for (let j=3;j<81;j+=3) rect(j,Math.round(3+(h-7)*i/4),1,1,"#404454");
+  }
+  for (const {x,y,indices} of plot.groups.values()) {
+    rect(x-1,y-1,3,3,glassColor2(rows[indices.at(-1)].profile).color);
+    if (indices.length>1) rect(x-2,y+2,1,1,"#a3a39c");
+  }
+  const {x,y} = plot.selected;
+  ctx.fillStyle = "#f7cd58";
+  ctx.fillRect(x-3,y-3,7,1);
+  ctx.fillRect(x-3,y+3,7,1);
+  ctx.fillRect(x-3,y-2,1,5);
+  ctx.fillRect(x+3,y-2,1,5);
+  rect(x-1,y-1,3,3,glassColor2(rows[index].profile).color);
+}
+function flavorChart(height, compact) {
+  return '<canvas id="flavor-plot" width="84" height="'+height+'" '+(compact?'aria-hidden="true"':'tabindex="0" role="img" aria-label="左右キーで仕込みを選択" data-action="map-point"')+'></canvas><span class="fm-line"><span>軽い</span>'+(compact?'<span>味わいの地図 ›</span>':'')+'<span>厚み</span></span>';
+}
+function flavorMapCanUse(state) {
+  const recipe = state.rows[state.index].recipe;
+  return state.mapParent.kind === "ledger" && !!recipe && !!chooseManualCard(game,"ferment",recipe.ferment) &&
+    !countdown.active && game.still.phase === "ready" &&
+    !game.core.spirit && D.stage4Mode(game) && manualStartUnblocked() && D.canStart(game).ok;
+}
+function flavorMapDetail(state) {
+  const {rows,index,axis} = state, row = rows[index], p = row.profile, r = row.recipe;
+  const cards = r ? (r.malt==="peat"?"ピート":"ふつう")+"・発酵 "+(r.ferment==="long"?"長め":"短め")+"・"+rangeText(r) : "";
+  const name = row === state.current ? "今回の仕込み" : monthLabel(row.month)+"の仕込み";
+  const meters = Object.entries({fruit:"果実",grain:"麦",smoke:"煙",body:"厚み",rough:"シゲキ",spice:"スパイス"}).map(([key,label]) =>
+    '<div class="fill-result-axis"><span>'+label+'</span><span class="fill-result-meter" role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="1" aria-valuenow="'+p[key]+'"><i style="width:'+p[key]*100+'%"></i></span></div>').join("");
+  return '<div class="fm-line fm-toggle">'+[["fruit","果実のかおり"],["aroma","かおりの強さ"]].map(([id,label])=>button(label,"map-axis",id,'aria-pressed="'+(axis===id)+'"')).join("")+'</div>'+
+    flavorChart(60,false)+'<div class="fm-info" aria-live="polite">'+flavorMapGlass(glassColor2(p).color)+
+    '<div><span class="quiet">'+name+'</span><br>'+esc12(uiText(expression(p,p)))+'</div></div><div class="quiet fm-cards">'+cards+'</div>'+
+    '<div class="fm-line">'+button("‹","map-prev","",'aria-label="前の仕込み"'+(!index?" disabled":""))+'<span class="fm-position"></span>'+button("›","map-next","",'aria-label="次の仕込み"'+(index===rows.length-1?" disabled":""))+'</div>'+
+    '<details'+($2("dialog-body").querySelector(".fm-info ~ details[open]") ? " open" : "")+'><summary>味わいの詳細</summary>'+meters+'</details>';
+}
+function moveFlavorPoint(state,index) {
+  if (index<0 || index>=state.rows.length) return;
+  state.index=index;
+  render2();
+}
+$2("dialog-body").addEventListener("keydown", e => {
+  if (modal?.kind !== "flavor-map" || e.target.id !== "flavor-plot" || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+  e.preventDefault();
+  moveFlavorPoint(modal,modal.index+(e.key==="ArrowLeft"?-1:1));
+  $2("flavor-plot").focus({preventScroll:true});
+});
+var flavorResize;
 function syncModal() {
+  flavorResize?.disconnect();
   installSceneryMotion(document);
   if (modal?.kind !== "world-map") {
     for (const layer of document.querySelectorAll(".map-scenery-butterflies")) if (!layer.closest("#m0-observation")) layer.dataset.active = "false";
@@ -23647,6 +23777,10 @@ function syncModal() {
       body = "<p>所持金 " + money(game.core.cash) + " · 維持費 " + money(upkeep2(game)) + "/月</p><p>時間を止めています。</p>";
       actions = button("閉じる", "cancel");
     }
+  } else if (kind2 === "flavor-map") {
+    title = "味わいの地図";
+    body = flavorMapDetail(modal);
+    actions = (flavorMapCanUse(modal) ? button("この製法を使う","map-use") : "") + button("戻る","cancel");
   } else if (kind2 === "fill") {
     modal.fillType ??= D.operationDefaults(game).caskType;
     const profile4 = spiritProfile(game.core.spirit), tint2 = game.core.spirit?.flavor?.version === 1 ? glassColor2(game.core.spirit.flavor.profile).color : null, choices = ["refill", "bourbon"].map((type) => {
@@ -23659,7 +23793,7 @@ function syncModal() {
       return { type, reason };
     }), selected = choices.find((x) => x.type === modal.fillType);
     title = "\u84B8\u7559\u7D50\u679C";
-    body = '<section class="fill-result" aria-label="\u84B8\u7559\u7D50\u679C"><p class="fill-volume">\u539F\u9152 ' + game.core.spirit.litres.toFixed(1) + " L</p>" + (profile4?.axes ?? []).map((axis) => '<div class="fill-result-axis"><span>' + esc12(uiText(axis.label)) + '</span><span class="fill-result-meter" role="meter" aria-label="' + esc12(uiText(axis.label)) + '" aria-valuemin="0" aria-valuemax="1" aria-valuenow="' + axis.value + '"><i style="width:' + axis.ratio * 100 + '%"></i></span></div>').join("") + (profile4?.phrase ? '<p class="fill-result-phrase">' + (tint2 ? '<span class="fill-flavor-mark" aria-hidden="true" style="background:' + tint2 + '"></span>' : "") + esc12(uiText(profile4.phrase)) + "</p>" : "") + '</section><h3 class="fill-heading">\u305F\u308B\u3092\u9078\u3076</h3><div class="bottling-modes" role="group" aria-label="\u305F\u308B\u306E\u7A2E\u985E">' + choices.map(({ type, reason }) => '<div class="fill-choice">' + button('<span class="fill-art choice-art" aria-hidden="true">' + codeaCask(type) + '</span><span class="choice-name">' + esc12(uiText(ECONOMY_PARAMETERS.casks[type].short)) + '</span><span class="choice-price">' + money(ECONOMY_PARAMETERS.casks[type].cost) + "</span>", "fill-select", type, 'aria-pressed="' + (modal.fillType === type) + '"' + (reason ? " disabled" : "")) + (reason ? '<p class="fill-choice-reason">' + esc12(reason) + "</p>" : "") + "</div>").join("") + "</div>";
+    body = '<section class="fill-result" aria-label="\u84B8\u7559\u7D50\u679C"><p class="fill-volume">\u539F\u9152 ' + game.core.spirit.litres.toFixed(1) + " L</p>" + (flavorMapCurrent(game) ? button("果実のかおり"+flavorChart(48,true),"map-open") : (profile4?.axes ?? []).map((axis) => '<div class="fill-result-axis"><span>' + esc12(uiText(axis.label)) + '</span><span class="fill-result-meter" role="meter" aria-label="' + esc12(uiText(axis.label)) + '" aria-valuemin="0" aria-valuemax="1" aria-valuenow="' + axis.value + '"><i style="width:' + axis.ratio * 100 + '%"></i></span></div>').join("")) + (profile4?.phrase ? '<p class="fill-result-phrase">' + (tint2 ? '<span class="fill-flavor-mark" aria-hidden="true" style="background:' + tint2 + '"></span>' : "") + esc12(uiText(profile4.phrase)) + "</p>" : "") + '</section><h3 class="fill-heading">\u305F\u308B\u3092\u9078\u3076</h3><div class="bottling-modes" role="group" aria-label="\u305F\u308B\u306E\u7A2E\u985E">' + choices.map(({ type, reason }) => '<div class="fill-choice">' + button('<span class="fill-art choice-art" aria-hidden="true">' + codeaCask(type) + '</span><span class="choice-name">' + esc12(uiText(ECONOMY_PARAMETERS.casks[type].short)) + '</span><span class="choice-price">' + money(ECONOMY_PARAMETERS.casks[type].cost) + "</span>", "fill-select", type, 'aria-pressed="' + (modal.fillType === type) + '"' + (reason ? " disabled" : "")) + (reason ? '<p class="fill-choice-reason">' + esc12(reason) + "</p>" : "") + "</div>").join("") + "</div>";
     actions = button("\u305F\u308B\u8A70\u3081", "fill", modal.fillType ?? "", selected && !selected.reason && (preview || canSave) ? "" : "disabled") + button("\u623B\u308B", "cancel");
   } else if (kind2 === "quote" && c) {
     const q = bottleSelection(id3);
@@ -23784,6 +23918,7 @@ function syncModal() {
     document.dispatchEvent(new CustomEvent("ambertime:interaction-sfx", {detail: "deal"}));
     storeRevealTimer = setTimeout(() => finishStoreConnection(state), 2500);
   }
+
   if (kind2 === "flavor-cards") renderBrewingIcons($2("dialog-body"));
   applyPresentationSpacing($2("dialog-body"));
   applyPresentationSpacing($2("dialog-actions"));
@@ -23855,6 +23990,26 @@ function syncModal() {
         .filter(node => previousControl.label === undefined || node.textContent === previousControl.label);
       if (candidates.length === 1) restoreKeyboardFocus(candidates[0], dialog);
     });
+  }
+  const chart = $2("flavor-plot");
+  if (chart) {
+    const compact = kind2 === "fill";
+    const rows = compact ? flavorMapRows(game).concat(flavorMapCurrent(game)) : modal.rows;
+    const index = compact ? rows.length-1 : modal.index;
+    const paint = () => {
+      if (!chart.isConnected || !chart.clientWidth) return;
+      chart.height = Math.max(20,Math.round(chart.clientHeight * 84 / chart.clientWidth));
+      const plot = flavorPlot(rows,compact ? "fruit" : modal.axis,index,chart.height);
+      if (!compact) {
+        modal.plot = plot;
+        const ids = plot.selected.indices;
+        $2("dialog-body").querySelector(".fm-position").textContent = ids.length>1 ? "同じ位置 "+(ids.indexOf(index)+1)+" / "+ids.length : "";
+      }
+      drawFlavorPlot(chart,rows,index,plot);
+    };
+    paint();
+    flavorResize = new ResizeObserver(paint);
+    flavorResize.observe(chart);
   }
   queueNoticeAcknowledgement();
   if (kind2 === "world-map") {
@@ -24856,6 +25011,40 @@ async function handleModal(e) {
   if (a === "ledger-recipe-request" && kind2 === "ledger-recipe") {
     rememberLedger();
     openStaffRequest(modal.caskId);
+    return;
+  }
+  if (a === "map-open" && (kind2 === "fill" || kind2 === "ledger" && modal.section === "recipes")) {
+    const current = kind2 === "fill" ? flavorMapCurrent(game) : null;
+    const history = flavorMapRows(game), rows = current ? history.concat(current) : history;
+    if (!rows.length) return;
+    modal = {kind:"flavor-map",mapParent:modal,current,rows,index:rows.length-1,axis:"fruit"};
+    render2();
+    return;
+  }
+  if (kind2 === "flavor-map" && a.startsWith("map-")) {
+    const state = modal;
+    if (a === "map-use" && flavorMapCanUse(state)) {
+      const {malt,ferment} = state.rows[state.index].recipe;
+      await act(s => D.selectFlavorCards(s,{malt,ferment}), () => {
+        if (modal !== state) return;
+        room = "distill";
+        modal = {kind:"flavor-cards",preparedAtOpen:distillRoom.beginEdit()};
+      });
+    } else if (a === "map-axis") {
+      state.axis = b.dataset.id;
+      render2();
+    } else if (a === "map-prev" || a === "map-next") {
+      moveFlavorPoint(state,state.index+(a==="map-prev"?-1:1));
+    } else if (a === "map-point") {
+      const box = b.getBoundingClientRect();
+      const x = (e.clientX-box.left)*84/box.width, y = (e.clientY-box.top)*b.height/box.height;
+      let nearest, best = 49;
+      for (const g of state.plot.groups.values()) {
+        const distance = (g.x-x)**2+(g.y-y)**2;
+        if (distance <= best) { best = distance; nearest = g.indices; }
+      }
+      if (nearest) moveFlavorPoint(state,nearest[(nearest.indexOf(state.index)+1)%nearest.length]);
+    }
     return;
   }
   if (a === "flavor-card" && kind2 === "flavor-cards") {
