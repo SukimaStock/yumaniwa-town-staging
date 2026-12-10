@@ -1,0 +1,85 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3bc8ffc2e675d376597d963b28183e556d93be47e386d0bfcc2de16fca03b66a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa-market-staff-economy-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Modernize AmberTime v69 market, staff and economy regression coverage",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "7b52fc86864b9c09bfbe097ea8640fbb860da66e",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa-market-staff-economy-20261210/r0.lock.json",
+      "works/ambertime/tests/h1-b2-app.test.mjs",
+      "works/ambertime/tests/r0-app-baseline.test.mjs",
+      "works/ambertime/tests/shop-dialogue-view.test.mjs",
+      "works/ambertime/tests/v69-economy-boundary-browser.mjs",
+      "works/ambertime/tests/v69-month-economy-browser.mjs",
+      "works/ambertime/tests/v69-staff-notice-browser.mjs",
+      "works/ambertime/tests/v69-dialogue-commit-browser.mjs",
+      "works/ambertime/tests/v69-market-economy.test.mjs",
+      "works/ambertime/tests/v69-staff-economy.test.mjs",
+      "works/ambertime/tests/v69-update2-stage4.test.mjs",
+      "works/ambertime/tests/v69-cut-browser.mjs",
+      "works/ambertime/tests/v69-market-fixture.mjs",
+      "works/ambertime/tests/v69-staff-fixture.mjs",
+      "works/ambertime/tests/v69-department-save-recovery.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/**",
+      "works/ambertime/shadow/**",
+      "works/ambertime/tests/fixtures/**"
+    ],
+    "expectedChanges": [
+      "Preserve six named audited economy and staff guards in the current shipping browser. Reuse verified sale, employment and department coverage and add only missing high-value business boundaries."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 author authorized test-only QA stage 3-C and acceptance-gated Staging merge."
+    ],
+    "rulesApplied": [
+      "Exact production, production build controls, formal save/model/fixtures/digests and existing research/CI files remain protected. Preserve unrelated test cases and original test purposes. Report product findings separately."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Record existing and current guards, reproduce native finance/save/notice and staff boundaries, validate isolated mutations, repeat Chromium and available WebKit, run the full suite and check Pages."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, runtime, game balance, model, schemas, broad long-term economy, notification and map overhaul, legacy migration expansion and CI changes"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
