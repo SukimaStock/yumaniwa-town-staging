@@ -75,7 +75,18 @@ test('first store portrait and cue require a committed contract and stay consume
     await tap('[data-action=direct-accept]');
     await portrait.waitFor();
     assert.equal(await status(),'accepted');
-    assert.match(await portrait.innerText(),/黒澤酒店/);
+    const title = portrait.locator('#dialog-title');
+    assert.equal(await title.textContent(),'黒澤酒店');
+    const alignment = await title.evaluate(node => {
+      const heading = node.getBoundingClientRect();
+      const dialog = node.closest('dialog').getBoundingClientRect();
+      return {
+        offset: (heading.left + heading.right - dialog.left - dialog.right) / 2,
+        textAlign: getComputedStyle(node).textAlign
+      };
+    });
+    assert.ok(Math.abs(alignment.offset) < 1, `Store title is ${alignment.offset}px from center`);
+    assert.equal(alignment.textAlign,'center');
     assert.equal(await cueCount(),1);
     await portrait.tap();
     await page.locator('[data-market-shop=r-hill].market-new-connection').waitFor();
