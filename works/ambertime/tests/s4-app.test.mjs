@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {registerTimedCompletion} from './v69-production-clock-browser.mjs';
 import {registerRollbackClock} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -108,16 +109,9 @@ function timerHarness({elapsed=T.monthMs-T.distillStepMs,fail=false}={}){
  });
  vm.runInContext(slice('function schedule(continuing=false){','function act('),c);vm.runInContext('schedule()',c);callback();return {context:c,initial,saves,calls};
 }
-test('timer saves actual completion month before tick and preserves formal result and elapsed on success',()=>{
- const h=timerHarness(),stopped=D.stopDistillation(D.distillStep(h.initial)),expected=D.tickDistillery(stopped,h.initial.core.month);
- assert.deepEqual(h.calls,['save','tick','save']);assert.equal(h.saves[0].game.still.phase,'filling');assert.equal(h.saves[0].game.core.month,h.initial.core.month);assert.equal(h.saves[0].elapsed,T.monthMs-T.distillStepMs);
- assert.deepEqual(h.context.game,expected);assert.equal(h.context.elapsed,0);assert.equal(h.saves[1].elapsed,0);assert.equal(h.saves[1].game.core.month,expected.core.month);
-});
+registerTimedCompletion('timer saves actual completion month before tick and preserves formal result and elapsed on success', {boundary:true});
 test('failed completion save prevents monthly tick and further clock advancement',()=>{
  const h=timerHarness({fail:true});assert.deepEqual(h.calls,['save']);assert.equal(h.context.game,h.initial);assert.equal(h.context.elapsed,T.monthMs-T.distillStepMs);assert.equal(h.context.runtimeHalted,true);
 });
 
-test('completion away from month boundary saves once with the completed-step clock',()=>{
- const h=timerHarness({elapsed:0}),expected=D.stopDistillation(D.distillStep(h.initial));
- assert.deepEqual(h.calls,['save']);assert.deepEqual(h.context.game,expected);assert.equal(h.context.elapsed,T.distillStepMs);assert.equal(h.saves[0].elapsed,h.context.elapsed);assert.equal(h.saves[0].game.core.month,h.initial.core.month);
-});
+registerTimedCompletion('completion away from month boundary saves once with the completed-step clock', {boundary:false});
