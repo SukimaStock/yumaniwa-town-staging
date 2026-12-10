@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7a4cce7837710d515642b25e3ba1323695ce2c6f45e6da863e3aa06d09174e3c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-touch-and-trade-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Refine map browsing, warehouse touch, new connections, regional prices, confirmations and phone gestures.",
+    "planLevel": "full",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "b36d89d7b7edba2227f0b3cdb32593d0960faebc",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/AGENTS.md",
+      "works/ambertime/world-map-view.mjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-touch-and-trade-20261210/r0.lock.json",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/m0-observation.mjs",
+      "works/ambertime/tests/**",
+      "works/ambertime/world-map-view.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "works/ambertime/v69/formal-storage.mjs"
+    ],
+    "expectedChanges": [
+      "Separate manual map view from event and sales views and unlock world on overseas rumor.",
+      "Journal prospective regional price activation and retain deterministic historic replay.",
+      "Add visual mouse response, initial shop celebration, centered confirmations and bounded swipe navigation."
+    ],
+    "ownerDecisions": [
+      "Author approved seven specifications in the 2026-12-10 implementation request, including national +0.07 and overseas +0.17. PR only."
+    ],
+    "rulesApplied": [
+      "Use current v69 entry, preserve formal v8 and existing operation order."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect touch, event focus, pixel animation, sound, dialog center and Safari edge gestures."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert candidate commits before merge. Do not downgrade an active save containing new economic operations.",
+    "outOfScope": [
+      "Merge, deploy, production, service settings and contract eligibility."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ],
+    "hqDecisions": [
+      "Implement prospective price activation in the existing formal operation stream."
+    ],
+    "alternativesRejected": [
+      "Changing existing base multipliers would rewrite historical earnings."
+    ],
+    "boundaryCases": [
+      "Legacy history, same-tick events, generation change, failed save, multiple pointers."
+    ],
+    "testPlan": [
+      "Run model replay and economy simulation, existing UI regressions and browser checks."
+    ],
+    "problem": "Region pricing is nearly flat and event navigation alters the manual map.",
+    "currentContract": "Replay reconstructs the business using versioned operations. Map and sales share a view.",
+    "whyExistingIsInsufficient": "A global price edit changes historical replay. Shared view state overwrites browsing preferences.",
+    "design": "Keep a logged activation boundary and separate transient presentation state from persistent manual viewing.",
+    "migration": "Enable revised terms prospectively on the first applicable live boundary.",
+    "compatibility": "Old operation sequences retain old pricing and saves retain their v8 storage contract.",
+    "promotionRisk": "Review the old/new replay boundary before any future promotion."
+  }
+}
