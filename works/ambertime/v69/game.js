@@ -20482,7 +20482,9 @@ function prepareStoreReveal() {
   if (room !== "sales" || modal || m0.isOpen || document.hidden || marketEditing || versionedStorage.pending || !(preview || canSave)) return;
   // A restored invitation also needs an initial reveal, but never on every render.
   if (preview || committedSession?.game === game) queueDepartmentReveal(game);
-  if (highlightedStore) return;
+  if (highlightedStore || recallScenePlayer.isOpen() || marketUI.presentingDispatch ||
+      countdown.active || runtimeHalted || lifecycleParked || lifecycleChecking ||
+      generationState()?.phase === "review" || !$2("storage-notice").hidden) return;
   while (pendingStoreReveals.length) {
     const id = pendingStoreReveals.shift();
     const stages = tradeStagesForSales(game);
@@ -20492,17 +20494,35 @@ function prepareStoreReveal() {
       : [current, ...stages.filter(s => s !== current)].find(s =>
           mapPartnerProjection(game, s).partners.some(pin => pin.id === id && pin.canTrade));
     if (stage === undefined) continue;
-    salesStage = stage;
-    marketUI.requestShopReveal(id);
-    highlightedStore = id;
-    storeRevealTimer = setTimeout(() => {
-      highlightedStore = null;
-      storeRevealTimer = null;
-      document.querySelector(".market-new-connection")?.classList.remove("market-new-connection");
-      if (pendingStoreReveals.length && sessionActive) render2();
-    }, 2400);
+    if (id === "department") {
+      highlightStore(id, stage);
+    } else {
+      const shop = availableMarketShops(game).find(shop => shop.id === id);
+      if (!shop) continue;
+      stopClock();
+      modal = {kind: "store-connection", shopId: id, name: shop.name, stage};
+    }
     break;
   }
+}
+function highlightStore(id, stage) {
+  salesStage = stage;
+  marketUI.requestShopReveal(id);
+  highlightedStore = id;
+  storeRevealTimer = setTimeout(() => {
+    highlightedStore = null;
+    storeRevealTimer = null;
+    document.querySelector(".market-new-connection")?.classList.remove("market-new-connection");
+    if (pendingStoreReveals.length && sessionActive) render2();
+  }, 2400);
+}
+function finishStoreConnection(state) {
+  if (!sessionActive || modal !== state) return;
+  clearTimeout(storeRevealTimer);
+  modal = null;
+  highlightStore(state.shopId, state.stage);
+  render2();
+  schedule();
 }
 var salesStage = null;
 var salesTradeStagesCache = new WeakMap();
@@ -22843,6 +22863,7 @@ function mapSalesReport(data, id3) {
   return '<section class="map-shop-report" aria-label="' + esc12(p.name) + 'の情報"><h3>' + name + '</h3>' + (status ? '<p>' + esc12(status) + '</p>' : '') + '</section>';
 }
 function closeModal() {
+  if (modal?.kind === "store-connection") return finishStoreConnection(modal);
   if (debugSkipJob && modal?.kind === "settings") finishDebugSkip("\u4E2D\u6B62\u3057\u307E\u3057\u305F\u3002");
   if (modal?.kind === "first-bottle-complete") return;
   if (modal?.kind === "flavor-cards") {
@@ -23151,11 +23172,15 @@ function syncModal() {
     modal = { kind: "fill" };
   }
   if (!modal && !scene2.isDistillCompletion(game.core.spirit?.id)) showInitialMapNotice();
+  if (!modal) prepareStoreReveal();
   if (!modal) return dismissDialog(dialog);
   const { kind: kind2, id: id3 } = modal, c = D.currentCask(game, id3);
   if (["inspect", "quote", "bottling-plan"].includes(kind2) && !c || kind2 === "fill" && (!game.core.spirit || game.still.phase !== "filling")) return dismissDialog(dialog);
   let title = "", body = "", actions = "";
-  if (kind2 === "flavor-cards") {
+  if (kind2 === "store-connection") {
+    title = modal.name;
+    body = '<canvas width="32" height="32" class="connection-exterior" aria-hidden="true"></canvas><p>新しく取引が始まりました。</p>';
+  } else if (kind2 === "flavor-cards") {
     title = "\u4ED5\u8FBC\u307F";
     body = brewingCardsMarkup(game);
     actions = button("\u6C7A\u3081\u308B", "flavor-start") + button("\u623B\u308B", "cancel");
@@ -23494,7 +23519,8 @@ function syncModal() {
   } else {
     vaultPanels();
     const keepFirstBottle = kind2 === "first-bottle-complete" && modal.ceremonyNode?.parentElement === $2("dialog-body");
-    if (!keepFirstBottle && (kind2 !== "world-map" || !$2("world-map-canvas") || $2("dialog-body").dataset.mapMarkup !== body)) {
+    const keepConnection = kind2 === "store-connection" && modal.portrait?.parentElement === $2("dialog-body");
+    if (!keepConnection && !keepFirstBottle && (kind2 !== "world-map" || !$2("world-map-canvas") || $2("dialog-body").dataset.mapMarkup !== body)) {
       const previousCanvas = kind2 === "world-map" ? $2("world-map-canvas") : null;
       $2("dialog-body").innerHTML = body;
       delete $2("dialog-body").dataset.mapMarkup;
@@ -23510,6 +23536,14 @@ function syncModal() {
     $2("dialog-actions").innerHTML = actions;
   }
   if (kind2 === "product" && placementEnabled && !D.storeMarketMode(game) && !modal.placementLegacy) placementUI.update();
+  if (kind2 === "store-connection" && !modal.portrait) {
+    const state = modal;
+    state.portrait = $2("dialog-body").querySelector(".connection-exterior");
+    const exterior = recallShopExterior(state.shopId);
+    if (exterior) state.portrait.getContext("2d").drawImage(exterior, 0, 0);
+    document.dispatchEvent(new CustomEvent("ambertime:interaction-sfx", {detail: "deal"}));
+    storeRevealTimer = setTimeout(() => finishStoreConnection(state), 2500);
+  }
   if (kind2 === "flavor-cards") renderBrewingIcons($2("dialog-body"));
   applyPresentationSpacing($2("dialog-body"));
   applyPresentationSpacing($2("dialog-actions"));
@@ -23550,7 +23584,7 @@ function syncModal() {
   }
   const singleExitPanel = ["staff-panel", "bottler-panel", "supply-staff-panel", "staff-manager", "ledger", "ledger-release", "ledger-shop", "ledger-cask", "ledger-recipe", "ledger-recipe-comparison", "history", "history-generation", "stockists", "stockist", "market-retail-info"].includes(kind2);
   const footerExit = singleExitPanel && footer.querySelector('[data-close="true"], [data-return="true"]');
-  $2("close-dialog").hidden = !!footerExit || kind2 === "decision" || kind2 === "generation-review" || kind2 === "first-bottle-complete" || kind2 === "world-map" && modal.source === "unlock";
+  $2("close-dialog").hidden = kind2 === "store-connection" || !!footerExit || kind2 === "decision" || kind2 === "generation-review" || kind2 === "first-bottle-complete" || kind2 === "world-map" && modal.source === "unlock";
   if (!dialog.open) {
     $2("dialog-title").removeAttribute("tabindex");
     dialog.showModal();
@@ -23913,7 +23947,6 @@ function render2() {
     pageLabel: shelfPage + 1 + " / " + shelfPageCount
   });
   $2("scene-notice").setAttribute("aria-live", D.storeMarketMode(game) && room === "sales" && !modal ? "off" : "polite");
-  prepareStoreReveal();
   marketUI.update({ sessionActive: room === "sales", visible: D.storeMarketMode(game) && room === "sales" && !smallMapBackdrop && !modal && (preview || canSave), preserveEditing: modal?.kind === "world-map" || !!modal?.mapParent, notice: !$2("storage-notice").hidden ? $2("storage-notice").textContent : !banner.hidden ? banner.textContent : exhausted ? exhaustedNotice : runtimeHalted ? $2("work-notice").textContent : "" });
   if (highlightedStore) document.querySelector(`[data-market-shop="${highlightedStore}"]`)?.classList.add("market-new-connection");
   m0.update();
@@ -24074,18 +24107,42 @@ var outsideDialog = (e) => {
   const r = $2("action-dialog").getBoundingClientRect();
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 };
+$2("action-dialog").addEventListener("click", e => {
+  if (modal?.kind !== "store-connection") return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  finishStoreConnection(modal);
+}, true);
 $2("action-dialog").addEventListener("pointerdown", (e) => {
+  if (modal?.kind === "store-connection") {
+    // Keep the modal under the finger through click, even near its deadline.
+    clearTimeout(storeRevealTimer);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    backdropPress = null;
+    return;
+  }
   backdropPress = e.target === $2("action-dialog") && outsideDialog(e) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
 });
 $2("action-dialog").addEventListener("pointermove", (e) => {
   if (backdropPress && backdropPress.id === e.pointerId && Math.hypot(e.clientX - backdropPress.x, e.clientY - backdropPress.y) >= 8) backdropPress = null;
 });
 $2("action-dialog").addEventListener("pointerup", (e) => {
+  if (modal?.kind === "store-connection") {
+    const state = modal;
+    clearTimeout(storeRevealTimer);
+    storeRevealTimer = setTimeout(() => finishStoreConnection(state), 500);
+    return;
+  }
   const start = backdropPress;
   backdropPress = null;
   if (start && start.id === e.pointerId && e.target === $2("action-dialog") && outsideDialog(e) && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) closeModal();
 });
 $2("action-dialog").addEventListener("pointercancel", () => {
+  if (modal?.kind === "store-connection") {
+    const state = modal;
+    clearTimeout(storeRevealTimer);
+    storeRevealTimer = setTimeout(() => finishStoreConnection(state), 500);
+  }
   backdropPress = null;
 });
 $2("ledger-body").addEventListener("click", (e) => {

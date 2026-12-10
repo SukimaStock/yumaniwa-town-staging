@@ -1537,6 +1537,13 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-release .market-date{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 #market-board .market-date{text-align:left}
 #market-board .market-release .market-bottle{width:calc(21px * var(--market-scale,1));height:calc(24px * var(--market-scale,1))}
+#action-dialog[data-kind=store-connection]{width:min(260px,calc(var(--view-width) - 24px));text-align:center}
+#action-dialog[data-kind=store-connection] .dialog-heading{justify-content:center}
+#action-dialog[data-kind=store-connection] #dialog-actions{display:none}
+#action-dialog[data-kind=store-connection] #dialog-body{display:grid;justify-items:center;gap:8px}
+#action-dialog[data-kind=store-connection] #dialog-body p{margin:0}
+.connection-exterior{width:96px;height:96px;image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){#action-dialog[data-kind=store-connection][open]{animation:connection-arrival .25s ease-out}@keyframes connection-arrival{from{opacity:0}to{opacity:1}}}
 #market-board .market-shop.market-new-connection{box-shadow:inset 0 0 0 var(--pixel) #a79a7d;background-color:#443b30}
 #dialog-body .generation-brand-options{display:grid;gap:var(--pixel)}
 #dialog-body .generation-brand-options button{display:flex;align-items:center;gap:6px;min-height:48px;text-align:left;overflow-wrap:anywhere}
@@ -2344,8 +2351,9 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     if (action === 'fill') return 'barrel';
     if (action === 'flavor-start') return 'distill';
     if (action === 'bottle') return 'bottle';
-    if (['shop-accept','regional-accept','direct-accept','accept-shop',
-         'department-accept-queue'].includes(action)) return 'deal';
+    // A new partner's deal cue belongs to the post-commit portrait.
+    if (['shop-accept','regional-accept','direct-accept','accept-shop'].includes(action)) return null;
+    if (action === 'department-accept-queue') return 'deal';
     if (action === 'placement-confirm' ||
         /(?:^|-)(?:confirm|save|apply|adopt|hire|handover|commit)$/.test(action) ||
         ['list','choose','staff-confirm'].includes(action)) return 'confirm';
