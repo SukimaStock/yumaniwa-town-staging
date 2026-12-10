@@ -1388,7 +1388,14 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-stock .market-bottle{grid-column:1;grid-row:1}#market-board .market-stock .market-date{grid-column:3;grid-row:1}#market-board .market-stock .market-count,#market-board .market-stock .market-sold{grid-column:2;grid-row:1}
 #market-board .market-stock:disabled{opacity:1}#market-board .market-sold{color:#e4bc66}
 #market-board .market-empty{display:block;min-width:100%;text-align:center;color:#c8c0ae}
-#market-board .market-return{position:absolute;inset:calc(12px * var(--market-scale,1));display:flex;flex-direction:column;justify-content:center;padding:calc(8px * var(--market-scale,1));background:#30323a;border:calc(2px * var(--market-scale,1)) solid #d6b77a;z-index:2;overflow:auto}
+#market-board .market-return{
+  --pane-x-margin:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --pane-y-margin:max(12px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px));
+  --pane-height:calc(var(--view-height) - 2 * var(--pane-y-margin));
+  position:fixed;left:calc(var(--view-left) + var(--view-width)/2);top:calc(var(--view-top) + var(--view-height)/2);
+  transform:translate(-50%,-50%);width:min(calc(312px * var(--market-scale,1)),calc(var(--view-width) - 2 * var(--pane-x-margin)));
+  min-height:min(calc(180px * var(--market-scale,1)),var(--pane-height));max-height:var(--pane-height);
+  display:flex;flex-direction:column;justify-content:safe center;overscroll-behavior:contain;touch-action:pan-y;padding:calc(8px * var(--market-scale,1));background:#30323a;border:calc(2px * var(--market-scale,1)) solid #d6b77a;z-index:2;overflow:auto}
 #market-board .market-return p{margin:0 0 calc(6px * var(--market-scale,1))}#market-board .market-return .market-buttons{flex:none}
 #market-board .market-delta{position:fixed;z-index:10;color:#f7cd58;pointer-events:none;white-space:nowrap;line-height:var(--uniform-line-height,24px)}
 /* A shelf delta is drawn above its bottle, outside the scrolling shelf. */
@@ -1422,7 +1429,7 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-stock .market-count{grid-column:2;grid-row:1}
 #market-board .market-stock .market-date{grid-column:1/3;grid-row:2}
 #market-board .market-empty{grid-column:1/3;min-height:0}
-#market-board .market-return{bottom:auto;min-height:calc(180px * var(--market-scale,1));max-height:calc(100% - 24px)}
+
 
 /* Font size stays shared; compact line spacing removes unused tile area. */
 #market-board .market-stock-list{column-gap:calc(var(--uniform-font-size,16px) * 1.5);row-gap:calc(4px * var(--market-scale,1))}

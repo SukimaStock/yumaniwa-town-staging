@@ -97,6 +97,12 @@ test('committed wholesale delivery drives one truck and survives reload on the c
       }
       await target.click();
       const confirm = page.locator('[data-market-confirm="deliver"]');
+      const centered = await page.locator('.market-return').evaluate(el => {
+        const r = el.getBoundingClientRect(), v = visualViewport;
+        return Math.abs(r.left + r.width / 2 - v.offsetLeft - v.width / 2) < 1 &&
+          Math.abs(r.top + r.height / 2 - v.offsetTop - v.height / 2) < 1;
+      });
+      assert.ok(centered, 'Confirm at visible viewport center on ' + width + '×' + height);
       await page.locator('[data-market-cancel]').click();
       assert.equal(await page.locator('.market-truck-lane').count(),0);
       const before = await page.evaluate(()=>window.amberPlacement.snapshot());
