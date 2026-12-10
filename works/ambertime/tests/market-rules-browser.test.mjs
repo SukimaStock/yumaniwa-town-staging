@@ -321,3 +321,62 @@ test('committed wholesale delivery drives one truck and survives reload on the c
     }
   } finally { await browser.close(); }
 });
+
+// Validate the two historical cutovers through the actual installer. The older
+// shop-app VM tests cannot parse the current module's import.meta expression.
+test('v69 publishes bar and dialogue boundaries only after committing to IndexedDB',
+ {skip:!process.env.AMBER_BROWSER_MODULE, timeout:120000}, async()=>{
+  const source=await readFile(new URL('../v69/game.js',import.meta.url),'utf8');
+  const boundary='var caskSlots = [null, null, null, null];';
+  assert.ok(source.includes(boundary));
+  const c=vm.createContext({structuredClone,Event,console,setTimeout,clearTimeout,
+    document:{documentElement:{dataset:{}},dispatchEvent(){}}});
+  vm.runInContext('globalThis.window=globalThis',c);
+  await vm.runInContext(source.replace(boundary,`
+    globalThis.records=[D.newMarketRulesDistillery,D.newAlleyBarDistillery].map(create=>{
+      const session=createFreshSession(D,42,create);
+      session.userPaused=true;
+      return serializeSession(session.game,session,{enabled:true,serialize:D.serializeDistillery,
+        restore:D.restoreDistillery,monthMs:PARALLEL_PARAMETERS2.monthMs,stepMs:PARALLEL_PARAMETERS2.distillStepMs});
+    });
+    return;
+  `+boundary),c);
+  const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);
+  const browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+  try {
+    for(const [i,op] of ['enable-alley-bar','enable-shop-dialogue'].entries()){
+      const raw=c.records[i],p=await browser.newPage();
+      await routeMarket(p);
+      await p.goto(new URL('__seed__',url).href);
+      await p.evaluate(([k,v])=>localStorage.setItem(k,v),[key,raw]);
+      await p.goto(url);
+      await p.locator('#entry-continue').waitFor();
+      await p.evaluate(k=>{
+        const put=IDBObjectStore.prototype.put;
+        window.rejected=0;
+        IDBObjectStore.prototype.put=function(value,id){
+          if(id===k){window.rejected++;throw new DOMException('quota','QuotaExceededError');}
+          return put.call(this,value,id);
+        };
+      },key);
+      await p.locator('#entry-continue').click();
+      await p.locator('#retry-save').waitFor();
+      assert.ok(await p.evaluate(()=>window.rejected>0 && !amberPlacement.diagnostics().canSave));
+      const failed=await p.evaluate(()=>amberPlacement.snapshot());
+      assert.equal(failed.operations.some(o=>o.key===op),false);
+      assert.equal(!!failed.alleyBar,i===1);
+      assert.equal((await records(p)).main,raw);
+      for(let attempt=0;attempt<2;attempt++){
+        await p.reload();
+        await p.locator('#entry-continue').click();
+        await p.waitForFunction(()=>amberPlacement.snapshot()?.department?.immediateVersion && amberPlacement.diagnostics().canSave);
+        const restored=await p.evaluate(()=>amberPlacement.snapshot());
+        assert.deepEqual(restored.core,failed.core);
+        assert.equal(restored.operations.filter(o=>o.key===op).length,1);
+        assert.equal(restored.operations[failed.operations.length].key,op);
+        assert.equal(restored.alleyBar.version,1);
+      }
+      await p.close();
+    }
+  } finally {await browser.close();}
+});
