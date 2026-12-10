@@ -48,6 +48,12 @@ cutBrowser('heading-backed selection shortens only visible names and keeps exact
 });
 
 cutBrowser('staff and ledger displays keep contextual short labels and important operation distinctions',async open=>{
+ // Supplement the visible ledger and hire checks with the infrequent states
+ // of existing reservations. No assumptions about neighbouring declarations.
+ const runtime=read('v69/game.js').replace(/\\u([a-f\d]{4})/gi,(_,code)=>String.fromCharCode(parseInt(code,16)));
+ contains(runtime,['依頼期間','今回だけ','続ける','3回まで','たるなし','予約取消','自分で行う',
+   '次の代へ引き継ぐ','先に共通設定を保存','原酒が1本分足りません','保存しました','保存済み']);
+ assert.match(runtime,/<label[^>]*for="bottling-mode"[^>]*>共通設定<\/label>/);
  const record=vm.runInNewContext(read('v69/preview-cases-b.js')+';amberTimePreviewCasesB["valley-successor"]');
  assert.ok(record);
  const page=await open(JSON.stringify({...JSON.parse(record),userPaused:true}));
