@@ -7,9 +7,8 @@ import * as D from '../partner-orders.mjs';
 import {manualCompletedRuns} from '../distill-learning.mjs';
 import {lateRelease,finishExtraction} from './generation-helpers.mjs';
 import {host} from './r0-distill-host.mjs';
-import {readSession} from '../placement-save.mjs';
-import {PARALLEL_PARAMETERS as SESSION_TIME} from '../economy-parameters.mjs';
-const resumed=text=>readSession(text,{enabled:true,restore:D.restoreDistillery,monthMs:SESSION_TIME.monthMs,stepMs:SESSION_TIME.distillStepMs}).game;
+import {cutBrowser, collectionRecord, start, collect, fillDialog, fill, snapshot,
+  resume, disk, denyNextWrite, checkRecovery, enterPreview} from './v69-cut-browser.mjs';
 const baselineBytes=fs.readFileSync(new URL('../design/cut-main/model-baseline.json',import.meta.url));
 const baseline=JSON.parse(baselineBytes);
 const digest=raw=>createHash('sha256').update(raw).digest('hex');
@@ -86,28 +85,132 @@ test('four same native cut sequences retain all twenty old state and cold-save b
   let s=D.selectFlavorCards(D.newMarketRulesDistillery(42),{malt,ferment:'short'});s=D.startRangeDistillation(s);match(s,'before');s=D.beginCollection(step(s,start));match(s,'collect-start');s=D.stopDistillation(step(s,end));match(s,'finished');s=D.fillBarrel(s,'refill');match(s,'filled');s=D.bottleBranded(s,s.core.casks.at(-1).id,{});match(s,'bottled');
  }
 });
-test('actual lever and glass handlers count formal stop, not countdown/start/collection, then open integrated result and fill',()=>{
- const {api,persisted,writes}=host();assert.equal(manualCompletedRuns(api.game()),0);assert(api.tools().leverEnabled);
- const initial=persisted();api.startFromLever();assert.equal(persisted(),initial);assert.equal(writes(),0);assert.equal(api.game().still.phase,'ready');assert(api.tools().leverDown);
- api.runCountdown();assert.equal(api.game().still.phase,'distilling');assert.equal(manualCompletedRuns(api.game()),0);
- api.finishDistillation();assert.equal(api.game().still.distillation.collectStart,0);assert.equal(manualCompletedRuns(api.game()),0);
- api.stepTo(11);const partial=D.serializeDistillery(api.game());api.finishDistillation();assert.equal(D.serializeDistillery(api.game()),partial,'minimum collection window is enforced');
- api.stepTo(12);api.finishDistillation();assert.equal(api.game().still.phase,'filling');assert.equal(manualCompletedRuns(api.game()),1);assert.equal(api.modal().kind,'fill');assert.equal(api.node('dialog-title').textContent,'蒸留結果');assert.match(api.node('dialog-body').innerHTML,/たるを選ぶ/);assert.match(api.node('dialog-actions').innerHTML,/data-action="fill"/);
- const done=D.serializeDistillery(api.game());api.finishDistillation();assert.equal(D.serializeDistillery(api.game()),done);assert.equal(manualCompletedRuns(api.game()),1);
- api.fill('refill');assert.equal(api.room(),'warehouse');assert.equal(api.modal(),null);assert.equal(api.game().core.casks.length,1);assert.equal(api.game().still.phase,'ready');assert.equal(D.serializeDistillery(resumed(persisted())),D.serializeDistillery(api.game()));
+cutBrowser('04 lever, collection and stop publish exactly one manual run, then one fill',async open=>{
+  // Use a real paused session so scheduling cannot skip the 11-step boundary.
+  const early=await open(await collectionRecord({width:11}));
+  const partial=await snapshot(early), stored=await disk(early);
+  assert.equal(partial.still.distillation.progress,11);
+  assert.ok(await early.locator('#distill-glass').isDisabled());
+  await early.locator('#distill-glass').evaluate(button=>button.click());
+  assert.deepEqual(await snapshot(early),partial);
+  assert.deepEqual(await disk(early),stored);
+  await early.close();
+
+  const page=await open(), initial=await disk(page);
+  await start(page);
+  await page.waitForFunction(()=>document.querySelector('#scene-root').dataset.countdown);
+  assert.equal((await snapshot(page)).still.phase,'ready');
+  assert.deepEqual(await disk(page),initial);
+  await collect(page);
+  const collecting=await snapshot(page);
+  assert.equal(collecting.still.phase,'distilling');
+  assert.equal(collecting.operations.at(-1).key,'collect-start');
+  assert.equal(manualCompletedRuns(collecting),0);
+  assert.equal(collecting.core.spirit.flavor,undefined,'the provisional spirit has no final cut yet');
+  assert.equal(await page.locator('#action-dialog[open][data-kind=fill]').count(),0);
+
+  const glass=page.locator('#distill-glass');
+  await page.waitForFunction(()=>!document.querySelector('#distill-glass').disabled);
+  await glass.evaluate(button=>{button.click();button.click();});
+  await fillDialog(page);
+  const done=await snapshot(page);
+  assert.equal(done.still.phase,'filling');
+  assert.equal(manualCompletedRuns(done),1);
+  assert.equal(done.operations.filter(o=>o.key==='stop').length,1);
+  assert.equal(await page.locator('#dialog-title').textContent(),'蒸留結果');
+  assert.equal(await page.locator('.fill-heading').textContent(),'たるを選ぶ');
+  await fill(page);
+  await page.locator('body[data-room=warehouse]').waitFor();
+  const filled=await snapshot(page);
+  assert.equal(filled.still.phase,'ready');
+  assert.equal(filled.core.casks.length,1);
+  assert.equal(filled.core.casks[0].batchId,done.core.spirit.id);
+  assert.equal(filled.operations.filter(o=>o.key==='fill').length,1);
+  await resume(page);
+  assert.deepEqual(await snapshot(page),filled);
 });
 test('cancelling countdown performs no formal operation or save',()=>{
  const h=host(),before=D.serializeDistillery(h.api.game()),stored=h.persisted();h.api.startFromLever();h.api.cancelCountdown();h.api.runCountdown();assert.equal(D.serializeDistillery(h.api.game()),before);assert.equal(h.persisted(),stored);assert.equal(h.writes(),0);assert.equal(manualCompletedRuns(h.api.game()),0);
 });
-test('actual save failure preserves persisted start/stop bytes and disables input; failed journal operations roll back to the committed state',()=>{
- const start=host(),initial=start.persisted();start.api.startFromLever();start.failWrites();start.api.runCountdown();assert.equal(start.persisted(),initial);assert.equal(start.api.canSave(),false);assert.equal(manualCompletedRuns(start.api.game()),0);assert.equal(start.api.tools().glassEnabled,false);
- const stop=host();stop.api.startFromLever();stop.api.runCountdown();stop.api.finishDistillation();stop.api.stepTo(12);const stored=stop.persisted();stop.failWrites();stop.api.finishDistillation();assert.equal(stop.persisted(),stored);assert.equal(stop.api.canSave(),false);assert.equal(stop.api.modal(),null);assert.equal(manualCompletedRuns(stop.api.game()),0,'H1-B2 never publishes the failed stop operation');assert.equal(manualCompletedRuns(resumed(stored)),0,'the durable journal did not gain a stop');assert.equal(stop.api.tools().glassEnabled,false);
+cutBrowser('05 failed start and stop retain the durable game and can recover',async open=>{
+  const first=await open(), initial=await snapshot(first), initialDisk=await disk(first);
+  await denyNextWrite(first);
+  await start(first);
+  await checkRecovery(first);
+  assert.deepEqual(await snapshot(first),initial);
+  assert.deepEqual(await disk(first),initialDisk);
+  await resume(first);
+  assert.deepEqual(await snapshot(first),initial);
+  await first.close();
+
+  const page=await open(await collectionRecord());
+  const before=await snapshot(page), stored=await disk(page);
+  assert.equal(before.still.distillation.progress,12);
+  await denyNextWrite(page);
+  await page.locator('#distill-glass').tap();
+  await checkRecovery(page);
+  assert.deepEqual(await disk(page),stored);
+  assert.deepEqual(await snapshot(page),before);
+  await resume(page);
+  assert.deepEqual(await snapshot(page),before);
+  assert.equal(manualCompletedRuns(before),0);
+  await page.locator('#distill-glass').tap();
+  await fillDialog(page);
+  assert.equal(manualCompletedRuns(await snapshot(page)),1);
 });
-test('fill commits only after conditional storage succeeds, with the unfinished spirit retained on failure',()=>{
- for(const failure of ['denied','conflict']){const h=host();h.api.startFromLever();h.api.runCountdown();h.api.finishDistillation();h.api.stepTo(12);h.api.finishDistillation();const before=D.serializeDistillery(h.api.game()),stored=h.persisted();if(failure==='denied')h.failWrites();else h.conflict();h.api.fill('refill');assert.equal(D.serializeDistillery(h.api.game()),before);assert.equal(h.api.game().still.phase,'filling');assert.equal(h.api.modal(),null,'recovery controls are reachable while unfinished spirit is retained');assert.equal(h.api.canSave(),false);assert.equal(h.persisted(),failure==='conflict'?'external-save':stored);}
+
+cutBrowser('06 failed fill retains the spirit, protects conflicting records and charges once on retry',async open=>{
+  for(const conflict of [false,true]){
+    const page=await open(await collectionRecord());
+    await page.locator('#distill-glass').tap();
+    await fillDialog(page);
+    const before=await snapshot(page);
+    assert.ok(before.core.spirit);
+    if(conflict) await disk(page,await collectionRecord({width:20}));
+    else await denyNextWrite(page);
+    const stored=await disk(page);
+    await fill(page);
+    await checkRecovery(page,conflict?'conflict':DOMException.QUOTA_EXCEEDED_ERR);
+    assert.deepEqual(await snapshot(page),before);
+    assert.deepEqual(await disk(page),stored);
+    await resume(page);
+    if(conflict){
+      assert.equal((await snapshot(page)).still.distillation.progress,20);
+    }else{
+      await fillDialog(page);
+      assert.deepEqual(await snapshot(page),before);
+      await fill(page);
+      await page.locator('body[data-room=warehouse]').waitFor();
+      const after=await snapshot(page);
+      assert.equal(before.core.cash-after.core.cash,100);
+      assert.equal(after.core.spirit,null);
+      assert.equal(after.core.casks.length,before.core.casks.length+1);
+      assert.equal(after.core.casks[0].batchId,before.core.spirit.id);
+      assert.equal(after.operations.filter(o=>o.key==='fill').length,1);
+      await resume(page);
+      assert.deepEqual(await snapshot(page),after);
+    }
+    await page.close();
+  }
 });
-test('preview has real manual journal/guide/result/fill semantics but no storage reads or writes',()=>{
- const h=host({preview:true}),stored=h.persisted();h.api.startFromLever();h.api.runCountdown();h.api.finishDistillation();h.api.stepTo(12);h.api.finishDistillation();assert.equal(manualCompletedRuns(h.api.game()),1);assert.equal(h.api.modal().kind,'fill');h.api.fill('refill');assert.equal(h.api.room(),'warehouse');assert.equal(h.persisted(),stored);assert.equal(h.reads(),0);assert.equal(h.writes(),0);assert.equal(h.api.node('save-status').textContent,'試遊中 · 保存しません');
+
+cutBrowser('07 preview reaches a real manual fill without accessing or replacing the formal record',async open=>{
+  const page=await open(), formal=await snapshot(page), stored=await disk(page);
+  await enterPreview(page);
+  assert.notEqual((await snapshot(page)).seed,formal.seed);
+  await start(page);
+  await collect(page);
+  await page.locator('#distill-glass').tap();
+  await fillDialog(page);
+  assert.equal(manualCompletedRuns(await snapshot(page)),1);
+  await fill(page);
+  await page.locator('body[data-room=warehouse]').waitFor();
+  assert.equal((await snapshot(page)).core.casks.length,1);
+  assert.equal(await page.locator('#save-status').textContent(),'試遊中 · 保存しません');
+  assert.deepEqual(await page.evaluate(()=>window.previewAccess),[]);
+  await resume(page);
+  assert.deepEqual(await disk(page),stored);
+  assert.deepEqual(await snapshot(page),formal);
 });
 test('guidance follows each formal game through runs one to three and reload, with no presentation mutations',()=>{
  let s=D.newMarketRulesDistillery(42);for(let n=0;n<=3;n++){const h=host({state:s,restored:true});const raw=D.serializeDistillery(s);assert.equal(manualCompletedRuns(h.api.game()),n);const tools=h.api.tools();assert.equal(tools.showLeverArrow,n<3);assert.equal(tools.guideDistance,n===0?9:n<3?6:0);for(let i=0;i<5;i++)h.api.tools();assert.equal(D.serializeDistillery(h.api.game()),raw);assert.equal(Object.hasOwn(h.api.game(),'completedRuns'),false);if(n<3){s=D.startRangeDistillation(s);s=D.stopDistillation(step(D.beginCollection(s),12));s=D.tickDistillery(D.fillBarrel(s,'refill'));s=D.restoreDistillery(D.serializeDistillery(s));}}
