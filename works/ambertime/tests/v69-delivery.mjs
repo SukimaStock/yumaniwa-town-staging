@@ -10,7 +10,7 @@ const html = read('index.html');
 // Keep the public URL and bytes paired. On a deliberate update change both
 // (including the URL in the shipping entry), never just the expected digest.
 const shipped = {
-  './v69/game.js?rev=flavor-map-20261210': '59d9e150d49dde2733e7a344f67f450ac937de0d0a823e2caaeb0c95cca31358',
+  './v69/game.js?rev=font-recovery-20261210': 'a49b71dc49ea0a862e095d697aeece0c7e8ba633084e0ffacdb77f899cefc7b9',
   './formal-storage.mjs?resume=2': '6a8d920c6acd2323ea9650d371f52c6c239d19f4e2b7060f2fcf31386fe3bf9d'
 };
 function verify(url, parent) {

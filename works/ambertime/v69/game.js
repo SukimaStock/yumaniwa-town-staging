@@ -8164,8 +8164,10 @@ function renewSource() {
       continue;
     }
     for (const rule of rules ?? []) if (rule.type === CSSRule.FONT_FACE_RULE && rule.style.fontFamily.replace(/["']/g, "") === "AmberMisaki") {
+      // A failed CSS font face retains its rejection. Give each retry a
+      // fresh source while leaving the normal, cacheable font URL untouched.
       const url = new URL("./fonts/misaki_gothic_2nd.ttf", document.baseURI);
-      
+      url.searchParams.set("amber-font-retry", String(attempts - 1));
       rule.style.setProperty("src", 'url("' + url.href + '") format("truetype")');
       return true;
     }
