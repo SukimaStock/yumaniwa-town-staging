@@ -1,40 +1,131 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile,mkdir} from 'node:fs/promises';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-import * as D from '../partner-orders.mjs';
-import {fill} from './brands-helpers.mjs';
 import {STAFF_ENCOUNTER_TEXT} from '../staff-encounter-text.mjs';
-const root=fileURLToPath(new URL('../../../',import.meta.url)),output=path.join(root,'works/ambertime/design/hiring-stage2-20261107');
-test('native hiring dialogs, fees, defer/reentry, keyboard and five viewports',{skip:!process.env.AMBER_BROWSER_MODULE,timeout:120000},async()=>{
- const server=createServer(async(req,res)=>{try{let name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+name);if(name.endsWith('/'))file=path.join(file,'index.html');if(!file.startsWith(root))throw Error();res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.ttf':'font/ttf'})[path.extname(file)]??'text/html');res.end(await readFile(file));}catch{res.writeHead(404);res.end();}});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
- try{
- const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,chromiumSandbox:true});
- await mkdir(output,{recursive:true});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- for(const kind of ['distill','bottling']){
-  let s=fill(D.newStaffProgressionDistillery(42),{progress:65});
-  if(kind==='bottling'){s=D.noticeStaffOpportunity(s,'distill');s=D.bottleBranded(s,s.core.casks[0].id,{},1);}
-  await page.route('**/tests/fixtures/placement-established-six.json',r=>r.fulfill({json:{raw:D.serializeDistillery(s)}}));
-  await page.goto(`http://127.0.0.1:${server.address().port}/works/ambertime/?preview=1&market-fixture=established`);
-  const portrait=page.locator(`[data-staff-encounter="${kind}"]`);await portrait.waitFor({state:'visible'});await page.waitForFunction(()=>document.documentElement.dataset.fontState==='ready');
-  assert.equal(await portrait.locator('p').innerText(),STAFF_ENCOUNTER_TEXT[kind]);assert.equal(await page.locator('[data-action="staff-opportunity-hire"]').innerText(),'採用する');
-  for(const [width,height] of [[360,568],[375,620],[390,680],[430,740],[1280,800]]){
-   await page.setViewportSize({width,height});await page.waitForTimeout(100);
-   const g=await page.locator('#action-dialog').evaluate(e=>{const r=e.getBoundingClientRect(),body=document.querySelector('#dialog-body'),actions=document.querySelector('#dialog-actions').getBoundingClientRect(),art=e.querySelector('svg.staff-portrait').getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,scroll:body.scrollWidth,client:body.clientWidth,actionBottom:actions.bottom,artWidth:art.width,artHeight:art.height};});
-   assert(g.x>=0&&g.y>=0&&g.right<=width&&g.bottom<=height);assert(g.scroll<=g.client);assert(g.actionBottom<=height);assert.equal(g.artWidth,48);assert.equal(g.artHeight,72);
-   await page.screenshot({path:path.join(output,`${kind}-${width}x${height}.png`)});
+import {career,staffPage,sizes,enter,capture} from './v69-staff-fixture.mjs';
+
+// Eligibility to hire and the later room notification are separate milestones.
+async function offers() {
+  const c = await career(), {D,step} = c;
+  const cases = {distill:{},bottling:{}};
+  const offered = kind=>D.staffOpportunities(c.game).some(job=>job.kind===kind);
+  assert.equal(D.staffStatus(c.game).canHire,false);
+  assert.equal(D.bottlingStaffStatus(c.game).canHire,false);
+  for (let run=1;run<=6;run++) {
+    if (run===6) cases.distill.before = c.record();
+    const id = c.fill();
+    assert.equal(c.game.staffExperience.manualFills,run);
+    assert.equal(D.staffStatus(c.game).canHire,true);
+    assert.equal(offered('distill'),run===6);
+    if (run===6) {
+      cases.distill.at = c.record();
+      break;
+    }
+    let remaining = D.quote(c.game,id).count;
+    while (remaining>0) {
+      const prior = c.game.staffExperience.manualBottles;
+      const next = [1,149,150].find(n=>n>prior) ?? Infinity;
+      const count = Math.min(remaining,next-prior);
+      step(D.bottleBranded,id,prior?{brandId:1}:{name:'AmberTime'},count);
+      const total = c.game.staffExperience.manualBottles;
+      assert.equal(total,prior+count);
+      assert.equal(D.bottlingStaffStatus(c.game).canHire,true);
+      assert.equal(offered('bottling'),total>=150);
+      if (total===149) cases.bottling.before = c.record();
+      if (total===150) cases.bottling.at = c.record();
+      remaining -= count;
+      step(D.setMarketRetail,{productId:c.game.result.productId,count});
+    }
+    for (let i=0;i<12;i++) {
+      if (c.game.shop.offer) step(D.acceptShop,c.game.shop.offer.shopId,c.game.shop.offer.id);
+      if (c.game.trade.offer) step(D.declineOffer);
+      step(D.tickDistillery,c.game.core.month,{fundsSales:true});
+    }
   }
-  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(6700);assert(await portrait.isVisible());
-  const before=await page.evaluate(()=>window.amberPlacement.snapshot());await page.locator('[data-action="staff-opportunity-later"]').click();assert(await portrait.isHidden());
-  for(let i=0;i<5&&await page.locator('#action-dialog').evaluate(e=>e.open);i++)await page.locator('#close-dialog').click();
-  await page.locator(`#room-nav [data-room="${kind==='distill'?'distill':'warehouse'}"]`).click();await page.locator('#open-staff-panel').focus();await page.keyboard.press('Enter');await portrait.waitFor({state:'visible'});
-  await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'staff-opportunity-hire');await page.keyboard.press('Enter');
-  const after=await page.evaluate(()=>window.amberPlacement.snapshot()),cost=kind==='distill'?D.staffStatus(before).hireCost:D.bottlingStaffStatus(before).hireCost;assert.equal(after.core.cash,before.core.cash-cost);assert(kind==='distill'?D.staffStatus(after).hired:D.bottlingStaffStatus(after).hired);
-  assert.equal(D.serializeDistillery(D.restoreDistillery(D.serializeDistillery(after))),D.serializeDistillery(after));await page.unroute('**/tests/fixtures/placement-established-six.json');
- }
- assert.deepEqual(errors,[]);
- }finally{await browser?.close();await new Promise(r=>server.close(r));}
+  return {D,cases};
+}
+
+test('first staff proposals, deferred keyboard hiring, fees and persisted employment at five sizes', {
+  skip:!process.env.AMBER_BROWSER_MODULE,timeout:180000
+}, async()=>{
+  const {D,cases} = await offers();
+  const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
+  const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+  try {
+    for (const [kind,room,panel,cost,status] of [
+      ['distill','distill','staff-panel',40,D.staffStatus],
+      ['bottling','warehouse','bottler-panel',20,D.bottlingStaffStatus]
+    ]) {
+      const visit = async page=>{
+        await page.locator(`#room-nav [data-room="${room}"]`).tap();
+        await page.waitForFunction(room=>document.body.dataset.room===room,room);
+      };
+      const early = await staffPage(browser,cases[kind].before);
+      await visit(early.page);
+      assert.equal(status(await early.snapshot()).canHire,true);
+      assert.ok(await early.page.locator('#open-staff-panel').isHidden());
+      assert.deepEqual(early.errors,[]);
+      await early.page.close();
+
+      const {page,snapshot,errors} = await staffPage(browser,cases[kind].at,{clock:true});
+      await visit(page);
+      const icon = page.locator('#open-staff-panel');
+      const dialog = page.locator('#action-dialog');
+      const portrait = dialog.locator(`[data-staff-encounter="${kind}"]`);
+      const hire = dialog.locator(`[data-action="staff-opportunity-hire"][data-id="${kind}"]`);
+      assert.ok(await icon.evaluate(e=>e.hasAttribute('data-pending-opportunity')));
+      await icon.tap();
+      await portrait.waitFor();
+      assert.equal(await portrait.locator('p').innerText(),STAFF_ENCOUNTER_TEXT[kind]);
+      assert.equal(await hire.innerText(),'採用する');
+      await page.waitForFunction(kind=>amberPlacement.snapshot().staffProgression[kind].noticed,kind);
+      for (const [width,height] of sizes) {
+        await page.setViewportSize({width,height});
+        await page.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h,[width,height]);
+        const g = await dialog.evaluate(e=>{
+          const box = e.getBoundingClientRect(), body = e.querySelector('#dialog-body');
+          const actions = e.querySelector('#dialog-actions').getBoundingClientRect();
+          const art = e.querySelector('svg.staff-portrait').getBoundingClientRect();
+          return {box:box.toJSON(),overflow:body.scrollWidth-body.clientWidth,bottom:actions.bottom,art:[art.width,art.height]};
+        });
+        assert.ok(g.box.x>=0 && g.box.y>=0 && g.box.right<=width && g.box.bottom<=height);
+        assert.ok(g.overflow<=0);
+        assert.ok(g.bottom<=height);
+        assert.deepEqual(g.art,[48,72]);
+        await capture(page,`encounter-${kind}-${width}x${height}`);
+      }
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.clock.fastForward(6700);
+      assert.ok(await portrait.isVisible());
+      const before = await snapshot();
+      assert.equal(status(before).hireCost,cost);
+      await dialog.locator('[data-action="staff-opportunity-later"]').tap();
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(status(await snapshot()).hired,false);
+      assert.equal((await snapshot()).core.cash,before.core.cash);
+
+      // Reopening shows terms only. The portrait belongs to the initial offer.
+      await icon.focus();
+      await page.keyboard.press('Enter');
+      await hire.waitFor();
+      assert.equal(await portrait.count(),0);
+      await page.keyboard.press('Tab');
+      assert.ok(await hire.evaluate(e=>e===document.activeElement));
+      await page.keyboard.press('Enter');
+      await page.locator(`#action-dialog[open][data-kind="${panel}"]`).waitFor();
+      const after = await snapshot();
+      assert.equal(after.core.cash,before.core.cash-cost);
+      assert.equal(status(after).hired,true);
+      const raw = D.serializeDistillery(after);
+      assert.equal(D.serializeDistillery(D.restoreDistillery(raw)),raw);
+      await page.reload();
+      await enter(page);
+      assert.equal(D.serializeDistillery(await snapshot()),raw);
+      await visit(page);
+      await icon.tap();
+      await page.locator(`#action-dialog[open][data-kind="${panel}"]`).waitFor();
+      assert.equal(await hire.count(),0);
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+  } finally { await browser.close(); }
 });
