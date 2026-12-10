@@ -6288,7 +6288,7 @@ function mapProgress(game2) {
   if (reached.town) max = Math.max(max, 3);
   if (reached.near) max = Math.max(max, 4);
   if (reached.national) max = Math.max(max, 5);
-  if (reached.overseas) max = Math.max(max, 5);
+  if (reached.overseas) max = 6;
   const events = Array.isArray(town?.events) ? town.events : [];
   const overseasContact = events.some((e) => e && (e.type === "inquiry" && level.get(e.to) === "\u6D77\u5916" || e.type === "visit" && level.get(e.from) === "\u6D77\u5916"));
   if (overseasContact) max = 6;
@@ -6304,7 +6304,8 @@ function mapIntroduction(game2, stage) {
   if (stage === 2) return p.firstSale ? "\u30A6\u30A4\u30B9\u30AD\u30FC\u304C\u5C4A\u304D\u307E\u3057\u305F\u3002" : "\u8FD1\u6240\u306E\u5730\u56F3\u3082\u898B\u3089\u308C\u307E\u3059\u3002";
   if (stage === 3) return p.reached.town ? "\u3046\u308F\u3055\u304C\u753A\u306B\u5E83\u304C\u308A\u307E\u3057\u305F\u3002" : "\u753A\u306E\u5730\u56F3\u3082\u898B\u3089\u308C\u307E\u3059\u3002";
   if (stage === 4) return p.reached.near ? "\u3046\u308F\u3055\u304C\u5468\u8FBA\u306E\u5730\u57DF\u306B\u5C4A\u304D\u307E\u3057\u305F\u3002" : "\u5468\u8FBA\u306E\u5730\u56F3\u3082\u898B\u3089\u308C\u307E\u3059\u3002";
-  if (stage === 5) return p.reached.national ? "\u3046\u308F\u3055\u304C\u5168\u56FD\u306B\u5C4A\u304D\u307E\u3057\u305F\u3002" : p.reached.overseas ? "\u3046\u308F\u3055\u304C\u6D77\u5916\u306B\u5C4A\u304D\u307E\u3057\u305F\u3002" : "\u65E5\u672C\u306E\u5730\u56F3\u3082\u898B\u3089\u308C\u307E\u3059\u3002";
+  if (stage === 5) return p.reached.national ? "\u3046\u308F\u3055\u304C\u5168\u56FD\u306B\u5C4A\u304D\u307E\u3057\u305F\u3002" : "\u65E5\u672C\u306E\u5730\u56F3\u3082\u898B\u3089\u308C\u307E\u3059\u3002";
+  if (p.reached.overseas) return "\u3046\u308F\u3055\u304C\u6D77\u5916\u306B\u5C4A\u304D\u307E\u3057\u305F\u3002";
   if (events.some((e) => e?.type === "inquiry" && level.get(e.to) === "\u6D77\u5916")) return "\u6D77\u5916\u304B\u3089\u554F\u3044\u5408\u308F\u305B\u304C\u5C4A\u304D\u307E\u3057\u305F\u3002";
   return p.overseasContact ? "\u6D77\u5916\u304B\u3089\u8A2A\u554F\u304C\u3042\u308A\u307E\u3057\u305F\u3002" : "\u4E16\u754C\u306E\u5730\u56F3\u3067\u3059\u3002";
 }
@@ -10667,6 +10668,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     if (next === "closed") suspendedMode = null;
     if (!["closed", "half", "full"].includes(next) || next === mode) return;
     const previous = mode, wasClosing = closing;
+    if (previous === "closed" && next !== "closed") cameraStage = null;
     const tween = !reduced.matches && !doc.hidden && !!state() && !modal2();
     cancelHideTimer();
     suspendedMode = null;
@@ -20175,6 +20177,12 @@ function noticeTarget(events) {
     if (e.job && e.freshness === "offer") return {kind:"staff", job:e.job};
     const dailyStage=MAP_DAILY_STAGES[e.eventId];
     if(dailyStage&&game&&dailyStage<=mapViewMax()&&dailySceneMatches(e.eventId,game.seed,game.core.month))return {kind:"daily-map",stage:dailyStage};
+    if (e.id?.startsWith("town:")) {
+      const receipt = game.labConnection?.town?.events?.find(row => "town:" + row.id === e.id);
+      const region = level.get(receipt?.type === "visit" ? receipt.from : receipt?.to);
+      const stage = {"町":3, "周辺地域":4, "全国":5, "海外":6}[region];
+      if (stage && stage <= mapViewMax()) return {kind:"daily-map", stage, shopId:e.shopId};
+    }
     const caskId = e.caskId;
     if (Number.isInteger(caskId) && D.currentCask(game, caskId)) return { kind: "cask", id: caskId };
     const shopId4 = e.shopId ?? e.entry?.shopId;
@@ -20196,8 +20204,12 @@ function activateNotice() {
     return;
   }
   if(target.kind==="daily-map"){
-    setMapBrowse({...currentMapBrowse(),stage:target.stage,selectedShop:null});
-    openDailyMap();return;
+    countdown.cancel();
+    stopClock();
+    beginMapBrowse({stage:target.stage, selectedShop:target.shopId ?? null});
+    m0.open();
+    render2();
+    return;
   }
   if (target.kind === "cask") {
     stopClock();
@@ -20208,11 +20220,10 @@ function activateNotice() {
     return;
   }
   if (target.id === "department" && openDepartmentSales()) return;
-  setMapBrowse({ ...currentMapBrowse(), stage: target.stage, selectedShop: target.id });
-  adoptMapSalesView();
+
   room = "sales";
   m0.close();
-  inspectMapPartner(target.id);
+  inspectMapPartner(target.id, null, target.stage);
   render2();
   schedule();
 }
@@ -20299,7 +20310,18 @@ function mapUIStorage() {
     return null;
   }
 }
-var mapBrowse = preview ? null : loadMapView(mapUIStorage(), MAP_VIEW_KEY);
+// The saved atlas is a player's camera bookmark. Selection belongs to the open view.
+var manualMapBookmark = preview ? null : loadMapView(mapUIStorage(), MAP_VIEW_KEY);
+var mapBrowse = null, eventMapOpen = false;
+function beginMapBrowse(target = null) {
+  eventMapOpen = target !== null;
+  mapBrowse = target ?? { ...manualMapBookmark, stage: manualMapBookmark?.stage ?? 1, selectedShop: null };
+  worldMapStage = currentMapBrowse().stage;
+}
+function toggleManualMap() {
+  if (m0.mode === "closed") beginMapBrowse();
+  m0.toggle();
+}
 var MAP_RETURN_HIGHLIGHT_KEY = saveScope + SAVE_KEY + ".map-return-highlight.v1";
 var mapReturnHighlight = (() => {
   if (preview) return null;
@@ -20341,7 +20363,10 @@ function setMapBrowse(view) {
   const data = mapPartnerProjection(game, requested);
   mapBrowse = normalizeMapView({ ...view, stage: requested }, limit, data.pins.map((p) => p.id));
   worldMapStage = mapBrowse.stage;
-  if (!preview) saveMapView(mapUIStorage(), MAP_VIEW_KEY, mapBrowse);
+  if (!eventMapOpen) {
+    manualMapBookmark = { ...mapBrowse, selectedShop: null };
+    if (!preview) saveMapView(mapUIStorage(), MAP_VIEW_KEY, manualMapBookmark);
+  }
 }
 function rememberMapBrowse() {
   setMapBrowse({ ...currentMapBrowse(), stage: worldMapStage, selectedShop: modal?.selectedShop ?? null });
@@ -20427,8 +20452,7 @@ function resetSalesStage() {
   const allowed = tradeStagesForSales(game);
   salesStage = allowed.includes(3) && departmentBoardProjects(game).length ? 3 : allowed[allowed.length - 1];
 }
-function adoptMapSalesView() {
-  const view = currentMapBrowse();
+function adoptMapSalesView(view = currentMapBrowse()) {
   const stages = tradeStagesForSales(game);
   salesStage = stages.filter(stage => stage <= view.stage).at(-1) ?? 1;
   const selected = salesStage === view.stage || view.selectedShop === "retail" ? view.selectedShop : null;
@@ -20440,18 +20464,18 @@ function openDailyMap() {
   if (!game || modal || $2("open-world-map").disabled) return;
   countdown.cancel();
   stopClock();
-  setMapBrowse(currentMapBrowse());
-  modal = { kind: "world-map", source: "direct", selectedShop: mapBrowse.selectedShop };
+  beginMapBrowse();
+  modal = { kind: "world-map", source: "direct", selectedShop: null };
   render2();
 }
-function inspectMapPartner(id3, parent = null) {
+function inspectMapPartner(id3, parent = null, stage = currentMapBrowse().stage) {
   if (id3 === "retail") {
     stopClock();
     modal = { kind: "market-retail-info", id: selectedProductId, ...parent ? { mapParent: parent } : {} };
     render2();
     return;
   }
-  const p = mapPartnerProjection(game, currentMapBrowse().stage).pins.find((p2) => p2.id === id3);
+  const p = mapPartnerProjection(game, stage).pins.find((p2) => p2.id === id3);
   if (!p) return;
   const offer = D.regionalOffers(game).find((o) => o.partnerId === id3);
   if (offer) {
@@ -20463,16 +20487,15 @@ function inspectMapPartner(id3, parent = null) {
   modal = { kind: "stockist", shopId: id3, ...p.regional ? { regional: true } : {}, ...parent ? { mapParent: parent } : {} };
   render2();
 }
-function tradeMapPartner(id3) {
+function tradeMapPartner(id3, stage = currentMapBrowse().stage) {
   if(!game||!prologueFacts(game).bottled)return;
-  if (id3) setMapBrowse({ ...currentMapBrowse(), selectedShop: id3 });
-  const p = mapPartnerProjection(game, currentMapBrowse().stage).pins.find((p2) => p2.id === id3);
+  const p = mapPartnerProjection(game, stage).pins.find((p2) => p2.id === id3);
   if (id3 === "department" && openDepartmentSales()) return;
   if (p && (p.status === "offer" || id3 === "department")) {
     inspectMapPartner(id3);
     return;
   }
-  adoptMapSalesView();
+  if (id3) adoptMapSalesView({ stage, selectedShop: id3 });
   m0.close();
   modal = null;
   room = "sales";
@@ -20521,8 +20544,7 @@ function tryShowMapReveal() {
   mapAnnounced = target;
   mapPending = 0;
   mapNoticeSave();
-  setMapBrowse({ ...currentMapBrowse(), stage: target, selectedShop: null });
-  worldMapStage = target;
+  beginMapBrowse({ stage: target, selectedShop: null });
   modal = { kind: "world-map", source: "unlock" };
   return true;
 }
@@ -22432,7 +22454,7 @@ async function selectRoom(next) {
   }
   if (next === "distill") shownFillSpiritId = null;
   if (next === "sales" && m0.isOpen && m0.mode !== "half") {
-    adoptMapSalesView();
+    if (currentMapBrowse().selectedShop) adoptMapSalesView();
     m0.close();
   } else if (next === "sales" && room !== "sales" && !m0.isOpen) resetSalesStage();
   room = next;
@@ -22746,7 +22768,6 @@ function closeModal() {
   }
   if (modal?.kind === "world-map" && modal.source === "direct") {
     rememberMapBrowse();
-    if (room === "sales") adoptMapSalesView();
     modal = null;
     render2();
     schedule();
@@ -22755,8 +22776,7 @@ function closeModal() {
   }
   placementUI?.reset();
   if (modal?.kind === "world-map") {
-    if (modal.source === "unlock") worldMapStage = currentMapBrowse().stage;
-    if (room === "sales") adoptMapSalesView();
+    if (modal.source === "unlock") beginMapBrowse();
     const fromMenu = modal.source === "menu";
     modal = fromMenu ? modal.parent ?? { kind: "aux-panel" } : null;
     render2();
@@ -23847,7 +23867,7 @@ $2("open-staff-panel").addEventListener("click", openRoomStaff);
 $2("open-aux-menu").addEventListener("click", () => openModal("aux-panel"));
 $2("open-world-map").addEventListener("click", () => {
   if (!modal && game && (preview || canSave)) {
-    m0.toggle();
+    toggleManualMap();
     return;
   }
   openDailyMap();
@@ -23927,7 +23947,7 @@ $2("end-tasting").addEventListener("click", () => modal?.ledgerParent ? finishLe
 $2("open-bottle").addEventListener("click", () => quoteModal(warehouseRoom.selectedId));
 $2("taste-bottle").addEventListener("click", () => quoteModal(warehouseRoom.selectedId));
 $2("open-m0-map").addEventListener("click", () => {
-  if (room === "sales" && !modal && game) m0.toggle();
+  if (room === "sales" && !modal && game) toggleManualMap();
 });
 $2("toggle-time").addEventListener("click", async () => {
   if (!game || openingClockPending(game) || !preview && !canSave) return;
@@ -24233,8 +24253,7 @@ async function handleModal(e) {
     const preferred = currentMapBrowse().stage;
     for (const stage of new Set([preferred, ...tradeStagesForSales(game)])) {
       if (!mapPartnerProjection(game, stage).pins.some((p) => p.id === partnerId2 && p.canTrade)) continue;
-      setMapBrowse({ ...currentMapBrowse(), stage, selectedShop: partnerId2 });
-      tradeMapPartner(partnerId2);
+      tradeMapPartner(partnerId2, stage);
       break;
     }
     return;
@@ -25040,7 +25059,7 @@ async function installSession(session, { fresh = false } = {}) {
     mapShown = 0;
     mapAnnounced = 0;
     mapPending = 0;
-    mapBrowse = null;
+    manualMapBookmark = null;
     mapReturnHighlight = null;
     try {
       mapUIStorage()?.removeItem(MAP_RETURN_HIGHLIGHT_KEY);
@@ -25049,6 +25068,7 @@ async function installSession(session, { fresh = false } = {}) {
     }
     mapNoticeSave();
   } else mapNoticeLoad(true);
+  beginMapBrowse();
   warehouseRoom.select(game.tastingId ?? game.core.casks[0]?.id ?? null);
   room = warehouseRoom.selectedId !== null ? "warehouse" : "distill";
   let barMigrationFailed = false;
@@ -25704,16 +25724,13 @@ async function boot(reason = "document-start") {
 }
 if (debugEnabled) window.amberPlacement = { snapshot: () => structuredClone(game), diagnostics: () => ({ placement: true, saveKey: SAVE_KEY, clockPending: timer !== null, entryView, sessionActive, lastTitleTransition: lastTitleTransition && { ...lastTitleTransition }, playbackRate, canSave, lastSaveError: debugEnabled ? lastSaveError : null, caskSlots: [...caskSlots], saveVersion: isCurrentSession(lastSavedText) ? DEVELOPMENT_SAVE_VERSION : null, ui: placementUI.diagnostics(), market: marketUI.diagnostics() }) };
 var scene2 = new CanvasScene();
-var m0WasOpen = false, smallMapBackdrop = false;
+var smallMapBackdrop = false;
 var m0 = createM0Observation({ document, state: () => game, model: D, room: () => room, modal: () => modal, view: currentMapBrowse, onViewChange: (view) => {
   setMapBrowse(view);
   if (game) render2();
 }, onInspect: (id3) => inspectMapPartner(id3), onTrade: tradeMapPartner, onModeChange: (active2, small) => {
   smallMapBackdrop = small;
-  if (m0WasOpen && !active2 && game && room === "sales") {
-    if (!modal) adoptMapSalesView();
-  }
-  m0WasOpen = active2;
+
   $2("open-world-map").setAttribute("aria-pressed", String(active2));
   scene2.queue();
   queueMicrotask(() => {

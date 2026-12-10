@@ -24,7 +24,7 @@ export function mapProgress(game){
  if(reached.town)max=Math.max(max,3);
  if(reached.near)max=Math.max(max,4);
  if(reached.national)max=Math.max(max,5);
- if(reached.overseas)max=Math.max(max,5);
+ if(reached.overseas)max=6;
  // Arrival, rumor and interest are not factual relationships. Overseas inquiries
  // identify the overseas destination; visits identify the visitor's origin.
  const events=Array.isArray(town?.events)?town.events:[];
@@ -42,7 +42,8 @@ export function mapIntroduction(game,stage){
  if(stage===2)return p.firstSale?'ウイスキーが届きました。':'近所の地図も見られます。';
  if(stage===3)return p.reached.town?'うわさが町に広がりました。':'町の地図も見られます。';
  if(stage===4)return p.reached.near?'うわさが周辺の地域に届きました。':'周辺の地図も見られます。';
- if(stage===5)return p.reached.national?'うわさが全国に届きました。':p.reached.overseas?'うわさが海外に届きました。':'日本の地図も見られます。';
+ if(stage===5)return p.reached.national?'うわさが全国に届きました。':'日本の地図も見られます。';
+ if(p.reached.overseas)return 'うわさが海外に届きました。';
  if(events.some(e=>e?.type==='inquiry'&&level.get(e.to)==='海外'))return '海外から問い合わせが届きました。';
  return p.overseasContact?'海外から訪問がありました。':'地球の地図です。';
 }
