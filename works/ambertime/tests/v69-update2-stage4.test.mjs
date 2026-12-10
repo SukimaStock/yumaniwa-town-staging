@@ -48,8 +48,17 @@ async function withStaff(room, job, check) {
       assert.ok(await toggle.locator('.switch-track').isVisible());
     };
     async function enter() {
+      stage = 'restoring and migrating the formal session';
       await tap('#entry-continue');
+      // The title closes before the legacy fixture's save migrations finish.
+      // The game panel opens after installation, then the scene projects its controls.
+      await page.waitForFunction(()=>document.body.dataset.entry==='false' &&
+        document.querySelector('#game')?.hidden===false &&
+        document.querySelector('#save-status')?.textContent==='保存済み' &&
+        document.querySelector('#recovery')?.hidden===true &&
+        document.querySelector('#open-ledger')?.dataset.sceneVisible==='true',null,{timeout:30000});
       await page.locator('#open-ledger').waitFor();
+      stage = 'selecting the '+room+' staff room';
       if (await action('map-continue').isVisible()) await action('map-continue').tap();
       await panel.waitFor({state:'hidden'});
       const tab = page.locator('#room-nav [data-room="'+room+'"]');
@@ -120,6 +129,7 @@ async function withStaff(room, job, check) {
       const dialog = document.querySelector('#action-dialog');
       return {
         room:document.body.dataset.room, phase:document.body.dataset.phase,
+        entry:document.body.dataset.entry, gameHidden:document.querySelector('#game')?.hidden,
         open:dialog?.open, panel:dialog?.dataset.kind,
         controls:[...dialog?.querySelectorAll('button') ?? []].map(button=>({
           action:button.dataset.action,id:button.dataset.id,disabled:button.disabled
@@ -185,12 +195,17 @@ test('a shop switch is restored to its committed state after a failed change',br
 for (const [mode,stopAfter] of [['once',false],['continuous',false],['continuous',true]]) {
   test('active '+mode+' distillation '+(stopAfter?'honours a pending stop':'completes with the selected duration'),browserCheck,async()=>{
     await withStaff('distill','distill',async({page,panel,action,tap,checked,toggle,readRecord})=>{
+      const hired=JSON.parse(await readRecord()).game;
       await action('staff-mode').filter({hasText:mode==='once'?'今回だけ':'続ける'}).tap();
       await action(toggle).tap();
       await checked(toggle,true);
-      const queued=JSON.parse(await readRecord()).game.usual.reservation;
-      assert.equal(queued.status,'queued');
-      assert.equal(queued.mode ?? 'once',mode);
+      const queued=JSON.parse(await readRecord()).game;
+      assert.equal(queued.usual.reservation.status,'queued');
+      assert.equal(queued.usual.reservation.mode ?? 'once',mode);
+      assert.equal(queued.usual.reservation.recipe.type,'refill');
+      assert.equal(queued.usual.reservation.salary,12);
+      assert.equal(queued.core.cash,hired.core.cash);
+      assert.deepEqual(queued.core.totals,hired.core.totals);
       await action('cancel').tap();
       await tap('#toggle-time');
       await page.waitForFunction(()=>document.body.dataset.phase==='distilling',null,{timeout:30000});
@@ -198,6 +213,9 @@ for (const [mode,stopAfter] of [['once',false],['continuous',false],['continuous
       assert.equal(active.still.phase,'distilling');
       assert.equal(active.usual.reservation.status,'active');
       assert.equal(active.usual.reservation.mode ?? 'once',mode);
+      // At start the current cycle pays £120 for distillation and £12 for staff.
+      assert.equal(active.core.totals.costs - queued.core.totals.costs,132);
+      assert.equal(active.operations.slice(queued.operations.length).filter(op=>op.key==='start-usual').length,1);
       await tap('#open-staff-panel');
       await checked(toggle,true);
       if (stopAfter) {
@@ -220,6 +238,9 @@ for (const [mode,stopAfter] of [['once',false],['continuous',false],['continuous
       if (continues) assert.equal(finished.usual.reservation.mode,'continuous');
       else assert.equal(finished.usual.reservation,null);
       assert.equal(finished.core.casks.length,before+1);
+      assert.equal(finished.core.casks.at(-1).type,'refill');
+      assert.equal(finished.core.totals.costs - active.core.totals.costs,100);
+      assert.equal(finished.operations.slice(active.operations.length).filter(op=>op.key==='complete-usual').length,1);
     });
   });
 }

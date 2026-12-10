@@ -4,6 +4,10 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {reconcileCaskSlots} from '../cask-slots.mjs';
 import {writeCandidate} from '../placement-save.mjs';
+import {cutBrowser} from './v69-cut-browser.mjs';
+import {verifyEconomyPublication, verifyPlacementRollback} from './v69-economy-boundary-browser.mjs';
+import {checkMonthlyRollback, checkFillRollback} from './v69-month-economy-browser.mjs';
+import {registerStaffNoticeRecovery} from './v69-staff-notice-browser.mjs';
 const source=readFileSync(new URL('../shop-app.mjs',import.meta.url),'utf8');
 function extract(name){const start=source.indexOf('function '+name+'(');assert(start>=0,name);let depth=0,quote=null,escape=false,line=false,block=false;for(let i=source.indexOf('{',start);i<source.length;i++){const c=source[i],n=source[i+1];if(line){if(c==='\n')line=false;continue;}if(block){if(c==='*'&&n==='/'){block=false;i++;}continue;}if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c===quote)quote=null;continue;}if(c==='/'&&n==='/'){line=true;i++;continue;}if(c==='/'&&n==='*'){block=true;i++;continue;}if(c==='"'||c==="'"||c==='`'){quote=c;continue;}if(c==='{')depth++;else if(c==='}'&&--depth===0)return source.slice(start,i+1);}throw Error(name);}
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -17,20 +21,16 @@ function host(mode='ok',paused=false){
  vm.createContext(c);vm.runInContext(['rememberCommitted','restoreCommitted','saveFailure','candidateLedger','sessionText','saveCandidate','save','act','actMarket','commitFill','commitPlacement','schedule'].map(extract).join('\n'),c);
  return {c,log,node,initial,mutate,get stored(){return stored;},runTask(){assert(queued);queued();}};
 }
-test('actual generic and market actions publish callbacks only after the candidate is saved',()=>{
- for(const method of ['act','actMarket'])for(const mode of ['ok','quota','conflict','refuse','encode']){
-  const h=host(mode),before=h.stored;const result=h.c[method](h.mutate,()=>h.log.push('after'),()=>h.log.push('after-save'));
-  if(mode==='ok'){assert.equal(result,true);assert.equal(h.c.game.core.cash,101);assert(h.log.includes('news'));assert(h.log.indexOf('write')<h.log.indexOf('news'));assert.equal(JSON.parse(h.stored).game.core.cash,101);}
-  else {assert.equal(result,false);assert.deepEqual(plain(h.c.game),h.initial);assert.equal(h.stored,before);assert.equal(h.c.canSave,false);assert.equal(h.node('save-status').textContent,'未保存');assert.equal(h.c.timer,null);assert(!h.log.some(x=>['after','after-save','news','map','consume'].includes(x)));}
- }
-});
-test('actual monthly, fill and placement failures retain the last committed state',()=>{
- for(const mode of ['quota','conflict','refuse','encode']){
-  const month=host(mode);month.c.elapsed=5900;month.c.schedule();month.runTask();assert.deepEqual(plain(month.c.game),month.initial);assert.equal(month.c.elapsed,0);assert.equal(month.c.canSave,false);assert(!month.log.includes('news'));
-  const fill=host(mode);fill.c.modal={kind:'fill'};fill.c.commitFill('used');assert.deepEqual(plain(fill.c.game),fill.initial);assert.equal(fill.c.modal,null);assert.equal(fill.c.canSave,false);
-  const placement=host(mode);assert.equal(placement.c.commitPlacement({productId:1,retail:2,shopCount:0}).ok,false);assert.deepEqual(plain(placement.c.game),placement.initial);assert.equal(placement.c.canSave,false);assert.equal(placement.node('save-status').textContent,'未保存');
- }
-});
+const browserOptions = {engine:process.env.AMBER_ECONOMY_ENGINE ?? 'chromium', timeout:180000};
+// The matching R0 case covers native conflict and failed readback.
+cutBrowser('actual generic and market actions publish callbacks only after the candidate is saved',
+ (open, context) => verifyEconomyPublication(open, context, {modes:['ok','quota','encode']}), browserOptions);
+
+cutBrowser('actual monthly, fill and placement failures retain the last committed state', async (open, context) => {
+ await checkMonthlyRollback(open, context);
+ await checkFillRollback(open, context);
+ await verifyPlacementRollback(open, context);
+}, browserOptions);
 test('old-format migration gate cannot be bypassed by save, retry candidate, or generic action',()=>{
  const h=host();h.c.migrationPending=h.stored;h.c.canSave=false;h.c.game=h.mutate(h.c.game);assert.equal(h.c.save(),false);assert.deepEqual(plain(h.c.game),h.initial);assert.equal(h.c.saveCandidate(h.mutate(h.c.game)),false);assert.equal(h.c.act(h.mutate),false);assert(!h.log.includes('write'));assert(!h.log.includes('encode'));
 });
@@ -46,6 +46,4 @@ test('recovery closes the modal and exposes export without changing the committe
  let closed=0,vaulted=0,exported=null,handler;const game={tastingId:2,decisions:[{id:1}]},nodes=new Map([['action-dialog',{open:true,close(){this.open=false;closed++;}}],['recovery',{hidden:true,append(node){nodes.set(node.id,node);}}]]),context={game,modal:{kind:'inspect'},migrationPending:null,lastSavedText:'exact original',vaultPanels(){vaulted++;},document:{createElement:()=>({addEventListener(type,fn){handler=fn;}})},$:id=>nodes.get(id),exportRaw:text=>{exported=text;}};vm.createContext(context);vm.runInContext(extract('recoveryAccess'),context);context.recoveryAccess();assert.equal(context.modal,null);assert.equal(closed,1);assert.equal(vaulted,1);assert.equal(nodes.get('recovery').hidden,false);assert.equal(context.game,game);assert.equal(game.tastingId,2);assert.equal(game.decisions.length,1);assert.equal(nodes.get('recovery-export').type,'button');handler();assert.equal(exported,'exact original');
 });
 
-test('failure during automatic staff notice cannot reopen a simultaneous trade offer in the same render',()=>{
- let recovered=0;const context={migrationPending:null,preview:false,canSave:true,modal:null,game:{tastingId:null,decisions:[],trade:{offer:{id:1}},shop:{offer:null}},document:{hidden:false},$:()=>({dataset:{kind:''},open:false}),showStaffOpportunity(){context.canSave=false;return false;},recoveryAccess(){context.modal=null;recovered++;}};vm.createContext(context);vm.runInContext(extract('syncModal'),context);context.syncModal();assert.equal(context.modal,null);assert.equal(recovered,1);assert.equal(context.canSave,false);
-});
+registerStaffNoticeRecovery('failure during automatic staff notice cannot reopen a simultaneous trade offer in the same render');
