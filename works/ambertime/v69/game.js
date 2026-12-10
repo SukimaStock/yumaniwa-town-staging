@@ -168,6 +168,24 @@ function enableShopProfiles(s, previous = null) {
   if (previous !== null) assert17(JSON.stringify(value) === JSON.stringify(previous), "取引条件の開始月を確認してください。");
   return {...s, operations:[...s.operations,{key:profileBoundaryKey,value}]};
 }
+// No past sale changes. Record the boundary with the first live month that
+// can sell national or overseas stock, before its receipts are calculated.
+const areaPriceBoundaryKey = "enable-area-store-prices";
+function hasAreaPricedStock(s) {
+  return s.localDistribution?.offers.some(o => o.status === "accepted" &&
+    (o.storeId.startsWith("j-") || o.storeId.startsWith("w-")) &&
+    Object.values(o.stock ?? {}).some(count => count > 0));
+}
+function areaPricesEnabled(s) {
+  return s.operations.some(op => op.key === areaPriceBoundaryKey);
+}
+function enableAreaPrices(s, previous = null) {
+  assert17(shopProfilesEnabled(s) && !areaPricesEnabled(s) && hasAreaPricedStock(s) &&
+    s.operations.length < PARALLEL_PARAMETERS2.maxOperations, "販売価格の開始条件を確認してください。");
+  const value = {version:1, month:s.core.month, progress:shopProgress(s)};
+  if (previous !== null) assert17(JSON.stringify(value) === JSON.stringify(previous), "販売価格の開始月を確認してください。");
+  return {...s, operations:[...s.operations,{key:areaPriceBoundaryKey,value}]};
+}
 function directTasteFit(store, flavor) {
   return Object.entries(store.taste).reduce((sum, [axis, weight]) => sum + weight * flavor[axis], 0);
 }
@@ -248,9 +266,13 @@ function profiledDirectOffers(s, network) {
     }
   }
 }
-function directOutletPrice(s, productId, shopId, profiles = shopProfilesEnabled(s)) {
+function directOutletPrice(s, productId, shopId, profiles = shopProfilesEnabled(s), liveQuote = false) {
   const standard = salePrices(s, productId).standard;
-  return profiles ? round9(standard * directOutletTerms[shopId].rate) : standard;
+  if (!profiles) return standard;
+  const premium = shopId.startsWith("j-") ? .07 : shopId.startsWith("w-") ? .17 : 0;
+  const base = directOutletTerms[shopId].rate;
+  const rate = premium && (liveQuote || areaPricesEnabled(s)) ? round9(base + premium) : base;
+  return round9(standard * rate);
 }
 function updateDirectMarket(game2) {
   const network = game2.localDistribution;
@@ -9461,7 +9483,7 @@ function confirmDepartmentBoard(s, target, model) {
 var regionalPartner = (s, id3) => regionalDeliveryPartners(s).find((p) => p.id === id3);
 function shelfIncomeUnitPrice(s, productId, shopId) {
   if (shopId === "retail") return s.core.products.find(p => p.id === productId)?.price ?? null;
-  if (directStore(s, shopId)) return directOutletPrice(s, productId, shopId, true);
+  if (directStore(s, shopId)) return directOutletPrice(s, productId, shopId, true, true);
   return normalShopUnitPrice(s, productId, shopId);
 }
 function marketShopOrder(s, shops3 = availableMarketShops(s)) {
@@ -17948,6 +17970,9 @@ function applyOperation(s, o, context) {
         s = sampleDistillery5(s, id3);
       }
       return enableWorldNetworkTransaction(s, o.value);
+    case "enable-area-store-prices":
+      if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
+      return enableAreaPrices(s, o.value);
     case "enable-shop-profiles":
       if (o.value?.progress !== null) s = progress4(s, o.value?.progress);
       return enableShopProfiles(s, o.value);
@@ -18599,12 +18624,17 @@ function createObservedModel(native, onTransition) {
       }
       const startProfiles = ["tickDistillery","assignRegionalProduct","deliverRegionalProduct"].includes(name2) &&
         worldNetworkMode(before2) && !shopProfilesEnabled(before2);
-      const prepared = startProfiles ? enableShopProfiles(before2) : before2;
-      const after = value.apply(native, startProfiles ? [prepared,...args.slice(1)] : args);
-      if (startProfiles) {
+      const profiled = startProfiles ? enableShopProfiles(before2) : before2;
+      const startAreaPrices = name2 === "tickDistillery" && hasAreaPricedStock(profiled) && !areaPricesEnabled(profiled);
+      const prepared = startAreaPrices ? enableAreaPrices(profiled) : profiled;
+      const after = value.apply(native, prepared === before2 ? args : [prepared,...args.slice(1)]);
+      if (prepared !== before2) {
         if (after.operations.length === prepared.operations.length) return before2;
-        onTransition({index:before2.operations.length, operation:prepared.operations.at(-1), before:before2, after:prepared});
-        before2 = prepared;
+        for (const boundary of [profiled, prepared]) {
+          if (boundary === before2) continue;
+          onTransition({index:before2.operations.length, operation:boundary.operations.at(-1), before:before2, after:boundary});
+          before2 = boundary;
+        }
       }
       if (!isGame(before2) || !isGame(after)) return after;
       const length = before2.operations.length, count3 = after.operations.length - length;
