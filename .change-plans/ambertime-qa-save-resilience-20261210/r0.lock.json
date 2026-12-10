@@ -1,0 +1,78 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "46b9b9103676aaaaa36e5fa813e01863a94a5ad86b37348bef797d232cb758cd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa-save-resilience-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Verify AmberTime v69 formal-save, restore, concurrency and observer boundaries",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "025fcc5dbc9d9fd3d048ba6254179ddedc4b83d9",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa-save-resilience-20261210/r0.lock.json",
+      "works/ambertime/tests/entry-diagnostic-apply.test.mjs",
+      "works/ambertime/tests/s2-app.test.mjs",
+      "works/ambertime/tests/s4-app.test.mjs",
+      "works/ambertime/tests/v69-cut-browser.mjs",
+      "works/ambertime/tests/v69-save-distill-browser.test.mjs",
+      "works/ambertime/tests/v69-save-rollback-browser.mjs",
+      "works/ambertime/tests/v69-save-shadow-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/**",
+      "works/ambertime/shadow/**",
+      "works/ambertime/tests/fixtures/**"
+    ],
+    "expectedChanges": [
+      "Replace the five selected stopped tests with shipping v69 coverage, including full durable lifecycle and rollback invariants. Cover the six distillation-related storage faults, real new/stale tabs sharing storage, preview isolation and preserve the shadow research boundary as three live regressions."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 author authorized QA stage 3-A, test-only changes and Staging merge for accepted differences."
+    ],
+    "rulesApplied": [
+      "Preserve shipping source, formal model, save fixtures, original research tests, approved hashes and CI. Exercise actual storage, prevent duplicate credits/charges and record unconfirmed outcomes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce prior failures and actual IndexedDB injection on the current app, compare raw data and revisions, then run five independent Chromium attempts per new/updated major case, a combined run and the full suite. Check the protected sources and validate Staging publication."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, game/runtime changes, save/model migration, archive actions, general game mechanics coverage and CI changes"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

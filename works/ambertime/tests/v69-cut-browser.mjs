@@ -39,31 +39,36 @@ export async function collectionRecord({legacy=false, width=12}={}) {
   return c.record;
 }
 
-export function cutBrowser(name, check) {
-  test(name, {skip: !process.env.AMBER_BROWSER_MODULE, timeout: 90000}, async () => {
-    const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
-    const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+export function cutBrowser(name, check, {engine = 'chromium', timeout = 90000} = {}) {
+  test(name, {skip: !process.env.AMBER_BROWSER_MODULE, timeout}, async () => {
+    const browsers = await import(process.env.AMBER_BROWSER_MODULE);
+    const browser = await browsers[engine].launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+    const viewport = {viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'};
     const errors = [];
-    async function open(record) {
-      const page = await browser.newPage({viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'});
+    const newContext = () => browser.newContext(viewport);
+    async function open(record, {context, search = '', preparePage, bundle} = {}) {
+      const page = await (context ? context.newPage() : browser.newPage(viewport));
       page.setDefaultTimeout(15000);
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('**/*',async route=>{
         const request=route.request().url();
         if(!request.startsWith(url)) return route.abort();
         const file=request.slice(url.length).split('?')[0] || 'index.html';
-        await route.fulfill({body:await readFile(new URL(file,root)),contentType:mime[file.split('.').at(-1)]});
+        const bytes = await readFile(new URL(file,root));
+        const body = bundle && file === 'v69/game.js' ? bundle(bytes.toString()) : bytes;
+        await route.fulfill({body,contentType:mime[file.split('.').at(-1)]});
       });
       if(record) await page.addInitScript(({key,record})=>{
         if(!localStorage.getItem(key)) localStorage.setItem(key,record);
       },{key,record});
-      await page.goto(url+'?debug=1');
+      await preparePage?.(page);
+      await page.goto(url+'?debug=1'+search);
       await page.locator(record?'#entry-continue':'#entry-new').tap();
       await page.locator('#open-ledger').waitFor();
       return page;
     }
     try {
-      await check(open);
+      await check(open,{newContext});
       assert.deepEqual(errors,[]);
     } finally {
       await browser.close();
@@ -143,7 +148,7 @@ export async function checkRecovery(page, code=DOMException.QUOTA_EXCEEDED_ERR) 
   assert.equal(await page.locator('#distill-glass').isDisabled(),true);
 }
 
-export async function enterPreview(page) {
+export async function enterPreview(page, search = '') {
   await page.addInitScript(({key})=>{
     if(!location.search.includes('preview=1')) return;
     window.previewAccess=[];
@@ -160,6 +165,6 @@ export async function enterPreview(page) {
       };
     }
   },{key});
-  await page.goto(url+'?debug=1&preview=1&seed=42');
+  await page.goto(url+'?debug=1&preview=1&seed=42'+search);
   await page.locator('#start-distill').waitFor();
 }
