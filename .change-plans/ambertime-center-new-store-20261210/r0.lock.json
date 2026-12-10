@@ -1,0 +1,70 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b06f284de728cac4073e648be018f8efbc09abed949145f022fac7e9f3a0ff21",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-center-new-store-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Center the new store name in the existing connection popup.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "bb68c4877fde5f91d71ae3130caaeabfc20782f0",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-store-connection-browser.test.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-center-new-store-20261210/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/tests/v69-store-connection-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/v69/**"
+    ],
+    "expectedChanges": [
+      "Use a single full-width heading column and center the store name in the store-connection popup.",
+      "Verify horizontal alignment in the existing successful contract browser test."
+    ],
+    "ownerDecisions": [
+      "2026-12-10: Author requested centering this popup's store name and merging to Staging main."
+    ],
+    "rulesApplied": [
+      "Apply the heading layout only to the existing store-connection dialog."
+    ],
+    "staticChecks": [
+      "git-diff-check"
+    ],
+    "manualChecks": [
+      "Physical iPhone rendering remains unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production deployment, game and save logic, and other dialog layouts."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
