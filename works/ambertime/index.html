@@ -1545,7 +1545,7 @@ html[data-scenery-hidden=true] .map-scenery-butterflies .map-scenery-drift,html[
 #market-board .market-date{text-align:left}
 #market-board .market-release .market-bottle{width:calc(21px * var(--market-scale,1));height:calc(24px * var(--market-scale,1))}
 #action-dialog[data-kind=store-connection]{width:min(260px,calc(var(--view-width) - 24px));text-align:center}
-#action-dialog[data-kind=store-connection] .dialog-heading{justify-content:center}
+#action-dialog[data-kind=store-connection] .dialog-heading{grid-template-columns:minmax(0,1fr);text-align:center}
 #action-dialog[data-kind=store-connection] #dialog-actions{display:none}
 #action-dialog[data-kind=store-connection] #dialog-body{display:grid;justify-items:center;gap:8px}
 #action-dialog[data-kind=store-connection] #dialog-body p{margin:0}
