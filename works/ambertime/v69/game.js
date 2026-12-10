@@ -18879,7 +18879,18 @@ function debugSkipMonth(game2, model) {
   if (barrier) return { next: game2, advanced: false, reason: barrier };
   const next = model.tickDistillery(game2, game2.core.month);
   if (next === game2) return { next, advanced: false, reason: "\u6708\u6B21\u51E6\u7406\u304C\u505C\u6B62\u3057\u307E\u3057\u305F\u3002" };
-  if (!Array.isArray(next.operations) || next.operations.length !== game2.operations.length + 1)
+  // A live month can first append the applicable replay boundaries.
+  const appended = Array.isArray(next.operations) ? next.operations.slice(game2.operations.length) : [];
+  const monthly = appended.pop();
+  const allowedBoundaries = [profileBoundaryKey, areaPriceBoundaryKey, "enable-department-offer-gap"];
+  let previousBoundary = -1;
+  const validBoundaries = appended.every(({ key }) => {
+    const position = allowedBoundaries.indexOf(key);
+    if (position <= previousBoundary) return false;
+    previousBoundary = position;
+    return true;
+  });
+  if (!monthly || !["month", "generation-stalled"].includes(monthly.key) || !validBoundaries)
     throw Error("\u6708\u6B21\u306E\u6B63\u5F0F\u64CD\u4F5C\u304C1\u4EF6\u3067\u3042\u308B\u3053\u3068\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093\u3002");
   const delta2 = next.core.month - game2.core.month;
   if (delta2 !== 0 && delta2 !== 1) throw Error("\u6708\u6B21\u9032\u884C\u306E\u5897\u5206\u304C\u4E0D\u6B63\u3067\u3059\u3002");

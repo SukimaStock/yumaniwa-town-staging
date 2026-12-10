@@ -26,7 +26,7 @@ async function load() {
       reconcileCaskSlots, setRecall:r=>pendingRecall=r, getRecall:()=>pendingRecall,
       departmentOfferCandidate, departmentOfferQuoteCandidate, saved,
       fixtures: {...amberTimePreviewCasesA, ...amberTimePreviewCasesB},
-      departmentTradeStage, departmentOfferGapForStage, extendDepartmentOfferGap, maybeDepartmentOffer,
+      departmentTradeStage, departmentOfferGapForStage, extendDepartmentOfferGap, maybeDepartmentOffer, debugSkipMonth, debugSkipBarrier,
       departmentStore: SHOPS4.find(s => s.id === "department") };
     return;
     ${stop}`), c);
@@ -189,4 +189,22 @@ test('an eligible release has identical department rules at each deadline except
     assert.ok(listed.ok);
     assert.deepEqual(Array.from(listed.quantities),[5]);
   }
+});
+
+test('one debug month can save the applicable rule boundaries and replay the complete step', async () => {
+  const api = await load(), {D} = api;
+  const saved = api.readSession(api.fixtures['founding-overseas-sale'], {
+    enabled:true, restore:D.restoreDistillery,
+    monthMs:api.PARALLEL_PARAMETERS2.monthMs, stepMs:api.PARALLEL_PARAMETERS2.distillStepMs
+  });
+  api.setRecall(saved.recallRecord);
+  const initial = D.enableImmediateDepartment(saved.game);
+  assert.equal(api.debugSkipBarrier(initial, D), null);
+  const {advanced, next} = api.debugSkipMonth(initial, D);
+  assert.equal(advanced, true);
+  assert.equal(next.core.month, initial.core.month + 1);
+  assert.equal(next.department.offerGap, 24);
+  assert.deepEqual(Array.from(next.operations.slice(-4), op => op.key),
+    ['enable-shop-profiles','enable-area-store-prices','enable-department-offer-gap','month']);
+  assert.equal(JSON.stringify(D.restoreDistillery(D.serializeDistillery(next))), JSON.stringify(next));
 });
