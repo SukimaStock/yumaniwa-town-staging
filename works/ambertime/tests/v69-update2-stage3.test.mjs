@@ -155,6 +155,7 @@ test('touch drawer ends at the map or selected report and preserves the full cam
       const map = page.locator('.m0-map-window'), layer = page.locator('.m0-map-layer');
       const drawer = page.locator('.m0-drawer'), report = page.locator('.m0-report');
       const advance = '[data-m0="advance"]';
+      for (let stage=1; stage<6; stage++) await tap('[data-m0="stage-next"]');
       const pin = page.locator('[data-m0-shop="overseas-import-desk"].m0-pin');
       const sides = [];
       for (const mode of ['half', 'full']) {
@@ -358,6 +359,7 @@ test('small map keeps the wall, floor and room navigation while hiding the room 
         await tap('#open-world-map');
       }
     }
+    for (let stage=1; stage<6; stage++) await tap('[data-m0="stage-next"]');
     const selected=page.locator('.m0-pin[data-m0-shop="overseas-import-desk"]');
     await selected.tap();
     const report=drawer.locator('.m0-report');
@@ -378,7 +380,8 @@ test('small map keeps the wall, floor and room navigation while hiding the room 
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.ok((await scenePixels()).wallChanges>0,'warehouse shelving returns');
     await tap('#open-world-map');
-    if(await selected.getAttribute('aria-pressed')!=='true')await selected.tap();
+    assert.equal(await selected.getAttribute('aria-pressed'),'false');
+    await selected.tap();
     await tap('[data-m0="trade"]');
     await drawer.waitFor({state:'hidden'});
     await board.waitFor();
