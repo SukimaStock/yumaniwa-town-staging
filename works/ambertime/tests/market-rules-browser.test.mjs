@@ -1,35 +1,185 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
 import {readFile,writeFile} from 'node:fs/promises';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import vm from 'node:vm';
 import * as D from '../partner-orders.mjs';
-import {FORMAL_SAVE_KEY as key} from '../placement-save.mjs';
+import {readSession} from '../placement-save.mjs';
+import {compactFormalGame} from '../save-codec.mjs';
+import {commitMarketRulesUpdate} from '../market-ui.mjs';
+import {PARALLEL_PARAMETERS as timing} from '../economy-parameters.mjs';
+import {routeMarket, marketUrl as url, marketKey as key} from './v69-market-fixture.mjs';
+
+// #14. v69 no longer presents a v2→3 opt-in dialog. Keep the original
+// placement-era save, explicit rule boundary and recovery contract independently.
+async function legacyOptIn() {
+  const fixture = JSON.parse(await readFile(new URL('./fixtures/placement-established-six.json',import.meta.url),'utf8'));
+  const game = D.enableStoreMarket(D.enableStage4(D.restoreDistillery(fixture.raw)));
+  const options = {enabled:true, restore:D.restoreDistillery, monthMs:timing.monthMs, stepMs:timing.distillStepMs};
+  const raw = JSON.stringify({version:2,game,userPaused:true,elapsed:0});
+  const before = readSession(raw,options).game;
+  assert.equal(before.marketRules,undefined);
+  const encode = state => JSON.stringify({version:3,game:compactFormalGame(D.serializeDistillery(state)),userPaused:true,elapsed:0});
+  const original = encode(before);
+  const current = readSession(original,options).game;
+  assert.deepEqual(current,game);
+  const next = D.enableMarketRules(current);
+  const updates = new Map([['formal',original]]);
+  const storage = {getItem:k=>updates.get(k)??null,setItem:(k,v)=>updates.set(k,v)};
+  const failed = {...storage,setItem(){throw Error('quota')}};
+  assert.throws(()=>commitMarketRulesUpdate(failed,'formal',original,encode(next)),/quota/);
+  assert.deepEqual([...updates],[['formal',original]]);
+  const {backupKey} = commitMarketRulesUpdate(storage,'formal',original,encode(next));
+  assert.equal(updates.get(backupKey),original);
+  const adopted = readSession(updates.get('formal'),options).game;
+  assert.equal(adopted.marketRules.version,1);
+  assert.deepEqual(adopted.core,game.core);
+  assert.deepEqual(D.preMarketRulesState(adopted),game);
+}
+
+// Read the durable record, not the UI or the original localStorage import.
+function records(page) {
+  return page.evaluate(async key=>{
+    const db = await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('sukimastock.ambertime:'+location.pathname);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+    try {
+      const store=db.transaction('records').objectStore('records');
+      const read=req=>new Promise((resolve,reject)=>{
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error);
+      });
+      const [keys,values]=await Promise.all([read(store.getAllKeys()),read(store.getAll())]);
+      return {main:values[keys.indexOf(key)],backups:values.filter((_,i)=>keys[i].startsWith(key+'.before-market-rules.v1.'))};
+    } finally {db.close();}
+  },key);
+}
+
 test('native adopted rules phone UI, old-save opt-in, backup failure and reload',{skip:!process.env.AMBER_BROWSER_MODULE,timeout:180000},async()=>{
- const root=fileURLToPath(new URL('../../../',import.meta.url)),fixture=JSON.parse(await readFile(new URL('./fixtures/placement-established-six.json',import.meta.url),'utf8'));
- const game=D.enableStoreMarket(D.enableStage4(D.restoreDistillery(fixture.raw))),raw=JSON.stringify({version:2,game,userPaused:true,elapsed:0});
- const server=createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;let f=path.resolve(root,'.'+pathname);if(pathname.endsWith('/'))f=path.join(f,'index.html');if(!f.startsWith(root))throw Error('path');const b=await readFile(f);res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.ttf':'font/ttf','.svg':'image/svg+xml','.png':'image/png'})[path.extname(f)]??'text/html');res.end(b);}catch{res.writeHead(404);res.end();}});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port,{chromium}=await import(process.env.AMBER_BROWSER_MODULE);let browser;const errors=[],measurements=[];
- const launch=()=>chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--disable-gpu','--disable-software-rasterizer']});
- async function dismiss(p){for(let i=0;i<8&&await p.locator('#action-dialog').evaluate(e=>e.open);i++){if(await p.locator('[data-action="map-continue"]').isVisible())await p.locator('[data-action="map-continue"]').click();else await p.locator('#close-dialog').click();}}
- try{
-  browser=await launch();let ctx=await browser.newContext({viewport:{width:390,height:680},deviceScaleFactor:3,hasTouch:true}),p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
-  await p.goto(base+'/works/ambertime/?preview=1&market-fixture=established');await p.waitForFunction(()=>window.amberPlacement?.snapshot()?.marketRules);await dismiss(p);await p.locator('#room-nav [data-room="sales"]').click();await p.waitForFunction(()=>document.documentElement.dataset.fontState==='ready');assert.equal(await p.locator('.market-preference').count(),0);assert.equal(await p.locator('.market-shop-details').allTextContents().then(xs=>xs.every(t=>t==='店情報 ›')),true);
-  for(const [width,height] of [[360,568],[375,620],[390,680],[430,740]]){await p.setViewportSize({width,height});await p.waitForFunction(()=>{const v=JSON.parse(document.querySelector('#scene-root').dataset.viewport);return v.width===innerWidth;});const g=await p.locator('#market-board').evaluate(e=>({width:innerWidth,height:innerHeight,client:e.clientHeight,scroll:e.scrollHeight,page:document.documentElement.scrollWidth,targets:[...e.querySelectorAll('.market-target')].map(x=>{const r=x.getBoundingClientRect();return {height:r.height,scroll:x.scrollHeight,client:x.clientHeight};})}));assert(g.client>0); /* Cards may grow; the existing board scrolls vertically. */assert(g.page<=width);assert(g.targets.every(x=>x.scroll<=x.client+1),JSON.stringify(g));measurements.push(g);}
-  await browser.close();browser=await launch();ctx=await browser.newContext({viewport:{width:390,height:680},deviceScaleFactor:3,hasTouch:true});p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
-  await ctx.addInitScript(({key,raw})=>{if(localStorage.getItem(key)===null){localStorage.setItem(key,raw);localStorage.setItem(key+'.map-reveal.v1',JSON.stringify({version:2,shown:6,announced:6}));}},{key,raw});
-  await p.goto(base+'/works/ambertime/?debug=1');await p.waitForFunction(()=>window.amberPlacement?.snapshot()?.storeMarket);assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),raw);assert.equal(await p.evaluate(()=>window.amberPlacement.diagnostics().migrationPending),true);
-  const confirmOffDevice=d=>d.accept();p.on('dialog',confirmOffDevice);await p.locator('#backup-file').setInputFiles({name:'original.json',mimeType:'application/json',buffer:Buffer.from(raw)});await p.waitForFunction(()=>window.amberPlacement.diagnostics().saveVersion===3&&window.amberPlacement.diagnostics().canSave);await dismiss(p);const rulesBefore=await p.evaluate(k=>localStorage.getItem(k),key);assert.equal(JSON.parse(rulesBefore).version,3);assert.equal(await p.evaluate(()=>window.amberPlacement.snapshot().marketRules),undefined);
-  await p.locator('#open-aux-menu').click();await p.locator('#open-settings').click();await p.locator('[data-action="market-rules-adopt"]').waitFor();
-  await p.evaluate(()=>{window.originalStorageWrite=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.includes('before-market-rules'))throw Error('quota');return window.originalStorageWrite.call(this,k,v);};});await p.locator('[data-action="market-rules-adopt"]').click();assert.equal(await p.evaluate(()=>window.amberPlacement.snapshot().marketRules),undefined);assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),rulesBefore);
-  await p.evaluate(()=>{Storage.prototype.setItem=window.originalStorageWrite;});assert.equal(await p.locator('#action-dialog').evaluate(d=>d.open),false);await p.locator('#retry-save').click();await p.locator('#open-aux-menu').click();await p.locator('#open-settings').click();await p.locator('[data-action="market-rules-adopt"]').click();const adopted=await p.evaluate(()=>window.amberPlacement.snapshot());assert.equal(adopted.marketRules.version,1);assert.deepEqual(adopted.core,game.core);const backup=await p.evaluate(key=>Object.keys(localStorage).filter(k=>k.startsWith(key+'.before-market-rules')).map(k=>localStorage.getItem(k)),key);assert.deepEqual(backup,[rulesBefore]);
-  await p.locator('#close-dialog').click();await p.reload();await p.waitForFunction(()=>window.amberPlacement?.snapshot()?.marketRules);await dismiss(p);assert.deepEqual(await p.evaluate(()=>window.amberPlacement.snapshot()),adopted);
-  await p.locator('#room-nav [data-room="sales"]').click();await p.locator('[data-market-portion="5"]').click();const before=await p.evaluate(()=>window.amberPlacement.snapshot());await p.locator('[data-market-place="retail"]').click();assert.equal((await p.evaluate(()=>window.amberPlacement.snapshot())).core.cash,before.core.cash);
-  await p.locator('#toggle-time').click();await p.waitForFunction(m=>window.amberPlacement.snapshot().core.month===m+1,before.core.month,{timeout:15000});await dismiss(p);await p.locator('#toggle-time').click();const after=await p.evaluate(()=>window.amberPlacement.snapshot());assert(after.core.lastMonth.sales.some(x=>x.sold>0));assert(after.marketRules.ledgers.retail);assert.equal(after.core.cash,Math.round((before.core.cash+after.core.lastMonth.revenue-after.core.lastMonth.upkeep)*100)/100);
-  await p.locator('#open-ledger').click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent.length>0);await p.locator('#close-dialog').click();await p.locator('#open-aux-menu').click();await p.locator('#open-settings').click();assert.equal(await p.locator('[data-action="market-rules-export-before"]').count(),1);await p.locator('#close-dialog').click();
-  assert.deepEqual(errors,[]);const results={pass:true,measurements,checks:['phone typography/layout','legacy boot unchanged','backup failure leaves state/save exact','explicit update backs up before write','reload exact candidate state','real allocation no revenue','native monthly sale and ledger','ledger reader','pre-boundary export available'],errors,physicalSafari:false};if(process.env.AMBER_BROWSER_RESULT)await writeFile(process.env.AMBER_BROWSER_RESULT,JSON.stringify(results,null,2));if(process.env.AMBER_SCREENSHOT)await p.screenshot({path:process.env.AMBER_SCREENSHOT});console.log(JSON.stringify(results));
- }finally{await browser?.close();await new Promise(r=>server.close(r));}
+  await legacyOptIn();
+  const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);
+  const browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE});
+  const errors=[], measurements=[];
+  try {
+    const p=await browser.newPage({viewport:{width:390,height:680},deviceScaleFactor:3,hasTouch:true});
+    await routeMarket(p);
+    p.on('pageerror',e=>errors.push(e.message));
+    const snapshot=()=>p.evaluate(()=>window.amberPlacement.snapshot());
+    async function sales() {
+      for (let i=0;i<8&&await p.locator('#action-dialog').evaluate(e=>e.open);i++) {
+        const more=p.locator('[data-action="map-continue"]');
+        await (await more.isVisible()?more:p.locator('#close-dialog')).click();
+      }
+      await p.locator('#room-nav [data-room="sales"]').click();
+      await p.locator('[data-market-place="retail"]').waitFor();
+    }
+    await p.goto(url+'&preview=1&market-fixture=established');
+    await p.waitForFunction(()=>window.amberPlacement?.snapshot()?.marketRules);
+    await sales();
+    await p.waitForFunction(()=>document.documentElement.dataset.fontState==='ready');
+    assert.equal(await p.locator('.market-preference').count(),0);
+    const names=await p.locator('.market-shop-name').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')));
+    assert.ok(names.length && names.every(n=>n.endsWith('の店情報')));
+    for (const [width,height] of [[360,568],[375,620],[390,680],[430,740]]) {
+      await p.setViewportSize({width,height});
+      await p.waitForFunction(()=>JSON.parse(document.querySelector('#scene-root').dataset.viewport).width===innerWidth);
+      const g=await p.locator('#market-board').evaluate(e=>({
+        width:innerWidth,height:innerHeight,client:e.clientHeight,scroll:e.scrollHeight,page:document.documentElement.scrollWidth,
+        targets:[...e.querySelectorAll('.market-target')].map(x=>{
+          const {left,right,top,bottom,height}=x.getBoundingClientRect();
+          return {left,right,top,bottom,height,scroll:x.scrollHeight,client:x.clientHeight};
+        })
+      }));
+      assert(g.client>0 && g.page<=width && g.targets.length>0);
+      assert(g.targets.every(x=>x.height>0 && x.scroll<=x.client+1 && x.left>=0 && x.right<=width && x.top>=0 && x.bottom<=height),JSON.stringify(g));
+      measurements.push(g);
+    }
+
+    // A supported v8 save with inventory and no bottling assignment triggers
+    // commitMarketRulesUpdate on Continue. A failed backup must abort the transaction.
+    const cases=await readFile(new URL('../v69/preview-cases-a.js',import.meta.url),'utf8');
+    const record=JSON.parse(vm.runInNewContext(cases+';amberTimePreviewCasesA["pair-origin"]'));
+    assert.equal(record.version,8);
+    record.userPaused=true;
+    const raw=JSON.stringify(record);
+    await p.goto(new URL('__seed__',url).href);
+    await p.evaluate(([k,v])=>localStorage.setItem(k,v),[key,raw]);
+    await p.goto(url);
+    await p.locator('#entry-continue').waitFor();
+    assert.deepEqual(await records(p),{main:raw,backups:[]});
+    await p.evaluate(key=>{
+      const put=IDBObjectStore.prototype.put;
+      window.backupAttempts=0;
+      IDBObjectStore.prototype.put=function(value,k){
+        if(k.startsWith(key+'.before-market-rules.v1.')){
+          window.backupAttempts++;
+          throw new DOMException('quota','QuotaExceededError');
+        }
+        return put.call(this,value,k);
+      };
+    },key);
+    await p.locator('#entry-continue').click();
+    await p.locator('#retry-save').waitFor();
+    assert.equal(await p.evaluate(()=>window.backupAttempts),1);
+    assert.equal(await p.evaluate(()=>window.amberPlacement.diagnostics().canSave),false);
+    const unchanged=await snapshot();
+    assert.deepEqual(unchanged.core,record.game.core);
+    assert.deepEqual(unchanged.operations,record.game.operations);
+    assert.deepEqual(await records(p),{main:raw,backups:[]});
+
+    async function load() {
+      await p.reload();
+      await p.locator('#entry-continue').click();
+      await p.waitForFunction(()=>window.amberPlacement?.snapshot()?.department?.immediateVersion && window.amberPlacement.diagnostics().canSave);
+      return snapshot();
+    }
+    const adopted=await load(), saved=await records(p);
+    assert.equal(JSON.parse(saved.main).version,9);
+    assert.equal(saved.backups.filter(s=>s===raw).length,1);
+    assert.equal(adopted.marketRules.version,1);
+    assert.deepEqual(adopted.core,unchanged.core);
+    assert.deepEqual(adopted.storeMarket,unchanged.storeMarket);
+    assert.deepEqual(await load(),adopted);
+    assert.deepEqual(await records(p),saved);
+
+    await sales();
+    await p.locator('[data-market-portion="5"]').click();
+    const before=await snapshot(), product=before.core.products[0];
+    await p.locator('[data-market-place="retail"]').click();
+    await p.waitForFunction(id=>window.amberPlacement.snapshot().placement.retailByProduct[id]===5,product.id);
+    const placed=await snapshot();
+    assert.equal(placed.core.cash,before.core.cash);
+    assert.equal(placed.core.products[0].stock,product.stock);
+    assert.equal(await p.locator('#market-stock-retail-'+product.id+' .market-count').innerText(),'5本');
+    await p.locator('#toggle-time').click();
+    await p.waitForFunction(m=>window.amberPlacement.snapshot().core.month===m+1,before.core.month);
+    await p.locator('#toggle-time').click();
+    const after=await snapshot(), month=after.core.lastMonth;
+    const sold=after.marketRules.ledgers.retail.result.sold;
+    assert(sold>0 && sold<=5 && month.sales.some(x=>x.sold===sold));
+    assert.equal(after.core.products[0].stock,product.stock-sold);
+    assert.equal(after.placement.retailByProduct[product.id]??0,5-sold);
+    assert.equal(after.core.cash,Math.round((before.core.cash+month.revenue-month.upkeep)*100)/100);
+    await p.locator('#open-ledger').click();
+    await p.locator('#action-dialog[data-kind="ledger"][open]').waitFor();
+    assert.ok((await p.locator('#dialog-title').innerText()).length);
+    await p.locator('#dialog-actions [data-close=true]').click();
+    await p.locator('#open-aux-menu').click();
+    const protectedRecords=p.locator('#aux-panel [data-protected-records]');
+    await protectedRecords.locator('summary').click();
+    const exports=protectedRecords.locator('button');
+    assert.equal(await exports.count(),saved.backups.length);
+    const exported=[];
+    for (const button of await exports.all()) {
+      const [download]=await Promise.all([p.waitForEvent('download'),button.click()]);
+      exported.push(await readFile(await download.path(),'utf8'));
+    }
+    assert.deepEqual(exported.sort(),saved.backups.sort());
+    assert.deepEqual(errors,[]);
+    if(process.env.AMBER_BROWSER_RESULT)await writeFile(process.env.AMBER_BROWSER_RESULT,JSON.stringify({pass:true,measurements,errors,physicalSafari:false},null,2));
+    if(process.env.AMBER_SCREENSHOT)await p.screenshot({path:process.env.AMBER_SCREENSHOT});
+  } finally {await browser.close();}
 });
 
 test('committed wholesale delivery drives one truck and survives reload on the current entry', {
@@ -37,10 +187,6 @@ test('committed wholesale delivery drives one truck and survives reload on the c
 }, async () => {
   const {chromium} = await import(process.env.AMBER_BROWSER_MODULE);
   const browser = await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE, args:['--no-sandbox']});
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const origin = 'https://sukimastock.github.io';
-  const scope = '/yumaniwa-town-staging/';
-  const url = origin + scope + 'works/ambertime/?debug=1';
   try {
     for (const [fixture, desk, width, height, portion, motion] of [
       ['delivery', 'trial-region-desk', 360, 568, '1', 'no-preference'],
@@ -52,27 +198,15 @@ test('committed wholesale delivery drives one truck and survives reload on the c
       page.setDefaultTimeout(30000);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/*', async route => {
-        const requested = new URL(route.request().url());
-        if (requested.origin !== origin || !requested.pathname.startsWith(scope)) return route.abort();
-        const name = requested.pathname.slice(scope.length);
-        if (name === 'works/ambertime/__seed__') return route.fulfill({contentType:'text/html; charset=utf-8',body:'<meta charset="utf-8">'});
-        const file = path.resolve(root, name, name.endsWith('/') ? 'index.html' : '');
-        if (!file.startsWith(root)) return route.abort();
-        try {
-          const script = ['.js','.mjs'].includes(path.extname(file));
-          await route.fulfill({path:file, ...(script ? {contentType:'application/javascript; charset=utf-8'} : {})});
-        }
-        catch { await route.fulfill({status:404, body:''}); }
-      });
+      await routeMarket(page);
       // Exercise the existing import-on-first-open path into an isolated IndexedDB.
-      await page.goto(origin + scope + 'works/ambertime/__seed__');
+      await page.goto(new URL('__seed__',url).href);
       await page.evaluate(async ({fixture,key}) => {
         const {previewRecord} = await import('./v69/debug-fixtures.mjs');
         const record = JSON.parse(await previewRecord(fixture));
         record.userPaused = true;
         localStorage.setItem(key, JSON.stringify(record));
-      }, {fixture,key:'sukimastock.local-ambertime.main.v69'});
+      }, {fixture,key});
       await page.goto(url);
       await page.locator('#entry-continue').click();
       await page.waitForFunction(() => window.amberPlacement?.snapshot()?.regionalDeliveries).catch(async error=>{throw Error(fixture+' '+await page.locator('body').innerText()+' '+errors.join(', '),{cause:error});});
