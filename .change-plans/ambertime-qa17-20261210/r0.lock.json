@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "605d6bf273605ba7204bb88ac73c323cf0a12c74dbff0c5689f7ece3d37698e2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa17-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Migrate obsolete regression coverage to shipping AmberTime v69 tests only",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "d479342d7242459a1e8199650eaa0059557b16d1",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa17-20261210/r0.lock.json",
+      "works/ambertime/tests/brewing-panel.test.mjs",
+      "works/ambertime/tests/distill-cut-cache.test.mjs",
+      "works/ambertime/tests/distill-cut-main-integration.test.mjs",
+      "works/ambertime/tests/distill-display.test.mjs",
+      "works/ambertime/tests/formal-copy.test.mjs",
+      "works/ambertime/tests/market-compact-browser.test.mjs",
+      "works/ambertime/tests/market-rules-browser.test.mjs",
+      "works/ambertime/tests/market-rules-ui.test.mjs",
+      "works/ambertime/tests/staff-access-browser.test.mjs",
+      "works/ambertime/tests/staff-encounter-browser.test.mjs",
+      "works/ambertime/tests/v69-cut-browser.mjs",
+      "works/ambertime/tests/v69-staff-fixture.mjs",
+      "works/ambertime/tests/v69-delivery.mjs",
+      "works/ambertime/tests/v69-copy-browser.mjs",
+      "works/ambertime/tests/v69-market-fixture.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/v69/**",
+      "works/ambertime/index.html"
+    ],
+    "expectedChanges": [
+      "Verify delivered graph, actual distillation and persistence, copy, market and staff flows. Preserve model protection; update pins separately only with confirmed history and authorization."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 author requested regression QA for 17 checks and staging merge only for verified changes."
+    ],
+    "rulesApplied": [
+      "Keep product, balance and UI unchanged; no weakened checks."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare all AmberTime tests, repeat changed checks in isolated Chromium. Audit protected files."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, simulation and save format changes"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

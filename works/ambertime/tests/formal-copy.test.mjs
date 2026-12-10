@@ -1,3 +1,6 @@
+import {cutBrowser, collectionRecord, fillDialog} from './v69-cut-browser.mjs';
+import vm from 'node:vm';
+import {checkDelivery} from './v69-delivery.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,22 +20,74 @@ test('approved manifest enumerates all 103 grouped decisions and separate map/ad
  for(const entry of manifest.entries){assert.ok(entry.scope&&entry.preserveNotes&&entry.expectedCallSite,entry.id);for(const path of entry.expectedCallSite.match(/works\/ambertime\/[\w.-]+/g)??[])assert.ok(fs.existsSync(new URL('../'+path.split('/').at(-1),import.meta.url)),entry.id+' source exists');}
  assert.equal(manifest.count.mapChangeAdditional,1);assert.equal(manifest.formalAdoption.id,'placement-formal');
 });
-test('heading-backed selection shortens only visible names and keeps exact recipe labels',()=>{
+cutBrowser('heading-backed selection shortens only visible names and keeps exact recipe labels',async open=>{
  assert.deepEqual(BREWING_CARDS.map(x=>x.label),['ふつうの麦芽','ピート麦芽','短い発酵','長い発酵']);
  const cards=brewingCardsMarkup({labConnection:{cards:{malt:'plain',ferment:'short'}},operations:[]});
- for(const label of ['ふつう','ピート','短め','長め'])assert.ok(cards.includes('<span class="brewing-name">'+label+'</span>'));
- contains(section("if(kind==='flavor-cards')","}else if(kind==='inspect')"),["button('決める','flavor-start')"]);
+ const labels=['ふつう','ピート','短め','長め'];
+ for(const label of labels)assert.ok(cards.includes('<span class="brewing-name">'+label+'</span>'));
  assert.equal(spiritReadoutView({phase:'estimate',litres:1,axes:[]}).kind,'ここまで');
- assert.equal(spiritReadoutView({phase:'confirmed',litres:1,phrase:'',axes:[]}).kind,'原酒');
- contains(html,['id="go-distill" type="button">蒸留室','<summary>詳細</summary>','画面を離れると停止']);
+ assert.equal(spiritReadoutView({phase:'confirmed',litres:1,phrase:'',axes:[]}).hidden,true);
+ contains(html,['id="go-distill" type="button">蒸留室','画面を離れると停止']);
+ const page=await open();
+ const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname));
+ assert.deepEqual(resources.filter(x=>/\.m?js$/.test(x)).map(x=>x.split('/').pop()),['game.js','formal-storage.mjs']);
+ await page.locator('#start-distill').tap();
+ const dialog=page.locator('#action-dialog[open]');
+ assert.deepEqual(await dialog.locator('.brewing-name:visible').allTextContents(),labels);
+ assert.deepEqual(await dialog.locator('.flavor-cards h3').allTextContents(),['麦芽','発酵']);
+ assert.equal(await dialog.locator('[data-action=flavor-start]').innerText(),'決める');
+ assert.ok(await dialog.locator('.brewing-icon').evaluateAll(nodes=>nodes.length===4 && nodes.every(c=>
+   c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v))));
+ const result=await open(await collectionRecord());
+ await result.locator('#distill-glass').tap();
+ await fillDialog(result);
+ assert.equal(await result.locator('#dialog-title').innerText(),'蒸留結果');
+ assert.match(await result.locator('.fill-volume:visible').innerText(),/^原酒\s*[0-9.]+\s*L$/);
+ assert.equal(await result.locator('#spirit-readout:visible').count(),0);
+ assert.equal(await result.locator('.fill-result-phrase:visible').count(),1);
 });
-test('staff and ledger displays keep contextual short labels and important operation distinctions',()=>{
- contains(section('function staffManagerView(){','function staffCanRequest(){'),["?'依頼':'設定'",'次の予約から','たるなし',"['once','1回']","['three','3回まで']","['continuous','続ける']",'予約取消','自分で行う']);
- contains(section('function ledgerView(){','let shopLedgerSnapshot'),["['recipes','仕込み']","['aging','たる']","['releases','発売']","['shops','取扱店']",'<summary>実績</summary>',"button('歩み'"]);
- contains(section('function ledgerShopList(){','function ledgerReleaseView(){'),['開始日不明','納品計',"button('発売'+(d.releaseId!==null?' #'"]);
- contains(section('function ledgerReleaseView(){','let caskSnapshot='),['元のたる','試飲・熟成','確認できた納品','確認できた入金']);
- contains(section('function bottlingPolicyView(){','function bottlingChoiceView('),['共通設定']);
- contains(app,['esc(displayReason(q.reason)||','textContent=displayReason(q.reason)||','次の代へ引き継ぐ','先に共通設定を保存','原酒が1本分足りません',"message('保存しました')",":'保存済み'"]);
+
+cutBrowser('staff and ledger displays keep contextual short labels and important operation distinctions',async open=>{
+ // Supplement the visible ledger and hire checks with the infrequent states
+ // of existing reservations. No assumptions about neighbouring declarations.
+ const runtime=read('v69/game.js').replace(/\\u([a-f\d]{4})/gi,(_,code)=>String.fromCharCode(parseInt(code,16)));
+ contains(runtime,['依頼期間','今回だけ','続ける','3回まで','たるなし','予約取消','自分で行う',
+   '次の代へ引き継ぐ','先に共通設定を保存','原酒が1本分足りません','保存しました','保存済み']);
+ assert.match(runtime,/<label[^>]*for="bottling-mode"[^>]*>共通設定<\/label>/);
+ const record=vm.runInNewContext(read('v69/preview-cases-b.js')+';amberTimePreviewCasesB["valley-successor"]');
+ assert.ok(record);
+ const page=await open(JSON.stringify({...JSON.parse(record),userPaused:true}));
+ await page.waitForFunction(()=>window.amberPlacement?.diagnostics().entryView==='playing');
+ for(let i=0;i<10 && await page.locator('#action-dialog[open]').count();i++){
+   await page.locator('[data-action=map-continue]:visible, #close-dialog:visible').first().tap();
+ }
+ const dialog=page.locator('#action-dialog[open]');
+ const tap=action=>dialog.locator('[data-action='+action+']').first().tap();
+ const section=id=>dialog.locator('[data-action=ledger-section][data-id='+id+']').tap();
+ const words=async labels=>contains((await dialog.innerText()).replace(/\s/g,''),labels);
+ await page.locator('#open-ledger').tap();
+ await dialog.locator('.ledger-sections').waitFor();
+ assert.deepEqual(await dialog.locator('.ledger-sections button:visible').allTextContents(),['仕込み','たる','発売','取扱店']);
+ await words(['歩み','これまでの売上','維持費累計']);
+ await section('recipes');
+ await words(['手動仕込み','味わいの地図']);
+ await section('shops');
+ await dialog.locator('[data-action=ledger-shop-open]').filter({hasText:'太陽食堂'}).tap();
+ await dialog.locator('.ledger-shop-detail').waitFor();
+ await words(['納品計','入金','初回納品','直近納品']);
+ await page.keyboard.press('Escape');
+ await section('releases');
+ await tap('ledger-release');
+ const archive=dialog.locator('.ledger-release-archive');
+ assert.equal(await archive.evaluate(d=>d.open),false);
+ await archive.locator(':scope > summary').tap();
+ await words(['詳しい記録','元のたる','試飲熟成','取扱店へ納品','入金','ビン詰め本数','在庫']);
+ await page.keyboard.press('Escape');
+ await page.keyboard.press('Escape');
+ await page.locator('#open-staff-panel').tap();
+ await words(['ビン詰め担当者','採用費£20','給料£2／回','待機中は無料']);
+ assert.equal(await dialog.locator('[data-action=staff-opportunity-hire]').innerText(),'採用する');
+ assert.equal(await dialog.locator('[data-action=staff-opportunity-later]').innerText(),'戻る');
 });
 test('bottling and placement copy removes duplicate quantity and preserves operations',()=>{
  assert.ok(!app.includes('id="bottle-selected"'));contains(app,["'ビン詰め後 '+money", "'残り '+q.remaining"]);
@@ -59,15 +114,7 @@ test('ordinary URL uses native store market and preserves legacy placement detai
  contains(product,["x.shop.id!=='town-liquor'",'departmentDestination','releaseComparisonButton','<summary>価格</summary>']);
 });
 test('cache reader chain updates every changed helper and worker entry',()=>{
- contains(html,['shop-app.mjs?v=market-layout-r1','shop.css?v=placement-hand-delta-r2','market.css?v=compact-three-r1']);
- contains(app,['placement-save.mjs?v=s1-slots-1','cask-slots.mjs?v=s1-1']);
- assert.ok(!app.includes('cask-serials.mjs'));
- for(const helper of ['shop-order-view','cask-detail-view','flavor-view'])contains(app,[helper+'.mjs?v=formal-copy-r1']);
- for(const helper of ['nearby-comparison','history-worker','cask-ledger-worker'])contains(app,[helper+'.mjs?v=market-rules-r1']);
- contains(app,['placement-ui.mjs?v=visual14-r1','partner-orders.mjs?v=market-rules-r1','market-ui.mjs?v=compact-three-r1']);
- contains(app,['brewing-cards.mjs?v=confirmed-brewing-r1']);
- contains(read('cask-detail-view.mjs'),['flavor-view.mjs?v=formal-copy-r1']);
- contains(read('history-worker.mjs'),['distillery-history.mjs?v=market-rules-r1']);
- contains(read('distillery-history.mjs'),['generation-summary.mjs?v=market-rules-r1','partner-orders.mjs?v=market-rules-r1']);
- for(const helper of ['cask-serials.mjs','nearby-comparison.mjs','generation-summary.mjs','cask-ledger-worker.mjs'])contains(read(helper),['partner-orders.mjs?v=market-rules-r1']);
+ checkDelivery(['readSession','serializeSession','initializeCaskSlots','shopOrderMarkup','caskDetailProfile',
+   'spiritReadoutView','historyRecordView','ledgerView','createPlacementUI','flavorTypeView'],
+   ['.fill-result-phrase','.ledger-release-row','.market-bottle']);
 });

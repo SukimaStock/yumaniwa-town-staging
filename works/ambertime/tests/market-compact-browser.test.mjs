@@ -1,8 +1,11 @@
 // Optional actual Chromium regression. No browser dependency is shipped with the game.
 // AMBER_BROWSER_MODULE=/absolute/path/playwright-core/index.mjs
 // AMBER_BROWSER_EXECUTABLE=/absolute/path/chromium node --test <this file>
+import {routeMarket,marketUrl} from './v69-market-fixture.mjs';
 import test from 'node:test';
+import {affinity} from '../market-sales.mjs';
 import * as D from '../partner-orders.mjs';
+import {career} from './v69-staff-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -32,7 +35,7 @@ test('native compact market browser: short phones, saved real inventory, many re
  const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);let browser;
  const errors=[],checks=[];let expectedShops=2;
  try{
-  const launch=()=>chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--disable-gpu','--disable-software-rasterizer']});
+  const launch=()=>chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true});
   const base=`http://127.0.0.1:${server.address().port}`;
   async function geometry(page,width,height){
    await page.setViewportSize({width,height});await page.waitForFunction(()=>{
@@ -52,29 +55,54 @@ test('native compact market browser: short phones, saved real inventory, many re
   }
   async function dismissIntro(page){
    for(let i=0;i<8&&await page.locator('#action-dialog').evaluate(e=>e.open);i++){
-    const more=page.locator('[data-action="map-continue"]');if(await more.isVisible())await more.click();else await page.locator('#close-dialog').click();
+    const more=page.locator('[data-action="map-continue"]');if(await more.isVisible())await more.click();else await page.keyboard.press('Escape');
    }
    assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),false);
   }
   // Run native, lawful six-bottle fixture at both physical glyph scales.
   for(const dpr of [1,3]){
    browser=await launch();const context=await browser.newContext({viewport:{width:390,height:680},deviceScaleFactor:dpr,hasTouch:true});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
-   await page.goto(base+'/works/ambertime/?preview=1&market-fixture=established');await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.storeMarket);await page.waitForFunction(()=>document.documentElement.dataset.fontState==='ready');await dismissIntro(page);
+   await routeMarket(page);await page.goto(marketUrl+'&preview=1&market-fixture=established');await page.waitForFunction(()=>window.amberPlacement?.snapshot()?.storeMarket);await page.waitForFunction(()=>document.documentElement.dataset.fontState==='ready');await dismissIntro(page);
    await page.locator('#room-nav [data-room="sales"]').click();await page.locator('.market-hand-list [data-market-release]').first().waitFor({state:'visible'});
    for(const [w,h] of viewports)await geometry(page,w,h);
    await geometry(page,375,620);assert.equal(await page.locator('[data-market-portion]').count(),3);
-   const state=()=>page.evaluate(()=>window.amberPlacement.snapshot());let before=await state();const id=Number(await page.locator('.market-hand-list [data-market-release][aria-pressed="true"]').getAttribute('data-market-release')),originalStock=before.core.products.find(p=>p.id===id).stock;assert.equal(originalStock,6);assert.equal(await page.locator('#market-release-select, .market-special, .market-locked').count(),0);assert.doesNotMatch(await page.locator('#market-board').innerText(),/取扱前|デパート|#\d+|第\d+回/);assert.match(await page.locator('.market-hand-list').innerText(),/20\d{2}\/\d{1,2}/);
+   const state=()=>page.evaluate(()=>window.amberPlacement.snapshot());let before=await state();const id=Number(await page.locator('.market-hand-list [data-market-release][aria-pressed="true"]').getAttribute('data-market-release')),originalStock=before.core.products.find(p=>p.id===id).stock;assert.equal(originalStock,6);assert.equal(await page.locator('#market-release-select, .market-special, .market-locked').count(),0);assert.doesNotMatch(await page.locator('#market-board').innerText(),/取扱前|デパート|#\d+|第\d+回/);assert.match(await page.locator('.market-hand-list').innerText(),/26\/12/);
+   assert.match(await page.locator('[data-market-release]').getAttribute('aria-label'),/2026\/12/);
    await page.locator('[data-market-portion="5"]').click();await placeAtBlank(page,'town-liquor');let s=await state();assert.equal(s.storeMarket.byShop['town-liquor'][id],5);assert.equal(s.core.cash,before.core.cash);assert.equal(s.shop.deliveries.length,before.shop.deliveries.length);assert.equal(s.core.products.find(p=>p.id===id).stock,6);
    if(process.env.AMBER_PLACEMENT_SCREENSHOT&&dpr===3)await page.screenshot({path:process.env.AMBER_PLACEMENT_SCREENSHOT});
    if(process.env.AMBER_HAND_SCREENSHOT&&dpr===3){await geometry(page,390,680);await page.waitForFunction(()=>window.amberPlacement.diagnostics().market.motions===0);await page.screenshot({path:process.env.AMBER_HAND_SCREENSHOT});}
-   await page.locator('[data-market-portion="all"]').click();await placeAtBlank(page,'town-liquor');s=await state();assert.equal(s.storeMarket.byShop['town-liquor'][id],6);await page.waitForFunction(()=>document.querySelector('#market-action-status').textContent==='町の酒店に1本置きました。');assert.equal(await page.locator('#automatic-news').isVisible(),false);assert.equal(await page.locator('.market-hand-list [data-market-release]').count(),0);assert.equal(await page.locator('.market-hand').innerText(),'手元');assert.doesNotMatch(await page.locator('#market-board').innerText(),/瓶詰めした一本が並びます/);await geometry(page,360,568);
-   await assertHit(page,`[data-market-stock="town-liquor:${id}"]`);await page.locator(`[data-market-stock="town-liquor:${id}"]`).click();assert(await page.locator('.market-return').isVisible());await assertHit(page,'[data-market-confirm="return"]');await page.locator('[data-market-confirm="return"]').click();s=await state();assert.equal(s.storeMarket.byShop['town-liquor'][id]??0,0);assert.equal(s.core.cash,before.core.cash);assert.equal(await page.locator('.market-hand').innerText(),'手元');assert.match(await page.locator('.market-hand-list').innerText(),/6本/);assert.equal(await page.locator('.market-hand-list [data-market-release][aria-pressed="true"]').getAttribute('data-market-release'),String(id));await geometry(page,360,568);
+   await page.locator('[data-market-portion="all"]').click();await placeAtBlank(page,'town-liquor');s=await state();assert.equal(s.storeMarket.byShop['town-liquor'][id],6);await page.waitForFunction(()=>document.querySelector('#market-action-status').textContent==='井上酒店に1本置きました。');assert.equal(await page.locator('#automatic-news').isVisible(),false);assert.equal(await page.locator('.market-hand-list [data-market-release]').count(),0);assert.equal(await page.locator('.market-hand').innerText(),'手元');assert.doesNotMatch(await page.locator('#market-board').innerText(),/瓶詰めした一本が並びます/);await geometry(page,360,568);
+   await assertHit(page,`[data-market-stock="town-liquor:${id}"]`);await page.locator(`[data-market-stock="town-liquor:${id}"]`).click();await page.locator('.market-return').waitFor({state:'visible'});await assertHit(page,'[data-market-confirm="return"]');await page.locator('[data-market-confirm="return"]').click();s=await state();assert.equal(s.storeMarket.byShop['town-liquor'][id]??0,0);assert.equal(s.core.cash,before.core.cash);assert.equal(await page.locator('.market-hand').innerText(),'手元');assert.match(await page.locator('.market-hand-list').innerText(),/6本/);assert.equal(await page.locator('.market-hand-list [data-market-release][aria-pressed="true"]').getAttribute('data-market-release'),String(id));await geometry(page,360,568);
    // Details and original Canvas controls stay reachable around the native board.
-   await assertHit(page,'[data-market-details="retail"]');await page.locator('[data-market-details="retail"]').click();assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);assert.equal(await page.locator('#dialog-title').innerText(),'自家販売');assert.match(await page.locator('#dialog-body').innerText(),/売れ方：少しずつ直接販売/);assert.doesNotMatch(await page.locator('#dialog-body').innerText(),/NaN|undefined/);await page.locator('[data-action="market-retail-product"]').click();assert.equal(await page.locator('.price-options button').count(),3);await page.locator('#close-dialog').click();await page.locator('[data-market-details="town-liquor"]').click();assert.match(await page.locator('#dialog-body').innerText(),/好み：煙・厚み/);assert.match(await page.locator('#dialog-body').innerText(),/累計販売/);await page.locator('#close-dialog').click();
-   await page.locator('#shop-offer').click();assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);const department=page.locator('[data-action="stockist-open"][data-id="department"]');if(await department.count()){await department.click();assert.match(await page.locator('#dialog-title').innerText(),/デパート/);}await page.locator('#close-dialog').click();
+   await assertHit(page,'[data-market-details="retail"]');await page.locator('[data-market-details="retail"]').click();assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);assert.equal(await page.locator('#dialog-title').innerText(),'自家販売');assert.match(await page.locator('#dialog-body').innerText(),/蒸留所で直接販売/);assert.doesNotMatch(await page.locator('#dialog-body').innerText(),/NaN|undefined/);
+   // v69 reports the actual unit price via the release record.
+   await page.locator('[data-action="market-retail-product"]').click();
+   await page.locator('#dialog-body summary').first().click();
+   await page.locator('[data-action=ledger-release]').click();
+   await page.locator('#dialog-body summary').first().click();
+   const record = (await page.locator('#dialog-body').innerText()).replace(/\s/g,'');
+   assert(record.includes('価格£'+before.core.products.find(p=>p.id===id).price.toFixed(2)+'／本'));
+   assert(record.includes('在庫6本'));
+   assert.deepEqual(D.salePrices(before,id),{low:16,standard:16,high:19.84});
+   // Store preferences affect sales but are no longer printed on the shelf.
+   for(const key of ['smoke','body','fruit','grain']){
+    assert.equal(affinity('town-liquor',{flavor:{[key]:1}}),['smoke','body'].includes(key)?1:0);
+   }
+   await page.keyboard.press('Escape');
+   await dismissIntro(page);
+   await page.locator('[data-market-details="town-liquor"]').click();
+   assert.equal(await page.locator('#dialog-title').innerText(),'井上酒店');
+   assert.match(await page.locator('#dialog-body').innerText(),/取扱い中/);
+   await page.locator('[data-action="shop-shelf"]').click();
+   await page.locator('#shop-offer').click();
+   assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);
+   await page.locator('[data-action="stockist-open"][data-id="town-liquor"]').click();
+   assert.match(await page.locator('#dialog-title').innerText(),/井上酒店/);
+   await page.keyboard.press('Escape');
+   await dismissIntro(page);
    for(const selector of ['#open-ledger','#shop-offer','#open-aux-menu','#room-nav [data-room="warehouse"]','#room-nav [data-room="sales"]'])await assertHit(page,selector);
    const oldHits=await page.evaluate(()=>JSON.parse(document.querySelector('#scene-root').dataset.hitRegions).filter(x=>/^(product-|shelf-)|room-feedback/.test(x.key)));assert.deepEqual(oldHits,[]);
-   await page.locator('#open-ledger').click();assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);await page.locator('#close-dialog').click();
+   await page.locator('#open-ledger').click();assert.equal(await page.locator('#action-dialog').evaluate(e=>e.open),true);await page.keyboard.press('Escape');
    await page.locator('#room-nav [data-room="warehouse"]').click();assert(await page.locator('#market-board').isHidden());await page.locator('#room-nav [data-room="sales"]').click();await geometry(page,390,680);
    await page.emulateMedia({reducedMotion:'reduce'});await page.locator('[data-market-portion="1"]').click();await placeAtBlank(page,'retail');assert.equal(await page.locator('.market-flight').count(),0);assert.equal(await page.locator('.market-delta').count(),2);assert.equal((await state()).core.cash,before.core.cash);
    let actualMonthlySale=null;
@@ -90,11 +118,52 @@ test('native compact market browser: short phones, saved real inventory, many re
      const net=soldState.core.totals.revenue-beforeTick.core.totals.revenue-(soldState.core.totals.costs-beforeTick.core.totals.costs)-(soldState.core.totals.upkeep-beforeTick.core.totals.upkeep);assert.equal(Math.round((soldState.core.cash-beforeTick.core.cash)*100),Math.round(net*100));assert.deepEqual(soldState.shop.deliveries,expected.shop.deliveries);await geometry(page,390,680);observed.push({month:soldState.core.month,shopSold,retailSold:sales.filter(x=>x.channel!=='stockist').reduce((n,x)=>n+x.sold,0)});
     }
     assert(totalSold>0,'native monthly clock must demonstrate an actual nonzero sale');actualMonthlySale={observed,totalSold};
+    const totalShop = observed.reduce((n,row)=>n+row.shopSold,0);
+    const receipts = (await state()).shop.deliveries.filter(row=>row.shopId==='town-liquor');
+    assert.equal(receipts.reduce((n,row)=>n+row.count,0),totalShop);
+    await page.locator('#open-ledger').click();
+    await page.locator('#ledger-section-shops').click();
+    await page.locator('#ledger-shop-town-liquor').click();
+    const detail = (await page.locator('.ledger-shop-detail').innerText()).replace(/\s/g,'');
+    assert(detail.includes(totalShop?'納品計'+totalShop+'本':'実納品の記録なし'),detail);
    }
    checks.push({native:true,dpr,viewports,originalStock,assignment:5,returnCount:6,actualMonthlySale});
    if(process.env.AMBER_SCREENSHOT&&dpr===3)await page.screenshot({path:process.env.AMBER_SCREENSHOT});await browser.close();browser=null;
   }
-  browser=await launch();{const freshContext=await browser.newContext({viewport:{width:360,height:568},deviceScaleFactor:3,hasTouch:true});const fresh=await freshContext.newPage();await fresh.goto(base+'/works/ambertime/?preview=1');await fresh.waitForFunction(()=>window.amberPlacement?.snapshot()?.marketRules);await dismissIntro(fresh);await fresh.locator('#room-nav [data-room="sales"]').click();assert.equal(await fresh.locator('.market-shop').count(),1);const freshGeometry=await fresh.locator('#market-board').evaluate(e=>({height:e.getBoundingClientRect().height,last:e.querySelector('.market-shop').getBoundingClientRect().bottom,bottom:e.getBoundingClientRect().bottom}));assert(freshGeometry.height<280);assert(freshGeometry.bottom-freshGeometry.last<6);await fresh.locator('[data-market-details="retail"]').click();assert.equal(await fresh.locator('#dialog-title').innerText(),'自家販売');assert.equal(await fresh.locator('[data-action="market-retail-product"]').count(),0);await fresh.locator('#close-dialog').click();assert.equal(await fresh.locator('[data-market-shop="town-liquor"],[data-market-shop="supermarket"]').count(),0);await fresh.close();}await browser.close();browser=null;
+  browser=await launch();
+  {
+   // The sales room is now gated until the first bottling. Use a real
+   // one-bottle distillery with no contracts or unassigned stock.
+   const fresh=await browser.newPage({viewport:{width:360,height:568},deviceScaleFactor:3,hasTouch:true});
+   fresh.on('pageerror',e=>errors.push(e.message));
+   await routeMarket(fresh);
+   await fresh.goto(marketUrl+'&preview=1');
+   await fresh.waitForFunction(()=>window.amberPlacement?.snapshot()?.marketRules);
+   assert(await fresh.locator('#room-nav [data-room="sales"]').isHidden());
+   const first=await career();
+   first.step(first.D.bottleBranded,first.fill(),{name:'試遊'},1);
+   first.step(first.D.setMarketRetail,{productId:first.game.core.products[0].id,count:1});
+   for(let i=0;i<12 && first.game.core.products[0].stock;i++)first.step(first.D.tickDistillery);
+   assert.equal(first.game.core.products[0].stock,0);
+   assert.equal(first.game.shop.relations.length,0);
+   const paused=first.record();
+   await fresh.route('**/v69/debug-fixtures.mjs',route=>route.fulfill({
+    contentType:'text/javascript', body:'export const previewRecord=()=>'+JSON.stringify(paused)
+   }));
+   await fresh.goto(marketUrl+'&preview=1&local-start=direct');
+   await fresh.waitForFunction(()=>window.amberPlacement?.snapshot()?.core.products.length===1);
+   await dismissIntro(fresh);
+   await fresh.locator('#room-nav [data-room="sales"]').click();
+   assert.equal(await fresh.locator('.market-shop').count(),1);
+   const freshGeometry=await fresh.locator('#market-board').evaluate(e=>({height:e.getBoundingClientRect().height,last:e.querySelector('.market-shop').getBoundingClientRect().bottom,bottom:e.getBoundingClientRect().bottom}));
+   assert(freshGeometry.height<280);assert(freshGeometry.bottom-freshGeometry.last<6);
+   await fresh.locator('[data-market-details="retail"]').click();
+   assert.equal(await fresh.locator('#dialog-title').innerText(),'自家販売');
+   assert.equal(await fresh.locator('[data-action="market-retail-product"]').count(),0);
+   await fresh.keyboard.press('Escape');
+   assert.equal(await fresh.locator('[data-market-shop="town-liquor"],[data-market-shop="supermarket"]').count(),0);
+  }
+  await browser.close();browser=null;
   expectedShops=3;
   // A display-only harness stresses all release choices, off-screen receipts and
   // swipe cancellation using the real controller, assets, CSS and native font metrics.
@@ -106,8 +175,8 @@ test('native compact market browser: short phones, saved real inventory, many re
   const shelf=page.locator('#market-shelf-town-liquor');await shelf.focus();await page.keyboard.press('End');assert.equal(await page.locator('[data-market-stock="town-liquor:12"]').evaluate(e=>document.activeElement===e),true);const last=await shelf.evaluate(e=>e.scrollLeft);assert.equal(last,0);await page.locator('[data-market-release="12"]').click();assert.equal(await shelf.evaluate(e=>e.scrollLeft),last);await page.locator('[data-market-portion="5"]').click();assert.equal(await shelf.evaluate(e=>e.scrollLeft),last);
   const sourceArt=await page.locator('[data-market-release="12"] .market-bottle').innerHTML();await page.locator('[data-market-portion="all"]').click();await placeAtBlank(page,'town-liquor');assert.equal(await page.locator('[data-market-release="12"]').count(),0);assert.equal(await page.locator('[data-market-release][aria-pressed="true"]').getAttribute('data-market-release'),'1');assert.equal((await page.evaluate(()=>window.marketHarness.state())).assigned[12],20);await page.waitForFunction(()=>window.marketHarness.flights.length>0);assert.equal(await page.evaluate(()=>window.marketHarness.flights.at(-1)),sourceArt);await geometry(page,360,568);
   await page.locator('[data-market-stock="town-liquor:12"]').evaluate(e=>{e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:100,clientY:200,isPrimary:true}));e.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,clientX:60,clientY:200,isPrimary:true}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:60,clientY:200,isPrimary:true}));e.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));});assert.equal(await page.locator('.market-return').count(),0);
-  await page.locator('[data-market-stock="town-liquor:12"]').focus();await page.keyboard.press('Enter');assert(await page.locator('.market-return').isVisible());await page.keyboard.press('Escape');assert.equal(await page.locator('.market-return').count(),0);
-  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const receiptView=await page.evaluate(()=>{const board=document.querySelector('#market-partners'),b=board.getBoundingClientRect();return {top:board.scrollTop,ids:[1,12].filter(id=>{const r=document.querySelector('[data-market-stock="town-liquor:'+id+'"] .market-count').getBoundingClientRect();return r.bottom>=b.top&&r.top<=b.bottom&&r.right>=b.left&&r.left<=b.right;})};});assert(receiptView.ids.length>0&&receiptView.ids.includes(12),'last focused release is visibly receiptable');await page.evaluate(()=>window.marketHarness.sale());await page.waitForFunction(n=>window.marketHarness.deltas.filter(x=>x.kind==='sale').length===n,receiptView.ids.length);assert.equal(await page.locator('#market-partners').evaluate(e=>e.scrollTop),receiptView.top,'sale never scrolls to an off-screen release');assert(await page.locator('[data-market-stock="town-liquor:12"] .market-count').evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('.market-stock-list').getBoundingClientRect();return r.left>=s.left&&r.right<=s.right;}));if(process.env.AMBER_DELTA_SCREENSHOT)await page.screenshot({path:process.env.AMBER_DELTA_SCREENSHOT});assert.equal(await page.locator('.market-sale-notice').count(),0);assert.deepEqual(await page.evaluate(()=>window.marketHarness.deltas.filter(x=>x.kind==='sale').map(x=>[x.text,x.shopId,x.productId])),receiptView.ids.map(id=>['−1','town-liquor',String(id)]));const soldState=await page.evaluate(()=>window.marketHarness.state());assert.equal(soldState.assigned[1],1);assert.equal(soldState.assigned[12],19);assert.equal(soldState.core.products[0].sold,1);assert.equal(soldState.core.products[11].sold,1);await page.waitForTimeout(700);const receiptCount=await page.evaluate(()=>window.marketHarness.deltas.length);await page.locator('[data-market-stock="town-liquor:1"]').scrollIntoViewIfNeeded();assert.equal(await page.locator('[data-market-stock="town-liquor:1"] .market-count').innerText(),'1本');assert.equal(await page.locator('.market-delta').count(),0);assert.equal(await page.evaluate(()=>window.marketHarness.deltas.length),receiptCount,'scrolling to an earlier release does not replay its sale');
+  await page.locator('[data-market-stock="town-liquor:12"]').focus();await page.keyboard.press('Enter');await page.locator('.market-return').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('.market-return').waitFor({state:'detached'});
+  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const receiptView=await page.evaluate(()=>{const board=document.querySelector('#market-partners'),b=board.getBoundingClientRect();return {top:board.scrollTop,ids:[1,12].filter(id=>{const r=document.querySelector('[data-market-stock="town-liquor:'+id+'"] .market-count').getBoundingClientRect();return r.bottom>=b.top&&r.top<=b.bottom&&r.right>=b.left&&r.left<=b.right;})};});assert(receiptView.ids.length>0&&receiptView.ids.includes(12),'last focused release is visibly receiptable');await page.evaluate(()=>window.marketHarness.sale());await page.waitForFunction(n=>window.marketHarness.deltas.filter(x=>x.kind==='sale').length===n,receiptView.ids.length);assert.equal(await page.locator('#market-partners').evaluate(e=>e.scrollTop),receiptView.top,'sale never scrolls to an off-screen release');assert(await page.locator('[data-market-stock="town-liquor:12"] .market-count').evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('.market-stock-list').getBoundingClientRect();return r.left>=s.left&&r.right<=s.right;}));if(process.env.AMBER_DELTA_SCREENSHOT)await page.screenshot({path:process.env.AMBER_DELTA_SCREENSHOT});assert.equal(await page.locator('.market-sale-notice').count(),0);assert.deepEqual(await page.evaluate(()=>window.marketHarness.deltas.filter(x=>x.kind==='sale').map(x=>[x.text,x.shopId,x.productId])),receiptView.ids.map(id=>['−1','town-liquor',String(id)]));const soldState=await page.evaluate(()=>window.marketHarness.state());assert.equal(soldState.assigned[1],1);assert.equal(soldState.assigned[12],19);assert.equal(soldState.core.products[0].sold,1);assert.equal(soldState.core.products[11].sold,1);await page.locator('.market-delta').first().waitFor({state:'detached'});const receiptCount=await page.evaluate(()=>window.marketHarness.deltas.length);await page.locator('[data-market-stock="town-liquor:1"]').scrollIntoViewIfNeeded();assert.equal(await page.locator('[data-market-stock="town-liquor:1"] .market-count').innerText(),'1本');assert.equal(await page.locator('.market-delta').count(),0);assert.equal(await page.evaluate(()=>window.marketHarness.deltas.length),receiptCount,'scrolling to an earlier release does not replay its sale');
   assert(await page.locator('.market-stock .market-count').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect(),s=e.closest('.market-stock-list').getBoundingClientRect();return r.top>=s.top-1&&r.bottom<=s.bottom+1;})));
   await geometry(page,360,568);assert.equal(await page.locator('.market-flight').count(),0);assert.equal((await page.evaluate(()=>window.marketHarness.state())).core.cash,1024);
   checks.push({displayHarness:true,releaseCount:12,saleReceipts:receiptView.ids.length,formalSoldReleases:2,reducedMotion:true});await browser.close();browser=null;assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,checks,physicalSafari:false}));
