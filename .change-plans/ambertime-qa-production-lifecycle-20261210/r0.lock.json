@@ -1,0 +1,84 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "587d7879e21721c5f7612b2533e363390ecc87094e449688ce3eef13cd390f92",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa-production-lifecycle-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Modernize AmberTime v69 brewing, distillation, maturation and warehouse regression coverage",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "521a9fb37b2b49f7588fcd8b808b6465ac47d133",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa-production-lifecycle-20261210/r0.lock.json",
+      "works/ambertime/tests/a1-glint.test.mjs",
+      "works/ambertime/tests/v69-glint-browser.mjs",
+      "works/ambertime/tests/r3-preparation-controller.test.mjs",
+      "works/ambertime/tests/ui-polish-regression.test.mjs",
+      "works/ambertime/tests/v69-preparation-browser.mjs",
+      "works/ambertime/tests/rooms-stage1.test.mjs",
+      "works/ambertime/tests/v69-warehouse-fill-browser.mjs",
+      "works/ambertime/tests/s2-app.test.mjs",
+      "works/ambertime/tests/s4-app.test.mjs",
+      "works/ambertime/tests/v69-production-clock-browser.mjs",
+      "works/ambertime/tests/v69-warehouse-lifecycle.test.mjs",
+      "works/ambertime/tests/v69-flavor-map.test.mjs",
+      "works/ambertime/tests/v69-cut-browser.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/**",
+      "works/ambertime/shadow/**",
+      "works/ambertime/tests/fixtures/**"
+    ],
+    "expectedChanges": [
+      "Map and preserve the twenty audited brewing/distillation/warehouse guards. Extend shipping-browser and current-model tests only where coverage is missing. Verify native flow through selected-cask bottling and flavor mapping."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 author authorized QA stage 3-B, test-only changes and acceptance-gated Staging merge."
+    ],
+    "rulesApplied": [
+      "Exact production, production build controls, formal save/model/fixtures/digests and existing research/CI files remain protected. Preserve unrelated test cases and original test purposes. Report product findings separately."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Record the twenty old and current requirements, reproduce meaningful baseline and targeted regressions, validate selected mutations, run repeated Chromium, available WebKit and combined/full regression, then compare candidate and Staging deployment."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, runtime, game balance, save schemas, broad economics or staff delegation, notification and town-map overhaul, legacy migration expansion and CI changes"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

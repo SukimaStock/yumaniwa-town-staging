@@ -1,26 +1,74 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {source,extract} from './r0-distill-host.mjs';
+import {source} from './r0-distill-host.mjs';
+import {cutBrowser, disk, fill, fillDialog, resume, snapshot} from './v69-cut-browser.mjs';
+import {engine, enterDistill, fillingRecord, waitForRoom} from './v69-preparation-browser.mjs';
 import {createDialogueNotice} from '../shop-dialogue-view.mjs';
 const line=prefix=>{const s=source.split('\n').find(s=>s.trimStart().startsWith(prefix));assert(s,prefix);return s;};
-const fillGate=line("if(!modal&&room==='distill'&&game.still.phase==='filling'");
-function fillContext(){
- const game={still:{phase:'filling'},core:{spirit:{id:7},casks:[]},usual:{reservation:null},tastingId:null};
- const ctx={game,preview:true,canSave:true,room:'distill',modal:null,shownFillSpiritId:7,marketEditing:false,userPaused:false,document:{hidden:false},scene:{isDistillCompletion:()=>false},marketUI:{cancel(){}},countdown:{cancel(){}},stopClock(){},manualDistilling:()=>false,endTaste:()=>true,save:()=>true,schedule(){}};
- vm.createContext(ctx);vm.runInContext(extract('selectRoom')+'\nfunction render(){'+fillGate+'}',ctx);return ctx;
-}
-test('closed fill modal reopens through the existing distillation tab without duplicating the legacy button',()=>{
- const c=fillContext(),raw=JSON.stringify(c.game);c.render();assert.equal(c.modal,null);
- c.selectRoom('distill');assert.equal(c.modal.kind,'fill');assert.equal(c.shownFillSpiritId,7);
- c.modal=null;c.selectRoom('warehouse');assert.equal(c.modal,null);c.selectRoom('distill');assert.equal(c.modal.kind,'fill');assert.equal(JSON.stringify(c.game),raw);
- assert.match(source,/\$\('open-fill'\)\.hidden=true;/);
-});
-test('restored filling session does not mark the unseen result as already shown',()=>{
- const c=fillContext(),session={game:c.game,caskSlots:[],recentLedger:null,historyRecord:null,recallRecord:null,userPaused:true,elapsed:0};
- const reset=()=>{};Object.assign(c,{session,dialogueNotice:{reset},dialogueProjection:{reset},distillRoom:{reset},scene:{...c.scene,resetMotion:reset},marketUI:{cancel:reset,reset},placementUI:{reset},feedbackComments:{reset},automaticNews:{reset},mapNoticeLoad:reset,warehouseRoom:{selectedId:null,select(id){this.selectedId=id;}},D:{marketRulesMode:()=>false},storageNotice:reset,$:()=>({hidden:false,textContent:''})});
- const raw=JSON.stringify(session.game);vm.runInContext(source.slice(source.indexOf('function installSession('),source.indexOf('\nfunction startNew(')),c);c.installSession(session);assert.equal(c.modal.kind,'fill');assert.equal(JSON.stringify(session.game),raw);
-});
+cutBrowser('closed fill modal reopens through the existing distillation tab without duplicating the legacy button', async open => {
+ for (const hasCask of [false, true]) {
+  const page = await open(await fillingRecord({hasCask, awaitingStop:true}));
+  if (hasCask) await enterDistill(page);
+  await page.locator('#distill-glass').tap();
+  await fillDialog(page);
+  const state = await snapshot(page), durable = await disk(page);
+  assert.equal(state.still.phase, 'filling');
+  assert.ok(state.core.spirit);
+  assert.equal(await page.locator('#dialog-title').textContent(), '蒸留結果');
+  assert.equal(await page.locator('#open-fill').isVisible(), false);
+
+  await page.keyboard.press('Escape');
+  await page.locator('#action-dialog').waitFor({state:'hidden'});
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.locator('#action-dialog').isVisible(), false);
+  await enterDistill(page);
+  await fillDialog(page);
+  assert.equal(await page.locator('#open-fill').isVisible(), false);
+
+  if (hasCask) {
+   await page.keyboard.press('Escape');
+   await page.locator('#action-dialog').waitFor({state:'hidden'});
+   await page.locator('#room-nav [data-room=warehouse]').tap();
+   await waitForRoom(page, 'warehouse');
+   assert.equal(await page.locator('#action-dialog').isVisible(), false);
+   await enterDistill(page);
+   await fillDialog(page);
+  }
+
+  assert.deepEqual(await snapshot(page), state);
+  assert.equal((await disk(page)).raw, durable.raw);
+  await page.close();
+ }
+}, {engine});
+
+cutBrowser('restored filling session does not mark the unseen result as already shown', async open => {
+ for (const hasCask of [false, true]) {
+  const page = await open(await fillingRecord({hasCask}));
+  const before = await snapshot(page), durable = await disk(page);
+  assert.equal(before.still.phase, 'filling');
+  if (hasCask) await enterDistill(page);
+  await fillDialog(page);
+  assert.deepEqual(await snapshot(page), before);
+  assert.equal((await disk(page)).raw, durable.raw);
+  assert.equal(await page.locator('#dialog-title').textContent(), '蒸留結果');
+  assert.equal(await page.locator('#open-fill').isVisible(), false);
+  await fill(page);
+  await waitForRoom(page, 'warehouse');
+  const filled = await snapshot(page), final = await disk(page);
+  assert.equal(before.core.cash - filled.core.cash, 100);
+  assert.equal(filled.core.casks.length, before.core.casks.length + 1);
+  assert.deepEqual(filled.core.casks.slice(0, -1), before.core.casks);
+  assert.equal(filled.core.casks.at(-1).batchId, before.core.spirit.id);
+  assert.deepEqual(filled.operations.slice(0, -1), before.operations);
+  assert.equal(filled.operations.at(-1).key, 'fill');
+  assert.notEqual(final.raw, durable.raw);
+  await resume(page);
+  assert.deepEqual(await snapshot(page), filled);
+  assert.deepEqual(await disk(page), final);
+  await page.close();
+ }
+}, {engine});
 test('unreleased brand has no bottle; a real release retains its artwork',()=>{
  const calls=[],c={game:{releases:[]},brandArt:(...args)=>{calls.push(args);return 'bottle';},releasePriceTier:()=> 'standard'};vm.createContext(c);
  vm.runInContext(line('const brandDisplay=')+'\nglobalThis.drawBrand=brandDisplay;',c);

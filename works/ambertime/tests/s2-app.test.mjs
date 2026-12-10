@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {registerClockPublication, registerPreviewClock} from './v69-production-clock-browser.mjs';
 import {registerRollbackFill} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -60,17 +61,9 @@ function savingHarness(){
  });
  vm.runInContext(saveCode,context);vm.runInContext('rememberCommitted()',context);return {context,before,after,facts,run:code=>vm.runInContext(code,context),passedBefore:()=>passedBefore,writes:()=>writes};
 }
-test('clock mutation uses committed before and publishes facts only after successful save',()=>{
- const h=savingHarness();h.context.game=h.after;h.context.next=h.after;
- h.context.writer=(_s,_k,expected,text)=>{assert.equal(expected,'old');assert.equal(h.context.recentLedger,h.facts);const value=JSON.parse(text);assert.equal(value.recentLedger.tag,'after');assert.deepEqual(value.caskSlots,[37,42,null,null]);};
- assert.equal(h.run('saveCandidate(next,false,0,writer)'),true);assert.equal(h.passedBefore(),h.before);assert.equal(h.context.recentLedger.tag,'after');
- assert.equal(h.context.committedSession.game,h.after);assert.equal(h.context.committedSession.recentLedger,h.context.recentLedger);
-});
+registerClockPublication('clock mutation uses committed before and publishes facts only after successful save');
 registerRollbackFill('quota or conflict failure restores game, slots and facts together');
-test('preview advances facts from committed state without storage writes',()=>{
- const h=savingHarness();h.context.preview=true;h.context.game=h.after;
- assert.equal(h.run('save()'),true);assert.equal(h.passedBefore(),h.before);assert.equal(h.context.recentLedger.tag,'after');assert.equal(h.writes(),0);
-});
+registerPreviewClock('preview advances facts from committed state without storage writes');
 test('boot-upgraded display facts cannot become the starting point of a second candidate transition',()=>{
  for(const fails of [false,true]){
   const h=savingHarness();h.context.game=h.after;h.context.next=h.after;
