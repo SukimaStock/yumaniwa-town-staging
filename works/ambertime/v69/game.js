@@ -10450,6 +10450,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
 }, view = null, onViewChange = () => {
 }, onInspect = () => {
 }, onTrade = () => {
+}, onClose = () => {
 } }) {
   const scene3 = doc.getElementById("scene-root");
   installSceneryMotion(doc);
@@ -10655,6 +10656,7 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     outer.hidden = true;
     sceneryLayer.dataset.active = "false";
     notifyMode();
+    onClose();
     if (restoreFocus) restoreKeyboardFocus(doc.getElementById("open-world-map"));
   }
   function update() {
@@ -10798,8 +10800,9 @@ function createM0Observation({ document: doc, state, room: room2, modal: modal2,
     if (action7 === "stage-next") changeStage(1);
     if (action7 === "inspect" && selected) onInspect(selected);
     if (action7 === "trade" && selected) {
+      const destination = selected, destinationStage = stage;
       setMode("closed");
-      onTrade(selected);
+      onTrade(destination, destinationStage);
     }
   });
   const handle = outer.querySelector(".m0-handle");
@@ -12460,7 +12463,7 @@ function installNavigationSwipes(doc, win, begin) {
     const dx = e.clientX - x, dy = e.clientY - y;
     if (!vertical && Math.abs(dx) >= 40 && Math.abs(dx) >= 1.6 * Math.abs(dy))
       navigate(dx < 0 ? 1 : -1);
-  }, true);
+  }); // Let the market release its pointer before rendering the new stage.
   doc.addEventListener("pointercancel", e => {
     if (tracking?.id === e.pointerId) { tracking = null; swallowClick = true; }
   }, true);
@@ -20329,7 +20332,7 @@ function noticeTarget(events) {
       const receipt = game.labConnection?.town?.events?.find(row => "town:" + row.id === e.id);
       const region = level.get(receipt?.type === "visit" ? receipt.from : receipt?.to);
       const stage = {"町":3, "周辺地域":4, "全国":5, "海外":6}[region];
-      if (stage && stage <= mapViewMax()) return {kind:"daily-map", stage, shopId:e.shopId};
+      if (stage && stage <= mapProgress(game).max) return {kind:"rumor-map", stage, shopId:e.shopId};
     }
     const caskId = e.caskId;
     if (Number.isInteger(caskId) && D.currentCask(game, caskId)) return { kind: "cask", id: caskId };
@@ -20351,11 +20354,21 @@ function activateNotice() {
     if (offer) {stopClock(); modal = offer; render2();}
     return;
   }
-  if(target.kind==="daily-map"){
+  if (target.kind === "daily-map" || target.kind === "rumor-map") {
     countdown.cancel();
     stopClock();
-    beginMapBrowse({stage:target.stage, selectedShop:target.shopId ?? null});
-    m0.open();
+    // A tapped rumor can precede its automatic reveal. Show its own region now;
+    // a simultaneously reached, more distant region still has its pending reveal.
+    if (target.kind === "rumor-map" && target.stage > mapViewMax()) {
+      mapAnnounced = target.stage;
+      if (mapPending <= target.stage) mapPending = 0;
+      mapNoticeSave();
+      beginMapBrowse({stage:target.stage, selectedShop:null});
+      modal = {kind:"world-map", source:"unlock"};
+    } else {
+      beginMapBrowse({stage:target.stage, selectedShop:target.shopId ?? null});
+      m0.open();
+    }
     render2();
     return;
   }
@@ -20660,7 +20673,7 @@ function tradeMapPartner(id3, stage = currentMapBrowse().stage) {
   const p = mapPartnerProjection(game, stage).pins.find((p2) => p2.id === id3);
   if (id3 === "department" && openDepartmentSales()) return;
   if (p && (p.status === "offer" || id3 === "department")) {
-    inspectMapPartner(id3);
+    inspectMapPartner(id3, null, stage);
     return;
   }
   if (id3) adoptMapSalesView({ stage, selectedShop: id3 });
@@ -23431,7 +23444,7 @@ function syncModal() {
     title = view.title;
     body = view.body;
     const target = 'data-shop-id="' + esc12(offer.partnerId) + '" data-offer-id="' + esc12(offer.id) + '"';
-    actions = button("つながる", "regional-accept", "", target) + button("閉じる", "regional-later", "", target);
+    actions = button("つながる", "regional-accept", "", target + (D.regionalContract(game, offer.partnerId) ? ' data-existing-partner="true"' : "")) + button("閉じる", "regional-later", "", target);
   } else if (kind2 === "shop-offer") {
     const offer = game.shop.offer, brand = game.brands.find((b) => b.id === offer?.brandId);
     if (!offer || !brand || offer.id !== modal.offerId || offer.shopId !== modal.shopId) {
@@ -23440,7 +23453,7 @@ function syncModal() {
     const department = offer.shopId === "department";
     title = shopName(offer.shopId) + "からの申し出";
     body = department ? '<p class="shop-remark">「特選ウイスキーとして、5本お願いできますか。」</p>' + departmentOfferInventory(offer) : '<p>この店に酒を置けるようになります。出荷は自分で決められます。</p>';
-    actions = (department ? "" : button("つながる", "shop-accept", "", offerTarget(offer))) +
+    actions = (department ? "" : button("つながる", "shop-accept", "", offerTarget(offer) + (availableMarketShops(game).some(s => s.id === offer.shopId) ? ' data-existing-partner="true"' : ""))) +
       (modal.returnModal ? button("取扱店へ戻る", "stockist-offer-back") : button("閉じる", "shop-later", "", offerTarget(offer)));
   } else if (kind2 === "decision") {
     const d = game.decisions[0];
@@ -24498,7 +24511,8 @@ async function handleModal(e) {
   if (kind2 === "stockist" && ["direct-accept", "direct-decline"].includes(a)) {
     const offer = game.localDistribution?.offers.find((o) => o.id === b.dataset.id && (o.officeId === modal.shopId || o.storeId === modal.shopId) && o.status === "pending");
     if (offer) await act((s) => D.decideLocalDirectOffer(s, offer.id, a === "direct-accept" ? "accepted" : "declined"), () => {
-      if (a === "direct-decline" && modal.shopId === offer.storeId) modal = null;
+      if ((a === "direct-decline" && modal.shopId === offer.storeId) ||
+          (a === "direct-accept" && room === "sales" && pendingStoreReveals.includes(offer.storeId))) modal = null;
     });
     return;
   }
@@ -24529,7 +24543,8 @@ async function handleModal(e) {
     if (kind2 !== "shop-offer" || !modal.regional || modal.shopId !== b.dataset.shopId || modal.offerId !== b.dataset.offerId) return;
     const target = { ...modal }, fn = a === "regional-accept" ? D.acceptRegionalOffer : a === "regional-decline" ? D.declineRegionalOffer : D.deferRegionalOffer;
     await act((s) => fn(s, target.shopId, target.offerId), () => {
-      modal = target.returnModal ?? null;
+      modal = a === "regional-accept" && room === "sales" && pendingStoreReveals.includes(target.shopId)
+        ? null : target.returnModal ?? null;
       message(a === "regional-accept" ? "\u53D6\u6271\u95A2\u4FC2\u304C\u59CB\u307E\u308A\u307E\u3057\u305F\u3002" : a === "regional-decline" ? "\u4ECA\u56DE\u306F\u898B\u9001\u308A\u307E\u3057\u305F\u3002" : "");
     });
     return;
@@ -25965,7 +25980,7 @@ var smallMapBackdrop = false;
 var m0 = createM0Observation({ document, state: () => game, model: D, room: () => room, modal: () => modal, view: currentMapBrowse, onViewChange: (view) => {
   setMapBrowse(view);
   if (game) render2();
-}, onInspect: (id3) => inspectMapPartner(id3), onTrade: tradeMapPartner, onModeChange: (active2, small) => {
+}, onInspect: (id3) => inspectMapPartner(id3), onTrade: tradeMapPartner, onClose: () => { if (game && !modal) beginMapBrowse(); }, onModeChange: (active2, small) => {
   smallMapBackdrop = small;
 
   $2("open-world-map").setAttribute("aria-pressed", String(active2));

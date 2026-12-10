@@ -40,7 +40,7 @@ test('restored shelf prices retain historic receipts and quote each channel at t
     ${boundary}`), context);
   assert.deepEqual([...context.oldPrices], [23.56,20.03]);
   assert.deepEqual(JSON.parse(JSON.stringify(context.receipts)), Array.from({length:4},()=>[3,22.38,67.14]));
-  assert.deepEqual([...context.prices], [31.25,18.85,20.73,22.38]);
+  assert.deepEqual([...context.prices], [31.25,18.85,24.74,22.38]);
   assert.ok(context.unchanged);
 });
 
@@ -256,7 +256,7 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     const expected=await page.evaluate(()=>{
       const s=window.amberPlacement.snapshot(),product=s.core.products.find(p=>p.id===18);
       const standard=stage3Test.standard(18), release=s.releases.find(r=>r.productId===18);
-      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:Math.round(standard*88)/100,
+      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:Math.round(standard*105)/100,
         wholesale:Math.round(standard*95)/100,brand:s.brands.find(b=>b.id===release.brandId).name,
         priorReceipts:s.regionalDeliveries.recentReceipts};
     });

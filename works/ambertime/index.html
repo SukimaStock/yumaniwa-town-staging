@@ -2362,7 +2362,9 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
     if (action === 'flavor-start') return 'distill';
     if (action === 'bottle') return 'bottle';
     // A new partner's deal cue belongs to the post-commit portrait.
-    if (['shop-accept','regional-accept','direct-accept','accept-shop'].includes(action)) return null;
+    if (['shop-accept','regional-accept','direct-accept'].includes(action))
+      return button.hasAttribute('data-existing-partner') ? 'deal' : null;
+    if (action === 'accept-shop') return 'deal';
     if (action === 'department-accept-queue') return 'deal';
     if (action === 'placement-confirm' ||
         /(?:^|-)(?:confirm|save|apply|adopt|hire|handover|commit)$/.test(action) ||

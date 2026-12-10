@@ -20,7 +20,23 @@ test('new mash choice survives resume and map navigation reveals the requested s
       const request = route.request().url();
       if (!request.startsWith(url)) return route.abort();
       const path = request.slice(url.length).split('?')[0] || 'index.html';
-      await route.fulfill({ body: await readFile(new URL(path, root)),
+      let body = await readFile(new URL(path, root));
+      if (path === 'v69/game.js') body = body.toString().replace('boot();\nif (debugEnabled', `
+        window.mapNoticeTest = {
+          openOverseas(first) {
+            const entry = playerMilestones(game).find(e => noticeTarget([e])?.stage === 6);
+            if (!entry) throw Error('Missing archived overseas milestone');
+            if (first) { mapAnnounced = 4; mapPending = 6; }
+            const original = Object.getOwnPropertyDescriptor(automaticNews, 'events');
+            Object.defineProperty(automaticNews, 'events', {configurable:true,get:()=>[entry]});
+            try { activateNotice(); } finally { Object.defineProperty(automaticNews,'events',original); }
+          },
+          view: currentMapBrowse,
+          setCamera: () => setMapBrowse({...currentMapBrowse(),transforms:{2:{zoom:2,panX:8,panY:9}}}),
+          salesStage: currentSalesStage
+        };
+        boot();\nif (debugEnabled`);
+      await route.fulfill({ body,
         contentType: types[path.split('.').at(-1)] });
     });
     for (const entry of ['#entry-new', '#entry-continue']) {
@@ -44,6 +60,26 @@ test('new mash choice survives resume and map navigation reveals the requested s
       const item = row.getBoundingClientRect(), pane = row.closest('.market-partners').getBoundingClientRect();
       return item.top >= pane.top - 1 && item.bottom <= pane.bottom + 1;
     }));
+    await page.locator('#open-world-map').click();
+    assert.equal(await page.locator('.m0-pin[aria-pressed=true]').count(), 0);
+    await page.evaluate(() => window.mapNoticeTest.setCamera());
+    await page.locator('[data-m0="close"]').click();
+    await page.locator('.m0-map-window').waitFor({state:'hidden'});
+    const bookmark = await page.evaluate(() => window.mapNoticeTest.view());
+    const salesArea = await page.evaluate(() => window.mapNoticeTest.salesStage());
+    await page.evaluate(() => window.mapNoticeTest.openOverseas(false));
+    assert.equal(await page.evaluate(() => window.mapNoticeTest.view().stage),6);
+    await page.locator('[data-m0="stage-prev"]').click();
+    await page.locator('[data-m0="close"]').click();
+    await page.locator('.m0-map-window').waitFor({state:'hidden'});
+    assert.deepEqual(await page.evaluate(() => window.mapNoticeTest.view()),bookmark);
+    await page.evaluate(() => window.mapNoticeTest.openOverseas(true));
+    assert.equal(await page.locator('.map-introduction').textContent(),'うわさが海外に届きました。');
+    await page.locator('[data-action="map-continue"]').click();
+    await page.locator('#open-world-map').click();
+    assert.deepEqual(await page.evaluate(() => window.mapNoticeTest.view()),bookmark);
+    assert.equal(await page.locator('.m0-pin[aria-pressed=true]').count(),0);
+    assert.equal(await page.evaluate(() => window.mapNoticeTest.salesStage()),salesArea);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
