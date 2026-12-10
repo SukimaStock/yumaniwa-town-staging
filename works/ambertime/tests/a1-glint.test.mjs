@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
-import * as D from '../partner-orders.mjs';
 import {TOOL_GEOMETRY} from '../distill-tools-view.mjs';
-import {host} from './r0-distill-host.mjs';
+import {glintCase} from './v69-glint-browser.mjs';
 const source=fs.readFileSync(new URL('../canvas-scene.mjs',import.meta.url),'utf8').replace(/^import.*\n/gm,'').replace('export class CanvasScene','class CanvasScene');
 const oldSource=execFileSync('git',['show','7662134ce094eabc637625c2742b2e1eb91b2127:works/ambertime/canvas-scene.mjs'],{encoding:'utf8'}).replace(/^import.*\n/gm,'').replace('export class CanvasScene','class CanvasScene');
 function presentation(sceneSource=source){
@@ -26,7 +25,6 @@ function presentation(sceneSource=source){
  const advance=n=>{now=n;for(const [id,t]of [...timers])if(t.at<=now){timers.delete(id);t.fn();}flush();};
  return {scene,document,timers,setNow:n=>{now=n;},sample,paint,frame,finish,advance,flush};
 }
-function collected(){let s=D.beginCollection(D.startRangeDistillation(D.newMarketRulesDistillery(42)));while(s.still.distillation.progress<20)s=D.distillStep(s);return s;}
 test('A1-3 retains the immutable A1-2 rim and appends all eleven acknowledged stages',()=>{
  for(const duration of [690,740,760]){
   const h=presentation(),s=h.scene,done=[];assert(s.startDistillCompletion(9,id=>done.push(id),duration));
@@ -77,17 +75,8 @@ test('A1-2 duplicate request cannot restart an active spirit; lost drawing and m
  const h=presentation(),s=h.scene,done=[];s.startDistillCompletion(9,id=>done.push(id));const run=s.distillCompletion;h.setNow(100);assert.equal(s.startDistillCompletion(9,()=>assert.fail('duplicate callback')),false);assert.equal(s.distillCompletion,run);h.finish();assert.deepEqual(done,[9]);
  for(const reason of ['font','canvas','world','reduce']){const a=presentation(),done=[];a.scene.startDistillCompletion(1,id=>done.push(id));if(reason==='font')a.scene.fontSettled=false;if(reason==='canvas')a.scene.ctx={isContextLost:()=>true};if(reason==='world')a.scene.worldCtx={isContextLost:()=>true};if(reason==='reduce')a.scene.reducedMotion.matches=true;assert.equal(a.sample(50),null);a.flush();assert.deepEqual(done,[1]);assert.equal(a.scene.distillCompletion,null);}
 });
-test('A1 completion is armed only after successful formal save and delays only fill publication',()=>{
- const h=presentation();let app,starts=0;const start=h.scene.startDistillCompletion.bind(h.scene);h.scene.startDistillCompletion=(id,cb)=>{starts++;assert.equal(JSON.parse(app.persisted()).game.still.phase,'filling');return start(id,cb);};
- app=host({state:collected(),scene:h.scene});const expected=D.stopDistillation(app.api.game());app.api.finishDistillation();assert.equal(starts,1);assert.equal(app.api.modal(),null);assert.equal(D.serializeDistillery(app.api.game()),D.serializeDistillery(expected));const saved=app.persisted(),writes=app.writes();app.api.finishDistillation();assert.equal(starts,1);
- h.sample(140);h.flush();assert.equal(app.api.modal(),null);const run=h.scene.distillCompletion;let at=150;for(const stage of [...run.stages]){h.frame(at);h.flush();assert.equal(app.api.modal(),null);at+=stage.ms+1;}h.sample(at);h.flush();assert.equal(app.api.modal(),null,'tail follows actual faint-center submission');h.sample(at+20);h.flush();assert.equal(app.api.modal()?.kind,'fill');assert.equal(app.persisted(),saved);assert.equal(app.writes(),writes);h.sample(500);h.flush();assert.equal(app.writes(),writes);
-});
-test('A1 quota/conflict, expiration, reduced motion, restored filling and cancellation never replay success',()=>{
- for(const mode of ['quota','conflict']){const h=presentation(),app=host({state:collected(),scene:h.scene});if(mode==='quota')app.failWrites();else app.conflict();app.api.finishDistillation();assert.equal(h.scene.distillCompletion??null,null);assert.equal(app.api.modal(),null);assert.equal(app.api.canSave(),false);}
- const h=presentation();h.scene.reducedMotion.matches=true;const app=host({state:collected(),scene:h.scene});app.api.finishDistillation();assert.equal(app.api.modal()?.kind,'fill');assert.equal(h.scene.distillCompletion,null);
- const restored=host({state:app.api.game(),restored:true,scene:presentation().scene});restored.api.render();assert.equal(restored.api.modal(),null);
- let expired=D.startRangeDistillation(D.newMarketRulesDistillery(42));while(expired.still.distillation.progress<88)expired=D.distillStep(expired);const e=presentation(),retry=host({state:expired,scene:e.scene});retry.api.finishDistillation();assert.equal(e.scene.distillCompletion??null,null);assert.equal(D.serializeDistillery(retry.api.game()),D.serializeDistillery(D.restartRangeDistillation(expired)));
-});
+glintCase('A1 completion is armed only after successful formal save and delays only fill publication', 'order');
+glintCase('A1 quota/conflict, expiration, reduced motion, restored filling and cancellation never replay success', 'noReplay');
 test('A1 hidden/room/modal/reset cancellation and stale queued completion cannot open later dialogs',()=>{
  for(const reason of ['hidden','room','modal','reset','replacement']){
   const h=presentation(),done=[];h.scene.startDistillCompletion(1,id=>done.push(id));
@@ -101,31 +90,12 @@ test('A1 hidden/room/modal/reset cancellation and stale queued completion cannot
  const stale=presentation(),staleDone=[];stale.scene.startDistillCompletion(1,id=>staleDone.push(id));stale.finish(0,false);stale.document.hidden=true;stale.scene.cancelDistillCompletion();stale.flush();assert.deepEqual(staleDone,[]);
  const h=presentation(),done=[];h.scene.startDistillCompletion(1,id=>done.push(id));h.scene.reducedMotion.matches=true;h.sample(30);h.flush();assert.deepEqual(done,[1]);assert.equal(h.scene.distillCompletion,null);
 });
-test('A1 minimum legal cut keeps exact formal result; automatic direct stop never arms completion',()=>{
- let minimum=D.beginCollection(D.startRangeDistillation(D.newMarketRulesDistillery(42)));while(!D.collectionState(minimum).canStop)minimum=D.distillStep(minimum);
- const m=presentation(),app=host({state:minimum,scene:m.scene});app.api.finishDistillation();assert(m.scene.distillCompletion);assert.equal(D.serializeDistillery(app.api.game()),D.serializeDistillery(D.stopDistillation(minimum)));
- let automatic=D.startDistillation(D.newStaffProgressionDistillery(42));while(automatic.still.distillation.progress<65)automatic=D.distillStep(automatic);automatic=D.tickDistillery(D.fillBarrel(D.stopDistillation(automatic),'refill'));automatic=D.hireStaff(automatic);automatic=D.beginUsual(D.reserveStaff(automatic,automatic.core.casks[0].id));while(automatic.still.distillation.progress<30)automatic=D.distillStep(automatic);
- const a=presentation(),staff=host({state:automatic,scene:a.scene});assert.equal(staff.api.game().usual.reservation.status,'active');staff.api.finishDistillation();assert.equal(a.scene.distillCompletion??null,null);
-});
-test('A1 active glint yields immediately to existing higher-priority modal and queued result stays canceled',()=>{
- // Synthetic interruption boundary, not a legal save: inject only an external
- // offer after the lawful saved stop, exactly as notice-priority tests do.
- const h=presentation(),app=host({state:collected(),scene:h.scene});app.api.finishDistillation();assert(h.scene.distillCompletion);const writes=app.writes();app.api.setGame({...app.api.game(),trade:{...app.api.game().trade,offer:{id:99}}});app.api.render();assert.equal(app.api.modal().kind,'offer');assert.equal(h.scene.distillCompletion,null);h.sample(500);h.flush();assert.equal(app.api.modal().kind,'offer');assert.equal(app.writes(),writes);
-});
+glintCase('A1 minimum legal cut keeps exact formal result; automatic direct stop never arms completion', 'minimum');
+glintCase('A1 active glint yields immediately to existing higher-priority modal and queued result stays canceled', 'priority');
 
-test('A1 unpaintable startup skips glint and preserves immediate accessible fill',()=>{
- const h=presentation();h.scene.fontSettled=false;const app=host({state:collected(),scene:h.scene});app.api.finishDistillation();assert.equal(app.api.modal()?.kind,'fill');assert.equal(h.scene.distillCompletion,null);assert.equal(JSON.parse(app.persisted()).game.still.phase,'filling');
-});
+glintCase('A1 unpaintable startup skips glint and preserves immediate accessible fill', 'unpaintable');
 
-test('A1-2 repeated render preserves the run and completion rechecks live spirit and phase',()=>{
- for(const reason of ['same','different-spirit','different-phase']){
-  const h=presentation(),app=host({state:collected(),scene:h.scene});app.api.finishDistillation();const run=h.scene.distillCompletion,saved=app.persisted(),writes=app.writes();
-  for(let i=0;i<5;i++)app.api.render();assert.equal(h.scene.distillCompletion,run);assert.equal(app.api.modal(),null);
-  if(reason==='different-spirit')app.api.setGame({...app.api.game(),core:{...app.api.game().core,spirit:{...app.api.game().core.spirit,id:9999}}});
-  if(reason==='different-phase')app.api.setGame({...app.api.game(),still:{...app.api.game().still,phase:'ready'}});
-  h.finish();assert.equal(app.api.modal()?.kind??null,reason==='same'?'fill':null);assert.equal(app.persisted(),saved);assert.equal(app.writes(),writes);
- }
-});
+glintCase('A1-2 repeated render preserves the run and completion rechecks live spirit and phase', 'stale');
 
 test('A1-2 explicit Canvas stop releases completion but per-frame stop preserves it',()=>{
  const h=presentation(),done=[];h.scene.startDistillCompletion(1,id=>done.push(id));const run=h.scene.distillCompletion;
