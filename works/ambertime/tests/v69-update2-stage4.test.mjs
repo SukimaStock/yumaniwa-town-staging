@@ -52,10 +52,12 @@ async function withStaff(room, job, check) {
       await tap('#entry-continue');
       // The title closes before the legacy fixture's save migrations finish.
       // The game panel opens after installation, then the scene projects its controls.
-      await page.waitForFunction(()=>document.querySelector('#game')?.hidden===false,null,{timeout:30000});
-      assert.equal(await page.locator('#save-status').textContent(),'保存済み');
-      assert.equal(await page.locator('#recovery').isHidden(),true);
-      await page.locator('#open-ledger[data-scene-visible=true]').waitFor();
+      await page.waitForFunction(()=>document.body.dataset.entry==='false' &&
+        document.querySelector('#game')?.hidden===false &&
+        document.querySelector('#save-status')?.textContent==='保存済み' &&
+        document.querySelector('#recovery')?.hidden===true &&
+        document.querySelector('#open-ledger')?.dataset.sceneVisible==='true',null,{timeout:30000});
+      await page.locator('#open-ledger').waitFor();
       stage = 'selecting the '+room+' staff room';
       if (await action('map-continue').isVisible()) await action('map-continue').tap();
       await panel.waitFor({state:'hidden'});
