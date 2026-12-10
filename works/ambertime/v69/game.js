@@ -20211,8 +20211,11 @@ var distillRoom = createDistillRoomController();
 var warehouseRoom = createWarehouseRoomController();
 // A successful manual start clears only the player's pause. Check forced
 // holds again during the countdown so an outstanding decision wins the race.
-function manualStartAvailable(targetRoom = room) {
-  return sessionActive && !!game && targetRoom === "distill" && !document.hidden &&
+function manualStartAvailable() {
+  return room === "distill" && manualStartUnblocked();
+}
+function manualStartUnblocked() {
+  return sessionActive && !!game && !document.hidden &&
     (preview || canSave) && !versionedStorage.pending && !runtimeHalted &&
     !fundsExhausted(game) && !game.decisions.length && !game.trade.offer &&
     game.tastingId === null && generationState()?.phase !== "review" &&
@@ -23474,7 +23477,7 @@ function flavorMapCanUse(state) {
   const recipe = state.rows[state.index].recipe;
   return state.mapParent.kind === "ledger" && !!recipe && !!chooseManualCard(game,"ferment",recipe.ferment) &&
     !countdown.active && game.still.phase === "ready" &&
-    !game.core.spirit && D.stage4Mode(game) && manualStartAvailable("distill") && D.canStart(game).ok;
+    !game.core.spirit && D.stage4Mode(game) && manualStartUnblocked() && D.canStart(game).ok;
 }
 function flavorMapDetail(state) {
   const {rows,index,axis} = state, row = rows[index], p = row.profile, r = row.recipe;
