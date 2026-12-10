@@ -17,7 +17,7 @@ test('actual deliveries and retail sales open nearby, never rumor as a sale',()=
  assert.equal(mapProgress(make([arrived('diner')])).max,3);
 });
 test('arrivals only unlock levels actually reached; jumps unlock skipped views',()=>{
- assert.equal(mapProgress(make([arrived('overseas-craft')])).max,5);
+ assert.equal(mapProgress(make([arrived('overseas-craft')])).max,6);
  assert.equal(mapProgress(make([arrived('national-food')])).max,5);
  assert.equal(mapProgress(make([arrived('near-wide')])).max,4);
  assert.equal(mapProgress(make([arrived('town','direct')])).max,1);
@@ -36,18 +36,19 @@ test('display is a read-only projection of state and uses the Lab renderer',()=>
  assert.equal(drawGameMap(canvas,game,3),3);assert.ok(draws>25);
  assert.equal(drawGameMap(canvas,game,4),4);assert.equal(drawGameMap(canvas,game,5),5);assert.equal(drawGameMap(canvas,game,6),6);
  assert.equal(JSON.stringify(game),before);
- const old=make([arrived('overseas-craft')]);assert.equal(drawGameMap(canvas,old,6,6),6);assert.equal(mapProgress(old).max,5);
+ const old=make([arrived('overseas-craft')]);assert.equal(drawGameMap(canvas,old,6,6),6);assert.equal(mapProgress(old).max,6);
 });
 
-test('Earth requires an overseas inquiry or overseas-origin visit',()=>{
- const arrive=[arrived('overseas-craft')];
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'interest',to:'overseas-craft'}])).max,5);
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'rumor',to:'overseas-craft'}])).max,5);
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'memory',to:'overseas-craft'}])).max,5);
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'inquiry',to:'diner'}])).max,5);
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'visit',from:'diner',to:'distillery'}])).max,5);
- assert.equal(mapProgress(make(arrive,[],[],[],[{type:'inquiry',to:'overseas-food'}])).max,6);
- assert.equal(mapProgress(make([],[],[],[],[{type:'visit',from:'overseas-craft',to:'distillery'}])).max,6);
+test('overseas rumor unlocks Earth independently from contact and national arrival',()=>{
+ const arrival=arrived('overseas-craft');
+ for(const rows of [[arrival],[arrival,arrived('national-food')],[arrived('national-food'),arrival]]){
+  const progress=mapProgress(make(rows));
+  assert.equal(progress.max,6);assert.equal(progress.overseasContact,false);
+  assert.equal(mapIntroduction(make(rows),6),'うわさが海外に届きました。');
+ }
+ assert.equal(mapIntroduction(make([arrival]),5),'日本の地図も見られます。');
+ for(const e of [{type:'interest',to:'overseas-craft'},{type:'rumor',to:'overseas-craft'},{type:'memory',to:'overseas-craft'},{type:'inquiry',to:'diner'},{type:'visit',from:'diner',to:'distillery'}])assert.equal(mapProgress(make([],[],[],[],[e])).max,1);
+ for(const e of [{type:'inquiry',to:'overseas-food'},{type:'visit',from:'overseas-craft',to:'distillery'}])assert.equal(mapProgress(make([],[],[],[],[e])).overseasContact,true);
 });
 test('newly reached map stages coalesce and old-stage baseline is not replayed',()=>{
  assert.equal(newlyUnlocked(1,4),true);
@@ -115,7 +116,8 @@ test('introduction captions distinguish rumor, delivery, inquiry and overseas vi
  assert.equal(mapIntroduction(make([arrived('near-local')]),4),'うわさが周辺の地域に届きました。');
  assert.equal(mapIntroduction(make([arrived('national-food')]),5),'うわさが全国に届きました。');
  const far=make([arrived('overseas-craft')],[],[],[],[{type:'visit',from:'overseas-craft',to:'distillery'}]);
- assert.equal(mapIntroduction(far,6),'海外から訪問がありました。');
+ assert.equal(mapIntroduction(far,6),'うわさが海外に届きました。');
+ assert.equal(mapIntroduction(make([],[],[],[],[{type:'visit',from:'overseas-craft'}]),6),'海外から訪問がありました。');
  assert.equal(mapIntroduction(make([],[],[],[],[{type:'inquiry',to:'overseas-food'}]),6),'海外から問い合わせが届きました。');
  for(const stage of [2,3,4])assert.match(mapIntroduction(far,stage),/地図も見られます/);
 });

@@ -40,7 +40,7 @@ test('restored shelf prices retain historic receipts and quote each channel at t
     ${boundary}`), context);
   assert.deepEqual([...context.oldPrices], [23.56,20.03]);
   assert.deepEqual(JSON.parse(JSON.stringify(context.receipts)), Array.from({length:4},()=>[3,22.38,67.14]));
-  assert.deepEqual([...context.prices], [31.25,18.85,20.73,22.38]);
+  assert.deepEqual([...context.prices], [31.25,18.85,24.74,22.38]);
   assert.ok(context.unchanged);
 });
 
@@ -155,6 +155,7 @@ test('touch drawer ends at the map or selected report and preserves the full cam
       const map = page.locator('.m0-map-window'), layer = page.locator('.m0-map-layer');
       const drawer = page.locator('.m0-drawer'), report = page.locator('.m0-report');
       const advance = '[data-m0="advance"]';
+      for (let stage=1; stage<6; stage++) await tap('[data-m0="stage-next"]');
       const pin = page.locator('[data-m0-shop="overseas-import-desk"].m0-pin');
       const sides = [];
       for (const mode of ['half', 'full']) {
@@ -255,7 +256,7 @@ test('bottle selection, shelf returns and wholesale payment show the actual chan
     const expected=await page.evaluate(()=>{
       const s=window.amberPlacement.snapshot(),product=s.core.products.find(p=>p.id===18);
       const standard=stage3Test.standard(18), release=s.releases.find(r=>r.productId===18);
-      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:Math.round(standard*88)/100,
+      return {retail:product.price,ordinary:stage3Test.ordinary(18),direct:Math.round(standard*105)/100,
         wholesale:Math.round(standard*95)/100,brand:s.brands.find(b=>b.id===release.brandId).name,
         priorReceipts:s.regionalDeliveries.recentReceipts};
     });
@@ -358,6 +359,7 @@ test('small map keeps the wall, floor and room navigation while hiding the room 
         await tap('#open-world-map');
       }
     }
+    for (let stage=1; stage<6; stage++) await tap('[data-m0="stage-next"]');
     const selected=page.locator('.m0-pin[data-m0-shop="overseas-import-desk"]');
     await selected.tap();
     const report=drawer.locator('.m0-report');
@@ -378,7 +380,8 @@ test('small map keeps the wall, floor and room navigation while hiding the room 
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.ok((await scenePixels()).wallChanges>0,'warehouse shelving returns');
     await tap('#open-world-map');
-    if(await selected.getAttribute('aria-pressed')!=='true')await selected.tap();
+    assert.equal(await selected.getAttribute('aria-pressed'),'false');
+    await selected.tap();
     await tap('[data-m0="trade"]');
     await drawer.waitFor({state:'hidden'});
     await board.waitFor();

@@ -10,12 +10,14 @@ const fixtures = readFileSync(new URL('preview-cases-b.js',runtime),'utf8');
 function load() {
   const context = vm.createContext({console, structuredClone, Event, setTimeout, clearTimeout, document:{documentElement:{dataset:{}},dispatchEvent(){}}});
   vm.runInContext('globalThis.window = globalThis;',context);
+  vm.runInContext(readFileSync(new URL('preview-cases-a.js',runtime),'utf8'),context);
   vm.runInContext(fixtures,context);
   const hook = 'var caskSlots = [null, null, null, null];';
   assert.equal(source.split(hook).length,2);
   vm.runInContext(source.replace(hook,`globalThis.model={D:partner_orders_exports,createObservedModel,
     offerSourceShop, directOutletPrice, directOutletTerms, profiledDirectOffers, STORE_CANDIDATES,
-    read:()=>readSession(amberTimePreviewCasesB['valley-successor'],{enabled:true,
+    shelfIncomeUnitPrice, salePrices,
+    read:(name='valley-successor')=>readSession(amberTimePreviewCasesB[name] ?? amberTimePreviewCasesA[name],{enabled:true,
       restore:restoreDistillery4,monthMs:PARALLEL_PARAMETERS2.monthMs,stepMs:PARALLEL_PARAMETERS2.distillStepMs}).game};return;`),context);
   return context.model;
 }
@@ -109,4 +111,55 @@ test('a direct store alone can earn the next connection through new shop receipt
   assert.notEqual(next.storeId,first.storeId);
   model.profiledDirectOffers(state,network);
   assert.equal(network.offers.length,2);
+});
+
+
+test('all active outlet quotes use approved area additions with independent store rates',()=>{
+  const model=load(), game=model.read();
+  const expected={
+    'r-shop':.85,'r-hill':1.05,'r-port':.95,'r-city':1.15,'r-valley':.90,'r-inn':1.20,
+    'j-north':1.01,'j-coast':1.23,'j-west':.99,'j-urban':1.13,'j-old':1.19,'j-island':1.05,
+    'w-port':1.27,'w-island':1.17,'w-sea':1.05,'w-inland':1.25,'w-hotel':1.35,'w-market':1.10
+  };
+  for (const [storeId, rate] of Object.entries(expected)) {
+    const quoting={...game, localDistribution:{...game.localDistribution, offers:[{storeId,status:'accepted'}]}};
+    const standard=model.salePrices(game,33).standard;
+    assert.equal(model.shelfIncomeUnitPrice(quoting,33,storeId),Math.round(standard*rate*100)/100,storeId);
+  }
+});
+
+for (const [fixture,store,productId] of [
+  ['national-3-3-36','j-west',18], ['overseas-27-3-60','w-sea',18], ['founding-overseas-sale','w-inland',45]
+]) test(fixture + ': new prices begin in one recorded month and replay with matching cash',()=>{
+  const model=load(), {D}=model;
+  const initial=D.enableShopProfiles(model.read(fixture));
+  const original=D.serializeDistillery(initial);
+  const quote=model.shelfIncomeUnitPrice(initial,productId,store);
+  const transitions=[];
+  const live=model.createObservedModel(D,t=>transitions.push(t.operation.key));
+  assert.throws(()=>live.tickDistillery(initial,initial.core.month-1));
+  assert.deepEqual(transitions,[]);
+  let updated=initial, legacy=initial;
+  const first=initial.shop.deliveries.length;
+  for(let month=0;month<18;month++){
+    if(updated.trade.offer) updated=live.declineOffer(updated);
+    if(legacy.trade.offer) legacy=D.declineOffer(legacy);
+    updated=live.tickDistillery(updated,updated.core.month,{fundsSales:true});
+    legacy=D.tickDistillery(legacy,legacy.core.month,{fundsSales:true});
+    if(updated.shop.deliveries.slice(first).some(d=>d.shopId===store)) break;
+  }
+  const current=updated.shop.deliveries.slice(first).filter(d=>d.shopId===store);
+  const historical=legacy.shop.deliveries.slice(first).filter(d=>d.shopId===store);
+  assert.ok(current.length);
+  assert.equal(current.length,historical.length);
+  assert.equal(current[0].count,historical[0].count);
+  assert.equal(current[0].unitPrice,quote);
+  assert.ok(quote>historical[0].unitPrice);
+  const cents=n=>Math.round(n*100);
+  assert.equal(cents(updated.core.cash-legacy.core.cash),cents(current[0].revenue-historical[0].revenue));
+  assert.equal(transitions.filter(key=>key==='enable-area-store-prices').length,1);
+  assert.equal(JSON.stringify(updated.operations.slice(0,initial.operations.length)),JSON.stringify(initial.operations));
+  assert.equal(D.serializeDistillery(initial),original);
+  const encoded=D.serializeDistillery(updated);
+  assert.equal(D.serializeDistillery(D.restoreDistillery(encoded)),encoded);
 });

@@ -107,8 +107,13 @@ test('a century of play preserves the legacy prefix, new operations, histories a
   }
   assert.equal(JSON.stringify(session.game.operations.slice(0, originalLength)), prefix);
   assert.equal(session.game.operations.filter(op => op.key === 'enable-shop-profiles').length, 1);
+  assert.equal(session.game.operations.filter(op => op.key === 'enable-area-store-prices').length, 1);
+  // Same 3 Oak Cellar bottles and handovers as before. Each now brings
+  // 29.45 instead of 25.44. Only these receipts raise the former 2858.10 balance.
+  assert.equal(session.game.core.cash, 2870.13);
+  assert.equal(session.game.generations.active.id, 4);
   const encoded = formal.write(session);
-  assert.equal(hash(encoded), '12b0e74dfc38dc2a50ae0dd30b19a62e835c13f7ade660fc20e75d2f1d7da931',
+  assert.equal(hash(encoded), '148fb3fd36e89ef260e5464073c06b38447006a93f20333743397c032af01c9e',
     'the full export from the 100-year comparison career');
   const restored = formal.read(encoded);
   assert.equal(formal.write(restored), encoded);
