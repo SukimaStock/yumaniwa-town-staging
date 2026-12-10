@@ -145,14 +145,14 @@ export function registerDialogueCommit(name) {
       event.kind === 'dialogue' && event.id === expected), dialogueId, {polling:25});
     const published = await trace(page);
     const dialogue = {kind:'dialogue', before:month - 1, month, id:dialogueId, text:dialogueText};
-    assert.deepEqual(published.filter(event => event.kind === 'dialogue'), [dialogue]);
-    assert.equal(published.at(-1).kind, 'dialogue');
-    assert.equal(published.at(-2).kind, 'write');
+    assert.deepEqual(published, [
+      rejected[0], {kind:'write', raw:before.raw}, {kind:'write', raw:rejected[0].candidate}, dialogue
+    ]);
     const committed = await disk(page);
     assert.equal(committed.raw, published.at(-2).raw);
     assert.equal(committed.raw, rejected[0].candidate);
     assert.equal((await snapshot(page)).core.month, month);
-    assert.equal(committed.revision, before.revision + published.filter(event => event.kind === 'write').length);
+    assert.equal(committed.revision, before.revision + 2);
 
     for (let step = 0; step < 15 && !await notice.isVisible(); step++) {
       await page.clock.runFor(100);
