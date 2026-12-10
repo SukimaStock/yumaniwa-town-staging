@@ -1,0 +1,75 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c97d1d7b2e7cb3aef8cf5cf5a57eebfc40c4eee1cc8ccb082c22411989869b5a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-flavor-map-lab-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Add isolated AmberTime flavor map comparison lab.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "569a751fe4ebd47ff0e2a9bb2c3730c2da1e0c50",
+    "canonicalSources": [
+      "works/ambertime/v69/game.js",
+      "works/ambertime/index.html",
+      "works/ambertime/room-scene.css",
+      "works/ambertime/AGENTS.md",
+      "EXPRESSION-AUDIT.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-flavor-map-lab-20261210/r0.lock.json",
+      "works/ambertime/design/flavor-map/index.html",
+      "works/ambertime/design/flavor-map/model.mjs",
+      "works/ambertime/design/flavor-map/app.mjs",
+      "works/ambertime/design/flavor-map/verify.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/v69/**",
+      "works/ambertime/index.html"
+    ],
+    "expectedChanges": [
+      "Standalone in-memory design lab under the existing AmberTime work.",
+      "Reuse exact v69 flavor formulas and palette; compare two fixed-axis maps, select and repeat samples, and simulate result and cask selection without touching real saves."
+    ],
+    "ownerDecisions": [
+      "2026-12-10: Author requested a pixel-art lab with intended integration into the main game, not a main-game change."
+    ],
+    "rulesApplied": [
+      "Internal design lab, not a new registered work. Existing game, storage, town and lifecycle remain unchanged."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Model and point selection, overlapping samples, compact result screen, keyboard and touch, mobile physical rendering."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only the isolated lab PR.",
+    "outOfScope": [
+      "Main game integration, save migration, Production, shared LAB registry and new work identity."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari and author visual acceptance."
+    ]
+  }
+}
