@@ -10402,7 +10402,9 @@ function createMarketUI({ document: doc, model: D2, state, art, icon: icon2 = ""
     cancel();
     geometry();
   }).observe(sceneRoot, { attributes: true, attributeFilter: ["data-viewport"] });
-  return { update, consume, cancel, showIssue, get presentingDispatch() { return dispatchToken !== null; }, requestShopReveal(id) { revealShop = id; }, reset: reset2, diagnostics: () => ({ visible, selected, portion: portion2, order: [...order2], anchor: anchor2 ? { ...anchor2 } : null, editing: editing ? { ...editing } : null, motions: motions.size, scrollTasks: scrollTasks.size, feedback: feedback.map((x) => ({ ...x })) }) };
+  return { update, consume, cancel, showIssue,
+    get canSwipeStage() { return visible && !editing && !departmentBusy && !dispatchToken && priceSelection === null; },
+    swipeStage: onStageChange, get presentingDispatch() { return dispatchToken !== null; }, requestShopReveal(id) { revealShop = id; }, reset: reset2, diagnostics: () => ({ visible, selected, portion: portion2, order: [...order2], anchor: anchor2 ? { ...anchor2 } : null, editing: editing ? { ...editing } : null, motions: motions.size, scrollTasks: scrollTasks.size, feedback: feedback.map((x) => ({ ...x })) }) };
 }
 
 // run18/src/ambertime/m0-observation.mjs
@@ -12425,6 +12427,52 @@ function moved(a, b) {
 }
 function canScroll(top, height, client, delta2) {
   return delta2 < 0 ? top < height - client - 1 : delta2 > 0 ? top > 0 : false;
+}
+// One touch owns at most one navigation action. Leave native edge gestures and
+// the map, still, shelves and ordinary buttons with their existing handlers.
+function installNavigationSwipes(doc, win, begin) {
+  let tracking = null, swallowClick = false;
+  const reset = () => { tracking = null; swallowClick = false; };
+  doc.addEventListener("pointerdown", e => {
+    if (e.isPrimary === false) {
+      if (tracking) swallowClick = true;
+      tracking = null;
+      return;
+    }
+    reset();
+    if (e.pointerType !== "touch" || e.clientX < 24 || e.clientX > win.innerWidth - 24 ||
+        (win.visualViewport?.scale ?? 1) > 1.01) return;
+    const navigate = begin(e);
+    if (navigate) tracking = {id:e.pointerId, x:e.clientX, y:e.clientY, navigate, vertical:false};
+  }, true);
+  const observe = e => {
+    if (!tracking || tracking.id !== e.pointerId) return;
+    const dx = Math.abs(e.clientX - tracking.x), dy = Math.abs(e.clientY - tracking.y);
+    if (Math.hypot(dx, dy) > 10) swallowClick = true;
+    if (dy > 12 && dy > dx) tracking.vertical = true;
+  };
+  doc.addEventListener("pointermove", observe, true);
+  doc.addEventListener("pointerup", e => {
+    if (!tracking || tracking.id !== e.pointerId) return;
+    observe(e);
+    const {x, y, navigate, vertical} = tracking;
+    tracking = null;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    if (!vertical && Math.abs(dx) >= 40 && Math.abs(dx) >= 1.6 * Math.abs(dy))
+      navigate(dx < 0 ? 1 : -1);
+  }, true);
+  doc.addEventListener("pointercancel", e => {
+    if (tracking?.id === e.pointerId) { tracking = null; swallowClick = true; }
+  }, true);
+  doc.addEventListener("click", e => {
+    if (!swallowClick || !e.detail) return;
+    swallowClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  win.addEventListener("blur", reset);
+  win.addEventListener("pagehide", reset);
+  doc.addEventListener("visibilitychange", reset);
 }
 function installSceneInput(root2, dialog, onDrag = () => {
 }) {
@@ -19691,7 +19739,14 @@ function createRecallPlayer({ document: document2, window: window2 = globalThis,
       start();
     }
   }
-  return { open, close, isOpen: () => dialog.open };
+  return { open, close, isOpen: () => dialog.open, beginPictureSwipe(target) {
+    if (!dialog.open || finishing || dialog.hasAttribute("data-intro") ||
+        !target.closest(".at-recall-picture,.keepsake-package,.at-keepsake canvas")) return null;
+    const view = playing[index];
+    return delta => {
+      if (playing[index] === view && !dialog.hasAttribute("data-intro")) moveCut(delta);
+    };
+  } };
 }
 
 // run18/src/ambertime/shop-app.mjs
@@ -23968,6 +24023,38 @@ $2("room-feedback").addEventListener("click", () => {
     warehouseRoom.select(roomFeedback.caskId);
     openModal("inspect", warehouseRoom.selectedId);
   }
+});
+let roomSwipeMoving = false;
+function navigationAvailable() {
+  return sessionActive && game && (preview || canSave) && !scene2.root.inert &&
+    !versionedStorage.pending && !lifecycleParked && !lifecycleChecking && !document.hidden &&
+    !roomSwipeMoving && !modal && !m0.isOpen && !document.querySelector("dialog[open]") &&
+    !marketEditing && !marketUI.presentingDispatch && !countdown.active &&
+    !game.decisions.length && !game.trade.offer && generationState()?.phase !== "review" &&
+    !scene2.isDistillCompletion(game.core.spirit?.id);
+}
+installNavigationSwipes(document, window, e => {
+  if (recallScenePlayer.isOpen()) {
+    return !versionedStorage.pending && recallScenePlayer.beginPictureSwipe(e.target);
+  }
+  if (!navigationAvailable()) return null;
+  if (e.target.closest("#market-board .market-stage-switch")) {
+    if (!marketUI.canSwipeStage) return null;
+    const stage = currentSalesStage();
+    return delta => {
+      if (navigationAvailable() && marketUI.canSwipeStage && stage === currentSalesStage())
+        marketUI.swipeStage(delta);
+    };
+  }
+  if (!e.target.closest("#room-nav") && e.target !== scene2.canvas) return null;
+  const startRoom = room;
+  return async delta => {
+    if (!navigationAvailable() || room !== startRoom) return;
+    const rooms = prologueRooms(game), next = rooms[rooms.indexOf(room) + delta];
+    if (!next) return;
+    roomSwipeMoving = true;
+    try { await selectRoom(next); } finally { roomSwipeMoving = false; }
+  };
 });
 $2("room-nav").addEventListener("click", (e) => {
   const b = e.target.closest("[data-room]");
