@@ -12773,6 +12773,39 @@ function planWarehouseMouse(motion, shelf, start) {
   const gap = integer(4500, 12500);
   return { segments, start, end: time, nextStart: time + gap, row, y, clipLeft, clipRight };
 }
+// Coordinates are in the same native pixels as paintWarehouseMouse.
+function warehouseMouseHit(mouse, point, padding = 2) {
+  if (!mouse?.visible) return false;
+  const { x, y, direction, clipLeft, clipRight } = mouse;
+  const left = Math.max(clipLeft, x + (direction === 1 ? -3 : -1));
+  const right = Math.min(clipRight, x + (direction === 1 ? 1 : 3));
+  const px = point.x / 3, py = point.y / 3;
+  return left <= right && px >= Math.max(clipLeft, left - padding) && px < Math.min(clipRight, right + padding) + 1
+    && py >= y - padding && py < y + 3 + padding;
+}
+function startWarehouseMouseEscape(motion, mouse, now) {
+  if (motion.escape || !mouse?.visible) return;
+  const direction = mouse.x - mouse.clipLeft < mouse.clipRight - mouse.x ? -1 : 1;
+  const x = direction === mouse.direction ? mouse.x : mouse.x - 3 * mouse.direction;
+  const exit = direction === 1 ? mouse.clipRight + 4 : mouse.clipLeft - 4;
+  const stepMs = 19;
+  const end = now + 300 + Math.abs(exit - x) * stepMs;
+  motion.escape = { mouse, now, x, direction, stepMs, end, returnAt: end + motion.integer(20000, 40000) };
+}
+function sampleWarehouseMouseEscape(escape, now) {
+  const { mouse, x, direction, stepMs, end, returnAt } = escape;
+  const t = Math.max(0, now - escape.now);
+  if (now >= end) return { visible: false, nextMs: Math.max(1, returnAt - now) };
+  if (t >= 300) {
+    const traveled = Math.floor((t - 300) / stepMs);
+    return { ...mouse, x: x + traveled * direction, direction, pose: "flee", headBob: 0,
+      step: traveled % 2, tailDrop: traveled % 2, nextMs: stepMs - (t - 300) % stepMs };
+  }
+  // Five pixel positions on the way up, a held startled pose, then a low landing.
+  const lift = t < 150 ? Math.min(4, Math.floor(t / 30)) : t < 230 ? 4 : Math.max(0, 4 - Math.floor((t - 230) / 10));
+  const nextMs = t < 150 ? 30 - t % 30 : t < 230 ? 230 - t : t < 270 ? 10 - (t - 230) % 10 : 300 - t;
+  return { ...mouse, y: mouse.y - lift, pose: t < 270 ? "startled" : "land", nextMs };
+}
 function sampleWarehouseMouse(elapsed, shelf, motion) {
   if (!shelf?.rails?.length) return { visible: false, nextMs: null };
   const geometry = [shelf.x, shelf.w, ...shelf.rails].join(":");
@@ -12928,6 +12961,22 @@ var CanvasScene = class {
       this.pressed = hit?.key;
       this.queue();
     });
+    // installSceneInput filters drags and multitouch before this capture listener.
+    this.root.addEventListener("click", (e) => {
+      if (!e.detail || e.button !== 0 || this.view?.room !== "warehouse" || this.view.mapBackdrop ||
+          this.suspended || this.root.inert || document.hidden || this.reducedMotion.matches ||
+          document.querySelector("dialog[open]") || this.warehouseMouseMotion.escape) return;
+      const map = $("m0-observation");
+      if (map && !map.hidden && map.dataset.mode !== "closed") return;
+      const cask = e.target.closest?.("[data-cask-id]");
+      if (e.target !== this.canvas && e.target !== this.root && !cask) return;
+      // Only the little silhouette itself takes precedence over a cask button.
+      if (!warehouseMouseHit(this.warehouseMouse, toLogical(this.viewport, e.clientX, e.clientY), cask ? 0 : 2)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      startWarehouseMouseEscape(this.warehouseMouseMotion, this.warehouseMouse, performance.now());
+      this.queue();
+    }, true);
     for (const event2 of ["pointerup", "pointercancel", "focusin", "focusout"]) this.root.addEventListener(event2, () => {
       if (event2.startsWith("pointer")) this.pressed = null;
       this.queue();
@@ -13484,6 +13533,13 @@ var CanvasScene = class {
     }
     if (this.warehouseMouseLast !== null) this.warehouseMouseElapsed += Math.max(0, now - this.warehouseMouseLast);
     this.warehouseMouseLast = now;
+    const motion = this.warehouseMouseMotion;
+    if (motion.escape) {
+      if (now < motion.escape.returnAt) return sampleWarehouseMouseEscape(motion.escape, now);
+      motion.escape = null;
+      motion.plan = null;
+      motion.nextStart = this.warehouseMouseElapsed;
+    }
     return sampleWarehouseMouse(this.warehouseMouseElapsed, this.layout.shelf, this.warehouseMouseMotion);
   }
   paintWarehouseMouse(mouse) {
@@ -13495,7 +13551,14 @@ var CanvasScene = class {
     const face = pose === "sit" ? "#d8ceb8" : "#d9d0bc";
     const body = step === 0 ? "#a9a39c" : "#b2aca5";
     const tail = pose === "sit" ? "#b98f88" : "#c29a91";
-    const dots = [
+    const dots = pose === "startled" ? [
+      [x - 1, y, ear], [x + 1, y, ear], [x, y + 1, face], [x - d, y + 2, body],
+      [x - 2 * d, y + 2, body], [x - 3 * d, y + 1, tail], [x - 4 * d, y, tail],
+      [x + d, y + 2, face], [x - 3 * d, y + 3, body]
+    ] : pose === "land" ? [
+      [x - 1, y + 1, ear], [x + 1, y + 1, ear], [x, y + 2, face],
+      [x - d, y + 2, body], [x - 2 * d, y + 2, body], [x - 3 * d, y + 2, tail]
+    ] : [
       [x - 1, y + headBob, ear],
       [x + 1, y + headBob, ear],
       [x, y + 1 + headBob, face],
