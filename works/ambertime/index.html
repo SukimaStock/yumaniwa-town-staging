@@ -1017,10 +1017,23 @@ body[data-room] #hero .objects::after{content:none}
 #action-dialog.daily-map #dialog-body .map-shop-report header{min-height:0}
 
 /* One completed-spirit readout directly above the existing cask choices. */
+#action-dialog #dialog-body .fm-line{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#action-dialog #dialog-body .fm-line button{min-width:44px;min-height:42px;padding:2px 4px;width:auto}
+#action-dialog #dialog-body .fm-toggle button{flex:1;padding-inline:0}
+#action-dialog #dialog-body .fm-toggle button[aria-pressed=true]{border-color:var(--at-selected)}
+#action-dialog #dialog-body button[data-action=map-open]{display:block;width:100%;padding:0 3px}
+#flavor-plot{display:block;width:100%;height:clamp(90px,calc(100dvh - 468px),180px);image-rendering:pixelated;touch-action:manipulation;margin-block:3px}
+#action-dialog[data-kind=fill] #flavor-plot{height:clamp(66px,calc(100dvh - 505px),144px)}
+#action-dialog[data-kind=flavor-map] #dialog-actions:has([data-action=map-use]){grid-template-columns:minmax(0,1fr) max-content}
+#action-dialog[data-kind=flavor-map] #dialog-actions [data-action=map-use]+button{grid-column:auto}
+#action-dialog[data-kind=fill]:has(#dialog-context:not([hidden])) #flavor-plot{height:clamp(66px,calc(100dvh - 303px - 10 * var(--uniform-line-height,30px)),132px)}
+#action-dialog .fm-info{display:flex;align-items:center;gap:9px}
+#action-dialog .fm-info svg{width:36px;height:33px;flex:none}
+#action-dialog[data-kind=flavor-map] summary{cursor:pointer;padding:6px 0}
 #action-dialog[data-kind=fill] #dialog-body .fill-volume{margin:0 0 6px;text-align:left}
-#action-dialog[data-kind=fill] .fill-result-axis{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:6px}
-#action-dialog[data-kind=fill] .fill-result-meter{display:block;height:9px;background:#414644}
-#action-dialog[data-kind=fill] .fill-result-meter i{display:block;height:100%;background:#c8b77e}
+#action-dialog:is([data-kind=fill],[data-kind=flavor-map]) .fill-result-axis{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:6px}
+#action-dialog:is([data-kind=fill],[data-kind=flavor-map]) .fill-result-meter{display:block;height:9px;background:#414644}
+#action-dialog:is([data-kind=fill],[data-kind=flavor-map]) .fill-result-meter i{display:block;height:100%;background:#c8b77e}
 #action-dialog[data-kind=fill] #dialog-body .fill-result-phrase{margin:6px 0;display:flex;align-items:flex-start;gap:6px}
 #action-dialog[data-kind=fill] .fill-flavor-mark{display:inline-block;flex:none;width:12px;height:12px;margin-top:6px}
 #action-dialog[data-kind=fill] #dialog-body .fill-heading{margin:9px 0 6px}
@@ -1955,7 +1968,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=quiet-notices-20261210"></script>
+<script src="./v69/game.js?rev=flavor-map-20261210"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
