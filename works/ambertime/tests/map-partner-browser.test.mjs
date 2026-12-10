@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {naturalDeliveryFixture} from './regional-delivery-helpers.mjs';
+import {serveComponentFile, withComponentBrowser} from './map-browser-runtime.mjs';
 const enabled=!!process.env.AMBER_BROWSER_MODULE;
 const sizes=[[360,568],[375,620],[390,680],[430,740]];
 async function assertHeader(page){
@@ -37,23 +37,20 @@ window.addEventListener('resize',()=>{resize();render();});render();m0.open();
 window.mapHarness={snapshot:()=>structuredClone(s),view:()=>structuredClone(view),ui,m0,inspected,failSave:value=>failSave=value,open:()=>m0.open()};document.documentElement.dataset.harnessReady='true';
 </script></body></html>`;
 
-test('actual M0 and market components: six viewpoints, natural regional selection and delivery on four phones',{skip:!enabled,timeout:180000},async()=>{
+test('actual M0 and market components: six viewpoints, natural regional selection and delivery on four phones',{skip:!enabled,timeout:180000},async t=>{
  const root=path.resolve(fileURLToPath(new URL('../../../',import.meta.url))),fixtures=new Map([3,6].map(seed=>[seed,naturalDeliveryFixture(seed)]));
  const server=createServer(async(req,res)=>{try{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/__map_harness__'){res.setHeader('Content-Type','text/html');res.end(html);return;}
   if(url.pathname==='/__fixture__'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(fixtures.get(Number(url.searchParams.get('seed')))));return;}
-  const filename=path.resolve(root,'.'+decodeURIComponent(url.pathname));if(!filename.startsWith(root+path.sep))throw Error('path');
-  res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf'})[path.extname(filename)]??'application/octet-stream');res.end(await readFile(filename));
+  await serveComponentFile(root,url.pathname,res);
  }catch{res.writeHead(404);res.end();}});
- let browser;
- try{
-  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
-  const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);
-  browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--disable-gpu']});
-  for(const seed of [3,6]){
-   const context=await browser.newContext({viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto('http://127.0.0.1:'+server.address().port+'/__map_harness__?seed='+seed);await page.waitForFunction(()=>document.documentElement.dataset.harnessReady==='true');
+ await withComponentBrowser(t,server,async(origin,withPage)=>{
+  for(const seed of [3,6])await withPage('seed '+seed,{
+   viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'
+  },async(page,errors)=>{
+   await page.goto(origin+'/__map_harness__?seed='+seed);
+   await page.waitForFunction(()=>document.documentElement.dataset.harnessReady==='true');
    const initial=await page.evaluate(()=>window.mapHarness.snapshot());
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
@@ -90,7 +87,7 @@ test('actual M0 and market components: six viewpoints, natural regional selectio
    await page.evaluate(()=>window.mapHarness.failSave(true));await page.locator('[data-market-confirm="deliver"]').click();assert.deepEqual(await page.evaluate(()=>window.mapHarness.snapshot()),reserved,'failed test storage does not publish delivery');
    await page.evaluate(()=>window.mapHarness.failSave(false));await page.locator('[data-market-confirm="deliver"]').click();
    const delivered=await page.evaluate(()=>window.mapHarness.snapshot());assert.equal(delivered.regionalDeliveries.recentReceipts.at(-1).count,5);assert.equal(delivered.regionalDeliveries.recentReceipts.at(-1).customerSales,null);
-   await page.evaluate(()=>window.mapHarness.open());assert.equal(await page.locator('.m0-stage').inputValue(),'4');assert.equal((await page.evaluate(()=>window.mapHarness.view())).selectedShop,'trial-region-desk');assert.deepEqual(errors,[]);await context.close();
-  }
- }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+   await page.evaluate(()=>window.mapHarness.open());assert.equal(await page.locator('.m0-stage').inputValue(),'4');assert.equal((await page.evaluate(()=>window.mapHarness.view())).selectedShop,'trial-region-desk');assert.deepEqual(errors,[]);
+  });
+ });
 });

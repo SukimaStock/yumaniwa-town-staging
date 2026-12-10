@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "044545387d814fa7dd4ab1f34a0ad0d6e17eecaf403d7da649cbff0e8e6d117f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa-font-browser-20261210",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restore AmberTime v69 Misaki Gothic after an intermittent fetch failure and stabilize targeted browser regressions",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "8dd3ba68987c47f5fd62e1d46394f4c29171fbea",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa-font-browser-20261210/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-delivery.mjs",
+      "works/ambertime/tests/font-uniform.test.mjs",
+      "works/ambertime/tests/staff-access-browser.test.mjs",
+      "works/ambertime/tests/v69-update2-stage4.test.mjs",
+      "works/ambertime/tests/v69-cask-detail-browser.test.mjs",
+      "works/ambertime/tests/map-partner-browser.test.mjs",
+      "works/ambertime/tests/map-scenery-browser.test.mjs",
+      "works/ambertime/tests/world-network-browser.test.mjs",
+      "works/ambertime/tests/map-browser-runtime.mjs",
+      "works/ambertime/recall-canvas-lab/browser.test.mjs",
+      "works/ambertime/recall-canvas-lab/REPORT.md"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/formal-storage.mjs",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/v69/debug-fixtures.mjs"
+    ],
+    "expectedChanges": [
+      "Retry the existing local Misaki font at most twice with a fresh URL after failures, and redraw through the existing font state signal. Advance the bundle cache identity and its delivery verification digest.",
+      "Verify font request, actual Canvas output and state preservation. Stabilize the three v69 workflows by observing completion. Run legacy map Chromium contexts in normal multi-process mode and make the Canvas Lab serving requirements reproducible."
+    ],
+    "ownerDecisions": [
+      "2026-12-10 author approved AmberTime QA phases 1 and 2, with Staging merge only for accepted changes."
+    ],
+    "rulesApplied": [
+      "Keep product changes limited to the font loader and its bundle cache identity. Preserve assertions, production debug restrictions, existing formal model, serialization and frozen evidence."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare baseline and candidate full suites, repeat targeted Chromium scenarios, check 20 or more staff transitions and verify protected model and storage. Verify deployed JS and HTML after Staging merge."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, game features, balance, model, save and CI changes, legacy VM migration and full Lab reorganization"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}

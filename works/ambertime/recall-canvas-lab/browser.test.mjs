@@ -1,20 +1,33 @@
 // Optional real-browser checks; skipped explicitly when no browser is supplied.
-// Run a static server at repository root and set AMBER_H4_URL if not port 8765.
+// Starts a loopback server for this checkout unless AMBER_H4_URL is supplied.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
 import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {serveComponentFile, withComponentBrowser} from '../tests/map-browser-runtime.mjs';
+
 const enabled=!!process.env.AMBER_BROWSER_MODULE;
-test('H4 proposal phone layouts, unchanged captions, navigation and reduced motion',{skip:!enabled,timeout:120000},async()=>{
- const {chromium}=await import(process.env.AMBER_BROWSER_MODULE);
- const browser=await chromium.launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox']});
- const url=process.env.AMBER_H4_URL??'http://127.0.0.1:8765/works/ambertime/recall-canvas-lab/';
+test('H4 proposal phone layouts, unchanged captions, navigation and reduced motion',{skip:!enabled,timeout:120000},async t=>{
+ const externalUrl=process.env.AMBER_H4_URL;
+ const root=resolve(fileURLToPath(new URL('../../../',import.meta.url)));
+ const server=externalUrl ? null : createServer(async(req,res)=>{
+  try{
+   await serveComponentFile(root,new URL(req.url,'http://localhost').pathname,res);
+  }catch{res.writeHead(404).end();}
+ });
  const screenshots=process.env.AMBER_H4_SCREENSHOTS;
  if(screenshots)await mkdir(screenshots,{recursive:true});
- try{
-  for(const [width,height] of [[320,568],[360,568],[375,620],[390,680],[430,740]])for(const motion of ['reduce','no-preference']){
-   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:motion});
-   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+ await withComponentBrowser(t,server,async(origin,withPage)=>{
+  const url=externalUrl??origin+'/works/ambertime/recall-canvas-lab/';
+  for(const [width,height] of [[320,568],[360,568],[375,620],[390,680],[430,740]])for(const motion of ['reduce','no-preference'])await withPage(`${width}×${height}, ${motion}`,{
+   viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:motion
+  },async(page,errors)=>{
+   const response=await page.goto(url);
+   assert.equal(response?.ok(),true,'Lab HTML is available at '+url);
+   await page.locator('#example option[value="0"]').waitFor({state:'attached'});
+   await page.evaluate(()=>document.fonts.ready);
    await page.locator('#width').selectOption(String(width));
    await page.locator('#proposed').tap();
    for(let i=0;i<4;i++){
@@ -34,7 +47,6 @@ test('H4 proposal phone layouts, unchanged captions, navigation and reduced moti
    for(let i=0;i<3;i++)await page.locator('#next').tap();
    assert.equal(await page.locator('#next').innerText(),'次の代へ');await page.locator('#next').tap();
    assert.equal(await page.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);
-   await context.close();
-  }
- }finally{await browser.close();}
+  });
+ });
 });

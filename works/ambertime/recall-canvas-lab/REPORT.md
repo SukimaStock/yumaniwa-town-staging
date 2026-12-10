@@ -77,7 +77,7 @@ python -m http.server 8765
 - 独立レビューで地域描画の意味とbaseline CSS混入を指摘し修正。視覚採用・実機確認は未完了。
 - 表現監査6点：新規の情緒的コピー・分析見出し・意味を書き換える文を再生面に追加せず、一文と必要な年月・操作を維持。装飾的な追加専用絵は作っていない。
 
-ブラウザー検査の実行例（別ターミナルで上記HTTP serverを起動）：
+リポジトリのルートから次のコマンドで回想Canvas Labのブラウザー検査を実行する。Node.js、Playwrightのモジュール、Chromiumを用意する。検査は空いているポートのローカルHTTPサーバーが起動してから始まり、終了時にブラウザーとサーバーを閉じる。別のサーバーを使う場合は、起動後にLabのURLを `AMBER_H4_URL` で指定する。スクリーンショットの保存先 `AMBER_H4_SCREENSHOTS` は任意。
 
 ```sh
 AMBER_BROWSER_MODULE=/absolute/path/playwright/index.mjs \

@@ -8,13 +8,21 @@ const origin = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambert
 const saveKey = 'sukimastock.local-ambertime.main.v69';
 const mime = {html:'text/html', js:'text/javascript', mjs:'text/javascript', wav:'audio/wav', png:'image/png', ttf:'font/ttf'};
 const browserCheck = {skip: !process.env.AMBER_BROWSER_MODULE, timeout: 70000};
+const staff = {
+  distill: {panel:'staff-panel', label:'蒸留担当者', toggle:'distill-delegate', hire:'staff-hire'},
+  bottling: {panel:'bottler-panel', label:'ビン詰め担当者', toggle:'bottling-toggle', hire:'bottling-staff-hire'},
+  supply: {panel:'supply-staff-panel', label:'補充担当者', toggle:'auto-supply-toggle', hire:'hire-auto-supply-staff'}
+};
 
 async function withStaff(room, job, check) {
   const engine = process.env.AMBER_STAGE4_ENGINE ?? 'chromium';
   const browsers = await import(process.env.AMBER_BROWSER_MODULE);
   const browser = await browsers[engine].launch({executablePath:process.env.AMBER_BROWSER_EXECUTABLE || undefined});
+  const errors = [];
+  let page, readRecord, stage = 'loading the session';
   try {
-    const page = await browser.newPage({viewport:{width:390,height:680},hasTouch:true});
+    page = await browser.newPage({viewport:{width:390,height:680},hasTouch:true});
+    page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(10000);
     const cases = await readFile(new URL('v69/preview-cases-a.js',root),'utf8');
     const fixture = room === 'sales' ? 'pair-origin' : 'national-successor';
@@ -43,16 +51,19 @@ async function withStaff(room, job, check) {
       await tap('#entry-continue');
       await page.locator('#open-ledger').waitFor();
       if (await action('map-continue').isVisible()) await action('map-continue').tap();
-      await tap('[data-room="'+room+'"]:visible');
+      await panel.waitFor({state:'hidden'});
+      const tab = page.locator('#room-nav [data-room="'+room+'"]');
+      if (await tab.getAttribute('aria-pressed')!=='true') await tab.tap();
+      await page.waitForFunction(({room,label})=>{
+        const scene = document.querySelector('#scene-root');
+        const icon = document.querySelector('#open-staff-panel');
+        const nav = document.querySelector('#room-nav [data-room="'+room+'"]');
+        return scene.dataset.room===room && document.body.dataset.room===room &&
+          nav.getAttribute('aria-pressed')==='true' && icon.textContent.includes(label);
+      },{room,label:staff[job].label});
       await tap('#open-staff-panel');
     }
-    await page.goto(origin);
-    await enter();
-    assert.equal(await panel.locator('[role="switch"]').count(),0);
-    await action('staff-opportunity-hire').tap();
-    const toggle = {distill:'distill-delegate', bottling:'bottling-toggle', supply:'auto-supply-toggle'}[job];
-    await checked(toggle,false);
-    async function readRecord() {
+    readRecord = async () => {
       return page.evaluate(async key=>{
         const db = await new Promise((resolve,reject)=>{
           const open = indexedDB.open('sukimastock.ambertime:'+location.pathname);
@@ -67,7 +78,25 @@ async function withStaff(room, job, check) {
           });
         } finally {db.close();}
       },saveKey);
-    }
+    };
+    await page.goto(origin);
+    await enter();
+    stage = 'opening the offer for '+job;
+    const {panel:kind,toggle,hire} = staff[job];
+    await page.locator('#action-dialog[open][data-kind="staff-opportunity"]').waitFor();
+    assert.equal(await panel.locator('[role="switch"]').count(),0);
+    const hireButton = panel.locator('[data-action="staff-opportunity-hire"][data-id="'+job+'"]');
+    stage = 'accepting the offer for '+job;
+    await hireButton.tap();
+    stage = 'waiting for the committed hire and '+kind;
+    // The app replaces the offer with this panel only after saving the hire.
+    await page.locator('#action-dialog[open][data-kind="'+kind+'"]').waitFor();
+    const hired = JSON.parse(await readRecord()).game;
+    assert.equal(hired.operations.at(-1).key,hire);
+    const employment = {distill:hired.staff, bottling:hired.staffProgression?.bottling, supply:hired.autoSupply?.staff};
+    assert.equal(employment[job]?.hired,true);
+    stage = 'waiting for the delegation control';
+    await checked(toggle,false);
     async function failedToggleRetainsState(on) {
       const before=await readRecord();
       await page.evaluate(()=>{
@@ -84,7 +113,27 @@ async function withStaff(room, job, check) {
       await enter();
       await checked(toggle,on);
     }
+    stage = 'working with '+kind;
     await check({page,panel,action,tap,checked,toggle,readRecord,failedToggleRetainsState});
+  } catch (error) {
+    const view = await page?.evaluate(()=>{
+      const dialog = document.querySelector('#action-dialog');
+      return {
+        room:document.body.dataset.room, phase:document.body.dataset.phase,
+        open:dialog?.open, panel:dialog?.dataset.kind,
+        controls:[...dialog?.querySelectorAll('button') ?? []].map(button=>({
+          action:button.dataset.action,id:button.dataset.id,disabled:button.disabled
+        })),
+        status:document.querySelector('#save-status')?.textContent,
+        notice:document.querySelector('#storage-notice')?.textContent
+      };
+    }).catch(()=>null);
+    const record = await readRecord?.().then(text=>{
+      const game = JSON.parse(text).game;
+      return {month:game.core.month,lastAction:game.operations.at(-1)?.key,phase:game.still.phase,
+        reservation:game.usual.reservation?.status ?? null};
+    }).catch(()=>null);
+    throw new Error(`${stage}: ${error.message}\n${JSON.stringify({view,record,errors})}`,{cause:error});
   } finally {await browser.close();}
 }
 
@@ -139,9 +188,16 @@ for (const [mode,stopAfter] of [['once',false],['continuous',false],['continuous
       await action('staff-mode').filter({hasText:mode==='once'?'今回だけ':'続ける'}).tap();
       await action(toggle).tap();
       await checked(toggle,true);
+      const queued=JSON.parse(await readRecord()).game.usual.reservation;
+      assert.equal(queued.status,'queued');
+      assert.equal(queued.mode ?? 'once',mode);
       await action('cancel').tap();
       await tap('#toggle-time');
       await page.waitForFunction(()=>document.body.dataset.phase==='distilling',null,{timeout:30000});
+      const active=JSON.parse(await readRecord()).game;
+      assert.equal(active.still.phase,'distilling');
+      assert.equal(active.usual.reservation.status,'active');
+      assert.equal(active.usual.reservation.mode ?? 'once',mode);
       await tap('#open-staff-panel');
       await checked(toggle,true);
       if (stopAfter) {
