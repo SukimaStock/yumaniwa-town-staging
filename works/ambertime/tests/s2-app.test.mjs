@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {registerRollbackFill} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -65,12 +66,7 @@ test('clock mutation uses committed before and publishes facts only after succes
  assert.equal(h.run('saveCandidate(next,false,0,writer)'),true);assert.equal(h.passedBefore(),h.before);assert.equal(h.context.recentLedger.tag,'after');
  assert.equal(h.context.committedSession.game,h.after);assert.equal(h.context.committedSession.recentLedger,h.context.recentLedger);
 });
-test('quota or conflict failure restores game, slots and facts together',()=>{
- for(const message of ['quota','conflict']){
-  const h=savingHarness();h.context.game=h.after;h.context.next=h.after;h.context.writer=()=>{throw Error(message);};
-  assert.equal(h.run('saveCandidate(next,false,0,writer)'),false);assert.equal(h.context.game,h.before);assert.equal(h.context.recentLedger,h.facts);assert.deepEqual(json(h.context.caskSlots),[37,null,null,null]);assert.equal(h.context.lastSavedText,'old');assert.equal(h.context.canSave,false);assert.equal(h.context.runtimeHalted,true);
- }
-});
+registerRollbackFill('quota or conflict failure restores game, slots and facts together');
 test('preview advances facts from committed state without storage writes',()=>{
  const h=savingHarness();h.context.preview=true;h.context.game=h.after;
  assert.equal(h.run('save()'),true);assert.equal(h.passedBefore(),h.before);assert.equal(h.context.recentLedger.tag,'after');assert.equal(h.writes(),0);

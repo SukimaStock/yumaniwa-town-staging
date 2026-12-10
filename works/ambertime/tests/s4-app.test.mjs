@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {registerRollbackClock} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -63,13 +64,7 @@ test('history is published only after the same candidate write as game and noteb
  h.context.writer=(_s,_k,expected,text)=>{assert.equal(expected,'old');assert.equal(h.context.historyRecord,h.facts);assert.equal(h.context.recallRecord.tag,'recall');assert.equal(JSON.parse(text).recallRecord.tag,'next-recall');assert.equal(JSON.parse(text).historyRecord.events[1].id,'release:1');};
  assert.equal(h.run('saveCandidate(next,false,0,writer)'),true);assert.deepEqual(json(h.context.historyRecord.events.map(e=>e.id)),['founding','release:1']);assert.equal(h.context.committedSession.historyRecord,h.context.historyRecord);assert.equal(h.context.recallRecord.tag,'next-recall');assert.equal(h.context.committedSession.recallRecord,h.context.recallRecord);
 });
-test('quota and conflict rollback restore history with game, slots, notebook and clock',()=>{
- for(const code of ['QuotaExceededError','conflict']){
-  const h=savingHarness();h.context.game=h.after;h.context.next=h.after;h.context.elapsed=100;
-  h.context.writer=()=>{throw Object.assign(Error(code),{code});};
-  assert.equal(h.run('saveCandidate(next,false,100,writer)'),false);assert.equal(h.context.game,h.before);assert.equal(h.context.historyRecord,h.facts);assert.equal(h.context.recallRecord.tag,'recall');assert.equal(h.context.pendingRecall,h.context.recallRecord);assert.equal(h.context.recallPreview,null);assert.equal(h.context.recentLedger.tag,'ledger');assert.equal(h.context.elapsed,0);assert.deepEqual(json(h.context.caskSlots),[37,null,null,null]);assert.equal(h.context.canSave,false);assert.equal(h.context.lastSavedText,'old');
- }
-});
+registerRollbackClock('quota and conflict rollback restore history with game, slots, notebook and clock');
 
 test('milestone sentences distinguish first release, age record, first contact and evidenced return',()=>{
  const region=NODES.find(r=>r.level!=='町');assert(region);
