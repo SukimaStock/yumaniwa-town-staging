@@ -80,14 +80,20 @@ test('first staff proposals, deferred keyboard hiring, fees and persisted employ
       await page.waitForFunction(kind=>amberPlacement.snapshot().staffProgression[kind].noticed,kind);
       for (const [width,height] of sizes) {
         await page.setViewportSize({width,height});
-        await page.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h,[width,height]);
+        // The browser can report its new dimensions before the scene applies
+        // them to the CSS variables used to position the open dialog.
+        await page.waitForFunction(([w,h])=>{
+          const viewport = JSON.parse(document.querySelector('#scene-root').dataset.viewport ?? 'null');
+          return innerWidth===w && innerHeight===h && viewport?.width===w && viewport?.height===h;
+        },[width,height]);
         const g = await dialog.evaluate(e=>{
           const box = e.getBoundingClientRect(), body = e.querySelector('#dialog-body');
           const actions = e.querySelector('#dialog-actions').getBoundingClientRect();
           const art = e.querySelector('svg.staff-portrait').getBoundingClientRect();
           return {box:box.toJSON(),overflow:body.scrollWidth-body.clientWidth,bottom:actions.bottom,art:[art.width,art.height]};
         });
-        assert.ok(g.box.x>=0 && g.box.y>=0 && g.box.right<=width && g.box.bottom<=height);
+        assert.ok(g.box.x>=0 && g.box.y>=0 && g.box.right<=width && g.box.bottom<=height,
+          `${kind} at ${width}×${height}: ${JSON.stringify(g.box)}`);
         assert.ok(g.overflow<=0);
         assert.ok(g.bottom<=height);
         assert.deepEqual(g.art,[48,72]);
