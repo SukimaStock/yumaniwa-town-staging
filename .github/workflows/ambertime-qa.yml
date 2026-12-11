@@ -1,0 +1,111 @@
+name: AmberTime QA
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Exact 40-character SHA of the selected Staging main commit"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ambertime-qa-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: AmberTime QA result
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve affected checks and verify candidate identity
+        id: selection
+        shell: bash
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          DISPATCH_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test "$DISPATCH_SHA" = "$CANDIDATE"
+            selection='{"tier":3,"reason":"manual-release-candidate"}'
+          else
+            release=false
+            if [[ "$SAME_REPO" == true && "$HEAD_BRANCH" == ambertime/release-candidate/* ]]; then
+              release=true
+            fi
+            selection="$(node works/ambertime/tests/ci/classify.mjs "$BASE" "$CANDIDATE" "$release")"
+          fi
+          tier="$(jq -er '.tier | select(. == 0 or . == 1 or . == 2 or . == 3)' <<<"$selection")"
+          reason="$(jq -er '.reason' <<<"$selection")"
+          printf 'tier=%s\n' "$tier" >> "$GITHUB_OUTPUT"
+          {
+            printf '## AmberTime scope\n\nSHA `%s` · Tier %s · %s\n\n' "$CANDIDATE" "$tier" "$reason"
+            if [[ "$tier" == 0 ]]; then
+              echo '対象外。AmberTime回帰検査の実行件数は0です。'
+            elif [[ "$tier" -lt 3 ]]; then
+              echo 'この変更の対象外となる上位Tierは未実行です。'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install pinned Node.js
+        if: steps.selection.outputs.tier != '0'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.24.0
+
+      - name: Install pinned Playwright and browsers
+        if: steps.selection.outputs.tier != '0'
+        shell: bash
+        env:
+          TIER: ${{ steps.selection.outputs.tier }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ambertime-browsers
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/ambertime-runtime"
+          npm install --prefix "$runtime" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          playwright="$runtime/node_modules/playwright-core"
+          browsers=(chromium)
+          if [[ "$TIER" == 3 ]]; then browsers+=(webkit); fi
+          node "$playwright/cli.js" install --with-deps "${browsers[@]}"
+          printf 'AMBER_BROWSER_MODULE=%s/index.mjs\n' "$playwright" >> "$GITHUB_ENV"
+
+      - name: Run mandatory inventory
+        if: steps.selection.outputs.tier != '0'
+        shell: bash
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+          TIER: ${{ steps.selection.outputs.tier }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ambertime-browsers
+        run: |
+          set -euo pipefail
+          node works/ambertime/tests/ci/run.mjs list "$TIER"
+          node works/ambertime/tests/ci/run.mjs run "$TIER" --sha "$CANDIDATE" --out "$RUNNER_TEMP/ambertime-qa-results"
+
+      - name: Save results and failure diagnostics
+        if: always() && steps.selection.outputs.tier != '' && steps.selection.outputs.tier != '0'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ambertime-qa-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/ambertime-qa-results/
+          if-no-files-found: error
+          retention-days: 7

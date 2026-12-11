@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 import {checkRecovery, cutBrowser, denyNextWrite, disk, resume, snapshot} from './v69-cut-browser.mjs';
+import {enterSalesRoom, observeInputReadiness} from './ci/sales-room.mjs';
 
 const origin = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
 const root = new URL('../', import.meta.url);
@@ -130,7 +131,7 @@ async function aftertasteCheckpoint() {
 function observeReply(source) {
   const arm = 'if (reply && reply.month > before2.core.month) pendingAftertaste = reply;';
   for (const marker of [anchor, arm]) assert.equal(source.split(marker).length, 2, marker);
-  return source.replace(anchor, `
+  return observeInputReadiness(source).replace(anchor, `
     window.replyHistory = [];
     window.replyDiagnostic = () => ({
       note: pendingAftertaste, current: automaticNews.active, status: ordinaryNoticeSafe(),
@@ -149,15 +150,17 @@ cutBrowser('a paid delivery produces one visible reply after the next monthly sa
   const page = await open(await aftertasteCheckpoint(), {bundle:observeReply});
   const mapIntro = page.locator('[data-action="map-continue"]');
   if (await mapIntro.isVisible()) await mapIntro.tap();
-  await page.locator('#action-dialog').waitFor({state:'hidden'});
-  await page.locator('#room-nav [data-room=sales]').tap();
+  await enterSalesRoom(page);
   await page.locator('#market-board').waitFor();
   const reply = page.locator('#shop-dialogue-notice .shop-dialogue-line[data-dialogue-kind=aftertaste]');
   assert.equal(await reply.isVisible(), false);
 
   const clockStart = new Date('2026-12-10T08:00:00Z');
   await page.clock.install({time:clockStart});
-  await page.clock.pauseAt(new Date(+clockStart + 1000));
+  const pauseAt = new Date(+clockStart + 1000);
+  await page.clock.setFixedTime(pauseAt);
+  await page.clock.pauseAt(pauseAt);
+  await page.clock.setSystemTime(pauseAt);
   const toggle = page.locator('#toggle-time');
   await toggle.evaluate(button => button.click());
   await page.waitForFunction(() => amberPlacement.diagnostics().clockPending, null, {polling:25});
