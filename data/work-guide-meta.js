@@ -14,9 +14,9 @@ var WORK_GUIDE_MOODS = [
 ];
 
 var WORK_GUIDE_FEATURED = [
-    "orbit",
-    "diorama-calendar",
-    "rojiura-masala"
+    "ambertime",
+    "by-the-way",
+    "oden"
 ];
 
 var WORK_GUIDE_META = {
