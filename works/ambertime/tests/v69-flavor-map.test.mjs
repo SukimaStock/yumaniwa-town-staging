@@ -120,6 +120,7 @@ async function chartCareer() {
   step(D.tickDistillery);
   session.fill();
   step(D.tickDistillery);
+  step(D.selectFlavorCards,{malt:'peat',ferment:'short'});
   step(D.startRangeDistillation);
   step(D.beginCollection);
   for (let i = 0; i < 12; i++) step(D.distillStep);
@@ -177,6 +178,19 @@ cutBrowser('v69 flavor map paints the current saved spirit and keeps separate hi
 
   const dialog = page.locator('#action-dialog[open]');
   assert.equal(await dialog.locator('.fill-volume').innerText(),'原酒 '+spirit.litres.toFixed(1)+' L');
+  const phrase = dialog.locator('#fm-preview-phrase');
+  assert.equal(await phrase.textContent(),'煙のかおりが豊か');
+  assert.deepEqual(await phrase.locator('.fm-phrase-part').allTextContents(),['煙のかおりが','豊か']);
+  const wrapped = await phrase.locator('.fm-phrase-part').evaluateAll(parts => parts.map(part => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    return [range.getClientRects().length, part.offsetTop];
+  }));
+  assert.deepEqual(wrapped.map(([lines]) => lines),[1,1]);
+  assert.ok(wrapped[0][1] < wrapped[1][1]);
+  assert.equal(await dialog.getByRole('button',{name:'味わいの地図',exact:true}).count(),1);
+  assert.equal(await dialog.locator('.fm-preview-arrow').getAttribute('aria-hidden'),'true');
+  assert.notEqual(await dialog.locator('.fm-preview-arrow').evaluate(arrow => getComputedStyle(arrow,'::before').boxShadow),'none');
   const currentProfile = spirit.flavor.spirit ?? spirit.flavor.profile;
   const priorProfile = previous.flavor.spirit;
   const chart = dialog.locator('#flavor-plot');

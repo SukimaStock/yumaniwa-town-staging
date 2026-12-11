@@ -1021,8 +1021,11 @@ body[data-room] #hero .objects::after{content:none}
 #action-dialog #dialog-body button.fm-preview[data-action=map-open]{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);align-items:center;gap:10px;padding:5px 8px;text-align:left}
 #action-dialog .fm-chart,#action-dialog .fm-preview-note{display:block;min-width:0}
 #action-dialog .fm-preview-note>span{display:block}
-#fm-preview-phrase{text-wrap:balance}
+#fm-preview-phrase .fm-phrase-part{display:inline-block;max-inline-size:100%}
 #fm-preview-label{text-decoration:underline;text-underline-offset:3px;color:#dfd3a9}
+.fm-preview-link-end{white-space:nowrap}
+.fm-preview-arrow{display:inline-block;inline-size:9px;block-size:15px;margin-inline-start:.35em;vertical-align:middle}
+.fm-preview-arrow::before{content:"";display:block;inline-size:3px;block-size:3px;background:currentColor;box-shadow:3px 3px,6px 6px,3px 9px,0 12px}
 #action-dialog .fm-axis,#action-dialog .fm-axis>span{font-size:16px!important;line-height:20px}
 #action-dialog .fm-axis{display:block;color:#c4c3bd}
 #action-dialog .fm-body-axis{display:flex;justify-content:space-between}
@@ -1974,7 +1977,7 @@ body :is([contenteditable=""],[contenteditable="true"],[contenteditable="plainte
 </dialog>
 
 <noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./v69/game.js?rev=flavor-map-20261211"></script>
+<script src="./v69/game.js?rev=flavor-preview-wrap-20261211"></script>
 <!-- Original 48 kHz stereo PCM WAV used by the successful iPhone loop player. -->
 <script type="text/plain" id="amber-bgm-wav" data-src="./v69/bgm.wav"></script>
 
