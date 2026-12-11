@@ -100,6 +100,7 @@ async function execute(group, out, timeoutMs) {
           add('unreadable Node test reporter output');
           continue;
         }
+        if (item.message?.startsWith('ROOM_PROBE ')) console.log(item.message);
         if (item.type !== 'test:pass' && item.type !== 'test:fail') continue;
         if (!expected.has(item.name)) {
           // Node may report a file wrapper when nothing matched or loading failed.
