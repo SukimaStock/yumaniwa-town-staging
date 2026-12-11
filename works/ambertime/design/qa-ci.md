@@ -41,6 +41,8 @@ Linuxのパッケージ不足はPlaywrightの案内に従って環境側で用�
 
 初回のGitHub Tier 3はChromium 151の担当者提案で、画面内に収まるかの判定が1件失敗した。ブラウザの寸法が変わってからゲームがその寸法を適用するまでの遅延を隔離環境で再現した。担当者検査の待機に既存のシーン寸法を加え、寸法、スクロール領域、操作欄、肖像の判定条件は維持した。[初回実行](https://github.com/SukimaStock/yumaniwa-town-staging/actions/runs/48725984815)
 
+次のGitHub実行で、百貨店取引と後日の返信の準備操作が時間切れになった。隔離したChromium・WebKitで、販売室のボタンへのタッチ開始・終了が届いてもクリックが発火しない条件を再現した。両検査の準備は、画面と保存の準備が整ってから実際の販売室ボタンを一度起動し、ゲームと描画の両方で販売室になったことを待つ。納品、売り切り、保存障害、帳面及び返信の判定は維持する。地図の実タッチ・操作領域の検査は別の必須ケースで実行する。[時間切れを記録した実行](https://github.com/SukimaStock/yumaniwa-town-staging/actions/runs/48728422196)
+
 ## 公開候補
 
 Stagingのmain上で **Actions → AmberTime QA → Run workflow** を選択し、対象mainの完全なSHAを `sha` に入れる。実行時のref、checkout、指定SHAが一致して初めてTier 3を開始する。マージ前は同一リポジトリの `ambertime/release-candidate/*` ブランチからPRを開いて、head SHAのTier 3を実行できる。Release Validatorは公開構成を別に検査する。Tier 3の結果に加え、実際の公開候補のtreeまたはSHA、旧形式の保証範囲、iPhone Safari実機確認を照合する。

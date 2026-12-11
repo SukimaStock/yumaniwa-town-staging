@@ -93,7 +93,21 @@ test('department immediate delivery and alternative sellout through public playe
       await tap('#entry-continue');
       await page.locator('#open-ledger').waitFor();
       if(await page.locator('[data-action="map-continue"]').isVisible()) await tap('[data-action="map-continue"]');
-      await tap('[data-room="sales"]:visible');
+      // Enter once through the room control. Emulated touch can end here
+      // without a click, before the delivery scenario has even started.
+      const sales = page.locator('#room-nav [data-room="sales"][data-scene-visible="true"]');
+      await page.waitForFunction(() => {
+        const button = document.querySelector('#room-nav [data-room="sales"][data-scene-visible="true"]');
+        const scene = document.querySelector('#scene-root');
+        return !scene.inert && !document.querySelector('dialog[open]') &&
+          document.getElementById('storage-notice').hidden &&
+          document.documentElement.dataset.fontState === 'ready' &&
+          document.body.dataset.room === scene.dataset.room &&
+          button && !button.disabled && button.getBoundingClientRect().width > 0;
+      });
+      await sales.evaluate(button => button.click());
+      await page.waitForFunction(() => document.body.dataset.room === 'sales' &&
+        document.querySelector('#scene-root').dataset.room === 'sales');
       await tap('#shop-offer');
       await tap('[data-action="stockist-open"][data-id="department"]');
       await page.locator('[data-market-shop="department"]').waitFor();

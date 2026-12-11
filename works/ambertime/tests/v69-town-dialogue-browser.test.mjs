@@ -150,14 +150,30 @@ cutBrowser('a paid delivery produces one visible reply after the next monthly sa
   const mapIntro = page.locator('[data-action="map-continue"]');
   if (await mapIntro.isVisible()) await mapIntro.tap();
   await page.locator('#action-dialog').waitFor({state:'hidden'});
-  await page.locator('#room-nav [data-room=sales]').tap();
+  // The reply contract starts in the sales room. WebKit's emulated touch
+  // can deliver touchstart/end here without activating the button.
+  const sales = page.locator('#room-nav [data-room=sales][data-scene-visible="true"]');
+  await page.waitForFunction(() => {
+    const node = document.querySelector('#room-nav [data-room=sales][data-scene-visible="true"]');
+    const scene = document.querySelector('#scene-root');
+    const state = amberPlacement.diagnostics();
+    return state.sessionActive && state.canSave && !scene.inert && !document.querySelector('dialog[open]') &&
+      document.documentElement.dataset.fontState === 'ready' && document.body.dataset.room === scene.dataset.room &&
+      node && !node.disabled && node.getBoundingClientRect().width > 0;
+  });
+  await sales.evaluate(button => button.click());
+  await page.waitForFunction(() => document.body.dataset.room === 'sales' &&
+    document.querySelector('#scene-root').dataset.room === 'sales');
   await page.locator('#market-board').waitFor();
   const reply = page.locator('#shop-dialogue-notice .shop-dialogue-line[data-dialogue-kind=aftertaste]');
   assert.equal(await reply.isVisible(), false);
 
   const clockStart = new Date('2026-12-10T08:00:00Z');
   await page.clock.install({time:clockStart});
-  await page.clock.pauseAt(new Date(+clockStart + 1000));
+  const pauseAt = new Date(+clockStart + 1000);
+  await page.clock.setFixedTime(pauseAt);
+  await page.clock.pauseAt(pauseAt);
+  await page.clock.setSystemTime(pauseAt);
   const toggle = page.locator('#toggle-time');
   await toggle.evaluate(button => button.click());
   await page.waitForFunction(() => amberPlacement.diagnostics().clockPending, null, {polling:25});
