@@ -46,7 +46,7 @@ export function cutBrowser(name, check, {engine = 'chromium', timeout = 90000} =
     const viewport = {viewport:{width:390,height:680},hasTouch:true,reducedMotion:'reduce'};
     const errors = [];
     const newContext = () => browser.newContext(viewport);
-    async function open(record, {context, search = '', preparePage, bundle} = {}) {
+    async function open(record, {context, search = '', preparePage, bundle, enter = true, debug = true} = {}) {
       const page = await (context ? context.newPage() : browser.newPage(viewport));
       page.setDefaultTimeout(15000);
       page.on('pageerror',error=>errors.push(error.message));
@@ -62,9 +62,11 @@ export function cutBrowser(name, check, {engine = 'chromium', timeout = 90000} =
         if(!localStorage.getItem(key)) localStorage.setItem(key,record);
       },{key,record});
       await preparePage?.(page);
-      await page.goto(url+'?debug=1'+search);
-      await page.locator(record?'#entry-continue':'#entry-new').tap();
-      await page.locator('#open-ledger').waitFor();
+      await page.goto(url+'?'+(debug?'debug=1':'')+search);
+      if (enter) {
+        await page.locator(record?'#entry-continue':'#entry-new').tap();
+        await page.locator('#open-ledger').waitFor();
+      }
       return page;
     }
     try {

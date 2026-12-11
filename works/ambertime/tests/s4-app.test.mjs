@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {registerTimedCompletion} from './v69-production-clock-browser.mjs';
+import {registerHistoryPublication} from './v69-save-ledger-browser.mjs';
 import {registerRollbackClock} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -47,24 +48,7 @@ test('history release navigation uses product identity to locate release and ret
  vm.runInContext('closeComparison()',context);assert.equal(context.modal,parent);assert.equal(context.modal.year,'2032');assert.equal(context.modal.scrollTop,143);assert.equal(focus,'release-link');
  vm.runInContext("open('history-release','history',999,{id:'missing'})",context);assert.equal(context.modal,parent);
 });
-function savingHarness(){
- const before={operations:[1],tag:'before'},after={operations:[1,2],tag:'after'},facts={events:[{id:'founding'}]},nodes=new Map();let saved;
- const c=vm.createContext({game:before,userPaused:false,elapsed:0,caskSlots:[37,null,null,null],recentLedger:{tag:'ledger'},historyRecord:facts,recallRecord:{tag:'recall'},pendingRecall:{tag:'next-recall'},recallPreview:null,committedSession:null,
-  preview:false,canSave:true,lastSaveError:null,legacyRecord:null,isCurrentSession:()=>true,lastSavedText:'old',runtimeHalted:false,modal:null,
-  $:id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,open:false,textContent:''});return nodes.get(id);},vaultPanels:()=>{},stopClock:()=>{},storageNotice:()=>{},
-  advanceRecentLedger:()=>({tag:'new-ledger'}),migrateRecentLedger:()=>{throw Error('unexpected ledger replay');},
-  advanceHistoryRecord:(a,b,old)=>{assert.equal(a,before);assert.equal(b,after);assert.equal(old,facts);return {events:[...old.events,{id:'release:1'}]};},initializeHistoryRecord:()=>{throw Error('unexpected history reconstruction');},
-  reconcileCaskSlots:()=>[37,42,null,null],serializeSession:(g,ui)=>JSON.stringify({game:g,...ui}),D:{},T:{monthMs:1000,distillStepMs:100},
-  localStorage:{},SAVE_KEY:'formal',writeCandidate:(_s,_k,expected,text)=>{assert.equal(expected,'old');saved=text;}
- });
- vm.runInContext(slice('function rememberCommitted()','const displayProductStock'),c);vm.runInContext('rememberCommitted()',c);
- return {context:c,before,after,facts,run:code=>vm.runInContext(code,c),saved:()=>saved};
-}
-test('history is published only after the same candidate write as game and notebook',()=>{
- const h=savingHarness();h.context.game=h.after;h.context.next=h.after;
- h.context.writer=(_s,_k,expected,text)=>{assert.equal(expected,'old');assert.equal(h.context.historyRecord,h.facts);assert.equal(h.context.recallRecord.tag,'recall');assert.equal(JSON.parse(text).recallRecord.tag,'next-recall');assert.equal(JSON.parse(text).historyRecord.events[1].id,'release:1');};
- assert.equal(h.run('saveCandidate(next,false,0,writer)'),true);assert.deepEqual(json(h.context.historyRecord.events.map(e=>e.id)),['founding','release:1']);assert.equal(h.context.committedSession.historyRecord,h.context.historyRecord);assert.equal(h.context.recallRecord.tag,'next-recall');assert.equal(h.context.committedSession.recallRecord,h.context.recallRecord);
-});
+registerHistoryPublication('history is published only after the same candidate write as game and notebook');
 registerRollbackClock('quota and conflict rollback restore history with game, slots, notebook and clock');
 
 test('milestone sentences distinguish first release, age record, first contact and evidenced return',()=>{

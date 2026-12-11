@@ -1,0 +1,87 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "20b6f78106e6eee3590852fca18e4535cd17151367a415e11530e20d1b4ca1d1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-qa-save-compatibility-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Complete AmberTime v69 save regression coverage and verify generation handover faults",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "5826e63da3334d74c77587c26205b2b23e222c05",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/v69/formal-storage.mjs",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-qa-save-compatibility-20261211/r0.lock.json",
+      "works/ambertime/design/qa-save-compatibility-2026-12-11.md",
+      "works/ambertime/tests/v69-handover-resilience.test.mjs",
+      "works/ambertime/tests/v69-handover-resilience-browser.mjs",
+      "works/ambertime/tests/s3-app.test.mjs",
+      "works/ambertime/tests/v69-entry-compat-browser.mjs",
+      "works/ambertime/tests/h1-b2-app.test.mjs",
+      "works/ambertime/tests/v69-save-menu-browser.mjs",
+      "works/ambertime/tests/save-menu-ui.test.mjs",
+      "works/ambertime/tests/s2-app.test.mjs",
+      "works/ambertime/tests/s4-app.test.mjs",
+      "works/ambertime/tests/v69-save-ledger-browser.mjs",
+      "works/ambertime/tests/v69-formal-storage-browser.test.mjs",
+      "works/ambertime/tests/v69-cut-browser.mjs",
+      "works/ambertime/tests/bar-model.test.mjs",
+      "works/ambertime/tests/shop-dialogue-s2.test.mjs",
+      "works/ambertime/tests/market-rules-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/**",
+      "works/ambertime/shadow/**",
+      "works/ambertime/tests/fixtures/**"
+    ],
+    "expectedChanges": [
+      "Audit all 62 historical VM rows, migrate remaining required save regressions and validate ordered quota/conflict at a lawful succession checkpoint. Record compatibility, evidence and CI candidates."
+    ],
+    "ownerDecisions": [
+      "Author authorized Stage 3-E test/audit changes and acceptance-gated Staging merge."
+    ],
+    "rulesApplied": [
+      "Exact production, production build controls, formal save/model/fixtures/digests and existing research/CI files remain protected. Preserve unrelated test cases and original test purposes. Report product findings separately."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Validate both fault orders, preservation and replay, repeat browser checks and full regression; verify protected bytes and Pages."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the Staging PR.",
+    "outOfScope": [
+      "Production, player data, runtime and model changes, migrations expansion, fixture edits, test archiving and dedicated CI implementation"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
