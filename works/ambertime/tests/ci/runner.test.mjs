@@ -8,8 +8,10 @@ import {classify} from './classify.mjs';
 
 test('AmberTime change routing fails closed', () => {
   assert.equal(classify(['works/unrelated/game.js']).tier,0);
+  assert.equal(classify(['works/ambertime-flavor-lab-v02/REPORT.md']).tier,0);
   assert.equal(classify(['works/ambertime/fonts/character.ttf']).tier,1);
-  for (const path of ['works/ambertime/v69/game.js','engine/runtime.js','unknown/new-path','w/ambertime/index.html','.github/workflows/ambertime-qa.yml']) {
+  for (const path of ['works/ambertime/v69/game.js','engine/runtime.js','unknown/new-path','w/ambertime/index.html','.github/workflows/ambertime-qa.yml',
+    'works/ambertime-flavor-lab-v02/bridge.mjs','works/ambertime-flavor-lab-v02/model.mjs']) {
     assert.equal(classify([path]).tier,2,path);
   }
   assert.equal(classify(['works/unrelated/game.js','works/ambertime/index.html']).tier,2);

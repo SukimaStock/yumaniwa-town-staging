@@ -5,6 +5,7 @@ export const isSha = value => /^[0-9a-f]{40}$/.test(value ?? '');
 const lightWorkPath = /^works\/ambertime\/(?:fonts\/|images\/|art\/|design\/).+/;
 const visualExtension = /\.(?:png|gif|webp|jpe?g|svg|ttf|woff2?|md)$/i;
 const directSurface = /^(?:w|en\/w|assets\/works)\/ambertime(?:[./-]|$)/i;
+const flavorDependency = /^works\/ambertime-flavor-lab-v02\/(?:bridge|model)\.mjs$/;
 
 export function classify(paths, releaseCandidate = false) {
   if (releaseCandidate) return {tier: 3, reason: 'release-candidate'};
@@ -13,7 +14,7 @@ export function classify(paths, releaseCandidate = false) {
     if (path.startsWith('works/ambertime/')) {
       if (lightWorkPath.test(path) && visualExtension.test(path)) tier = Math.max(tier, 1);
       else tier = 2;
-    } else if (directSurface.test(path) || path === '.github/workflows/ambertime-qa.yml') {
+    } else if (directSurface.test(path) || flavorDependency.test(path) || path === '.github/workflows/ambertime-qa.yml') {
       tier = 2;
     } else if (/^works\/[^/]+\//.test(path) || /^\.change-plans\//.test(path)) {
       // Other work-local files and immutable plan records are independent.

@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 import {checkRecovery, cutBrowser, denyNextWrite, disk, resume, snapshot} from './v69-cut-browser.mjs';
+import {enterSalesRoom, observeInputReadiness} from './ci/sales-room.mjs';
 
 const origin = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
 const root = new URL('../', import.meta.url);
@@ -130,7 +131,7 @@ async function aftertasteCheckpoint() {
 function observeReply(source) {
   const arm = 'if (reply && reply.month > before2.core.month) pendingAftertaste = reply;';
   for (const marker of [anchor, arm]) assert.equal(source.split(marker).length, 2, marker);
-  return source.replace(anchor, `
+  return observeInputReadiness(source).replace(anchor, `
     window.replyHistory = [];
     window.replyDiagnostic = () => ({
       note: pendingAftertaste, current: automaticNews.active, status: ordinaryNoticeSafe(),
@@ -149,21 +150,7 @@ cutBrowser('a paid delivery produces one visible reply after the next monthly sa
   const page = await open(await aftertasteCheckpoint(), {bundle:observeReply});
   const mapIntro = page.locator('[data-action="map-continue"]');
   if (await mapIntro.isVisible()) await mapIntro.tap();
-  await page.locator('#action-dialog').waitFor({state:'hidden'});
-  // The reply contract starts in the sales room. WebKit's emulated touch
-  // can deliver touchstart/end here without activating the button.
-  const sales = page.locator('#room-nav [data-room=sales][data-scene-visible="true"]');
-  await page.waitForFunction(() => {
-    const node = document.querySelector('#room-nav [data-room=sales][data-scene-visible="true"]');
-    const scene = document.querySelector('#scene-root');
-    const state = amberPlacement.diagnostics();
-    return state.sessionActive && state.canSave && !scene.inert && !document.querySelector('dialog[open]') &&
-      document.documentElement.dataset.fontState === 'ready' && document.body.dataset.room === scene.dataset.room &&
-      node && !node.disabled && node.getBoundingClientRect().width > 0;
-  });
-  await sales.evaluate(button => button.click());
-  await page.waitForFunction(() => document.body.dataset.room === 'sales' &&
-    document.querySelector('#scene-root').dataset.room === 'sales');
+  await enterSalesRoom(page);
   await page.locator('#market-board').waitFor();
   const reply = page.locator('#shop-dialogue-notice .shop-dialogue-line[data-dialogue-kind=aftertaste]');
   assert.equal(await reply.isVisible(), false);

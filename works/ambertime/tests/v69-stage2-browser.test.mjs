@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
+import {enterSalesRoom, observeInputReadiness} from './ci/sales-room.mjs';
 
 const root = new URL('../', import.meta.url);
 const url = 'https://sukimastock.github.io/yumaniwa-town-staging/works/ambertime/';
@@ -69,7 +70,9 @@ test('department immediate delivery and alternative sellout through public playe
       await page.route('**/*', async route => {
         if (!route.request().url().startsWith(url)) return route.abort();
         const file = route.request().url().slice(url.length).split('?')[0] || 'index.html';
-        await route.fulfill({body:await readFile(new URL(file,root)),contentType:types[file.split('.').at(-1)]});
+        const bundle = await readFile(new URL(file,root));
+        const body = file === 'v69/game.js' ? observeInputReadiness(bundle.toString()) : bundle;
+        await route.fulfill({body,contentType:types[file.split('.').at(-1)]});
       });
       await page.addInitScript(({saveKey,record}) => localStorage.setItem(saveKey,record), {saveKey,record});
       await page.goto(url);
@@ -93,21 +96,7 @@ test('department immediate delivery and alternative sellout through public playe
       await tap('#entry-continue');
       await page.locator('#open-ledger').waitFor();
       if(await page.locator('[data-action="map-continue"]').isVisible()) await tap('[data-action="map-continue"]');
-      // Enter once through the room control. Emulated touch can end here
-      // without a click, before the delivery scenario has even started.
-      const sales = page.locator('#room-nav [data-room="sales"][data-scene-visible="true"]');
-      await page.waitForFunction(() => {
-        const button = document.querySelector('#room-nav [data-room="sales"][data-scene-visible="true"]');
-        const scene = document.querySelector('#scene-root');
-        return !scene.inert && !document.querySelector('dialog[open]') &&
-          document.getElementById('storage-notice').hidden &&
-          document.documentElement.dataset.fontState === 'ready' &&
-          document.body.dataset.room === scene.dataset.room &&
-          button && !button.disabled && button.getBoundingClientRect().width > 0;
-      });
-      await sales.evaluate(button => button.click());
-      await page.waitForFunction(() => document.body.dataset.room === 'sales' &&
-        document.querySelector('#scene-root').dataset.room === 'sales');
+      await enterSalesRoom(page);
       await tap('#shop-offer');
       await tap('[data-action="stockist-open"][data-id="department"]');
       await page.locator('[data-market-shop="department"]').waitFor();
