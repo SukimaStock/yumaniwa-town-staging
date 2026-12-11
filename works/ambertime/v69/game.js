@@ -23479,6 +23479,11 @@ function drawFlavorPlot(canvas, rows, index, plot) {
 function flavorChart(height, compact) {
   return '<span class="fm-chart"><span class="fm-axis">かおり</span><canvas id="flavor-plot" width="84" height="'+height+'" '+(compact?'aria-hidden="true"':'tabindex="0" role="img" aria-label="味わいの地図。縦はかおりの強さ、横は味の厚み。左右キーで仕込みを選択" data-action="map-point"')+'></canvas><span class="fm-axis fm-body-axis"><span>軽い</span><span>厚み</span></span></span>';
 }
+function flavorPreviewPhrase(phrase) {
+  const text = uiText(phrase ?? "");
+  const parts = text.match(/^((?:果実|麦|煙)のかおりが?|(?:果実|麦)が|ほのかな|力強い|軽やかな|ほどよい|厚みのある|どっしりした)(.+)$/u);
+  return parts ? parts.slice(1).map(part => '<span class="fm-phrase-part">'+esc12(part)+'</span>').join("<wbr>") : esc12(text);
+}
 function flavorMapCanUse(state) {
   const recipe = state.rows[state.index].recipe;
   return state.mapParent.kind === "ledger" && !!recipe && !!chooseManualCard(game,"ferment",recipe.ferment) &&
@@ -23794,7 +23799,7 @@ function syncModal() {
     const profile4 = spiritProfile(game.core.spirit), tint2 = game.core.spirit?.flavor?.version === 1 ? glassColor2(game.core.spirit.flavor.profile).color : null;
     const phrase = profile4?.phrase ? esc12(uiText(profile4.phrase)) : "";
     const flavorReadout = flavorMapCurrent(game)
-      ? button(flavorChart(48,true)+'<span class="fm-preview-note"><span id="fm-preview-phrase" class="fill-result-phrase">'+phrase+'</span><span id="fm-preview-label">味わいの地図 ›</span></span>', "map-open", "",
+      ? button(flavorChart(48,true)+'<span class="fm-preview-note"><span id="fm-preview-phrase" class="fill-result-phrase">'+flavorPreviewPhrase(profile4?.phrase)+'</span><span id="fm-preview-label">味わいの<span class="fm-preview-link-end">地図<span class="fm-preview-arrow" aria-hidden="true"></span></span></span></span>', "map-open", "",
           'class="fm-preview" aria-labelledby="fm-preview-label" aria-describedby="fm-preview-phrase"')
       : (profile4?.axes ?? []).map((axis) => '<div class="fill-result-axis"><span>' + esc12(uiText(axis.label)) + '</span><span class="fill-result-meter" role="meter" aria-label="' + esc12(uiText(axis.label)) + '" aria-valuemin="0" aria-valuemax="1" aria-valuenow="' + axis.value + '"><i style="width:' + axis.ratio * 100 + '%"></i></span></div>').join("") +
         (phrase ? '<p class="fill-result-phrase">' + (tint2 ? '<span class="fill-flavor-mark" aria-hidden="true" style="background:' + tint2 + '"></span>' : "") + phrase + "</p>" : "");
