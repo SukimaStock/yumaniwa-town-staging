@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {registerClockPublication, registerPreviewClock} from './v69-production-clock-browser.mjs';
+import {registerBootLedger} from './v69-save-ledger-browser.mjs';
 import {registerRollbackFill} from './v69-save-rollback-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -49,31 +50,7 @@ test('related release links use stored identities without building the release l
  const h=ledgerHarness({recipes:{recent:[],saved:[]},casks:[]});const html=h.run("linkedReleases({releaseKeys:['release:3','release:9']})");
  assert.match(html,/data-id="release:3"/);assert.match(html,/data-id="release:9"/);
 });
-const saveCode=slice('function rememberCommitted()','const displayProductStock');
-function savingHarness(){
- const before={operations:[1],tag:'before'},after={operations:[1,2],tag:'after'},facts={tag:'old'},nodes=new Map();let passedBefore,writes=0;
- const context=vm.createContext({game:before,userPaused:false,elapsed:0,caskSlots:[37,null,null,null],recentLedger:facts,historyRecord:{tag:'history'},recallRecord:{tag:'recall'},pendingRecall:{tag:'candidate-recall'},recallPreview:null,committedSession:null,
-  preview:false,canSave:true,lastSaveError:null,legacyRecord:null,isCurrentSession:()=>true,lastSavedText:'old',runtimeHalted:false,modal:null,
-  $:id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,open:false,textContent:''});return nodes.get(id);},vaultPanels:()=>{},stopClock:()=>{},storageNotice:()=>{},
-  advanceRecentLedger:(a,b,old)=>{passedBefore=a;assert.equal(old,facts);return {tag:b.tag};},migrateRecentLedger:next=>({tag:next.tag}),
-  advanceHistoryRecord:(_before,next)=>({tag:next.tag}),initializeHistoryRecord:()=>({tag:'history'}),reconcileCaskSlots:()=>[37,42,null,null],serializeSession:(g,ui)=>JSON.stringify({game:g,...ui}),D:{},T:{monthMs:1000,distillStepMs:100},
-  localStorage:{},SAVE_KEY:'formal',writeCandidate:()=>{writes++;}
- });
- vm.runInContext(saveCode,context);vm.runInContext('rememberCommitted()',context);return {context,before,after,facts,run:code=>vm.runInContext(code,context),passedBefore:()=>passedBefore,writes:()=>writes};
-}
 registerClockPublication('clock mutation uses committed before and publishes facts only after successful save');
 registerRollbackFill('quota or conflict failure restores game, slots and facts together');
 registerPreviewClock('preview advances facts from committed state without storage writes');
-test('boot-upgraded display facts cannot become the starting point of a second candidate transition',()=>{
- for(const fails of [false,true]){
-  const h=savingHarness();h.context.game=h.after;h.context.next=h.after;
-  // Boot displays an enabled-stage game before the old session's confirmation.
-  // Its display facts differ from the durable committed snapshot.
-  h.context.recentLedger={tag:'display-upgraded'};
-  h.context.writer=()=>{if(fails)throw Error('quota');};
-  assert.equal(h.run('saveCandidate(next,false,0,writer)'),!fails);
-  assert.equal(h.passedBefore(),h.before);
-  if(fails){assert.equal(h.context.game,h.before);assert.equal(h.context.recentLedger,h.facts);}
-  else{assert.equal(h.context.recentLedger.tag,'after');assert.equal(h.context.committedSession.recentLedger,h.context.recentLedger);}
- }
-});
+registerBootLedger('boot-upgraded display facts cannot become the starting point of a second candidate transition');

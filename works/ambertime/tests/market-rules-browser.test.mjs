@@ -361,7 +361,26 @@ test('v69 publishes bar and dialogue boundaries only after committing to Indexed
       },key);
       await p.locator('#entry-continue').click();
       await p.locator('#retry-save').waitFor();
-      assert.ok(await p.evaluate(()=>window.rejected>0 && !amberPlacement.diagnostics().canSave));
+      assert.deepEqual(await p.evaluate(()=>{
+        const {canSave, clockPending, lastSaveError}=amberPlacement.diagnostics();
+        return {
+          writes:window.rejected,
+          canSave,
+          clockPending,
+          error:lastSaveError?.code,
+          status:document.querySelector('#save-status').textContent,
+          notice:document.querySelector('#storage-notice').textContent,
+          recovery:!document.querySelector('#recovery').hidden,
+        };
+      }), {
+        writes:1,
+        canSave:false,
+        clockPending:false,
+        error:DOMException.QUOTA_EXCEEDED_ERR,
+        status:'未保存',
+        notice:'保存容量が足りません。記録を再確認してください。',
+        recovery:true,
+      });
       const failed=await p.evaluate(()=>amberPlacement.snapshot());
       assert.equal(failed.operations.some(o=>o.key===op),false);
       assert.equal(!!failed.alleyBar,i===1);
@@ -375,6 +394,10 @@ test('v69 publishes bar and dialogue boundaries only after committing to Indexed
         assert.equal(restored.operations.filter(o=>o.key===op).length,1);
         assert.equal(restored.operations[failed.operations.length].key,op);
         assert.equal(restored.alleyBar.version,1);
+        assert.deepEqual(await p.evaluate(()=>({
+          status:document.querySelector('#save-status').textContent,
+          recovery:!document.querySelector('#recovery').hidden,
+        })), {status:'保存済み', recovery:false});
       }
       await p.close();
     }
