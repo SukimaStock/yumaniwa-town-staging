@@ -7,7 +7,7 @@ import test from 'node:test';
 import {classify} from './classify.mjs';
 
 test('AmberTime change routing fails closed', () => {
-  assert.equal(classify(['works/unrelated/game.js']).tier,0);
+  assert.fail('QA4 hosted control deliberately fails the mandatory routing case');
   assert.equal(classify(['works/ambertime/fonts/character.ttf']).tier,1);
   for (const path of ['works/ambertime/v69/game.js','engine/runtime.js','unknown/new-path','w/ambertime/index.html','.github/workflows/ambertime-qa.yml']) {
     assert.equal(classify([path]).tier,2,path);
