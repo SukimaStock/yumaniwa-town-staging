@@ -97,18 +97,27 @@ test('pruned profiles are recovered from normalized cuts only, never aged flavor
 test('plot uses fixed endpoints, pixel groups and aroma excluding body', () => {
   const rows = [0, 1, 0.999].map(body => ({profile: {body, fruit: 0, smoke: 0.5, grain: 0.1}}));
   const {plot} = context.api;
-  const fruit = plot(rows, 'fruit', 2, 60);
-  assert.equal(fruit.groups.size, 2);
-  assert.deepEqual(Array.from(fruit.selected.indices), [1, 2]);
-  assert.equal(fruit.selected.x, 80);
-  assert.equal(fruit.selected.y, 56);
-  assert.equal(plot(rows, 'aroma', 2, 60).selected.y, 30);
-  assert.equal(plot(rows.slice(0, 1), 'fruit', 0, 60).selected.x, 3);
+  const aroma = plot(rows, 2, 60);
+  assert.equal(aroma.groups.size, 2);
+  assert.deepEqual(Array.from(aroma.selected.indices), [1, 2]);
+  assert.equal(aroma.selected.x, 80);
+  assert.equal(aroma.selected.y, 30);
+  assert.equal(plot(rows.slice(0, 1), 0, 60).selected.x, 3);
+  const aromas = ['fruit', 'grain', 'smoke'].map(key => ({
+    profile: {body: 0.4, fruit: 0.1, grain: 0.1, smoke: 0.1, [key]: 0.8}
+  }));
+  for (const height of [48, 60]) {
+    const {selected} = plot(aromas, 0, height);
+    assert.deepEqual(Array.from(selected.indices), [0, 1, 2]);
+    assert.ok(Math.abs((selected.y - 3) / (height - 7) - 0.2) <= 0.5 / (height - 7));
+  }
 });
 
 async function chartCareer() {
   const session = await career();
   const {D, step} = session;
+  session.fill();
+  step(D.tickDistillery);
   session.fill();
   step(D.tickDistillery);
   step(D.startRangeDistillation);
@@ -121,7 +130,7 @@ async function chartCareer() {
 
 // Assert the marker at the modeled point in the live bitmap. Compare the
 // marker with the board and point colors rather than pinning the palette.
-async function expectPaintedPoint(page, profile, axis = 'fruit') {
+async function expectPaintedPoint(page, profile) {
   await page.waitForFunction(({body, depth}) => {
     const chart = document.querySelector('#action-dialog[open] #flavor-plot');
     if (!chart?.clientWidth || !chart.height) return false;
@@ -135,23 +144,22 @@ async function expectPaintedPoint(page, profile, axis = 'fruit') {
       return marker !== board && marker !== point &&
         [at(x + radius, y), at(x, y - radius), at(x, y + radius)].every(pixel => pixel === marker);
     });
-  }, {body:profile.body, depth:axis === 'fruit' ? profile.fruit : Math.max(profile.fruit, profile.grain, profile.smoke)});
+  }, {body:profile.body, depth:Math.max(profile.fruit, profile.grain, profile.smoke)});
 }
 
-async function expectFlavorMeters(dialog, profile) {
-  await dialog.getByText('味わいの詳細',{exact:true}).tap();
-  for (const [label, key] of [['果実','fruit'],['麦','grain'],['煙','smoke'],['厚み','body'],['シゲキ','rough'],['スパイス','spice']]) {
-    const meter = dialog.getByRole('meter',{name:label,exact:true});
-    await meter.waitFor();
-    assert.equal(Number(await meter.getAttribute('aria-valuenow')), profile[key], label);
-  }
+async function tapPoint(chart, profile) {
+  const position = await chart.evaluate((node, {body, depth}) => ({
+    x:(3.5 + Math.round((node.width - 7) * body)) * node.clientWidth / node.width,
+    y:(3.5 + Math.round((node.height - 7) * (1 - depth))) * node.clientHeight / node.height
+  }), {body:profile.body, depth:Math.max(profile.fruit, profile.grain, profile.smoke)});
+  await chart.tap({position});
 }
 
 cutBrowser('v69 flavor map paints the current saved spirit and keeps separate historical points in the live dialog', async open => {
   const page = await open(await chartCareer());
   const before = await snapshot(page);
-  const [previous] = before.core.casks;
-  assert.ok(previous);
+  const [previous, repeated] = before.core.casks;
+  assert.deepEqual(previous.flavor.spirit, repeated.flavor.spirit);
   assert.equal(before.still.distillation.progress,12);
   if (await page.locator('body').getAttribute('data-room') !== 'distill') {
     await page.locator('#room-nav [data-room=distill]').tap();
@@ -173,28 +181,34 @@ cutBrowser('v69 flavor map paints the current saved spirit and keeps separate hi
   const priorProfile = previous.flavor.spirit;
   const chart = dialog.locator('#flavor-plot');
   const {width,height} = await chart.evaluate(({width,height}) => ({width,height}));
-  for (const depth of [p => p.fruit, p => Math.max(p.fruit,p.grain,p.smoke)]) {
-    const pixel = p => [Math.round((width - 7) * p.body),Math.round((height - 7) * (1 - depth(p)))];
-    assert.notDeepEqual(pixel(priorProfile),pixel(currentProfile),'the two cuts must occupy different plot positions');
-  }
+  const pixel = p => [Math.round((width - 7) * p.body),Math.round((height - 7) * (1 - Math.max(p.fruit,p.grain,p.smoke)))];
+  assert.notDeepEqual(pixel(priorProfile),pixel(currentProfile),'the two cuts must occupy different plot positions');
   await expectPaintedPoint(page,currentProfile);
 
+  const caskChoice = dialog.locator('[data-action=fill-select][data-id=bourbon]');
+  await caskChoice.tap();
   const map = dialog.locator('[data-action=map-open]');
   await map.tap();
   await dialog.getByText('今回の仕込み',{exact:true}).waitFor();
   await expectPaintedPoint(page,currentProfile);
-  await expectFlavorMeters(dialog,currentProfile);
-  await dialog.locator('[data-action=map-axis][data-id=aroma]').tap();
-  await expectPaintedPoint(page,currentProfile,'aroma');
+  assert.equal(await dialog.getByRole('meter').count(),0);
+  assert.equal(await dialog.locator('[data-action=map-axis], .fm-info ~ details, #dialog-actions [data-action=cancel]').count(),0);
+  assert.ok(await dialog.locator('[data-action=map-next]').isDisabled());
   await dialog.locator('[data-action=map-prev]').tap();
   assert.equal(await dialog.getByText('今回の仕込み',{exact:true}).count(),0);
-  await expectPaintedPoint(page,priorProfile,'aroma');
-  assert.equal(Number(await dialog.getByRole('meter',{name:'厚み',exact:true}).getAttribute('aria-valuenow')),priorProfile.body);
-  await dialog.locator('#flavor-plot').press('ArrowRight');
-  await expectPaintedPoint(page,currentProfile,'aroma');
+  await expectPaintedPoint(page,priorProfile);
+  assert.equal(await dialog.locator('.fm-position').innerText(),'同じ位置 2 / 2');
+  await tapPoint(chart,priorProfile);
+  assert.equal(await dialog.locator('.fm-position').innerText(),'同じ位置 1 / 2');
+  assert.ok(await dialog.locator('[data-action=map-prev]').isDisabled());
+  await chart.press('ArrowRight');
+  await chart.press('ArrowRight');
+  await expectPaintedPoint(page,currentProfile);
   assert.deepEqual(await disk(page),saved);
-  await dialog.locator('[data-action=cancel]').tap();
+  await chart.press('Escape');
   await fillDialog(page);
+  assert.equal(await caskChoice.getAttribute('aria-pressed'),'true');
+  assert.equal(await map.evaluate(node => node === document.activeElement),true);
   await expectPaintedPoint(page,currentProfile);
   await fill(page);
   await page.locator('body[data-room=warehouse]').waitFor();
@@ -203,6 +217,30 @@ cutBrowser('v69 flavor map paints the current saved spirit and keeps separate hi
   await map.tap();
   assert.equal(await dialog.getByText('今回の仕込み',{exact:true}).count(),0);
   await expectPaintedPoint(page,currentProfile);
-  await dialog.locator('[data-action=map-prev]').tap();
+  await tapPoint(chart,priorProfile);
   await expectPaintedPoint(page,priorProfile);
+  await dialog.locator('#close-dialog').tap();
+  assert.equal(await dialog.getAttribute('data-kind'),'ledger');
+  await dialog.locator('[data-action=ledger-recipe-open]').first().tap();
+  await dialog.getByText('原酒',{exact:true}).tap();
+  assert.ok(await dialog.locator('.tasting-flavor').count() > 0);
+  await dialog.locator('[data-action=ledger-source-compare]').tap();
+  await dialog.locator('#ledger-compare-choice').waitFor();
+
+  const recipeSession = await career();
+  recipeSession.step(recipeSession.D.selectFlavorCards,{malt:'peat',ferment:'short'});
+  recipeSession.fill();
+  recipeSession.step(recipeSession.D.tickDistillery);
+  recipeSession.step(recipeSession.D.selectFlavorCards,{malt:'plain',ferment:'short'});
+  const reusePage = await open(recipeSession.record());
+  const reuseDialog = reusePage.locator('#action-dialog[open]');
+  await reusePage.locator('#open-ledger').tap();
+  await reuseDialog.locator('[data-action=ledger-section][data-id=recipes]').tap();
+  await reuseDialog.locator('[data-action=map-open]').tap();
+  await reuseDialog.getByRole('button',{name:'この仕込みを参考にする'}).tap();
+  await reusePage.locator('#action-dialog[open][data-kind=flavor-cards]').waitFor();
+  const reused = await snapshot(reusePage);
+  assert.equal(reused.labConnection.cards.malt,'peat');
+  assert.equal(reused.still.phase,'ready');
+  assert.equal(reused.core.spirit,null);
 }, {engine:process.env.AMBER_FLAVOR_ENGINE ?? 'chromium'});
