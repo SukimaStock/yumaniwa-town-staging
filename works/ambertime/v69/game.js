@@ -23488,7 +23488,7 @@ function flavorMapCanUse(state) {
 function flavorMapDetail(state) {
   const {rows,index} = state, row = rows[index], p = row.profile, r = row.recipe;
   const cards = r ? '<span class="quiet fm-cards"><span>'+(r.malt==="peat"?"ピート":"ふつう")+"・発酵 "+(r.ferment==="long"?"長め":"短め")+'</span> <span>'+rangeText(r)+'</span></span>' : "";
-  const name = row === state.current ? "今回の仕込み" : monthLabel(row.month)+"の仕込み";
+  const name = row === state.current ? "今回の仕込み" : monthLabel(row.month);
   return flavorChart(60,false)+'<div class="fm-observation">'+
     button("‹","map-prev","",'aria-label="前の仕込み"'+(!index?" disabled":""))+
     '<div class="fm-info" aria-live="polite"><div class="fm-batch">'+flavorMapGlass(glassColor2(p).color)+
