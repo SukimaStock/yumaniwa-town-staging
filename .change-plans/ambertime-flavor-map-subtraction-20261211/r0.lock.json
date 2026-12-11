@@ -1,0 +1,70 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f44baae0b3e44894750bbcf893dc21ca06d83a4910b72e4443fc7278ecbc4a8f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-flavor-map-subtraction-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Simplify the AmberTime v69 flavor map and distillation result.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "dda870b4e725cf5da06c6a12450990f400206e99",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-flavor-map-subtraction-20261211/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-flavor-map.test.mjs",
+      "works/ambertime/tests/v69-delivery.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Use the existing aroma coordinate in both views, simplify grid and observation controls, compare A/B result layouts, update flavor map tests and bundle cache identity."
+    ],
+    "ownerDecisions": [
+      "2026-12-11 Author requested the final Flavor Map Subtraction Audit implementation, local comparison and a Staging PR for review before merge."
+    ],
+    "rulesApplied": [
+      "Remove redundant controls and decorative separators. Retain the existing game data, tap targets, reading order and modal contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare the same cut in baseline and A/B layouts. Verify mobile, tablet and desktop appearance, keyboard and pointer paths, dense history and legacy fixtures."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Close the unmerged Staging PR or revert its implementation after merge.",
+    "outOfScope": [
+      "Staging merge, Production, shared modal changes, simulation and persistent data changes."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
