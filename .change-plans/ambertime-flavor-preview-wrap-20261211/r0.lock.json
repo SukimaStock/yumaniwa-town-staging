@@ -1,0 +1,70 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b6b43dcd6c7e1625d16eccf1e3f47bd77d620ce252861073a6771211c5926cb9",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-flavor-preview-wrap-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Wrap the distillation result phrase at natural boundaries and draw its chevron in pixels.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "3d6950683edfd43e5b47724a3b814f83b9cb6dad",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-flavor-preview-wrap-20261211/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-flavor-map.test.mjs",
+      "works/ambertime/tests/v69-delivery.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Keep phrase groups together when space permits; use a pixel chevron for the map entry. Verify live mobile rendering and refresh the cache revision."
+    ],
+    "ownerDecisions": [
+      "2026-12-11 The author reported a mid-word line break on iPhone and requested a pixel chevron."
+    ],
+    "rulesApplied": [
+      "Remove redundant controls and decorative separators. Retain the existing game data, tap targets, reading order and modal contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check line wrapping and the map link at iPhone widths in Chromium and WebKit."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Close the unmerged Staging PR or revert its implementation after merge.",
+    "outOfScope": [
+      "Production, flavor labels, simulation and persistent data."
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iPhone Safari"
+    ]
+  }
+}
