@@ -1,0 +1,82 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2f061e73a138e95d8bf4df9e2a83452ffd6f39c8de994e6087aa930f6ebd777e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-analytics-inline-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restore AmberTime standalone analytics and successful session and milestone measurement without adding release-package assets.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Rule"
+    ],
+    "environment": "staging",
+    "baseSha": "1ae1273095550b94f3f166aba14318d9af18605f",
+    "canonicalSources": [
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/oden/analytics.js",
+      "town-analytics.js",
+      "works/ambertime/AGENTS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-analytics-inline-20261211/r0.lock.json",
+      "works/ambertime/index.html",
+      "works/ambertime/v69/game.js",
+      "works/ambertime/tests/v69-analytics.test.mjs",
+      "works/ambertime/tests/v69-delivery.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "town-analytics.js",
+      "main.js",
+      "w/**",
+      "en/**"
+    ],
+    "expectedChanges": [
+      "Track standalone Work Open once; embedded opens remain the parent responsibility.",
+      "Send Game Start after successful session installation and first milestones after successful formal save, without changing game state or storage.",
+      "Never transmit staging, preview or debug traffic. Fail open when analytics is blocked.",
+      "Embed the isolated analytics script in the existing entry; update the game bundle cache identity and its delivery integrity fixture."
+    ],
+    "ownerDecisions": [
+      "2026-12-11 urgent request to fix missing AmberTime Plausible measurement following the code audit."
+    ],
+    "rulesApplied": [
+      "Reuse existing ODEN and town analytics contracts. No new analytics provider or shared runtime changes.",
+      "Preserve the standalone release package file list and existing external script loading order."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Run isolated analytics regression with production, staging and iframe mocks; check real browser event delivery separately."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the analytics-only implementation; no save or schema migration.",
+    "outOfScope": [
+      "Game mechanics, save format, shared runtime, generated search pages, external Plausible configuration."
+    ],
+    "promotion": "Staging first; production urgent fix subject to existing release gates and authorization.",
+    "unverified": [
+      "Physical iPhone Safari and X in-app browser",
+      "External Plausible receipt and goal settings"
+    ]
+  }
+}
