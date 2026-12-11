@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6539aca779ccda7be4c3d647915698ef06968d9f62b67e079991a0444b0c76cc",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "guide-featured-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Refresh the three existing exhibition guide recommendations",
+    "planLevel": "full",
+    "classes": [
+      "CONTENT",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "8bc7852ad15b1fff68d710c7ff21e96dcd21836b",
+    "canonicalSources": [
+      "data/work-guide-meta.js",
+      "data/works.js",
+      "work-guide-terminal.js",
+      "tools/YumaniwaDesk.py"
+    ],
+    "allowedPaths": [
+      ".change-plans/guide-featured-20261211/r0.lock.json",
+      "data/work-guide-meta.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/works.js",
+      "work-guide-terminal.js",
+      "work-guide-terminal.css",
+      "main.js",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Replace only the three WORK_GUIDE_FEATURED IDs with ambertime, by-the-way, oden in that order.",
+      "Refresh only the work-guide-meta.js script cache fingerprint in index.html."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Guide featured order and launch/return on staging",
+      "Physical device display remains unverified until observed"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "User approved the exact three-item proposal and production promotion only after successful staging."
+    ],
+    "hqDecisions": [
+      "Existing guide schema and runtime are sufficient. Full plan is required by unknown executable data and root HTML risk floors; no contract change or new UI."
+    ],
+    "problem": "The featured list still points to three older works.",
+    "currentContract": "Guide reads the curated list in data/work-guide-meta.js, filters open works, and uses a content fingerprint on the script reference.",
+    "whyExistingIsInsufficient": "The curated data is outdated, not the guide mechanism.",
+    "design": "Replace three IDs and update the corresponding existing FNV-1a cache revision only.",
+    "alternativesRejected": [
+      "No automatic ranking, UI change, or publication of additional works."
+    ],
+    "migration": "None.",
+    "compatibility": "Keep all metadata, old works, routes, analytics, and existing runtime unchanged.",
+    "boundaryCases": [
+      "All three IDs must be open and have metadata; older recommendations remain eligible in all/mood lists.",
+      "Cache revision must match the actual updated source."
+    ],
+    "testPlan": [
+      "Run existing release validator and work guide regressions through Release Validator Tests.",
+      "Require trusted plan-risk-gate and trusted-mechanical-evidence for exact head.",
+      "Confirm exact diff and staging Pages success before promotion."
+    ],
+    "rollback": "Revert the featured-list and its script cache revision together.",
+    "promotionRisk": "Only the exact two content changes may be promoted after successful staging; preserve production-specific data and HTML.",
+    "promotion": "Production allowed only after staging success; separate production PR and Safety Checks."
+  }
+}
