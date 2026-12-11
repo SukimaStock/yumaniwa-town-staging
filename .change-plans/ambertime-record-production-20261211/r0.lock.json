@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "fcd8f31f2f05b0b79f8d1188f68907888bbd838737823fd1022050bcb809c1b8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-record-production-20261211",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Record the verified AmberTime v69 production release in the staging lifecycle registry.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "197324c3372bb3ce1d13e5bc114a452cf993336e",
+    "canonicalSources": [
+      "data/work-lifecycle.json",
+      "RELEASE-WORKFLOW.md",
+      "SukimaStock/yumaniwa-town production PR #98"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-record-production-20261211/r0.lock.json",
+      "data/work-lifecycle.json",
+      "lab/index.html",
+      "lab/ambertime-research.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/**",
+      "works/**",
+      "assets/**",
+      "data/works.js",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Record AmberTime candidate to released after exact production deployment and public verification, preserving the original candidate decision. Regenerate affected staging LAB entries through the existing tool."
+    ],
+    "ownerDecisions": [
+      "2026-12-11 AmberTimeを本番環境にも反映してください。デバッグモードはなし。"
+    ],
+    "hqDecisions": [
+      "Apply the existing lifecycle transition after production verification; preserve all gameplay and public surfaces."
+    ],
+    "rulesApplied": [
+      "AGENTS.md",
+      "RELEASE-WORKFLOW.md",
+      "CHANGE-PLAN.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exact merge Pages success and public file byte parity before status update"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the staging record PR if the evidence requires correction; rollback public release separately through Production PR #98.",
+    "outOfScope": [
+      "Runtime/Engine/audio changes",
+      "Social posting/external settings",
+      "Automatic release complete"
+    ],
+    "promotion": "Record approved and verified AmberTime release only.",
+    "unverified": [
+      "Physical-device operation and external Plausible goals."
+    ],
+    "problem": "AmberTime promotion requires a verified staging lifecycle record.",
+    "currentContract": "Candidate->released requires separate instruction and release evidence",
+    "whyExistingIsInsufficient": "Candidate status is historical once deployment is confirmed",
+    "design": "Update the existing registry entry and regenerate generated outputs.",
+    "alternativesRejected": [
+      "Recording release before deployment evidence",
+      "Changing runtime files"
+    ],
+    "migration": "No save/runtime changes",
+    "compatibility": "All app files remain byte-identical",
+    "boundaryCases": [
+      "Candidate decision remains distinct from production instruction",
+      "No Release Complete assertion"
+    ],
+    "testPlan": [
+      "Confirm exact Production Pages SHA and delivered files.",
+      "Run lifecycle validation, Scope, Risk and Impact against the staged change."
+    ],
+    "promotionRisk": "Release records alone do not prove browser functionality; retain explicit unknowns"
+  }
+}

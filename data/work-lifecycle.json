@@ -290,9 +290,11 @@
     {
       "id": "ambertime",
       "path": "works/ambertime",
-      "status": "candidate",
+      "status": "released",
       "candidateDecision": "Owner 2026-11-27: Prepare the completed v69 as a Staging release candidate. Production publication requires separate approval.",
-      "title": "AmberTime — 時間を育てる蒸留所"
+      "title": "AmberTime — 時間を育てる蒸留所",
+      "productionInstruction": "User 2026-12-11: 「それでは、AmberTimeを本番環境にも反映してください。デバッグモードはなし」. SukimaStock/yumaniwa-town PR #98.",
+      "releaseEvidence": "Production PR #98 merged 6dd21d88a7c3068231fae50977b19ca859a0b103. GitHub Pages run 48800010650 succeeded on that SHA. 16 live files matched exact production bytes, including the game package, JA/EN discovery pages, artwork, install manifest, town entry and sitemap. Four debug-only URLs returned HTTP 404. Staging source 197324c3372bb3ce1d13e5bc114a452cf993336e. Physical-device and external analytics dashboard checks are unverified."
     },
     {
       "id": "rewinding-thread",
