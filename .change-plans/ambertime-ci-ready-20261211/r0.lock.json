@@ -1,0 +1,108 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d5a5488f544f7a79c96b49505aefec40bf173cea6b106d4011b8565cd2aab957",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ambertime-ci-ready-20261211",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Add isolated AmberTime CI tiers, strict test inventory and rollout evidence",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "2198ae161db541a1240f99327a3e256629421788",
+    "canonicalSources": [
+      "CHANGE-PLAN.md",
+      "CHANGE-VERIFICATION.md",
+      "works/ambertime/design/qa-save-compatibility-2026-12-11.md",
+      ".github/workflows/change-pr-gate.yml"
+    ],
+    "allowedPaths": [
+      ".change-plans/ambertime-ci-ready-20261211/r0.lock.json",
+      ".github/workflows/ambertime-qa.yml",
+      "works/ambertime/tests/ci/**",
+      "works/ambertime/tests/v69-month-economy-browser.mjs",
+      "works/ambertime/design/qa-save-compatibility-2026-12-11.md",
+      "works/ambertime/design/qa-ci.md",
+      "works/ambertime/design/qa-ci-backlog.md",
+      "works/ambertime/tests/staff-encounter-browser.test.mjs",
+      "works/ambertime/tests/v69-stage2-browser.test.mjs",
+      "works/ambertime/tests/v69-town-dialogue-browser.test.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/workflows/change-*.yml",
+      "tools/**",
+      "works/ambertime/v69/**",
+      "works/ambertime/tests/fixtures/**",
+      "works/ambertime/index.html"
+    ],
+    "expectedChanges": [
+      "Standalone read-only workflow, cumulative coverage with exact test inventories, and isolated test clock reliability improvement."
+    ],
+    "ownerDecisions": [
+      "Stage 4 directive authorizes independent Staging CI, diagnostics and acceptance-gated merge. Repository protection and Production require separate decisions."
+    ],
+    "rulesApplied": [
+      "Exact production, production build controls, formal save/model/fixtures/digests and existing research/CI files remain protected. Preserve unrelated test cases and original test purposes. Report product findings separately."
+    ],
+    "staticChecks": [
+      "change-operations-regression",
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Run all tiers, GitHub success and failure control, full regression before and after and compare protected bytes."
+    ],
+    "impactChecks": [
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert the standalone workflow and test-only PR.",
+    "outOfScope": [
+      "Runtime, models, fixtures, existing gate changes, repository settings, Production"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "iPhone Safari physical device",
+      "Author private v8 fixture"
+    ],
+    "hqDecisions": [
+      "Use unprivileged pull_request and SHA-pinned workflow_dispatch. Keep existing trusted workflows and repository settings immutable. Fail closed on missing evidence.",
+      "Hosted Chromium 151 reproduced a preexisting staff-dialog failure; scope permits only waiting for the existing scene resize marker before unchanged physical bounds assertions.",
+      "After hosted sales-room timeouts, allow existing keyboard navigation and wait for both application room and scene state in transaction/notification setup only. Keep actual touch-specific map cases and downstream assertions. Confirm headless input with real diagnostic evidence."
+    ],
+    "problem": "Core AmberTime regressions are currently run manually.",
+    "currentContract": "Trusted Change OS inspects candidate data, and regression execution is independent.",
+    "whyExistingIsInsufficient": "Existing release validator does not execute AmberTime core regression tests.",
+    "design": "Read-only separate workflow, exact-case manifest plus result accounting, conservative affected paths and exact candidate commit binding.",
+    "alternativesRejected": [
+      "Executing candidate tests in pull_request_target",
+      "All legacy tests in mandatory jobs",
+      "Changing branch protection"
+    ],
+    "boundaryCases": [
+      "Unrelated PR, unknown paths, missing result, skipped case, timed out worker, rejected SHA.",
+      "Inner browser viewport changes before v69 scene viewport state updates; confirm the existing applied scene size before geometry assertions.",
+      "A touch can be delivered without an activating click. Existing keyboard navigation must actually reach the sales room before delivery or replies are asserted."
+    ],
+    "testPlan": [
+      "Retain first local and GitHub results and negative controls."
+    ],
+    "migration": "Add independent workflow and test tooling, then merge only after hosted verification.",
+    "compatibility": "Preserve published saves, runtime model and existing GitHub gates.",
+    "promotionRisk": "Staging-only QA configuration; no deployment credentials or Production permission."
+  }
+}
