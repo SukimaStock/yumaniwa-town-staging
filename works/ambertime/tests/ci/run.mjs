@@ -71,6 +71,7 @@ async function execute(group, out, timeoutMs) {
   try {
     assert.ok((await stat(join(root,file))).isFile(), 'test path is not a file');
     const env = {...process.env};
+    delete env.NODE_TEST_CONTEXT;
     if (engine === 'node') {
       delete env.AMBER_BROWSER_MODULE;
       delete env.AMBER_BROWSER_EXECUTABLE;
@@ -212,7 +213,7 @@ async function main() {
   if (!ok) process.exitCode=1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>{
     for (const child of active) stop(child);
     process.exit(signal==='SIGINT'?130:143);

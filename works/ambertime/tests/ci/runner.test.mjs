@@ -55,7 +55,7 @@ async function sandbox(t) {
 test('AmberTime runner rejects incomplete and invalid execution', async t => {
   const {cwd,manifest,setManifest,put,run}=await sandbox(t);
   const control=await run();
-  assert.equal(control.code,0);
+  assert.equal(control.code,0,JSON.stringify(control));
   assert.equal(control.report.totals.passed,1);
   for (const [source, expected] of [
     [testSource(mandatory,'{}',"()=>{throw Error('sentinel')}") ,'failed'],
@@ -88,7 +88,7 @@ test('AmberTime runner rejects incomplete and invalid execution', async t => {
 test('AmberTime runner binds evidence to the exact commit', async t => {
   const {sha,put,run}=await sandbox(t);
   const correct=await run(1,'--sha',sha);
-  assert.equal(correct.code,0);
+  assert.equal(correct.code,0,JSON.stringify(correct));
   assert.equal(correct.report.sha,sha);
   const mismatch=await run(1,'--sha','0'.repeat(40));
   assert.equal(mismatch.code,1);
