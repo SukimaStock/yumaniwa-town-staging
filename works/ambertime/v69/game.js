@@ -23794,7 +23794,7 @@ function syncModal() {
     const profile4 = spiritProfile(game.core.spirit), tint2 = game.core.spirit?.flavor?.version === 1 ? glassColor2(game.core.spirit.flavor.profile).color : null;
     const phrase = profile4?.phrase ? esc12(uiText(profile4.phrase)) : "";
     const flavorReadout = flavorMapCurrent(game)
-      ? button(flavorChart(48,true)+'<span class="fm-preview-note"><span id="fm-preview-phrase">'+phrase+'</span><span id="fm-preview-label">味わいの地図 ›</span></span>', "map-open", "",
+      ? button(flavorChart(48,true)+'<span class="fm-preview-note"><span id="fm-preview-phrase" class="fill-result-phrase">'+phrase+'</span><span id="fm-preview-label">味わいの地図 ›</span></span>', "map-open", "",
           'class="fm-preview" aria-labelledby="fm-preview-label" aria-describedby="fm-preview-phrase"')
       : (profile4?.axes ?? []).map((axis) => '<div class="fill-result-axis"><span>' + esc12(uiText(axis.label)) + '</span><span class="fill-result-meter" role="meter" aria-label="' + esc12(uiText(axis.label)) + '" aria-valuemin="0" aria-valuemax="1" aria-valuenow="' + axis.value + '"><i style="width:' + axis.ratio * 100 + '%"></i></span></div>').join("") +
         (phrase ? '<p class="fill-result-phrase">' + (tint2 ? '<span class="fill-flavor-mark" aria-hidden="true" style="background:' + tint2 + '"></span>' : "") + phrase + "</p>" : "");
