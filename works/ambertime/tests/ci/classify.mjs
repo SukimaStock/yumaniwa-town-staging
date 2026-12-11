@@ -26,7 +26,7 @@ export function classify(paths, releaseCandidate = false) {
   return {tier, reason: tier === 2 ? 'runtime-shared-or-unclassified' : tier === 1 ? 'work-assets-or-docs' : 'unrelated'};
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [base, head, release] = process.argv.slice(2);
   if (!isSha(base) || !isSha(head) || !['true', 'false'].includes(release)) {
     throw Error('Expected exact base and candidate SHAs and a release boolean');
