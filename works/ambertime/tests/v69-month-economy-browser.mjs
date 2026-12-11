@@ -129,8 +129,13 @@ async function clearMapIntroduction(page) {
 
 async function freeze(page) {
   const start = new Date('2026-12-10T08:00:00Z');
+  const checkpoint = new Date(+start + 1000);
   await page.clock.install({time:start});
-  await page.clock.pauseAt(new Date(+start + 1000));
+  // Hold the wall clock at the checkpoint while the runner issues pauseAt.
+  // After pausing, unfix Date so runFor advances both the timers and Date.
+  await page.clock.setFixedTime(checkpoint);
+  await page.clock.pauseAt(checkpoint);
+  await page.clock.setSystemTime(checkpoint);
 }
 
 function assertMatchesRaw(live, raw) {
