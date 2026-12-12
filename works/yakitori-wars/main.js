@@ -63,8 +63,13 @@ function getPixelFont(size) { return `${size}px 'Press Start 2P', monospace`; }
 // 1.5. game/audio.js - 音声システム
 // ==========================================
 
+function readSoundPreference() {
+    try { return localStorage.getItem("yakitoriSoundEnabled") !== "false"; }
+    catch (_) { return true; }
+}
+
 const SoundManager = {
-    enabled: localStorage.getItem("yakitoriSoundEnabled") !== "false",
+    enabled: readSoundPreference(),
     unlocked: false,
     sounds: {},
     pools: {},
@@ -232,7 +237,8 @@ volumes: {
 
     setEnabled: function(value) {
         this.enabled = value;
-        localStorage.setItem("yakitoriSoundEnabled", value ? "true" : "false");
+        try { localStorage.setItem("yakitoriSoundEnabled", value ? "true" : "false"); }
+        catch (_) { /* Keep the current session's setting. */ }
     }
 };
 
@@ -573,13 +579,17 @@ function updateIntroSequence() {
     }
 }
 
+function resultScore(player) {
+    return player.finalScore ?? player.score;
+}
+
 function updateGameEndWait() {
     if (state.gameOver && state.gameEndWaitTimer > 0) {
         if (state.endSplashTimer > 0) state.endSplashTimer--;
         state.gameEndWaitTimer--;
         if (state.gameEndWaitTimer <= 0) {
             state.resultScreenTimer = 0;
-            const p1 = state.players[0].finalScore || state.players[0].score, p2 = state.players[1].finalScore || state.players[1].score;
+            const p1 = resultScore(state.players[0]), p2 = resultScore(state.players[1]);
             if (p1 > p2) {
                 if (state.gameMode === "ai") {
                     if (state.currentStage >= 5) { state.screen = "clear";
@@ -836,15 +846,20 @@ function spawnPerfectHarvestEffect(laneIndex) {
     }
 }
 
+// Only include committed gusts and the action currently being previewed.
+function predictCookState(lane, extraBoost = 0, current = lane.cookState) {
+    if (lane.justPlaced) return current;
+    return Math.min(8, current + getBaseHeat(lane.type) + (lane.uchiwaBoost || 0) + extraBoost);
+}
+
 function advanceAllSkewersAtRoundEnd() {
     state.cookPreviewEvents = [];
     state.lanes.forEach((n, index) => {
         if (n.built) {
             if (n.justPlaced) n.justPlaced = false;
             else {
-                const baseHeat = getBaseHeat(n.type), boost = n.uchiwaBoost || 0;
                 const prevCookState = n.cookState, prevStatus = getCookLabel(n.type, prevCookState);
-                n.cookState = Math.min(8, n.cookState + baseHeat + boost);
+                n.cookState = predictCookState(n);
                 const newStatus = getCookLabel(n.type, n.cookState);
                 if (n.cookState > prevCookState) {
                     state.cookPreviewEvents.push({ laneIndex: index, prevCookState: prevCookState, newCookState: n.cookState, prevStatus: prevStatus, newStatus: newStatus });
@@ -902,7 +917,7 @@ function finishEndRound() {
     if (state.round >= state.maxRounds) {
         state.gameOver = true; updateAllScores();
         state.players.forEach(p => { p.finalScore = (p.servedScore || 0) + (p.resources || 0); });
-        const p1 = state.players[0].finalScore, p2 = state.players[1].finalScore;
+        const p1 = resultScore(state.players[0]), p2 = resultScore(state.players[1]);
         if (p1 > p2) {
             if (state.gameMode === "ai") {
                 if (state.currentStage >= 5) { state.endSplashText = "SURVIVAL CLEAR";
@@ -1368,8 +1383,8 @@ function isActionValidForAI(currentState, action, playerIndex, profileName, leve
     }
     if (action.type === "uchiwa") {
         if (!levelConf.allowUchiwa || !node || !node.built) return false;
-        const isOwn = node.owner === playerIndex, cv = node.cookState, heat = getBaseHeat(node.type);
-        const boosted_lbl = getCookLabel(node.type, cv + heat + 1), curr_lbl = getCookLabel(node.type, cv);
+        const isOwn = node.owner === playerIndex, cv = node.cookState;
+        const boosted_lbl = getCookLabel(node.type, predictCookState(node, 1)), curr_lbl = getCookLabel(node.type, cv);
         if (isOwn) { if (boosted_lbl === "burnt") return false; if (curr_lbl === "perfect") return false;
             if (boosted_lbl === "early" && profileName !== "reader") return false;
         } else { if (boosted_lbl === "burnt" && curr_lbl !== "burnt") return true;
@@ -1415,7 +1430,7 @@ function scoreAIAction(currentState, action, playerIndex, profileName) {
             }
         }
     } else if (action.type === "uchiwa") {
-        const isOwn = node.owner === playerIndex, boosted_lbl = getCookLabel(node.type, node.cookState + getBaseHeat(node.type) + 1);
+        const isOwn = node.owner === playerIndex, boosted_lbl = getCookLabel(node.type, predictCookState(node, 1));
         if (isOwn) { 
             if (boosted_lbl === "perfect") score += 75;
             if (boosted_lbl === "okay") score += 15;
@@ -2098,8 +2113,7 @@ function drawLaneHint(ctx, lane, laneIndex, mode, activePlayer, pResources) {
         if (!canShowIdleHint) return;
 
         const currentStatus = getCookLabel(lane.type, lane.cookState);
-        const baseHeat = getBaseHeat(lane.type);
-        const predictedCookState = Math.min(8, lane.cookState + baseHeat + (lane.uchiwaBoost || 0));
+        const predictedCookState = predictCookState(lane);
         const predictedStatus = getCookLabel(lane.type, predictedCookState);
 
         let hintType = null;
@@ -2201,8 +2215,7 @@ function drawLaneHint(ctx, lane, laneIndex, mode, activePlayer, pResources) {
             ctx.fillText(scoreText, textX, hintY);
         }
     } else if (mode === "uchiwa") {
-        const baseHeat = getBaseHeat(lane.type);
-        const predictedCookState = Math.min(8, lane.cookState + baseHeat + 1);
+        const predictedCookState = predictCookState(lane, 1);
         const predictedStatus = getCookLabel(lane.type, predictedCookState);
 
         let labelText = "";
@@ -2510,8 +2523,8 @@ function drawGameScreen(ctx) {
             }
         }
         
-        const heat = getBaseHeat(lane.type), boost = lane.uchiwaBoost || 0;
-        const baseEndState = effectiveCookState + heat + boost;
+        const baseEndState = predictCookState(lane, 0, effectiveCookState);
+        const fanEndState = predictCookState(lane, 1, effectiveCookState);
         const baseEndStatus = getCookLabel(lane.type, baseEndState);
         const currentStatus = getCookLabel(lane.type, effectiveCookState);
         let isFlashable = false;
@@ -2527,11 +2540,11 @@ function drawGameScreen(ctx) {
                 if (currentStatus === "perfect") isPerfectTarget = true;
             }
             if (state.buildMode === "uchiwa" && isFlashable && lane.built) {
-                uchiwaTargetStatus = getCookLabel(lane.type, baseEndState + 1);
+                uchiwaTargetStatus = getCookLabel(lane.type, fanEndState);
             }
         }
 
-        return { b, laneCx, gx, gy, effectiveCookState, displayCookState, gaugeCookState, isCurrentPreviewLane, previewEventForThisLane, previewProg, baseEndState, baseEndStatus, currentStatus, isFlashable, uchiwaTargetStatus, isPerfectTarget };
+        return { b, laneCx, gx, gy, effectiveCookState, displayCookState, gaugeCookState, isCurrentPreviewLane, previewEventForThisLane, previewProg, baseEndState, fanEndState, baseEndStatus, currentStatus, isFlashable, uchiwaTargetStatus, isPerfectTarget };
     });
 
     laneInfos.forEach((info, i) => {
@@ -2593,7 +2606,9 @@ function drawGameScreen(ctx) {
         if (lane.built) {
             cv = Math.min(info.gaugeCookState || 0, 6);
             uchiwaPreviewNextCv = baseEndHeatCv;
-            if (state.buildMode === "uchiwa" && info.isFlashable) { uchiwaDotIndex = Math.min(5, info.baseEndState); uchiwaPreviewNextCv = Math.min(6, info.baseEndState + 1);
+            if (state.buildMode === "uchiwa" && info.isFlashable && info.fanEndState > info.baseEndState) {
+                uchiwaDotIndex = Math.min(5, info.baseEndState);
+                uchiwaPreviewNextCv = Math.min(6, info.fanEndState);
             }
         }
         const dotStartY = info.b.y + info.b.h + 12;
@@ -2638,7 +2653,7 @@ function drawGameScreen(ctx) {
         const lane = state.lanes[i];
         if (lane.built) {
             const isUchiwaPreviewActive = (state.buildMode === "uchiwa" && info.isFlashable);
-            const targetCookState = isUchiwaPreviewActive ? info.baseEndState + 1 : info.displayCookState;
+            const targetCookState = isUchiwaPreviewActive ? info.fanEndState : info.displayCookState;
             let targetAlpha = lane.justPlaced ? 0.6 : 1.0;
             
             let fallYOffset = 0;
@@ -3718,7 +3733,7 @@ function render(ctx) {
             }
             
             if (!state.visuals.resultComment) {
-                const diff = Math.abs((state.players[0].finalScore || state.players[0].score) - (state.players[1].finalScore || state.players[1].score));
+                const diff = Math.abs((resultScore(state.players[0])) - (resultScore(state.players[1])));
                 let comment = "Good game.";
                 if (state.screen === "gameover" && !state.winnerText.includes("DRAW") && diff <= 2) comment = "So close.";
                 else if (state.players[0].stats.perfect >= 3 || state.players[1].stats.perfect >= 3) comment = "Nice timing.";
@@ -3756,8 +3771,8 @@ function render(ctx) {
         }
         if (timer >= 30) {
             const alpha = Math.min(1, (timer - 30) / 10);
-            const p1Score = state.players[0].finalScore || state.players[0].score;
-            const p2Score = state.players[1].finalScore || state.players[1].score;
+            const p1Score = resultScore(state.players[0]);
+            const p2Score = resultScore(state.players[1]);
             const p2Name = state.gameMode === "ai" ?
             state.enemyName : "P2";
             let p1Color = LAYOUT.COLORS.P1, p2Color = LAYOUT.COLORS.P2, p1Alpha = 1.0, p2Alpha = 1.0;
@@ -3781,8 +3796,8 @@ function render(ctx) {
         }
         if (timer >= 55) {
             const alpha = Math.min(1, (timer - 55) / 10);
-            const p1Score = state.players[0].finalScore || state.players[0].score;
-            const p2Score = state.players[1].finalScore || state.players[1].score;
+            const p1Score = resultScore(state.players[0]);
+            const p2Score = resultScore(state.players[1]);
             let p1Color = LAYOUT.COLORS.P1, p2Color = LAYOUT.COLORS.P2, p1Alpha = 1.0, p2Alpha = 1.0;
             if (p1Score > p2Score) { p2Color = "#555"; p2Alpha = 0.5;
             } 
