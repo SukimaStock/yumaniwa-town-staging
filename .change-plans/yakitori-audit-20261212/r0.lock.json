@@ -1,0 +1,80 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a8ee526fabbcfed3bb0b422deb9a191bc19807f88729114a4dbbfc55fbffd949",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "yakitori-audit-20261212",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Yakitori Wars zero-score results, consistent grilling forecasts and optional sound persistence",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "bc193564d108812557d5081f7131f309690359b3",
+    "canonicalSources": [
+      "works/yakitori-wars/main.js",
+      "works/yakitori-wars/index.html",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/yakitori-audit-20261212/r0.lock.json",
+      "works/yakitori-wars/main.js",
+      "works/yakitori-wars/index.html",
+      "works/yakitori-wars/tests/audit.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/orbit-02/**"
+    ],
+    "expectedChanges": [
+      "Use settled scores including zero in all result paths",
+      "Share heat projection including existing gusts and placement turns",
+      "Guard sound preference storage and refresh script URL",
+      "Add focused regression suite"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Isolated Chromium gameplay, forecast and blocked storage"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only the Yakitori Wars PR",
+    "outOfScope": [
+      "Production",
+      "Balance, assets and Engine"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Author's physical iPhone Safari feel check remains pending until the merged Staging build is operated."
+    ],
+    "ownerDecisions": [
+      "Author requested the three proposed fixes on Staging"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, isolated Staging namespace, no Production promotion"
+    ],
+    "testPlan": [
+      "Node model tests",
+      "Browser gameplay and failure injection",
+      "Scope, risk and impact"
+    ]
+  }
+}
