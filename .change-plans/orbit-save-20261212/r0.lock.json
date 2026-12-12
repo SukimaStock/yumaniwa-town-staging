@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "429578121574374af1b77fde657398774e273eb6ec7044be242beb14689c2c0c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "orbit-save-20261212",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Protect ORBIT HOME and MEMORY on resume, reset and interrupted writes",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "7c715701cdc1f08cb91df65a06a4eb58b3705a66",
+    "canonicalSources": [
+      "works/orbit/sketch.js",
+      "works/orbit/text/README.md",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/orbit-save-20261212/r0.lock.json",
+      "works/orbit/sketch.js",
+      "works/orbit/text/ja.json",
+      "works/orbit/text/en.json",
+      "works/orbit/index.html",
+      "works/orbit/tests/save.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/orbit-02/**"
+    ],
+    "expectedChanges": [
+      "Protect both stored originals, handle interrupted writes and restore valid progress",
+      "Confirm destructive reset and localize errors",
+      "Add regression tests and refresh runtime URL"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Isolated Chromium save and cancel tests",
+      "Verify staging workflow and iOS separately"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Resolve any pending journal and preserve copies before reverting only ORBIT changes",
+    "outOfScope": [
+      "Production",
+      "Flight, economy and Engine"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Author's physical iPhone Safari feel check remains pending until the merged Staging build is operated."
+    ],
+    "ownerDecisions": [
+      "Author requested application of all three reviewed save fixes to Staging."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, isolated Staging namespace, no Production promotion"
+    ],
+    "testPlan": [
+      "Node persistence tests and syntax",
+      "Browser restore, reset, cancellation, failure injection",
+      "Scope risk impact and export check"
+    ]
+  }
+}
