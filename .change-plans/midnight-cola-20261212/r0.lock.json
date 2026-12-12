@@ -1,0 +1,80 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e0c5c36ab3e2ba1a95c129a682acbfefa89d2a2da6a9943d5636b5c71f72b2ac",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "midnight-cola-20261212",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Midnight Cola launch isolation and recent bottling resilience",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "467a4264a91597e553f2958091014da7acdb92e1",
+    "canonicalSources": [
+      "works/midnight-cola/sketch.js",
+      "works/midnight-cola/index.html",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/midnight-cola-20261212/r0.lock.json",
+      "works/midnight-cola/sketch.js",
+      "works/midnight-cola/index.html",
+      "works/midnight-cola/tests/audit.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "works/orbit-02/**"
+    ],
+    "expectedChanges": [
+      "Keep launch independent of optional bubbles and remember guide in memory",
+      "Retain session history and distinguish failed saves in Japanese and English",
+      "Validate individual bottles and preserve unreadable originals",
+      "Refresh script URL and cover regression cases"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Chromium launch, history, replay and failure injection"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert only Midnight Cola PR",
+    "outOfScope": [
+      "Production",
+      "Balance, assets and Engine"
+    ],
+    "promotion": "Staging only; no Production promotion.",
+    "unverified": [
+      "Author's physical iPhone Safari feel check remains pending until the merged Staging build is operated."
+    ],
+    "ownerDecisions": [
+      "Author requested four Midnight Cola fixes on Staging"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, isolated Staging namespace, no Production promotion"
+    ],
+    "testPlan": [
+      "Node model tests",
+      "Browser gameplay and failure injection",
+      "Scope, risk and impact"
+    ]
+  }
+}
