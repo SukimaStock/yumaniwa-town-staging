@@ -22204,6 +22204,7 @@ async function saveCandidate(next, paused = userPaused, time = elapsed, writer =
     observeShadow(dialogueBefore, next, committedDialogue);
     // A queued notice may have deferred because this transaction was pending.
     queueNoticeAcknowledgement();
+    try { window.AmberTimeAnalytics?.committed(dialogueBefore, next); } catch (_) {}
     return true;
   } catch (error) {
     if (error?.code === "previous-confirmed" && (lifecycleCheckpoint || initialLifecycle !== lifecycleEpoch) &&
@@ -25833,6 +25834,9 @@ async function installSession(session, { fresh = false } = {}) {
   }
   render2();
   schedule();
+  if (!preview && !barMigrationFailed) {
+    try { window.AmberTimeAnalytics?.gameStart(); } catch (_) {}
+  }
 }
 var newGameBackupKey = null;
 var ENTRY_APP_BUILD = "entry-diagnostics-20261111-r4";
