@@ -1320,6 +1320,101 @@
   // ------------------------------------------------------------
   // DRIFT-A world
   // ------------------------------------------------------------
+  // Pair storage: HOME and MEMORY keep their existing formats. A short-lived
+  // undo record makes a torn checkpoint recognizable after a reload.
+  const orbitStore = (() => {
+    const keys = [SAVE_TUNE.key, SAVE_TUNE.knowledgeKey];
+    const journal = ORBIT_SAVE_NAMESPACE + ".pending.v1";
+    const get = k => window.localStorage.getItem(k);
+    const read = () => keys.map(get);
+    const same = (a,b) => !!a && !!b && a.every((v,i) => v === b[i]);
+    let expected = null;
+    function put(k,v) {
+      if (v === null) window.localStorage.removeItem(k);
+      else window.localStorage.setItem(k,v);
+      if (get(k) !== v) throw Error("Storage verification failed");
+    }
+    function check(ok) {
+      if (!ok) throw Error("ORBIT save changed");
+    }
+    function settle(token, rollback) {
+      check(get(journal) === token);
+      const {before,after} = JSON.parse(token);
+      for (const pair of [before,after]) {
+        check(Array.isArray(pair) && pair.length === 2 &&
+          pair.every(v => v === null || typeof v === "string"));
+      }
+      const now = read();
+      if (rollback || !same(now,after)) {
+        check(now.every((v,i) => v === before[i] || v === after[i]));
+        keys.forEach((k,i) => {
+          if (now[i] === before[i]) return;
+          check(get(journal) === token && get(k) === after[i]);
+          put(k,before[i]);
+        });
+        check(same(read(),before));
+      }
+      check(get(journal) === token);
+      put(journal,null);
+    }
+    function inspect() {
+      try {
+        const token = get(journal);
+        if (token !== null) settle(token,false);
+        const raw = read();
+        let damaged = false;
+        const parts = raw.map((s,i) => {
+          if (s === null) return null;
+          let obj;
+          try { obj = JSON.parse(s); }
+          catch (_) { damaged = true; return null; }
+          check(obj && obj.schema === (i ? SAVE_TUNE.knowledgeSchema : SAVE_TUNE.schema));
+          check(i ? !!(obj.echoes || obj.dataSignals || obj.incident || obj.creditsSeen || Number.isFinite(obj.data))
+                  : !!obj.resources && typeof obj.resources === "object" && !Array.isArray(obj.resources));
+          return obj;
+        });
+        const state = damaged ? (parts.some(Boolean) ? "recover" : "blocked")
+          : raw.every(v => v === null) ? "empty" : "ready";
+        return {raw,parts,state};
+      } catch (_) { return {state:"blocked"}; }
+    }
+    function bind(view) {
+      check(view.state !== "blocked" && get(journal) === null && same(view.raw,read()));
+      if (view.state === "recover") {
+        const backup = ORBIT_SAVE_NAMESPACE + ".damaged.v1";
+        const raw = JSON.stringify(view.raw);
+        if (get(backup) !== raw) {
+          const key = get(backup) === null ? backup : backup + "." + Date.now();
+          check(get(key) === null);
+          put(key,raw);
+        }
+      }
+      expected = view.raw.slice();
+    }
+    function commit(after) {
+      check(expected && get(journal) === null && same(expected,read()));
+      if (after[0] === expected[0] && after[1] !== null) {
+        put(keys[1],after[1]);
+      } else {
+        const token = JSON.stringify({before:expected,after});
+        put(journal,token);
+        try {
+          keys.forEach((k,i) => {
+            check(get(journal) === token && get(k) === expected[i]);
+            put(k,after[i]);
+          });
+          check(same(read(),after) && get(journal) === token);
+          put(journal,null);
+        } catch (err) {
+          settle(token,true);
+          throw err;
+        }
+      }
+      expected = after.slice();
+    }
+    return {inspect,bind,commit,knowledge(raw) { commit([expected[0],raw]); }};
+  })();
+
   class DriftWorld {
     constructor() {
       this.starfield = new Starfield();
@@ -1634,32 +1729,10 @@
       }
     }
 
-    hasKnowledgeSave() {
-      try {
-        const raw = window.localStorage.getItem(SAVE_TUNE.knowledgeKey);
-        if (!raw) return false;
-        const data = JSON.parse(raw);
-        if (!data || data.schema !== SAVE_TUNE.knowledgeSchema) return false;
-        const echoFound = Math.max(0, Math.floor(Number(data.echoes && data.echoes.found || 0)));
-        const incidentFound = Math.max(0, Math.floor(Number(data.incident && data.incident.found || 0)));
-        const decoded = data.dataSignals && Array.isArray(data.dataSignals.decoded)
-          ? data.dataSignals.decoded.length
-          : 0;
-        return echoFound > 0 || incidentFound > 0 || decoded > 0 || !!data.creditsSeen;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    hasSave() {
-      return this.hasPhysicalSave() || this.hasKnowledgeSave();
-    }
-
-    clearSave() {
-      try {
-        window.localStorage.removeItem(SAVE_TUNE.key);
-        window.localStorage.removeItem(SAVE_TUNE.knowledgeKey);
-      } catch (_) { /* ignore */ }
+    reportSave(ok) {
+      this.storageSaveFailed = !ok;
+      this.savePulse = ok ? SAVE_TUNE.pulseSec : 0;
+      return ok;
     }
 
     buildKnowledgeData(reason = "knowledge") {
@@ -1691,29 +1764,24 @@
 
     saveKnowledge(reason = "knowledge", showPulse = true) {
       try {
-        window.localStorage.setItem(
-          SAVE_TUNE.knowledgeKey,
-          JSON.stringify(this.buildKnowledgeData(reason))
-        );
+        const memory = JSON.stringify(this.buildKnowledgeData(reason));
+        if (this.pendingHomeSave) {
+          // Retry the last HOME snapshot, never the ship's live expedition state.
+          orbitStore.commit([this.pendingHomeSave, memory]);
+          this.pendingHomeSave = null;
+        } else {
+          orbitStore.knowledge(memory);
+        }
         this.storageSaveFailed = false;
         if (showPulse) this.savePulse = SAVE_TUNE.pulseSec;
         return true;
       } catch (_) {
-        this.storageSaveFailed = true;
-        return false;
+        return this.reportSave(false);
       }
     }
 
-    loadKnowledgeProgress() {
-      let data = null;
-      try {
-        const raw = window.localStorage.getItem(SAVE_TUNE.knowledgeKey);
-        data = raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return false;
-      }
-      if (!data || data.schema !== SAVE_TUNE.knowledgeSchema) return false;
-
+    loadKnowledgeProgress(data) {
+      if (!data) return false;
       const ee = data.echoes || {};
       const ii = data.incident || {};
       const echoRead = Array.isArray(ee.read)
@@ -1888,14 +1956,12 @@
       this.rememberHomeCheckpoint(data);
 
       try {
-        window.localStorage.setItem(SAVE_TUNE.key, JSON.stringify(data));
-        this.saveKnowledge(reason, false);
-        this.storageSaveFailed = false;
-        this.savePulse = SAVE_TUNE.pulseSec;
-        return true;
+        this.pendingHomeSave = JSON.stringify(data);
+        orbitStore.commit([this.pendingHomeSave, JSON.stringify(this.buildKnowledgeData(reason))]);
+        this.pendingHomeSave = null;
+        return this.reportSave(true);
       } catch (_) {
-        this.storageSaveFailed = true;
-        return false;
+        return this.reportSave(false);
       }
     }
 
@@ -2093,15 +2159,9 @@
       return this.applySaveData(data, true);
     }
 
-    loadGame() {
-      let data = null;
-      try {
-        const raw = window.localStorage.getItem(SAVE_TUNE.key);
-        data = raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return false;
-      }
-
+    loadGame(view = orbitStore.inspect()) {
+      if (view.state !== "ready" && view.state !== "recover") return false;
+      const [data, knowledge] = view.parts;
       if (data && data.schema === SAVE_TUNE.schema) {
         const restored = this.applySaveData(data, true);
         if (!restored) return false;
@@ -2116,7 +2176,7 @@
 
       // HOME restores physical state; MEMORY restores knowledge acquired since
       // that checkpoint.
-      const loadedKnowledge = this.loadKnowledgeProgress();
+      const loadedKnowledge = this.loadKnowledgeProgress(knowledge);
       if (!data && !loadedKnowledge) return false;
       this.reconcileRestoredKnowledge();
 
@@ -6480,15 +6540,16 @@
       const sourceLines = Array.isArray(this.systemLog) && this.systemLog.length
         ? this.systemLog
         : [{ key: "boot", vars: {} }, { key: "eveOnline", vars: {} }];
-      const saving = this.savePulse > 0;
+      const saving = this.savePulse > 0 && !this.storageSaveFailed;
       const lines = sourceLines
         .slice(saving ? -2 : -3)
         .map((entry) => ({ text: this.systemLogText(entry), transient: false }));
 
       // SAVED is a display-only system event. It never enters systemLog, so
       // repeated checkpoints cannot fill the voyage history with save notices.
-      if (saving) {
-        lines.push({ text: tx("hud.saved"), transient: true });
+      if (saving || this.storageSaveFailed) {
+        if (!saving && lines.length === 3) lines.shift();
+        lines.push({ text: tx(saving ? "hud.saved" : "hud.failed"), transient: saving });
       }
 
       font("monospace");
@@ -7487,6 +7548,7 @@
     opaque: true,
     continueButton: { x: 16, y: 142, w: 328, h: 46 },
     newButton: { x: 16, y: 86, w: 328, h: 46 },
+    acceptButton: { x: 16, y: 205, w: 328, h: 46 },
     soloButton: { x: 16, y: 114, w: 328, h: 50 },
     languageJaButton: { x: 132, y: 34, w: 42, h: 28 },
     languageEnButton: { x: 186, y: 34, w: 42, h: 28 },
@@ -7510,7 +7572,31 @@
     meteors: [],
     time: 0,
 
+    refresh() {
+      this.view = orbitStore.inspect();
+      this.prompt = this.view.state === "blocked" ? "blocked" : null;
+      this.pressedButton = null;
+    },
+
+    start(mode) {
+      try {
+        orbitStore.bind(this.view);
+        if (mode === "continue") {
+          if (!world.loadGame(this.view)) throw Error("Cannot restore");
+        } else if (this.view.state !== "empty") {
+          orbitStore.commit([null,null]);
+        }
+        world.pendingHomeSave = null;
+      } catch (_) {
+        this.prompt = "blocked";
+        return;
+      }
+      pendingStartMode = mode;
+      SSE.app.replace("drift", null, { duration: "scene" });
+    },
+
     enter() {
+      this.refresh();
       this.time = 0;
       this.meteors = [];
       this.stars = [[], [], []];
@@ -7686,7 +7772,17 @@
       fontSize(13);
       text(tx("title.subtitle"), W / 2, 370);
 
-      const hasSave = world.hasSave();
+      if (this.prompt) {
+        fontSize(11);
+        text(tx("title." + this.prompt + "1"), W/2, 316);
+        text(tx("title." + this.prompt + "2"), W/2, 294);
+        const blocked = this.prompt === "blocked";
+        if (!blocked) this.drawButton(this.acceptButton,
+          tx(this.prompt === "erase" ? "title.erase" : "title.resume"), this.pressedButton === "ok");
+        this.drawButton(this.newButton, tx(blocked ? "title.retry" : "title.back"), this.pressedButton === "back", true);
+        return;
+      }
+      const hasSave = this.view.state !== "empty";
       if (hasSave) {
         this.drawButton(
           this.continueButton,
@@ -7735,7 +7831,19 @@
 
     touch(touch) {
       if (touch.state === BEGAN) primeOrbitAudio();
-      const hasSave = world.hasSave();
+      if (this.prompt) {
+        const hit = SSE.ui.hit(touch,this.newButton) ? "back" :
+          this.prompt !== "blocked" && SSE.ui.hit(touch,this.acceptButton) ? "ok" : null;
+        if (touch.state === BEGAN) this.pressedButton = hit;
+        else if (touch.state === CANCELLED || hit !== this.pressedButton) this.pressedButton = null;
+        else if (touch.state === ENDED) {
+          this.pressedButton = null;
+          if (hit === "back") this.refresh();
+          if (hit === "ok") this.start(this.prompt === "erase" ? "new" : "continue");
+        }
+        return true;
+      }
+      const hasSave = this.view.state !== "empty";
       const newRect = hasSave ? this.newButton : this.soloButton;
 
       if (touch.state === BEGAN) {
@@ -7773,16 +7881,14 @@
         }
 
         if (pressed === "continue" && hasSave && SSE.ui.hit(touch, this.continueButton)) {
-          pendingStartMode = "continue";
-          SSE.app.replace("drift", null, { duration: "scene" });
+          if (this.view.state === "recover") this.prompt = "recover";
+          else this.start("continue");
           return true;
         }
 
         if (pressed === "new" && SSE.ui.hit(touch, newRect)) {
-          world.clearSave();
-          pendingStartMode = "new";
-          SSE.app.replace("drift", null, { duration: "scene" });
-          return true;
+          if (hasSave) this.prompt = "erase";
+          else this.start("new");
         }
         return true;
       }
@@ -7805,9 +7911,7 @@
 
     enter() {
       const startMode = pendingStartMode;
-      if (startMode === "continue") {
-        if (!world.loadGame()) world.reset();
-      } else {
+      if (startMode !== "continue") {
         world.reset();
       }
       this.prologueActive = startMode === "new";
