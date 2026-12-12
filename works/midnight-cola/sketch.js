@@ -8228,11 +8228,12 @@ function finishCapPowerSlide() {
                      *
                      * 瓶の泡全体には力を加えない。
                      */
-                    colaRollStartCapBubbleFeedback(
-                        board,
-                        directionRatio,
-                        power
-                    );
+                    try {
+                        colaRollStartCapBubbleFeedback(board, directionRatio, power);
+                    } catch (error) {
+                        // Optional particles must never interrupt release.
+                        gameState.capBubbleFeedback = null;
+                    }
 
                     /*
                      * 発射音は、ロックしたタップの瞬間ではなく、
@@ -16812,47 +16813,27 @@ function colaRollUpdateCapBubbleFeedback() {
 }
 
 
+let colaGuideSeenThisPage = false;
+
 function colaRollHasSeenCapBubbleGuide() {
-    if (
-        typeof localStorage ===
-        "undefined"
-    ) {
-        return false;
-    }
-
+    if (colaGuideSeenThisPage) return true;
     try {
-        return (
-            localStorage.getItem(
-                "midnightColaBubbleGuideSeen"
-            ) === "1"
-        );
+        colaGuideSeenThisPage =
+            localStorage.getItem("midnightColaBubbleGuideSeen") === "1";
     } catch (error) {
-        return false;
+        // Storage access itself can throw.
     }
+    return colaGuideSeenThisPage;
 }
-
 
 function colaRollStoreCapBubbleGuideSeen() {
-    if (
-        typeof localStorage ===
-        "undefined"
-    ) {
-        return;
-    }
-
+    colaGuideSeenThisPage = true;
     try {
-        localStorage.setItem(
-            "midnightColaBubbleGuideSeen",
-            "1"
-        );
+        localStorage.setItem("midnightColaBubbleGuideSeen", "1");
     } catch (error) {
-        /*
-         * 保存できない環境でも
-         * ゲーム進行には影響させない。
-         */
+        // Keep the first-use guide once per page.
     }
 }
-
 
 function colaRollStartCapBubbleFeedback(
     board,
@@ -29479,59 +29460,88 @@ function colaHistoryNormalize(value) {
     return typeof textValue.normalize === "function" ? textValue.normalize("NFC") : textValue;
 }
 
+// Outlive initGameState() so session-only bottles survive another round.
+let colaShelf = null;
+let colaShelfSource;
+let colaShelfNeedsBackup = false;
+
+function colaRestoreBottle(entry) {
+    const record = value => value && typeof value === "object" && !Array.isArray(value);
+    if (!record(entry) || !record(entry.result) || !record(entry.text)) return false;
+    const result = entry.result;
+    const validName = value => typeof value === "string" && value.trim();
+    const fallback = [entry.text.ja, entry.text.en].find(t => t && validName(t.name));
+    if (!fallback) return false;
+    for (const lang of ["ja", "en"]) {
+        const t = entry.text[lang];
+        if (!record(t) || !validName(t.name)) {
+            entry.text[lang] = { name: fallback.name, description: "" };
+            colaShelfNeedsBackup = true;
+        } else if (typeof t.description !== "string") {
+            t.description = "";
+            colaShelfNeedsBackup = true;
+        }
+    }
+    for (const key of ["ingredientIds", "uniqueIngredientIds", "strangeIngredientIds"]) {
+        if (result[key] == null) {
+            result[key] = key === "uniqueIngredientIds" ? [...new Set(result.ingredientIds)] : [];
+        }
+        if (!Array.isArray(result[key]) || result[key].some(id => typeof id !== "string")) return false;
+    }
+    if (result.ingredientCounts == null) result.ingredientCounts = {};
+    if (!record(result.ingredientCounts)) return false;
+    if (result.ingredientCountList == null) result.ingredientCountList = [];
+    if (!Array.isArray(result.ingredientCountList) || !result.ingredientCountList.every(record)) return false;
+    colaRollMigrateLegacyResultData(result);
+    repairColaRollRecentBottleGarnishTitles([entry]);
+    return true;
+}
+
 function colaHistoryEntries() {
     if (!gameState) return [];
-
-    /*
-     * すでにメモリ上にある履歴は、従来どおりそのまま返す。
-     * 保存済みタイトルの修復だけは、入口で必ず一度通す。
-     */
-    if (Array.isArray(gameState.recentBottleHistory)) {
-        repairColaRollRecentBottleGarnishTitles(
-            gameState.recentBottleHistory
-        );
-
-        return gameState.recentBottleHistory;
+    if (!colaShelf) {
+        colaShelf = [];
+        try {
+            colaShelfSource = localStorage.getItem(COLA_HISTORY_KEY);
+            const raw = colaShelfSource === null ? [] : JSON.parse(colaShelfSource);
+            if (!Array.isArray(raw) || raw.length > COLA_HISTORY_MAX) colaShelfNeedsBackup = true;
+            if (Array.isArray(raw)) {
+                for (const entry of raw) {
+                    try {
+                        if (colaRestoreBottle(entry)) colaShelf.push(entry);
+                        else colaShelfNeedsBackup = true;
+                    } catch (error) {
+                        colaShelfNeedsBackup = true;
+                    }
+                    if (colaShelf.length === COLA_HISTORY_MAX) break;
+                }
+            }
+        } catch (error) {
+            colaShelfNeedsBackup = true;
+        }
     }
-
-    try {
-        gameState.recentBottleHistory = JSON.parse(
-            localStorage.getItem(COLA_HISTORY_KEY) || "[]"
-        );
-    } catch (error) {
-        gameState.recentBottleHistory = [];
-    }
-
-    if (!Array.isArray(gameState.recentBottleHistory)) {
-        gameState.recentBottleHistory = [];
-    }
-
-    /*
-     * 初回ロード時だけ最大件数に整える。
-     * ここは旧本体の挙動をそのまま残す。
-     */
-    gameState.recentBottleHistory =
-        gameState.recentBottleHistory.slice(
-            0,
-            COLA_HISTORY_MAX
-        );
-
-    repairColaRollRecentBottleGarnishTitles(
-        gameState.recentBottleHistory
-    );
-
-    return gameState.recentBottleHistory;
+    gameState.recentBottleHistory = colaShelf;
+    return colaShelf;
 }
 
 function colaHistorySave() {
     try {
-        localStorage.setItem(
-            COLA_HISTORY_KEY,
-            JSON.stringify(
-                colaHistoryEntries()
-            )
-        );
+        // Never replace unread or externally changed history.
+        if (colaShelfSource === undefined ||
+            localStorage.getItem(COLA_HISTORY_KEY) !== colaShelfSource) return false;
+        if (colaShelfNeedsBackup) {
+            const key = COLA_HISTORY_KEY + "-recovery";
+            const previous = localStorage.getItem(key);
+            if (previous !== null && previous !== colaShelfSource) return false;
+            if (previous === null) localStorage.setItem(key, colaShelfSource);
+        }
+        const next = JSON.stringify(colaShelf);
+        localStorage.setItem(COLA_HISTORY_KEY, next);
+        colaShelfSource = next;
+        colaShelfNeedsBackup = false;
+        return true;
     } catch (error) {
+        return false;
     }
 }
 
@@ -29937,64 +29947,6 @@ setupCore = function() {
 };
 
 
-/*
- * 古い「最近の瓶詰め」を開いた時だけ、
- * 旧 thick_syrup の内部IDを roast_syrup へ移行する。
- *
- * 既に保存されている作品名そのものは、
- * 当時の記録として無理に書き換えない。
- */
-const colaHistoryEntriesBaseForRoastSyrupLegacyCleanup =
-    colaHistoryEntries;
-
-colaHistoryEntries = function() {
-    const entries =
-        colaHistoryEntriesBaseForRoastSyrupLegacyCleanup.apply(
-            this,
-            arguments
-        );
-
-    let changed =
-        false;
-
-    for (
-        const entry of
-        entries
-    ) {
-        if (
-            entry &&
-            entry.result
-        ) {
-            if (
-                colaRollMigrateLegacyResultData(
-                    entry.result
-                )
-            ) {
-                changed =
-                    true;
-            }
-        }
-    }
-
-    if (
-        changed &&
-        typeof localStorage !==
-            "undefined"
-    ) {
-        try {
-            localStorage.setItem(
-                COLA_HISTORY_KEY,
-                JSON.stringify(
-                    entries
-                )
-            );
-        } catch (error) {
-        }
-    }
-
-    return entries;
-};
-
 function colaHistoryCopyText(language) {
     const previousLanguage = gameState.language;
     gameState.language = language;
@@ -30034,7 +29986,7 @@ function colaHistoryRecord() {
     entries.length = Math.min(entries.length, COLA_HISTORY_MAX);
     gameState.recentBottleHistoryRecorded = true;
     gameState.recentBottleHistoryNotice = true;
-    colaHistorySave();
+    gameState.recentBottleSaved = colaHistorySave();
 }
 
 function colaHistoryWords(key) {
@@ -30042,6 +29994,7 @@ function colaHistoryWords(key) {
         title: "最近の瓶詰め",
         subtitle: "新しい順・直近12本",
         back: "もどる",
+        temporary: "今回の瓶詰めは、この画面を閉じるまで残ります",
         saved: "最近の瓶詰めに追加しました",
         empty: "まだ瓶詰め記録はありません",
         aroma: "香り:",
@@ -30062,6 +30015,7 @@ function colaHistoryWords(key) {
         title: "RECENT BOTTLINGS",
         subtitle: "NEWEST FIRST · LATEST 12",
         back: "BACK",
+        temporary: "KEPT UNTIL THIS PAGE CLOSES",
         saved: "SAVED TO RECENT BOTTLINGS",
         empty: "NO BOTTLES YET",
         aroma: "AROMA: ",
@@ -31873,7 +31827,7 @@ function colaHistorySavedNote() {
 
     text(
         colaHistoryWords(
-            "saved"
+            gameState.recentBottleSaved === false ? "temporary" : "saved"
         ),
         button.x +
             button.w * 0.5,
@@ -70637,10 +70591,6 @@ function repairColaRollRecentBottleGarnishTitles(
     ) {
         return;
     }
-
-    let changed =
-        false;
-
     for (
         const entry of
         entries
@@ -70652,7 +70602,6 @@ function repairColaRollRecentBottleGarnishTitles(
         ) {
             continue;
         }
-
         if (
             entry.text.ja &&
             entry.text.ja.name
@@ -70662,18 +70611,14 @@ function repairColaRollRecentBottleGarnishTitles(
                     entry.text.ja.name,
                     entry.result
                 );
-
             if (
                 repairedJapaneseName !==
                 entry.text.ja.name
             ) {
                 entry.text.ja.name =
                     repairedJapaneseName;
-
-                changed = true;
             }
         }
-
         if (
             entry.text.en
         ) {
@@ -70681,7 +70626,6 @@ function repairColaRollRecentBottleGarnishTitles(
                 getCanonicalEnglishStoredColaTitle(
                     entry.result
                 );
-
             if (
                 repairedEnglishName &&
                 repairedEnglishName !==
@@ -70689,27 +70633,10 @@ function repairColaRollRecentBottleGarnishTitles(
             ) {
                 entry.text.en.name =
                     repairedEnglishName;
-
-                changed = true;
             }
         }
     }
-
-    if (!changed) {
-        return;
-    }
-
-    try {
-        localStorage.setItem(
-            COLA_HISTORY_KEY,
-            JSON.stringify(
-                entries
-            )
-        );
-    } catch (error) {
-    }
 }
-
 function colaHistoryFadeV3Now() {
     if (
         typeof ElapsedTime !==
