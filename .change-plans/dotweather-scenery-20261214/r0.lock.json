@@ -1,0 +1,90 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "03648f4b0400f193be5f6016615e55f3aa5758aa99edf1e81ff1c8e97b082b4a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-scenery-20261214",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "DotWeather Lab 04 scenery, city selection integrity, weather freshness and celestial pixel artwork on Staging",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "91d3e026792d52640517c464d74048c4069a8bba",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-world.js",
+      "works/dotweather/dotweather-ui.js",
+      "data/work-lifecycle.json",
+      "Owner reviewed DotWeather Lab 04"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-scenery-20261214/r0.lock.json",
+      "works/dotweather/index.html",
+      "works/dotweather/sketch.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-world.js",
+      "works/dotweather/dotweather-viewmode.js",
+      "works/dotweather/dotweather-moon.js",
+      "works/dotweather/dotweather-scenery.js",
+      "works/dotweather/tests/scenery.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Keep city as default, add fields, houses, hills and sea with preview, menu shortcut and per-city SSE sceneryV1 preferences",
+      "Fix cancelled touches, same-name identity, cache age and loading labels, menu target and contrast",
+      "Use connected sun/moon rows with aligned edges and tested anchors, retain live moon phases",
+      "Test city and rendering invariants and existing weather recovery. Keep added text to necessary controls, no Lab controls or demo values."
+    ],
+    "ownerDecisions": [
+      "Author selected five scenes and daily improvements, approved Lab 04 and requested Staging integration only."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Chromium touch navigation, city persistence and preview cancellation",
+      "Celestial rendering and mock weather"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only. Legacy code ignores sceneryV1.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Existing weather recovery suite and new focused tests",
+      "Chromium and scope, risk, impact checks"
+    ]
+  }
+}

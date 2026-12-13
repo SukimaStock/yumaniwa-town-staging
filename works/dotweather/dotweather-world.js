@@ -31,10 +31,11 @@
   // Shared celestial-body positions, matching the original Codea version.
   // Sun and moon use the same smoothly moving anchor so switching cities or
   // time-of-day feels like the sky is shifting rather than the icon snapping.
+  const BODY_EDGE = [2, 4, 6, 7, 8, 8, 9, 9, 9, 9];
   const BODY_POSITIONS = {
-    day: { x: 0.18, y: 0.86 },
-    dusk: { x: 0.28, y: 0.76 },
-    night: { x: 0.20, y: 0.84 },
+    day: { x: 0.18, y: 0.83 },
+    dusk: { x: 0.17, y: 0.76 },
+    night: { x: 0.20, y: 0.83 },
     dawn: { x: 0.15, y: 0.78 },
   };
 
@@ -126,7 +127,9 @@
     setCity(city) {
       if (!city) return;
       this.activeCity = city;
-      if (this.cityName === city.name) return;
+      const identity = JSON.stringify([city.id || city.name,city.seed,city.name]);
+      if (this.worldIdentity === identity) return;
+      this.worldIdentity = identity;
       this.cityName = city.name;
       this.seed = Number(city.seed) || hashString(city.name);
       const targetBodyPos = BODY_POSITIONS[city.timeOfDay] || BODY_POSITIONS.night;
@@ -545,6 +548,7 @@
       this.drawSky(skyStyle);
       this.drawStars(style, opts.lowPower, city);
       const bodyPos = this.updateCelestialPosition(city);
+      if (opts.wideTemperature) bodyPos.x = Math.min(40, bodyPos.x);
       this.drawCelestialBody(skyStyle, city, bodyPos);
       this.drawClouds(style, city);
       this.drawSkyLife(city, opts.lowPower);
@@ -690,51 +694,47 @@
       this.drawMoon(style, city, position);
     }
 
+    // Half-widths from the top to the equator, on the original 2px grid.
+    get bodyEdge() {
+      return BODY_EDGE;
+    }
+
+    // Round both ends to the same device pixels so adjacent rows never split.
+    drawBodyRows(position, render) {
+      const cx = P().snap(position.x, 2);
+      const cy = P().snap(position.y, 2);
+      withCanvasContext((ctx) => {
+        const m = ctx.getTransform();
+        ctx.resetTransform();
+        const X = (x) => Math.round(m.a * (cx + x * 2) + m.e);
+        const Y = (y) => Math.round(m.d * (cy + y * 2) + m.f);
+        render(cy, (y, left, right, color) => {
+          const x0 = X(left);
+          const y0 = Y(y);
+          ctx.fillStyle = "rgb(" + color.join(",") + ")";
+          ctx.fillRect(x0, y0, X(right + 1) - x0, Y(y + 1) - y0);
+        });
+      });
+    }
+
     drawSun(style, position) {
-      const pixel = 2;
-      const radius = 18;
-      const coreRadius = radius * 0.60;
-      const haloRadius = radius + 4;
-      const cx = P().snap(position.x, pixel);
-      const cy = P().snap(position.y, pixel);
-      const skyT = clamp(cy / this.height, 0, 1);
-      const skyColor = mix(style.bottom, style.top, skyT);
-
-      const themeWhite = SSE.theme.color("pixelWhite", 255);
-      const themeYellow = SSE.theme.color("pixelYellow", 255);
-      const white = [themeWhite.r, themeWhite.g, themeWhite.b];
-      const yellow = [themeYellow.r, themeYellow.g, themeYellow.b];
-
-      // Keep the sun close to white so it matches DotWeather's quiet mood.
-      // A faint warm edge is enough; strong yellow breaks the world tone.
-      const coreColor = mix(skyColor, white, 0.96);
-      const bodyBase = mix(white, yellow, 0.16);
-      const bodyColor = mix(skyColor, bodyBase, 0.88);
-      const haloColor = mix(skyColor, bodyBase, 0.54);
-
-      for (let y = -haloRadius; y <= haloRadius; y += pixel) {
-        for (let x = -haloRadius; x <= haloRadius; x += pixel) {
-          const distance = Math.sqrt(x * x + y * y);
-          let colorValue = null;
-          const gx = Math.round(x / pixel);
-          const gy = Math.round(y / pixel);
-
-          if (distance <= coreRadius) {
-            colorValue = coreColor;
-          } else if (distance <= radius) {
-            colorValue = bodyColor;
-          } else if (distance <= radius + 2) {
-            // A clean, even outer ring fits DotWeather better than random halo noise.
-            if ((gx + gy) % 2 === 0) {
-              colorValue = haloColor;
-            }
+      this.drawBodyRows(position, (cy, paint) => {
+        const disc = (shape, color) => {
+          const radius = shape.length - 1;
+          for (let y = -radius; y <= radius; y++) {
+            const half = shape[radius - Math.abs(y)];
+            paint(y, -half, half, color);
           }
-
-          if (colorValue) {
-            P().drawBlock(cx + x, cy + y, pixel, pixel, colorValue, 255, 0.12);
-          }
-        }
-      }
+        };
+        const sky = mix(style.bottom, style.top, cy / this.height);
+        const white = SSE.theme.color("pixelWhite", 255);
+        const yellow = SSE.theme.color("pixelYellow", 255);
+        const core = [white.r, white.g, white.b];
+        const warm = mix(core, [yellow.r, yellow.g, yellow.b], 0.16);
+        disc([2, 5, 6, 7, 8, 9, 9, 10, 10, 10, 10], mix(sky, warm, 0.25));
+        disc(BODY_EDGE, mix(sky, warm, 0.88));
+        disc([2, 4, 5, 6, 6, 7, 7, 7], mix(sky, core, 0.96));
+      });
     }
 
     drawMoon(style, city, position) {

@@ -5,6 +5,15 @@
   "use strict";
 
   function defineStorageSchemas() {
+    SSE.storage.define("sceneryV1", {
+      version: 1,
+      fallback: null,
+      validate(value) {
+        return value === null || !!(value && value.version === 1 && value.byId &&
+          typeof value.byId === "object" && !Array.isArray(value.byId));
+      },
+    });
+
     SSE.storage.define("cityState", {
       version: 1,
       fallback: null,

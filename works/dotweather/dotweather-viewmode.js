@@ -97,7 +97,7 @@
 
   UI.prototype.getViewModeRow = function getViewModeRow() {
     const frame = this.bounds.menuPanel;
-    const top = frame.y + frame.h - 96;
+    const top = frame.y + frame.h - 140;
     const y = top - 176;
     return {
       y,

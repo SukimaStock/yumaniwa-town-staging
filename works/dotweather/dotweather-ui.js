@@ -88,10 +88,10 @@
       this.bounds = {
         city: { x: 80, y: 576, w: 200, h: 42 },
         cityLeft: { x: 40, y: 576, w: 40, h: 42 },
-        cityRight: { x: 280, y: 576, w: 40, h: 42 },
-        menu: { x: 326, y: 602, w: 24, h: 24 },
+        cityRight: { x: 280, y: 576, w: 39, h: 42 },
+        menu: { x: 320, y: 593, w: 40, h: 44 },
         hourly: { x: 0, y: 330, w: 360, h: 84 },
-        menuPanel: { x: 56, y: 178, w: 248, h: 344 },
+        menuPanel: { x: 56, y: 178, w: 248, h: 388 },
         cityPanel: { x: 24, y: 82, w: 312, h: 486 },
       };
     }
@@ -130,8 +130,8 @@
       const city = this.getCity();
       const state = DotWeatherData.cityDataState(city);
       if (state === "live") return city;
-      if (state === "cached") return { ...city, description: "CACHED " + this.formatUpdateTime(city.updatedAt) };
-      return { ...city, description: "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
+      if (state === "cached") return { ...city, description: "CACHED " + Math.floor((Date.now() - city.updatedAt) / 60000) + "M AGO" };
+      return { ...city, description: this.weatherStatus === "loading" ? "UPDATING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
     }
 
     formatTemperature(value) {
@@ -333,6 +333,7 @@
       const colors = this.getTextColors(city);
 
       this.world.draw(city, {
+        wideTemperature: this.viewMode !== "ambient" && this.formatTemperature(city.temp).length >= 5,
         lowPower: this.lowPower,
         transition: this.getTransitionView(),
       });
@@ -347,6 +348,9 @@
         else if (this.panelMode === "cityActions") this.drawCityActionsPanel(city, colors);
         else if (this.panelMode === "addCity") this.drawAddCityPanel(city, colors);
         else this.drawMenu(city, colors);
+      }
+      if (this.sceneryNoticeUntil > Date.now()) {
+        DotWeatherPixel.drawText("SESSION ONLY", 180, this.menuOpen ? 118 : 530, { scale: 1, color: colors.main, align: "center" });
       }
       this.drawDitherTransition();
     }
@@ -460,8 +464,8 @@
         });
         DotWeatherPixel.drawText(this.formatTemperature(item.low), 252, y, {
           scale: 2,
-          color: colors.accent,
-          alpha: 202,
+          color: city.timeOfDay === "day" ? colors.main : colors.accent,
+          alpha: 214,
           align: "right",
         });
         DotWeatherPixel.drawText(this.formatTemperature(item.high), 326, y, {
@@ -486,8 +490,9 @@
 
     getMenuRows() {
       const frame = this.bounds.menuPanel;
-      const top = frame.y + frame.h - 96;
+      const top = frame.y + frame.h - 140;
       return [
+        { id: "scenery", y: top + 44, bounds: { x: frame.x + 12, y: top + 30, w: frame.w - 24, h: 42 } },
         { id: "cities", y: top, bounds: { x: frame.x + 12, y: top - 9, w: frame.w - 24, h: 30 } },
         { id: "update", y: top - 44, bounds: { x: frame.x + 12, y: top - 53, w: frame.w - 24, h: 30 } },
         { id: "temperature", y: top - 88, bounds: { x: frame.x + 12, y: top - 97, w: frame.w - 24, h: 30 } },
@@ -517,7 +522,7 @@
         color: colors.main,
         align: "center",
       });
-      DotWeatherPixel.drawText("LIVE FORECAST", 180, frame.y + frame.h - 64, {
+      DotWeatherPixel.drawText(this.fitCityName(city.name, 25), 180, frame.y + frame.h - 64, {
         scale: 1,
         color: colors.sub,
         alpha: 190,
@@ -526,12 +531,14 @@
 
       const rows = this.getMenuRows();
       const values = {
+        scenery: this.currentSceneryTitle(),
         cities: String(this.cities.length),
         update: this.getUpdateValue(),
         temperature: "°" + this.temperatureUnit,
         power: this.lowPower ? "ON" : "OFF",
       };
       const labels = {
+        scenery: "SCENERY",
         cities: "CITIES",
         update: "UPDATE NOW",
         temperature: "TEMPERATURE",
@@ -657,8 +664,9 @@
 
     getActionRows() {
       const frame = this.bounds.cityPanel;
-      const top = frame.y + frame.h - 150;
+      const top = frame.y + frame.h - 190;
       return [
+        { id: "scenery", y: top + 54, bounds: { x: frame.x + 28, y: top + 42, w: frame.w - 56, h: 40 } },
         { id: "up", y: top, bounds: { x: frame.x + 28, y: top - 10, w: frame.w - 56, h: 32 } },
         { id: "down", y: top - 54, bounds: { x: frame.x + 28, y: top - 64, w: frame.w - 56, h: 32 } },
         { id: "remove", y: top - 108, bounds: { x: frame.x + 28, y: top - 118, w: frame.w - 56, h: 32 } },
@@ -683,13 +691,14 @@
         align: "center",
       });
 
+      if (selected) DotWeatherPixel.drawText(this.getLocationDetail(selected), 180, frame.y + frame.h - 98, { scale: 1, color: colors.main, align: "center" });
       const disabled = {
         up: selectedIndex <= 0,
         down: selectedIndex < 0 || selectedIndex >= this.cities.length - 1,
         remove: this.cities.length <= 1,
         back: false,
       };
-      const labels = { up: "MOVE UP", down: "MOVE DOWN", remove: "REMOVE", back: "BACK" };
+      const labels = { scenery: "SCENERY", up: "MOVE UP", down: "MOVE DOWN", remove: "REMOVE", back: "BACK" };
 
       this.getActionRows().forEach((row) => {
         DotWeatherPixel.drawText(labels[row.id], 180, row.y, {
@@ -1149,6 +1158,7 @@
           }
           for (const row of this.getMenuRows()) {
             if (!SSE.ui.hit(touch, row.bounds)) continue;
+            if (row.id === "scenery") { this.startView(this.getCity().id, "menu"); return true; }
             if (row.id === "cities") this.panelMode = "cities";
             if (row.id === "update") this.refreshWeather({ force: true, reason: "manual" });
             if (row.id === "temperature") this.toggleTemperatureUnit();
@@ -1206,6 +1216,7 @@
           const selectedIndex = this.cityIds.indexOf(this.selectedCityId);
           for (const row of this.getActionRows()) {
             if (!SSE.ui.hit(touch, row.bounds)) continue;
+            if (row.id === "scenery") this.startView(this.selectedCityId, true);
             if (row.id === "up" && selectedIndex > 0) this.moveSelectedCity(-1);
             if (row.id === "down" && selectedIndex >= 0 && selectedIndex < this.cityIds.length - 1) this.moveSelectedCity(1);
             if (row.id === "remove" && this.cityIds.length > 1) this.removeSelectedCity();
@@ -1270,7 +1281,7 @@
         return true;
       }
 
-      if (touch.state === ENDED || touch.state === CANCELLED) {
+      if (touch.state === ENDED) {
         if (this.dragging) {
           this.dragging = false;
           return true;
