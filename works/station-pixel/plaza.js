@@ -1,4 +1,4 @@
-// 湯間庭町 駅前広場 • isolated pixel study
+// 湯間庭町 六地区 • isolated pixel study
 (() => {
 'use strict';
 const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d',{alpha:false});
@@ -35,7 +35,7 @@ const moss=pal('293f39 305343 39674f 45815c 69a15c 8eb85c b8cd69 d5d469 f2e488')
 const trees=[],water={x:305,y:305},sparks=[],birds=[], props=[], actors=[];
 let clock=17*60+52, t=0,gust=-10,dirty=true,lastTone=-1,elapsed=0,hintEnd=0,focusUntil=0;
 let camX=0,camY=0,camW=W,camH=W,drag,aim=null,stamp=0;
-const spawn=window.YUMANIWA_BUILD_STATION_PLAZA_SCENE().spawnPoints.default;
+const spawn=TOWN_SCENE_MAPS.station_plaza.spawnPoints.default;
 const startAt={x:spawn.x*T+8,y:(spawn.y+1)*T,dir:['','down','left','up','right'].indexOf(spawn.dir)};
 const player={...startAt,path:[],stride:0,walk:false,kind:'player',start:-5};
 const reduced=()=>opts.still;
@@ -44,7 +44,7 @@ function hint(s,sec=2.7){$('hint').textContent=s;hintEnd=elapsed+sec}
 function loadImage(url){
   return new Promise((resolve,reject)=>{
     const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(url));
-    im.src=pack?pack[url.split('?')[0]]:'../../'+url;
+    im.src=url.startsWith('data:')?url:pack?pack[url.split('?')[0]]:'../../'+url;
   });
 }
 // Decode once. Each sprite is a table of palette indices, with alpha zero reserved for air.
@@ -253,7 +253,9 @@ const shadeLayer=layer(),back=layer(W,W,true);
 const litData=floorLit.createImageData(W,W);
 let baseExtra=null,baseData;
 function prepare(){
-  lastTone=floor(clock);tone=skyAt(lastTone);night=clip((.95-tone[2])*1.65);
+  lastTone=floor(clock);tone=skyAt(lastTone);
+  if(zone==='hall')tone=tone.map((v,i)=>i===0?v:i<4?.54+v*.46:v*.46);
+  night=clip((.95-tone[2])*1.65);
   const scene=opts.extra?props.concat(trees):props;
   if(baseExtra!==opts.extra){
     back.drawImage(terrain.canvas,0,0);
@@ -265,7 +267,7 @@ function prepare(){
   const [,r,g,bl,x0,y0,z0]=tone;
   for(let i=0;i<b.length;i+=4){b[i]=b[i]*r+x0;b[i+1]=b[i+1]*g+y0;b[i+2]=b[i+2]*bl+z0}
   floorLit.putImageData(im,0,0);
-  for(const art of Object.values(sprites))paint(art);
+  for(const art of current.art)paint(art);
   if(opts.extra){for(const tr of trees)paint(tr.art);paint(foreground)}
   if(opts.shade){
     const d=shadeLayer;d.clearRect(0,0,W,W);
@@ -283,6 +285,7 @@ function prepare(){
     if(p.kind==='lamp')glow(floorLit,p.x+15,p.y+54,45,27,p.power*.65);
     if(p.kind==='station')glow(floorLit,p.x+64,p.y+121,58,16,p.power*.81);
   }
+  if(zone!=="station")scenes.lighting(floorLit);
   actors.length=0;actors.push(...scene,player);dirty=false;
 }
 // Integer scanlines for light, including the light touching the paving.
@@ -354,6 +357,7 @@ function prop(p){
     world.drawImage(a.d.canvas,0,35,a.w,a.h-35,x,y+35,a.w,a.h-35);
   }else world.drawImage(a.d.canvas,x,y);
   if(kind==='station')station(p);
+  if(zone!=='station')scenes.detail(p,q);
   if(kind==='lamp'){
     const k=max(p.power,q*(reduced()?.35:.92));
     if(k){
@@ -411,7 +415,7 @@ function wind(){
 function animate(dt){
   if(!reduced()&&!opts.compare){
     t+=dt;
-    if(t>1&&elapsed-gust>18&&opts.extra)wind();
+    if(t>1&&elapsed-gust>18&&opts.extra&&zone!=='hall')wind();
     for(let j=sparks.length-1;j>=0;j--){
       const s=sparks[j];s.life-=dt;s.s+=dt*5;
       if(s.life<=0||s.k===2&&s.y>water.y+4){sparks.splice(j,1);continue}
@@ -476,11 +480,12 @@ function hero(){
   }
 }
 function render(){
-  if(dirty||lastTone!==floor(clock))prepare();
+  if(dirty||(!opts.play?lastTone!==floor(clock):abs(lastTone-clock)>=5))prepare();
   if(opts.compare)world.drawImage(raw,0,0,W,W);
   else{
     world.drawImage(floorLit.canvas,0,0);
-    if(opts.extra)spring();
+    if(opts.extra&&zone==='station')spring();
+    if(zone!=='station')scenes.below();
     for(const p of props)if(p.kind==='lamp'&&power(p))glow(world,p.x+15,p.y+54,37,20,power(p)*.42);
   }
   if(aim&&!opts.compare){
@@ -503,22 +508,40 @@ function render(){
         const c=tintHex(s.p);rect(world,s.x,s.y,2,1,c);
         if(s.k===1)rect(world,s.x+sin(s.s),s.y-1,2,1,c);
       }
-      if(night>.4&&opts.lit)for(let j=0;j<12;j++){
+      if(night>.4&&opts.lit&&zone==='station')for(let j=0;j<12;j++){
         const x=(j%2?298:10)+j*13%64+sin(t*.64+j)*13,y=(j%3?58:322)+cos(t*.56+j*4)*14;
         const a=max(0,sin(t*1.6+j*43))*night;
         if(a>.12){glow(world,x,y,4,4,a*.58);rect(world,x,y,1,1,'#fff99d')}
       }
     }
   }
+  if(zone!=='station'&&!opts.compare)scenes.above();
   if(opts.grid)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     if(walkable[y*N+x])rect(world,x*T,y*T,T,T,'#6be2cb3a');
     rect(world,x*T,y*T,T,1,'#fffbe55e');rect(world,x*T,y*T,1,T,'#fffbe55e');
   }
+  if(!opts.compare)drawWays();
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(world.canvas,camX,camY,camW,camH,0,0,view.width,view.height);
 }
 const walkable=new Uint8Array(N*N);
+// Mark only the connected component reached from the canonical entrance.
+// In the source map, tiles behind the closed pass and shop roofs are isolated.
+function reachable(origin){
+  const start=origin.y*N+origin.x,open=[start],seen=new Uint8Array(N*N);
+  if(!walkable[start])throw Error('Blocked entrance: '+zone);
+  seen[start]=1;
+  for(let i=0;i<open.length;i++){
+    const u=open[i];
+    for(const k of [u-N,u+N,u-1,u+1])if(walkable[k]&&!seen[k]&&abs(k%N-u%N)<=1){
+      seen[k]=1;open.push(k);
+    }
+  }
+  walkable.set(seen);
+}
 function buildGrid(){
+  walkable.fill(0);
+  const {passableRects,blockedRects,blockedPoints,props:stationPlazaProps}=current.map;
   for(const [group,value] of [[passableRects,1],[blockedRects,0]]){
     for(const {x,y,w,h} of group)for(let j=y;j<y+h;j++)walkable.fill(value,j*N+x,j*N+x+w);
   }
@@ -535,6 +558,15 @@ function buildGrid(){
 }
 const center=i=>({x:(i%N)*T+8,y:(floor(i/N)+1)*T});
 function go(x,y){
+  pending=null;
+  const way=exitAt(x,y);
+  if(way){
+    pending=way;
+    const lane=floor((way.vertical?x:y)/T)*T+8;
+    const X=way.vertical?lane:way.edge,Y=way.vertical?way.edge:lane;
+    if(walkable[floor(Y/T)*N+floor(X/T)]){x=X;y=Y}
+    else{x=way.x;y=way.y}
+  }
   const start=clip(round((player.y-T)/T),0,N-1)*N+clip(floor(player.x/T),0,N-1);
   const prev=new Map([[start,-1]]),queue=[start];
   let dest=start,best=Infinity;
@@ -552,6 +584,7 @@ function go(x,y){
   if(hintEnd){hintEnd=0;$('hint').textContent=baseHint()}
   player.path=path;aim=path.length?{x:center(dest).x,y:center(dest).y-8}:null;
   focusUntil=0;
+  if(pending&&best>1)pending=null;
 }
 function move(dt){
   let delta=dt*78;
@@ -563,6 +596,10 @@ function move(dt){
     else{player.x+=delta*dx/l;player.y+=delta*dy/l;delta=0}
   }
   player.walk=player.path.length>0;if(!player.walk)aim=null;
+  if(!player.walk&&pending&&!drag){
+    const e=pending;pending=null;
+    enter(idFor(e.target),e.targetSpawn);return;
+  }
   if(opts.zoom&&!drag&&elapsed>=focusUntil){
     const dx=player.x-camX-camW/2,dy=player.y-14-camY-camH/2;
     camera(camX+Math.sign(dx)*min(max(0,abs(dx)-27),max(1,round(dt*150))),camY+Math.sign(dy)*min(max(0,abs(dy)-34),max(1,round(dt*150))));
@@ -570,10 +607,11 @@ function move(dt){
 }
 const names={map:'観光案内板',board:'掲示板',pot:'植木鉢',bench:'ベンチ',lamp:'街灯',station:'湯間庭駅',post:'郵便ポスト',sign:'更新記録の立て札',tree:'木'};
 function tap(x,y){
+  if(exitAt(x,y)){go(x,y);return}
   if(opts.compare){go(x,y);return}
   if(opts.extra){
     for(const b of birds)if(hypot(b.x-x,b.y-b.z-5-y)<12){scatter(b);return}
-    if(abs(x-water.x)<26&&y>water.y-26&&y<water.y+19){
+    if(zone==='station'&&abs(x-water.x)<26&&y>water.y-26&&y<water.y+19){
       if(!reduced()&&sparks.length<175)burst(water.x,water.y);
       hint('手水鉢　・　竹筒からこぼれる水');return;
     }
@@ -589,6 +627,7 @@ function tap(x,y){
     }
     if(dist===0)break;
   }
+  if((!best||dist>0)&&opts.extra&&zone!=='station'&&scenes.touch(x,y))return;
   if(!best){go(x,y);return}
   const p=best;p.start=elapsed;
   if(!reduced()&&['tree','pot'].includes(p.kind))for(let j=0;j<(p.r?9:3);j++)leaf(p.cx||p.x+16,p.cy||p.y+5,p.p);
@@ -597,7 +636,7 @@ function tap(x,y){
     if(opts.extra&&elapsed-b.start>=1){scatter(b);b.tx=p.x+25;b.ty=p.y+30;b.dir=-1}
   }
   const captions={map:'北は温泉、南はレクリエーションロード',sign:'町の更新記録',board:'湯間庭新報　・　広場の掲示板',station:'湯間庭駅　・　駅前広場',post:'町へのおたより'};
-  hint(captions[p.kind]||names[p.kind],1.75);
+  hint(scenes.label(p)||captions[p.kind]||names[p.kind]||'',1.75);
 }
 
 function camera(x,y){camX=clip(round(x),0,W-camW);camY=clip(round(y),0,W-camH)}
@@ -634,19 +673,22 @@ function controls(){
   for(const id of ['wind','extra','hour','live','play','shade','lit','still'])$(id).disabled=opts.compare;
   document.querySelectorAll('[data-at]').forEach(e=>e.disabled=opts.compare);
   $('wind').disabled=opts.compare||opts.still;
+  $('wind').textContent=zone==='hall'?'展示を動かす':'風を吹かす';
   $('hint').textContent=baseHint();dirty=true;
 }
 function bind(){
   for(const k of Object.keys(opts))$(k).onclick=()=>{
     opts[k]=!opts[k];
+    if(k==='compare')pending=null;
     if(k==='zoom'){focusUntil=0;resize()}
     if(k==='play')opts.live=false;
     if(k==='live'||k==='compare'&&opts.compare)opts.play=false;
     if(k==='still'||k==='extra')sparks.length=0;
     controls();
   };
-  $('wind').onclick=wind;
-  $('reset').onclick=()=>{Object.assign(player,{...startAt,path:[],walk:false});focusUntil=0;resize()};
+  $('places').onchange=e=>enter(e.target.value);
+  $('wind').onclick=()=>{if(zone==='hall'){for(const p of props)p.start=elapsed}else wind()};
+  $('reset').onclick=()=>{pending=null;Object.assign(player,{...startAt,path:[],walk:false});focusUntil=0;resize()};
   function setTime(v){opts.play=opts.live=false;clock=+v;controls();updateClock()}
   $('hour').oninput=e=>setTime(e.target.value);
   document.querySelectorAll('[data-at]').forEach(e=>e.onclick=()=>setTime(e.dataset.at));
@@ -656,9 +698,9 @@ function bind(){
   view.addEventListener('pointerdown',e=>{
     if(drag||e.button!==0)return;
     view.setPointerCapture(e.pointerId);
-    const [x,y]=point(e);drag={id:e.pointerId,x,y,cx:camX,cy:camY,moved:false};
+    const [x,y]=point(e);drag={zone,id:e.pointerId,x,y,cx:camX,cy:camY,moved:false};
     hold=setTimeout(()=>{
-      if(!drag||drag.moved)return;
+      if(!drag||drag.moved||drag.zone!==zone)return;
       drag.held=true;go(x+camX,y+camY);
       hint('長押し　・　足元を指定',1);
     },410);
@@ -676,11 +718,12 @@ function bind(){
   });
   for(const event of ['lostpointercapture','pointercancel'])view.addEventListener(event,e=>{if(e.pointerId===drag?.id){drag=null;clearTimeout(hold)}});
   document.addEventListener('keydown',e=>{
-    if(e.target.tagName==='INPUT')return;
+    if(['INPUT','SELECT'].includes(e.target.tagName))return;
     const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key];
     if(!dir)return;
     e.preventDefault();if(player.path.length)return;
     const x=player.x+dir[0]*16,y=player.y+dir[1]*16;
+    if(exitAt(x,y-8)){go(x,y-8);return}
     if(x>0&&x<W&&y>0&&y<=W&&walkable[(y/16-1)*N+(x-8)/16])go(x,y-8);
   });
   document.addEventListener('visibilitychange',()=>{stamp=0;drag=null;clearTimeout(hold)});
@@ -689,28 +732,124 @@ function bind(){
 let raw,foreground;
 const types={station_building_01:'station',bench_wood_01:'bench',street_lamp_01:'lamp',planter_01:'pot',
   standing_sign_01:'sign',notice_board_01:'board',tourist_map_01:'map',post_box_01:'post'};
-async function init(){
-  if(TILE_SIZE!==T||MAP_WIDTH!==N||MAP_HEIGHT!==N)throw Error('駅前広場のサイズを確認してください');
-  const jobs=new Map();
-  for(const p of stationPlazaProps.filter(p=>p.enabled)){
-    const type=types[p.objectId],id=p.objectId,w=round(p.w*T),h=round(p.h*T);
-    if(!type)throw Error("Unknown plaza object "+id);
-    if(!jobs.has(id))jobs.set(id,loadImage(YUMANIWA_WORLD_OBJECTS.resolveSrc(id)).then(im=>sprites[id]=indexArt(im,w,h)));
-    props.push({id:p.id,sprite:id,kind:type,order:props.length,x:round(p.x*T),y:round(p.y*T),foot:round(p.footY*T),start:-10,on:type==='station'?1010:1030+props.length*3});
+
+// Art for each district is created once on first visit. World data stays read-only.
+const districts={
+  station:['station_plaza','駅前広場'],
+  alley:['tomogushi_alley_map','灯串横丁'],
+  street:['yumado_street_map','湯窓通り'],
+  slope:['onsen_slope_map','湯けむり坂'],
+  road:['recreation_road_map','レクリエーションロード'],
+  hall:['leisure_center_map','湯窓レジャーセンター']
+};
+const records={}, idFor=id=>Object.keys(districts).find(k=>districts[k][0]===id);
+let zone='station',current,pending=null,ways=[];
+const scenes=window.PixelDistricts({
+  layer,rect,line,oval,pal,tree,bush,fence,leaves,moss,rand,rn,pick,clip,world,garden,front,
+  tintHex,glow,breeze,pane,hint,opts,props,age,leaf,player,
+  get zone(){return zone},get now(){return t},get dusk(){return night},
+  get hour(){return clock},get windAge(){return elapsed-gust},get elapsed(){return elapsed}
+});
+Object.assign(types,scenes.types);
+function connect(){
+  ways=current.map.edgeWarps.map(e=>{
+    const along=(e.min+e.max+1)*8;
+    const vertical=e.side==='up'||e.side==='down';
+    const edge=(e.side==='left'||e.side==='up')?8:376;
+    let best=Infinity,point;
+    for(let j=e.min;j<=e.max;j++){
+      const a=j*16+8,x=vertical?a:edge,y=vertical?edge:a;
+      if(!walkable[floor(y/T)*N+floor(x/T)]||abs(a-along)>=best)continue;
+      best=abs(a-along);point={x,y};
+    }
+    if(!point)throw Error('出口を確認してください '+e.side);
+    return {...e,...point,vertical,edge,along};
+  });
+}
+function exitAt(x,y){
+  return ways.find(e=>{
+    const cross=e.vertical?x:y,depth=e.vertical?y:x;
+    return abs(depth-e.edge)<=14&&cross>=e.min*T&&cross<(e.max+1)*T;
+  });
+}
+function drawWays(){
+  for(const e of ways){
+    const x=e.vertical?e.along:e.edge,y=e.vertical?e.edge:e.along;
+    const sign=e.edge===8?-1:1;
+    world.save();world.translate(x,y);if(!e.vertical)world.rotate(-PI/2);
+    const dy=sign*(pending===e?1:0);
+    for(let i=-5;i<=5;i++){
+      const k=dy+(2-floor(abs(i)*.8))*sign;
+      rect(world,i,k-2,1,5,'#2d2a2ad9');rect(world,i,k-1,1,3,pending===e?'#ffb55a':'#fff0c1');
+    }
+    world.restore();
   }
+}
+function enter(key,spawnName='default'){
+  const next=records[key];if(!next)return;
+  zone=key;current=next;pending=aim=drag=null;focusUntil=0;seed=72829;
+  for(const a of [props,trees,birds,sparks])a.length=0;
+  props.push(...next.props);for(const p of props)p.start=-10;
+  raw=next.im;
+  for(const d of [terrain,garden,front])d.clearRect(0,0,W,W);
+  if(!next.cache){
+    if(key==='station'){ground(raw);scenery()}
+    else scenes.build(raw,terrain);
+    const bg=layer(),extra=layer();
+    bg.drawImage(terrain.canvas,0,0);extra.drawImage(garden.canvas,0,0);
+    next.cache={bg,extra,trees:[...trees],fg:indexArt(front.canvas,W,W)};
+  }else{
+    terrain.drawImage(next.cache.bg.canvas,0,0);garden.drawImage(next.cache.extra.canvas,0,0);
+    trees.push(...next.cache.trees);for(const tr of trees)tr.start=-12;
+  }
+  foreground=next.cache.fg;scenes.reset();
+  if(key==='station')for(const [x,y] of [[138,184],[155,192],[143,203]])birds.push({x,y,z:0,ox:x,oy:y,sx:x,sy:y,tx:x,ty:y,dir:1,start:-4,land:0});
+  const start=next.map.spawnPoints[spawnName]||next.map.spawnPoints.default;
+  buildGrid();reachable(start);connect();
+  Object.assign(startAt,{x:start.x*T+8,y:(start.y+1)*T,dir:['','down','left','up','right'].indexOf(start.dir)});
+  Object.assign(player,startAt,{walk:false,path:[],stride:0});
+  baseExtra=null;stamp=0;dirty=true;
+  $('places').value=key;
+  $('district').textContent='湯間庭町　/　0'+(Object.keys(districts).indexOf(key)+1);
+  const name=districts[key][1];
+  $('districtTitle').textContent=name;
+  document.querySelector('.place').classList.toggle('long',name.length>6);
+  view.setAttribute('aria-label',name+'。道をタップして歩き、端の矢印で次の地区へ。矢印キーも使えます');
+  controls();resize();render();
+  hint('道の端の矢印で移動　・　左上の地名で地区を選択',4);
+}
+async function init(){
+  if(TILE_SIZE!==T||MAP_WIDTH!==N||MAP_HEIGHT!==N)throw Error('地図のサイズを確認してください');
+  const jobs=new Map();
+  for(const [key,[id,name]] of Object.entries(districts)){
+    const map=TOWN_SCENE_MAPS[id],rec=records[key]={map,props:[]};
+    $('places').add(new Option(name,key));
+    for(const p of map.props.filter(p=>p.enabled!==false)){
+      const type=types[p.objectId],sprite=p.objectId,w=round(p.w*T),h=round(p.h*T);
+      if(!type)throw Error('Unknown object '+sprite);
+      if(!jobs.has(sprite))jobs.set(sprite,loadImage(YUMANIWA_WORLD_OBJECTS.resolveSrc(sprite)).then(im=>sprites[sprite]=indexArt(im,w,h)));
+      rec.props.push({id:p.id,sprite,kind:type,order:rec.props.length,x:round(p.x*T),y:round(p.y*T),
+        foot:round((p.footY??p.y+p.h)*T),start:-10,on:scenes.on[type]??(type==='station'?1010:1030+rec.props.length*3)});
+    }
+    jobs.set(key,loadImage(map.backgroundImagePath).then(im=>rec.im=im));
+  }
+  const heroKeys=[];
   for(let i=1;i<=4;i++)for(const pose of ['stand','walk']){
-    const id=pose+i;
+    const id=pose+i;heroKeys.push(id);
     jobs.set(id,loadImage('assets/'+pose+'-'+i+'.png').then(im=>sprites[id]=indexArt(im,32,32)));
   }
-  jobs.set('ground',loadImage(BG_IMAGE_PATH).then(im=>raw=im));
   await Promise.all(jobs.values());
-  for(const p of props){
-    p.art=sprites[p.sprite];p.art.lift=p.kind==='post'?.29:.13;
+  for(const id of heroKeys)sprites[id].hero=true;
+  for(const rec of Object.values(records)){
+    rec.art=new Set(heroKeys.map(id=>sprites[id]));
+    for(const p of rec.props){
+      p.art=sprites[p.sprite];p.art.lift=p.kind==='post'?.29:.13;
+      rec.art.add(p.art);
+    }
   }
-  for(const [id,a] of Object.entries(sprites))if(/^(walk|stand)\d/.test(id))a.hero=true;
-  ground(raw);scenery();foreground=indexArt(front.canvas,W,W);
-  for(const [x,y] of [[138,184],[155,192],[143,203]])birds.push({x,y,z:0,ox:x,oy:y,sx:x,sy:y,tx:x,ty:y,dir:1,start:-4,land:0});
-  buildGrid();bind();render();$('loading').remove();
+  bind();
+  const key=new URLSearchParams(location.search).get('zone');
+  enter(Object.hasOwn(districts,key)?key:'station');$('loading').remove();
   function frame(now){
     const dt=stamp?min(.1,(now-stamp)*.001):0;
     if(dt&&dt<.03&&!player.walk&&!player.path.length&&!dirty&&!drag&&!opts.play){requestAnimationFrame(frame);return}
@@ -718,10 +857,10 @@ async function init(){
     if(opts.live){const date=new Date();clock=date.getHours()*60+date.getMinutes()}
     else if(opts.play)clock=(clock+dt*40)%1440;
     if(hintEnd&&elapsed>hintEnd){hintEnd=0;$('hint').textContent=baseHint()}
-    if(lastTone!==floor(clock))updateClock();
+    if(opts.play||lastTone!==floor(clock))updateClock();
     move(dt);animate(dt);render();requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
-init().catch(e=>{console.error(e);$('loading').textContent='広場を読み込めませんでした。素材をご確認ください。'});
+init().catch(e=>{console.error(e);$('loading').textContent='町を読み込めませんでした。素材をご確認ください。'});
 })();
