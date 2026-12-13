@@ -1,0 +1,125 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "49eb9eadea94fefbe771d02c31fa4832baa2186a9b77454903e677bb4f2664ce",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "pixel-style-20261213",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Simplify and unify six pixel study maps, preserving original placement and interactions.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "cd9e34a70b7d2baf0bd65e1012ad93032c450ee4",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "OPERATIONS.md",
+      "EXPRESSION-AUDIT.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "data/work-lifecycle.json",
+      "tools/work-lifecycle.cjs",
+      "tools/lab-renderer.cjs",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/pixel-style-20261213/r0.lock.json",
+      "works/station-pixel/index.html",
+      "works/station-pixel/plaza.js",
+      "works/station-pixel/zones.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/works.js",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "engine/**",
+      "main.js",
+      ".github/**",
+      "data/lab-rooms.json",
+      "assets/**",
+      "tools/**",
+      "index.html",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js",
+      "data/work-lifecycle.json",
+      "lab/index.html"
+    ],
+    "expectedChanges": [
+      "Use a common set of material shades and discrete pixel light levels. Simplify foliage, repeated scenery, ambient motion, and optional test UI.",
+      "No changes outside the Staging pixel study and plan."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Matched six-zone renders, touch targets, paths and LAB return",
+      "Small screen layout and visibility",
+      "Physical iPhone unverified"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "2026-12-13 全体の引き算監査、統一監査。SFC的な素朴なドット絵。元の雰囲気を保った微修正・補強可。"
+    ],
+    "hqDecisions": [
+      "Tune rendering inside the lab only. Original PNG and scene definitions remain unchanged."
+    ],
+    "rulesApplied": [
+      "Staging only. No new town controls or publication.",
+      "Limit text to location, input discovery and needed controls. Preserve accessibility and clear return."
+    ],
+    "rollback": "Revert the rendering and control adjustments to restore Lab 02.",
+    "outOfScope": [
+      "Live plaza replacement",
+      "Promotion",
+      "Town menus",
+      "Analytics or save changes"
+    ],
+    "promotion": "none; staging only",
+    "unverified": [
+      "Physical iPhone performance and tactile response",
+      "Owner acceptance"
+    ],
+    "problem": "Noisy foliage, image color variance, repeated lamps and competing effects obscure the pixel silhouettes.",
+    "currentContract": "Active work uses staging maps and sprites without writing to shared data.",
+    "whyExistingIsInsufficient": "Dense color variation and decorative motion vary by district.",
+    "design": "Compare matched game captures before and after, tune common color ramps and silhouettes and retain tap affordances and map connectivity.",
+    "alternativesRejected": [
+      "Modify town runtime in place",
+      "Duplicate PNG assets in git"
+    ],
+    "migration": "None. Preserve paths, controls and the six scenes.",
+    "compatibility": "Existing assets, URLs, collision and lifecycle formats remain unchanged.",
+    "boundaryCases": [
+      "Night walk and small screens",
+      "Reduced motion and clock",
+      "Original art comparison, overlays and touch responses"
+    ],
+    "testPlan": [
+      "Verify plan scope, risk, impact and JS syntax",
+      "Lifecycle generator check and tests",
+      "Browser navigation, taps, palette and reachability checks"
+    ],
+    "promotionRisk": "No promotion or public listing outside staging LAB."
+  }
+}
