@@ -10,7 +10,6 @@
   const UI = root.DotWeatherUI;
   if (!World || !UI) return;
 
-  const P = () => root.DotWeatherPixel;
 
   const SYNODIC_MONTH_DAYS = 29.53059;
   const NEW_MOON_REFERENCE_UTC = Date.UTC(2026, 7, 12, 17, 37, 0);
@@ -27,14 +26,7 @@
     { key: "waning-crescent", label: "WAN C", center: 0.875, amount: 0.22, side: -1, coreKey: "waning-crescent" },
   ];
 
-  const FULL_MOON_ROW_WIDTHS = [
-    5, 9, 13, 15, 17, 17, 19, 19, 19, 19,
-    19, 19, 19, 17, 17, 15, 13, 9, 5,
-  ];
-
-  function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-  }
+  const CRESCENT_CUT = [0, 2, 4, 5, 5, 5, 6, 6, 6, 6];
 
   function mix(a, b, t) {
     return [
@@ -109,66 +101,25 @@
     if (!phase) return previousDrawMoon.call(this, style, city, position);
     if (style.moonAlpha <= 0 || phase.key === "new") return;
 
-    const pixel = 2;
-    const radius = 18;
-    const radiusSquared = radius * radius;
-    const cx = P().snap(position.x, pixel);
-    const cy = P().snap(position.y, pixel);
-
-    const skyT = clamp(cy / this.height, 0, 1);
-    const skyColor = mix(style.bottom, style.top, skyT);
-    const themeWhite = root.SSE.theme.color("pixelWhite", 255);
-    const white = [themeWhite.r, themeWhite.g, themeWhite.b];
-    const moonStrength = clamp((style.moonAlpha * 0.88) / 255, 0, 1);
-    const moonColor = mix(skyColor, white, moonStrength);
-
-    if (phase.key === "full") {
-      const centerRow = Math.floor(FULL_MOON_ROW_WIDTHS.length / 2);
-      FULL_MOON_ROW_WIDTHS.forEach((cellCount, rowIndex) => {
-        const x = cx - Math.floor(cellCount / 2) * pixel;
-        const y = cy + (rowIndex - centerRow) * pixel;
-        P().drawBlock(
-          x,
-          y,
-          cellCount * pixel,
-          pixel,
-          moonColor,
-          255,
-          0.12
-        );
-      });
-      return;
-    }
-
-    for (let y = -radius; y <= radius; y += pixel) {
-      const rowSpan = Math.sqrt(Math.max(0, radiusSquared - y * y));
-      let runStart = null;
-      let runEnd = null;
-
-      for (let x = -radius; x <= radius; x += pixel) {
-        if (x * x + y * y > radiusSquared) continue;
-
-        const threshold = rowSpan * (1 - phase.amount * 2);
-        const isLit = phase.side > 0 ? x >= threshold : x <= -threshold;
-
-        if (isLit) {
-          if (runStart === null) runStart = x;
-          runEnd = x;
+    const index = PHASES.indexOf(phase);
+    const step = Math.min(index, 8 - index);
+    this.drawBodyRows(position, (cy, paint) => {
+      const sky = mix(style.bottom, style.top, cy / this.height);
+      const white = root.SSE.theme.color("pixelWhite", 255);
+      const lit = mix(sky, [white.r, white.g, white.b], style.moonAlpha * 0.88 / 255);
+      for (let y = -9; y <= 9; y++) {
+        const j = 9 - Math.abs(y);
+        const half = this.bodyEdge[j];
+        const cut = [0, CRESCENT_CUT[j], 0, -CRESCENT_CUT[j], -half][step];
+        // Mask stars behind the unlit disk with the matching sky band.
+        if (step !== 4) {
+          const band = Math.floor((cy + y * 2) / 8) * 8;
+          paint(y, -half, half, mix(style.bottom, style.top, band / this.height));
         }
+        if (index > 4) paint(y, -half, -cut, lit);
+        else paint(y, cut, half, lit);
       }
-
-      if (runStart !== null && runEnd !== null) {
-        P().drawBlock(
-          cx + runStart,
-          cy + y,
-          runEnd - runStart + pixel,
-          pixel,
-          moonColor,
-          255,
-          0.12
-        );
-      }
-    }
+    });
   };
 
   root.DotWeatherMoon = {
