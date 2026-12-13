@@ -624,6 +624,13 @@
       "status": "active",
       "title": "After Hours · Key Lock Lab",
       "theme": "音程を保ったまま速度を変えられるか、実機で確認する。"
+    },
+    {
+      "id": "station-pixel",
+      "path": "works/station-pixel",
+      "status": "active",
+      "title": "湯間庭町 駅前広場",
+      "theme": "時刻を変えて、街灯やポストに触れる。元の配置とドット描画を見比べる試作。"
     }
   ]
 }
