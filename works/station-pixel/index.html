@@ -15,17 +15,17 @@ header svg{color:var(--gold);width:36px;height:36px}h1{margin:0;font-size:clamp(
 small{font:10px ui-monospace,monospace;letter-spacing:.13em;color:var(--mute)}
 #time{margin-left:auto;color:var(--gold);font:500 24px ui-monospace,monospace;letter-spacing:.025em}
 button,input{touch-action:manipulation;font:inherit;color:inherit;cursor:pointer}
-button{padding:0 10px;min-height:40px;border:1px solid #41534e;border-radius:6px;background:transparent;white-space:nowrap;font-size:13px;letter-spacing:.045em}
+button{padding:0 10px;min-height:40px;border:1px solid #41534e;border-radius:3px;background:transparent;white-space:nowrap;font-size:13px;letter-spacing:.045em}
 button[aria-pressed=true]{background:#f4ce8e;color:#192a27;border-color:var(--gold)}
 button:focus-visible,canvas:focus-visible{outline:2px solid #f5c27b;outline-offset:2px}button:active{transform:translateY(1px)}
 button:disabled{opacity:.4}
 #live{min-height:32px;font-size:12px}
-figure{position:relative;margin:0;box-shadow:0 0 0 1px #071515,0 0 0 3px #748072,0 0 0 4px #091817,0 10px 24px #0003}
+figure{position:relative;margin:0;box-shadow:0 0 0 1px #071515,0 0 0 3px #748072,0 0 0 4px #091817,0 5px 0 #091817}
 canvas{display:block;image-rendering:pixelated;touch-action:none;-webkit-touch-callout:none;width:var(--side);height:var(--side);cursor:crosshair}
 #loading{position:absolute;inset:45% 0;text-align:center;color:var(--ink)}
 footer{flex-direction:column;gap:9px}
 nav,.clock{display:flex;width:100%;align-items:center;gap:6px}
-nav button{flex:1;padding:0 5px}
+nav button{flex:1;max-width:160px;padding:0 5px}nav{justify-content:center}
 .clock button{border:none;min-height:30px;padding:0 4px;color:var(--mute);font-size:12px}
 input[type=range]{flex:1;min-width:0;width:40px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;height:32px}
 input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#43518a 0%,#6069a1 18%,#ffb483 26%,#f6db9a 42%,#f9d289 63%,#e88360 74%,#785980 80%,#3f5084 89%)}
@@ -54,18 +54,19 @@ summary{padding:6px;cursor:pointer}
 <main>
 <header>
 <svg viewBox="0 0 32 32" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M14 1h4v2h4v2h4v2h4v3H2V7h4V5h4V3h4zM5 12h22v14h-3v-3H8v3H5zM8 14v6h6v-6zm10 0v6h6v-6zM9 25h3v2h8v-2h3v2h2v2h2v2h-4v-2H9v2H5v-2h2v-2h2z" fill-rule="evenodd"/></svg>
-<div class="place"><small id="district">湯間庭町　/　01</small><h1><span id="districtTitle">駅前広場</span><span aria-hidden="true" class="chev">⌄</span></h1><select aria-label="地区を選ぶ" id="places"></select></div>
+<div class="place"><small>湯間庭町</small><h1><span id="districtTitle">駅前広場</span><span aria-hidden="true" class="chev">⌄</span></h1><select aria-label="地区を選ぶ" id="places"></select></div>
 <output id="time">--:--</output><button id="live" aria-pressed="false">現在時刻</button>
 </header>
 <figure><canvas id="view" width="384" height="384" aria-label="駅前広場。道をタップして移動。矢印キーでも歩けます" tabindex="0"></canvas><div id="loading">町を描いています…</div></figure>
 <footer>
-<div class="clock"><button id="play" aria-label="一日を早送り" aria-pressed="false">▶</button><input aria-label="町の時刻" type="range" min="0" max="1439" value="1072" id="hour"><button id="wind">風を吹かす</button></div>
+<div class="clock"><button id="play" aria-label="一日を早送り" aria-pressed="false">▶</button><input aria-label="町の時刻" type="range" min="0" max="1439" value="1072" id="hour"><button id="wind">風を吹かせる</button></div>
 <div class="clock" id="periods"><button data-at="300">明け方</button><button data-at="420">朝</button><button data-at="720">昼</button><button data-at="1050">夕暮れ</button><button data-at="1275">夜</button></div>
-<nav><button id="zoom" aria-pressed="false">拡大</button><button id="compare" aria-pressed="false">原画配置</button><button id="extra" aria-pressed="true">追加の景色</button><button id="grid" aria-pressed="false">マス目</button></nav>
+<nav><button id="zoom" aria-pressed="false">拡大</button><button id="compare" aria-pressed="false">原画と比較</button></nav>
 <p id="hint" aria-live="polite">道をタップして歩く　・　気になるものに触れる</p>
 <div class="options"><a href="../../lab/#room-bench">‹ LABへ戻る</a><details><summary>描画の設定</summary><div id="more">
+<button id="extra" aria-pressed="true">追加の景色</button><button id="grid" aria-pressed="false">マス目</button>
 <button id="lit" aria-pressed="true">灯り</button><button id="shade" aria-pressed="true">影</button><button id="still" aria-pressed="false">動きを抑える</button><button id="reset">初期位置</button>
-<small>道を長押しすると物の裏にも歩けます。<br>原画配置では元の地面とPNGを照明なしで表示します。<br>矢印の先へ歩くか、左上の地名から移動できます。<br>この試作では、店や展示に触れると演出だけが動きます。</small>
+<small>長押しで物の裏へ。左上の地名で地区を選べます。<br>店と展示はタッチの反応だけを試せます。</small>
 </div></details></div>
 </footer>
 </main>
@@ -74,6 +75,6 @@ summary{padding:6px;cursor:pointer}
 <script src="../../data/town-maps.js"></script>
 <script src="../../data/alley-oden-cart.js"></script>
 <script src="../../data/town-lighting-materials.js"></script>
-<script src="zones.js"></script>
-<script src="plaza.js?v=zones-02"></script>
+<script src="zones.js?v=03"></script>
+<script src="plaza.js?v=03"></script>
 </html>

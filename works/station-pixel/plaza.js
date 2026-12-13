@@ -28,10 +28,32 @@ function oval(d,x,y,w,h,col){
   }
 }
 const pal=s=>s.split(' ').map(x=>'#'+x);
-const trunk=pal('3c3434 694431 916344 c78c54'),stone=pal('4f4845 796a5f 9d9080 c5bba1 ede1ba');
-const leaves=pal('1c3735 214739 2b5740 396a44 527e45 739644 9fb34d bdd05b e2df79');
-const moss=pal('293f39 305343 39674f 45815c 69a15c 8eb85c b8cd69 d5d469 f2e488');
+const trunk=pal('392c30 634130 946042 c68b56'),stone=pal('484047 796957 9e8d76 c7b697 ebd9b2');
+const leaves=pal('213937 213937 31543b 426c42 426c42 699045 96ad50 96ad50 c8ce6b');
+const moss=pal('213937 213937 2b5045 396d50 396d50 5b9056 87b360 87b360 c8ce6b');
 
+// A common set of material ramps, applied before time, light and contact shadows.
+// Preserve untouched images for the original-placement view and alpha hit tests.
+const palette=pal([
+  '181924 28242a 392d30 4b3835 604134 785039 986342 b78051 d79d62 e7ba7d f5d7a2 fff0ce',
+  '252634 373644 504b50 665a56 7d6d61 958471 a99982 bbaa8d c9b99e d9cbae e8ddc0',
+  '57302f 833932 ae4834 d6603e ed8348 f1ac52 f5cd70',
+  '674f40 82654d 9c7955 b78f62 cba374 dcb985 e7c991 f2d99f',
+  '244445 306865 458686 65a99c 96cabc c3e3c5',
+  '465069 687795 90a5b6 c4cdd0 496641 708347 9fa34f bbb85b'
+].join(' ')).concat([...new Set([...leaves,...moss])]).map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+palette.forEach((c,i)=>{c.id=i});
+const mapped=new Map();
+function ink(r,g,b){
+  const key=(r<<16)|(g<<8)|b;
+  if(mapped.has(key))return mapped.get(key);
+  let best=Infinity,chosen;
+  for(const color of palette){
+    const delta=2*sq(r-color[0])+3*sq(g-color[1])+2*sq(b-color[2]);
+    if(delta<best){chosen=color;best=delta}
+  }
+  mapped.set(key,chosen);return chosen;
+}
 const trees=[],water={x:305,y:305},sparks=[],birds=[], props=[], actors=[];
 let clock=17*60+52, t=0,gust=-10,dirty=true,lastTone=-1,elapsed=0,hintEnd=0,focusUntil=0;
 let camX=0,camY=0,camW=W,camH=W,drag,aim=null,stamp=0;
@@ -39,7 +61,7 @@ const spawn=TOWN_SCENE_MAPS.station_plaza.spawnPoints.default;
 const startAt={x:spawn.x*T+8,y:(spawn.y+1)*T,dir:['','down','left','up','right'].indexOf(spawn.dir)};
 const player={...startAt,path:[],stride:0,walk:false,kind:'player',start:-5};
 const reduced=()=>opts.still;
-const baseHint=()=>opts.compare?'照明なしの原画配置　・　「原画配置」で戻る':opts.zoom?'ドラッグで見回す　・　道をタップして歩く':'道をタップして歩く　・　気になるものに触れる';
+const baseHint=()=>opts.compare?'原画を表示中':opts.zoom?'ドラッグで見回す':'道をタップして歩く　・　気になるものに触れる';
 function hint(s,sec=2.7){$('hint').textContent=s;hintEnd=elapsed+sec}
 function loadImage(url){
   return new Promise((resolve,reject)=>{
@@ -55,8 +77,9 @@ function indexArt(im,w,h){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=4*(min(im.height-1,floor((y+.5)*im.height/h))*im.width+floor((x+.5)*im.width/w));
     if(bytes[i+3]<128)continue;
-    const k=(bytes[i]<<16)|(bytes[i+1]<<8)|bytes[i+2];
-    if(!seen.has(k)){seen.set(k,colors.length);colors.push([bytes[i],bytes[i+1],bytes[i+2]])}
+    const rgb=ink(bytes[i],bytes[i+1],bytes[i+2]);
+    const k=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+    if(!seen.has(k)){seen.set(k,colors.length);colors.push(rgb)}
     ids[y*w+x]=seen.get(k);
   }
   return {im,w,h,colors,ids,d:layer(w,h)};
@@ -75,35 +98,38 @@ function ground(im){
     const c=rock?pave[clip(round((g-104)/14),0,9)]:sand[clip(round((g-116)/12),0,10)];
     rect(terrain,x,y,1,1,c);
   }
-  for(let i=0;i<2250;i++){
+  for(let i=0;i<320;i++){
     const x=rn(W),y=rn(W);
     if((x<78||x>305)&&y>140&&y<224||y>261&&x>156&&x<226)continue;
     rect(terrain,x,y,1+rn(2),1,pick(['#8d5b3d47','#fff0b757','#b68f604d']));
   }
 }
-// Pixel clusters: scalloped silhouettes, darker undersides, split highlights.
+// Short connected leaf clusters. Keep highlights in groups rather than single pixels.
 function tuft(d,x,y,r,p,level){
-  const h=round(r*.72);
+  const h=max(2,round(r*.68)),k=clip(level,2,7);
   for(let j=-h;j<=h;j++){
-    let w=round(r*sqrt(1-sq(j/(h+.5))))+rn(2);
-    let l=x-w+rn(2),k=clip(level-(j>h*.45?1:0)-(j>h*.8?1:0),0,7);
-    rect(d,l,y+j,2*w,1,p[k]);
-    if(j<0)rect(d,l,y+j,max(1,w+rn(w+1)),1,p[min(8,k+1)]);
+    const span=round(r*sqrt(1-sq(j/(h+.5))))+rn(2);
+    const cut=j>h*.76?2:j>h*.40?1:0;
+    rect(d,x-span,y+j,span*2,1,p[k-cut]);
+    if(j<h*.3){
+      const shine=round(span*(.86-j/h*.67));
+      rect(d,x-span,y+j,shine+rn(2),1,p[min(8,k+1)]);
+    }
   }
-  for(let i=0;i<r*2;i++){
-    const a=rand()*6.28,s=rand(),X=x+cos(a)*r*s,Y=y+sin(a)*h*s;
-    const col=p[clip(level+((Y-y)+(X-x)*.3<0?rn(3):rn(3)-2),0,8)];
-    rect(d,X,Y,2+rn(2),1,col);rect(d,X+rn(2),Y-1,1+rn(2),1,col);
+  for(let i=0;i<round(r*.59);i++){
+    const X=x+rn(r+2)-r*.58,Y=y+rn(h)-h*.64;
+    const color=p[clip(k+(i%2===0?2:-1),1,8)];
+    rect(d,X,Y,3,1,color);rect(d,X+1,Y-1,3,1,color);
   }
 }
 function bush(d,x,y,r,p,flowers=false){
   oval(d,x,y,r+2,3,'#423c365f');
   oval(d,x,y-r*.42,r,round(.51*r),p[0]);
-  for(let i=0;i<9;i++){
-    const dx=(i/4-1)*r*.82,dy=-sqrt(sq(r)-sq(dx))*.58+rn(4);
-    tuft(d,x+dx,y+dy,round(r*.36)+rn(2),p,3+rn(3));
+  for(let i=0;i<5;i++){
+    const dx=(i/2-1)*r*.76,dy=-sqrt(sq(r)-sq(dx))*.58+rn(4);
+    tuft(d,x+dx,y+dy,max(3,round(r*.38)+rn(2)),p,4+rn(2));
   }
-  if(flowers)for(let i=0;i<r*.45;i++){
+  if(flowers)for(let i=0;i<r*.27;i++){
     const X=x+rn(r*1.55)-r*.77,Y=y-rn(r*.52)-r*.35;
     const col=pick(['#e69a73','#c76c57','#e5cba3']);
     rect(d,X-1,Y,3,2,'#724e45');rect(d,X-1,Y,3,1,col);rect(d,X,Y-1,1,1,'#ffedac');
@@ -122,19 +148,22 @@ function tree(x,y,r,p=leaves){
     rect(d,X-w,base-j,w*2+1,1,trunk[0]);rect(d,X-w+1,base-j,w+1,1,trunk[1]);
     if(rn(6))rect(d,X-w+1,base-j,rn(2)+1,1,trunk[2]);
   }
-  oval(d,cx,cy+3,r-3,round(r*.83),p[0]);
-  for(let l=0;l<4;l++){
-    const n=[16,14,11,5][l];
-    for(let j=0;j<n;j++){
-      const a=j*2*PI/n+l*.85,dx=cos(a)*r*(.82-l*.214),dy=sin(a)*r*(.71-l*.18)-l*r*.1;
-      tuft(d,cx+dx,cy+dy+r*.11,rn(4)+round(r*.22),p,clip(2+rn(2)+l-round((dx*.48+dy)*2/r),1,7));
+  // Broad shadow and three broken clusters, with a common upper-left sun.
+  oval(d,cx,cy+3,r-3,round(r*.8),p[0]);
+  for(let ring=0;ring<3;ring++){
+    const count=[13,9,5][ring],offset=rand();
+    for(let j=0;j<count;j++){
+      const a=2*PI*(j+offset)/count;
+      const dx=r*(.75-ring*.24)*cos(a),dy=r*((.62-ring*.16)*sin(a)-ring*.12);
+      const radius=round(r*(.25+ring*.035))+rn(3);
+      const y=cy+round(dy)+rn(5)-1;
+      tuft(d,cx+round(dx),y,radius,p,clip(3+ring+rn(2)-round((dx*.52+dy)*2/r),2,6));
     }
   }
-  for(let i=0;i<r*3;i++){
-    const X=cx+rn(r*2)-r,Y=cy+rn(r*1.55)-r*.75;
-    if(sq((X-cx)/r)+sq((Y-cy)/r)>.93)continue;
-    const k=clip(5+rn(3)-round((X-cx+Y-cy)*2/r),1,8);
-    rect(d,X,Y,2,1,p[k]);rect(d,X+1,Y-1,2,1,p[k]);
+  for(let i=0;i<r;i++){
+    const X=cx+rn(r*1.44)-r*.72,Y=cy+rn(r*1.12)-r*.58;
+    const c=p[clip(4+rn(3)-round((X+Y-cx-cy)*2/r),1,8)];
+    rect(d,X,Y,3,1,c);rect(d,X+1,Y-1,3,1,c);
   }
   trees.push({kind:'tree',x:x-cx,y:y-base,foot:y,r,p,cx:x,cy:y-base+cy,art:indexArt(d.canvas,d.canvas.width,d.canvas.height),start:-12});
 }
@@ -157,12 +186,12 @@ function scenery(){
   // Planted edges end before the four walkable approaches.
   for(let y=0;y<W;y++)for(let x=0;x<W;x++){
     const f=y<140?min(106-y,max(135-x,x-250)):min(y-250,max(109-x,x-258));
-    const n=f+sin(x*.09)*4+cos(y*.18)*3+sin((x-y)*.44)*1.5+rn(6);
+    const n=f+sin(x*.09)*4+cos(y*.18)*3+round(sin((x-y)*.44)*1.5);
     if(n<0)continue;
-    const k=clip(floor(n/3)+rn(2),0,5);
+    const k=clip(floor(n/3),0,5);
     rect(d,x,y,1,1,['#ac955e','#b6a955','#adab4e','#a5a747','#99a448','#939f47'][k]);
-    if(!rn(32))rect(d,x,y,2,1,pick(['#7e8b40','#b5b94f','#d7c15f']));
-    if(!rn(95)){line(d,x,y,x-1,y-2,'#6e8539');line(d,x+1,y,x+2,y-3,'#8b993c');rect(d,x+1,y-1,1,1,'#edd873')}
+    if(!rn(138))rect(d,x,y,2,1,pick(['#7e8b40','#b5b94f','#d7c15f']));
+    if(!rn(217)){line(d,x,y,x-1,y-2,'#6e8539');line(d,x+1,y,x+2,y-3,'#8b993c');rect(d,x+1,y-1,1,1,'#edd873')}
   }
   // Stone-lined spring.
   for(let j=0;j<6;j++)for(let i=0;i<6;i++){
@@ -258,14 +287,25 @@ function prepare(){
   night=clip((.95-tone[2])*1.65);
   const scene=opts.extra?props.concat(trees):props;
   if(baseExtra!==opts.extra){
-    back.drawImage(terrain.canvas,0,0);
-    if(opts.extra)back.drawImage(garden.canvas,0,0);
-    baseData=back.getImageData(0,0,W,W);baseExtra=opts.extra;
+    const slot=opts.extra?'decorated':'plain';
+    if(!current.cache[slot]){
+      back.drawImage(terrain.canvas,0,0);
+      if(opts.extra)back.drawImage(garden.canvas,0,0);
+      const rgba=back.getImageData(0,0,W,W).data;
+      const ids=new Uint8Array(W*W);
+      for(let i=0;i<rgba.length;i+=4){
+        ids[i/4]=ink(rgba[i],rgba[i+1],rgba[i+2]).id;
+      }
+      current.cache[slot]=ids;
+    }
+    baseData=current.cache[slot];baseExtra=opts.extra;
   }
   const im=litData,b=im.data;
-  b.set(baseData.data);
-  const [,r,g,bl,x0,y0,z0]=tone;
-  for(let i=0;i<b.length;i+=4){b[i]=b[i]*r+x0;b[i+1]=b[i+1]*g+y0;b[i+2]=b[i+2]*bl+z0}
+  const colors=palette.map(rgb=>tint(...rgb));
+  for(let i=0;i<baseData.length;i++){
+    const c=colors[baseData[i]],k=i*4;
+    b[k]=c[0];b[k+1]=c[1];b[k+2]=c[2];b[k+3]=255;
+  }
   floorLit.putImageData(im,0,0);
   for(const art of current.art)paint(art);
   if(opts.extra){for(const tr of trees)paint(tr.art);paint(foreground)}
@@ -282,8 +322,8 @@ function prepare(){
   for(const p of props){
     p.power=opts.lit?max(clip((clock-p.on)/18),clip((362-p.order*3-clock)/16)):0;
     if(!p.power)continue;
-    if(p.kind==='lamp')glow(floorLit,p.x+15,p.y+54,45,27,p.power*.65);
-    if(p.kind==='station')glow(floorLit,p.x+64,p.y+121,58,16,p.power*.81);
+    if(p.kind==='lamp')glow(floorLit,p.x+15,p.y+54,45,27,p.power*.68);
+    if(p.kind==='station')glow(floorLit,p.x+64,p.y+121,58,16,p.power*.58);
   }
   if(zone!=="station")scenes.lighting(floorLit);
   actors.length=0;actors.push(...scene,player);dirty=false;
@@ -291,13 +331,17 @@ function prepare(){
 // Integer scanlines for light, including the light touching the paving.
 const halos=new Map();
 function glow(d,x,y,w,h,alpha){
-  if(alpha<=0)return;
+  if(!opts.lit||alpha<=0)return;
   const key=w*100+h;
   if(!halos.has(key)){
     const a=layer(2*w+1,2*h+1),im=a.createImageData(2*w+1,2*h+1);
     for(let i=-h;i<=h;i++)for(let j=-w;j<=w;j++){
       const k=((i+h)*(w*2+1)+j+w)*4;
-      const strength=round(sq(max(0,1-hypot(i/h,j/w)))*13)/13;
+      const radius=sq(i/h)+sq(j/w);
+      // A softer falloff for reflected light than for the small emitting core.
+      const edge=((i+j)&1)?.017:-.017;
+      const falloff=max(0,1-sqrt(radius)+edge);
+      const strength=w>20?round(falloff*falloff*9)/12:round(falloff*falloff*8)/8;
       im.data[k]=255;im.data[k+1]=159;im.data[k+2]=72;im.data[k+3]=round(255*strength);
     }
     a.putImageData(im,0,0);halos.set(key,a.canvas);
@@ -310,7 +354,8 @@ const power=p=>age(p)<1.5?sin(PI*age(p)/1.5):0;
 function breeze(offset){
   if(reduced())return 0;
   const s=elapsed-gust-offset*.0017;
-  return sin(t*1.8+offset*.03)*(.34+.29*sin(t*.83))+((s>0&&s<2.8)?sin(s*PI/2.8)*(1.45+.46*sin(s*8)):0);
+  const step=floor(t*8)/8;
+  return sin(step*1.8+offset*.03)*(.34+.29*sin(step*.83))+((s>0&&s<2.8)?sin(s*PI/2.8)*(1.45+.46*sin(s*8)):0);
 }
 function flutter(p,amount,limit){
   const a=p.art,im=a.d.canvas;
@@ -359,7 +404,7 @@ function prop(p){
   if(kind==='station')station(p);
   if(zone!=='station')scenes.detail(p,q);
   if(kind==='lamp'){
-    const k=max(p.power,q*(reduced()?.35:.92));
+    const k=opts.lit?max(p.power,q*(reduced()?.35:.92)):0;
     if(k){
       pane(x+11,y+13,1,4,k);pane(x+13,y+13,3,5,k);pane(x+17,y+13,1,4,k);
       glow(world,x+14,y+15,16+round(q*6),16+round(q*6),k*(.52+.43*q));
@@ -389,7 +434,7 @@ function prop(p){
 }
 function spring(){
   const x=water.x,y=water.y;
-  const a=floor(t*9),col=tintHex('#c7f1d4'),dk=tintHex('#79c6ae');
+  const a=floor(t*6),col=tintHex('#c7f1d4'),dk=tintHex('#79c6ae');
   rect(world,x-1,y-17,2,17,dk);
   for(let j=0;j<16;j++)if((j-a+24)%6<3)rect(world,x,y-16+j,1,1,col);
   for(let j=0;j<3;j++){
@@ -406,16 +451,16 @@ function leaf(x,y,p=leaves,k=1){
   sparks.push({x,y,vx:rand()*19+8,vy:rand()*10+7,life:rand()*2.2+2,s:rand()*6,p:pick(p.slice(4,8)),k});
 }
 function burst(x,y){
-  for(let i=0;i<14;i++)sparks.push({x,y,vx:rn(54)-26,vy:-30-rn(45),life:.5+rand()*.4,s:0,p:'#e3ffef',k:2});
+  for(let i=0;i<7;i++)sparks.push({x,y,vx:rn(54)-26,vy:-30-rn(45),life:.5+rand()*.4,s:0,p:'#e3ffef',k:2});
 }
 function wind(){
   gust=elapsed;
-  if(opts.extra&&!reduced())for(const p of trees)for(let i=0;i<3;i++)leaf(p.cx+rn(40)-20,p.cy+rn(20),p.p);
+  if(opts.extra&&!reduced())for(const p of trees)if(!rn(2))leaf(p.cx+rn(30)-15,p.cy+rn(12),p.p);
 }
 function animate(dt){
   if(!reduced()&&!opts.compare){
     t+=dt;
-    if(t>1&&elapsed-gust>18&&opts.extra&&zone!=='hall')wind();
+    if(t>1&&elapsed-gust>32&&opts.extra&&zone!=='hall')wind();
     for(let j=sparks.length-1;j>=0;j--){
       const s=sparks[j];s.life-=dt;s.s+=dt*5;
       if(s.life<=0||s.k===2&&s.y>water.y+4){sparks.splice(j,1);continue}
@@ -448,7 +493,7 @@ function pigeon(b){
   world.save();world.translate(x,y);world.scale(d,1);
   rect(world,-2,-2,1,2,'#b46740');rect(world,1,-2,1,2,'#b46740');
   rect(world,-4,-5,7,4,c);rect(world,-6,-5,3,2,c);rect(world,-3,-5,6,3,l);
-  const peck=!b.z&&!reduced()&&sin(t*3+b.ox)>.86;
+  const peck=!b.z&&!reduced()&&sin(t*1.6+b.ox)>.94;
   const Y=peck?-5:-9;
   rect(world,1,Y+1,4,-Y-2,c);rect(world,2,Y,2,2,c);rect(world,3,Y+1,1,1,h);rect(world,5,Y+2,2,1,tintHex('#ea9954'));
   rect(world,1,Y+3,3,1,tintHex('#518579'));
@@ -463,7 +508,7 @@ function hero(){
   if(opts.shade&&!opts.compare)oval(world,x,y-2,9,2,'#35283f7a');
   const X=round(x)-16,Y=round(y)-32-(step?1:0);
   world.drawImage(opts.compare?a.im:a.d.canvas,X,Y,32,32);
-  if(opts.compare)return;
+  if(opts.compare||!opts.lit)return;
   // A warm rim follows the figure across a lamp's pool.
   for(const p of props)if(p.kind==='lamp'){
     const side=p.x+15>x?1:-1;
@@ -486,7 +531,7 @@ function render(){
     world.drawImage(floorLit.canvas,0,0);
     if(opts.extra&&zone==='station')spring();
     if(zone!=='station')scenes.below();
-    for(const p of props)if(p.kind==='lamp'&&power(p))glow(world,p.x+15,p.y+54,37,20,power(p)*.42);
+    for(const p of props)if(opts.lit&&p.kind==='lamp'&&power(p))glow(world,p.x+15,p.y+54,37,20,power(p)*.42);
   }
   if(aim&&!opts.compare){
     const {x,y}=aim;for(const i of [-1,1])for(const j of [-1,1]){
@@ -508,7 +553,7 @@ function render(){
         const c=tintHex(s.p);rect(world,s.x,s.y,2,1,c);
         if(s.k===1)rect(world,s.x+sin(s.s),s.y-1,2,1,c);
       }
-      if(night>.4&&opts.lit&&zone==='station')for(let j=0;j<12;j++){
+      if(night>.4&&opts.lit&&zone==='station')for(let j=0;j<4;j++){
         const x=(j%2?298:10)+j*13%64+sin(t*.64+j)*13,y=(j%3?58:322)+cos(t*.56+j*4)*14;
         const a=max(0,sin(t*1.6+j*43))*night;
         if(a>.12){glow(world,x,y,4,4,a*.58);rect(world,x,y,1,1,'#fff99d')}
@@ -630,7 +675,7 @@ function tap(x,y){
   if((!best||dist>0)&&opts.extra&&zone!=='station'&&scenes.touch(x,y))return;
   if(!best){go(x,y);return}
   const p=best;p.start=elapsed;
-  if(!reduced()&&['tree','pot'].includes(p.kind))for(let j=0;j<(p.r?9:3);j++)leaf(p.cx||p.x+16,p.cy||p.y+5,p.p);
+  if(!reduced()&&['tree','pot'].includes(p.kind))for(let j=0;j<(p.r?4:2);j++)leaf(p.cx||p.x+16,p.cy||p.y+5,p.p);
   if(p.kind==='bench'&&!reduced()){
     const b=birds[0];
     if(opts.extra&&elapsed-b.start>=1){scatter(b);b.tx=p.x+25;b.ty=p.y+30;b.dir=-1}
@@ -673,7 +718,7 @@ function controls(){
   for(const id of ['wind','extra','hour','live','play','shade','lit','still'])$(id).disabled=opts.compare;
   document.querySelectorAll('[data-at]').forEach(e=>e.disabled=opts.compare);
   $('wind').disabled=opts.compare||opts.still;
-  $('wind').textContent=zone==='hall'?'展示を動かす':'風を吹かす';
+  $('wind').textContent=zone==='hall'?'展示を動かす':'風を吹かせる';
   $('hint').textContent=baseHint();dirty=true;
 }
 function bind(){
@@ -743,7 +788,7 @@ const districts={
   hall:['leisure_center_map','湯窓レジャーセンター']
 };
 const records={}, idFor=id=>Object.keys(districts).find(k=>districts[k][0]===id);
-let zone='station',current,pending=null,ways=[];
+let hasVisited=false,zone='station',current,pending=null,ways=[];
 const scenes=window.PixelDistricts({
   layer,rect,line,oval,pal,tree,bush,fence,leaves,moss,rand,rn,pick,clip,world,garden,front,
   tintHex,glow,breeze,pane,hint,opts,props,age,leaf,player,
@@ -810,13 +855,13 @@ function enter(key,spawnName='default'){
   Object.assign(player,startAt,{walk:false,path:[],stride:0});
   baseExtra=null;stamp=0;dirty=true;
   $('places').value=key;
-  $('district').textContent='湯間庭町　/　0'+(Object.keys(districts).indexOf(key)+1);
+
   const name=districts[key][1];
   $('districtTitle').textContent=name;
   document.querySelector('.place').classList.toggle('long',name.length>6);
   view.setAttribute('aria-label',name+'。道をタップして歩き、端の矢印で次の地区へ。矢印キーも使えます');
   controls();resize();render();
-  hint('道の端の矢印で移動　・　左上の地名で地区を選択',4);
+  if(!hasVisited){hint('道の端の矢印か左上の地名で移動',4);hasVisited=true}
 }
 async function init(){
   if(TILE_SIZE!==T||MAP_WIDTH!==N||MAP_HEIGHT!==N)throw Error('地図のサイズを確認してください');
