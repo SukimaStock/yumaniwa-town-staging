@@ -1,0 +1,126 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9aa52b63544a8b65fabb329dc4c065f0f65df0c1146fb6f135175142cb46933f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "pixel-architecture-20261213",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Redraw station, lower gallery and four alley roofs in the Staging pixel study.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "78ff7721900409b23b114d04503f5439288f050f",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "OPERATIONS.md",
+      "EXPRESSION-AUDIT.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "data/work-lifecycle.json",
+      "tools/work-lifecycle.cjs",
+      "tools/lab-renderer.cjs",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/pixel-architecture-20261213/r0.lock.json",
+      "works/station-pixel/index.html",
+      "works/station-pixel/plaza.js",
+      "works/station-pixel/zones.js",
+      "works/station-pixel/architecture.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/works.js",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "engine/**",
+      "main.js",
+      ".github/**",
+      "data/lab-rooms.json",
+      "assets/**",
+      "tools/**",
+      "index.html",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js",
+      "data/work-lifecycle.json",
+      "lab/index.html"
+    ],
+    "expectedChanges": [
+      "Create authored pixel layers for the station, gallery seating and stamp table with a finished floor, and raised ceramic roof tones.",
+      "Retain original comparison assets and routes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Station clock, door, gallery details and shop roofs in daylight, sunset and night.",
+      "Check routes, unaffected scenes, comparison, touch and reduced motion.",
+      "Physical iPhone unverified."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "2026-12-13 駅舎を他の小物と合わせて作り直し、レジャーセンター下部を作り直し、横丁の屋根を調整。元に縛られず改善。"
+    ],
+    "hqDecisions": [
+      "Tune rendering inside the lab only. Original PNG and scene definitions remain unchanged."
+    ],
+    "rulesApplied": [
+      "Staging only. No new town controls or publication.",
+      "Limit text to location, input discovery and needed controls. Preserve accessibility and clear return."
+    ],
+    "rollback": "Revert the architectural artwork update to restore Lab 03.",
+    "outOfScope": [
+      "Live plaza replacement",
+      "Promotion",
+      "Town menus",
+      "Analytics or save changes"
+    ],
+    "promotion": "none; staging only",
+    "unverified": [
+      "Physical iPhone performance and tactile response",
+      "Owner acceptance"
+    ],
+    "problem": "The station lacks fine detail, the bottom gallery has repetitive decor and the dark roofs merge at dusk.",
+    "currentContract": "Active work uses staging maps and sprites without writing to shared data.",
+    "whyExistingIsInsufficient": "The station PNG and generic lattice do not convey the intended level of finish.",
+    "design": "Draw native pixel art for three areas, use existing dynamic lighting and time, preserve original comparison. Check 17:52 with day and night.",
+    "alternativesRejected": [
+      "Modify town runtime in place",
+      "Duplicate PNG assets in git"
+    ],
+    "migration": "None. Preserve paths, controls and the six scenes.",
+    "compatibility": "Existing assets, URLs, collision and lifecycle formats remain unchanged.",
+    "boundaryCases": [
+      "Night walk and small screens",
+      "Reduced motion and clock",
+      "Original art comparison, overlays and touch responses"
+    ],
+    "testPlan": [
+      "Verify plan scope, risk, impact and JS syntax",
+      "Lifecycle generator check and tests",
+      "Browser navigation, taps, palette and reachability checks"
+    ],
+    "promotionRisk": "No promotion or public listing outside staging LAB."
+  }
+}

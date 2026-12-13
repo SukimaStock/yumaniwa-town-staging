@@ -250,16 +250,7 @@ function hall(){
   for(const [x,y] of [[64,151],[320,175],[64,263],[316,279],[192,282]]){
     O(g,x,y,28,8,'#674f40');O(g,x,y,26,7,'#49625a');
   }
-  for(const x of [31,247]){
-    lattice(x,330,105);R(g,x-2,327,108,5,wood[0]);R(g,x-2,328,108,2,wood[4]);
-    for(let i=0;i<8;i++)R(g,x+6+i*13,333,1,21,wood[4]);
-  }
-  for(const x of [45,106,267,331]){
-    R(g,x-7,317,15,10,wood[0]);R(g,x-6,318,13,8,'#a35c40');
-    R(g,x-8,316,17,3,'#dfaa73');bush(g,x,317,10,pine);
-  }
-  for(const x of [149,232]){R(g,x,0,3,384,'#ac885776');R(g,x,0,1,384,'#f8e8ad')}
-  for(let i=0;i<6;i++)for(const x of [152,225])R(g,x,36+60*i,6,3,'#ac824c');
+  E.architecture.gallery(g,f);
 }
 function build(im,terrain){
   bake(im,terrain);
@@ -279,7 +270,7 @@ function lighting(d){
   if(E.zone==='slope')for(const [x,y] of lamps)glow(d,x,y,31,17,k*.68);
 
   if(E.zone==='alley')for(let i=0;i<6;i++)glow(d,91+40*i,335,23,17,k*.3);
-  if(E.zone==='hall')for(const x of [56,130,254,328])glow(d,x,321,32,29,.32);
+  if(E.zone==='hall')glow(d,126,335,27,16,.34);
 }
 function steam(x,y,h,n,k=1){
   const tick=phase();
@@ -514,7 +505,9 @@ function below(){
   if(E.zone==='alley')alleyExtras();
 }
 function above(){
-  if(!opts.extra||E.zone!=='hall'||!opts.lit)return;
+  if(!opts.extra||E.zone!=='hall')return;
+  E.architecture.galleryLife(action,since());
+  if(!opts.lit)return;
   w.save();w.beginPath();w.rect(17,22,350,56);w.clip();
   for(const x of [57,121,260,327]){
     R(w,x-6,21,13,3,'#473324');R(w,x-4,24,9,2,'#fff0b4');glow(w,x,26,22,18,.36);
@@ -522,6 +515,10 @@ function above(){
   w.restore();
 }
 function touch(x,y){
+  if(E.zone==='hall'){
+    if(x>=246&&x<332&&y>=309&&y<=354)return hit('seal',x,y,'湯窓レジャーセンターの記念スタンプ');
+    if(x>=45&&x<=140&&y>=306&&y<=353)return hit('reading',x,y,'休憩席の湯間庭新報');
+  }
   if(E.zone==='alley'){
     if(hypot(x-312,y-247)<21)return hit('cat',x,y,'屋台のそばの猫');
     for(let i=1;i<=6;i++)if(hypot(x-51-i*40,y-317-9*sin(i*PI/7))<17)return hit('lantern'+i,x,y,'横丁の提灯');
