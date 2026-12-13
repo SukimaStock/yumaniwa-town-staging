@@ -1,0 +1,121 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "27f5e109a8098abf56cc5a8f27a44c71cadc83adf924d50d65536b60a84b60eb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-pixel-01-20261213",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Connect the locally exercised station plaza pixel rendering study to the Staging Prototype Bench.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "292372b30a59cb83dec695bed00ea4052406695b",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "OPERATIONS.md",
+      "EXPRESSION-AUDIT.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "data/work-lifecycle.json",
+      "tools/work-lifecycle.cjs",
+      "tools/lab-renderer.cjs",
+      "data/world-objects.js",
+      "data/station-plaza.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/station-pixel-01-20261213/r0.lock.json",
+      "works/station-pixel/index.html",
+      "works/station-pixel/plaza.js",
+      "data/work-lifecycle.json",
+      "lab/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/works.js",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "engine/**",
+      "main.js",
+      ".github/**",
+      "data/lab-rooms.json",
+      "assets/**",
+      "tools/**",
+      "index.html"
+    ],
+    "expectedChanges": [
+      "Load existing plaza data and images read-only from a self-contained experiment in works/station-pixel.",
+      "Register one active staging-only experiment and regenerate the LAB page.",
+      "Keep all controls, layered pixel rendering and animation local to the new page."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "LAB entry and return, successful raw vs layered rendering",
+      "Time slider and presets, lamps, taps, hold to navigate, four exits, responsive zoom",
+      "Physical iPhone Safari left to owner"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "2026-12-13 まずは駅前広場から始めるのが良いと思います。ローカルで試して、問題なければGitHubに接続する流れで進めましょう。"
+    ],
+    "hqDecisions": [
+      "Use existing active work lifecycle, Prototype Bench and a separate page without a shared runtime or schema change. Only LAB lists the study."
+    ],
+    "rulesApplied": [
+      "Staging only. No new town controls or publication.",
+      "Limit text to location, input discovery and needed controls. Preserve accessibility and clear return."
+    ],
+    "rollback": "Revert the lab addition and its lifecycle/generated listing together.",
+    "outOfScope": [
+      "Live plaza replacement",
+      "Promotion",
+      "Town menus",
+      "Analytics or save changes"
+    ],
+    "promotion": "none; staging only",
+    "unverified": [
+      "Physical iPhone performance and tactile response",
+      "Owner acceptance"
+    ],
+    "problem": "Evaluate a pixel grid with contextual light, reactive parts and the existing plaza layout on a phone.",
+    "currentContract": "Station scene and asset registry own placement and image paths. Lifecycle generates the LAB entry.",
+    "whyExistingIsInsufficient": "The current plaza cannot compare source placement to the interactive render without changing the running town.",
+    "design": "An isolated indexed-pixel renderer reads existing same-origin art, reuses passability and gives direct comparison and time controls.",
+    "alternativesRejected": [
+      "Modify town runtime in place",
+      "Duplicate PNG assets in git"
+    ],
+    "migration": "Append one active entry and regenerate lab/index.html. No save or navigation changes in town.",
+    "compatibility": "Existing assets, URLs, collision and lifecycle formats remain unchanged.",
+    "boundaryCases": [
+      "Dusk, midnight and dawn",
+      "Occluded walkable tiles",
+      "Portrait and landscape, reduced motion, zoom and drag"
+    ],
+    "testPlan": [
+      "Verify plan scope, risk, impact and JS syntax",
+      "Lifecycle generator check and tests",
+      "Browser navigation, taps, palette and reachability checks"
+    ],
+    "promotionRisk": "No promotion or public listing outside staging LAB."
+  }
+}
