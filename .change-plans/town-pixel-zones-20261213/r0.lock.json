@@ -1,0 +1,127 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7826842142a9f6a88217ff47f03e5acafaa526b983e9dc84c102cbccdaff82f7",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-pixel-zones-20261213",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Extend the Staging pixel study from the station to all five connecting districts.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "60ce1026ab0566b1cc613b8ba322dbe8d6f9442c",
+    "canonicalSources": [
+      "AGENTS.md",
+      "CHANGE-PLAN.md",
+      "OPERATIONS.md",
+      "EXPRESSION-AUDIT.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "data/work-lifecycle.json",
+      "tools/work-lifecycle.cjs",
+      "tools/lab-renderer.cjs",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/town-pixel-zones-20261213/r0.lock.json",
+      "works/station-pixel/index.html",
+      "works/station-pixel/plaza.js",
+      "data/work-lifecycle.json",
+      "lab/index.html",
+      "works/station-pixel/zones.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/works.js",
+      "data/world-objects.js",
+      "data/station-plaza.js",
+      "engine/**",
+      "main.js",
+      ".github/**",
+      "data/lab-rooms.json",
+      "assets/**",
+      "tools/**",
+      "index.html",
+      "data/town-maps.js",
+      "data/alley-oden-cart.js",
+      "data/town-lighting-materials.js"
+    ],
+    "expectedChanges": [
+      "Use existing map records and sprites to connect the six maps inside the Lab. Preserve the station scenery.",
+      "Add per-zone palette, code-drawn decorations and local touch reactions. Update active LAB listing via lifecycle."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Six distinct maps, clock, day and night, interactive details, transitions and return",
+      "Small screen layout, comparison, zoom, keyboard, reduced motion",
+      "Owner iPhone response unverified"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "ownerDecisions": [
+      "2026-12-13 他のゾーンも続けて作成をお願いします。前回と同じローカル検証後のStaging接続。"
+    ],
+    "hqDecisions": [
+      "Use existing active work lifecycle, Prototype Bench and a separate page without a shared runtime or schema change. Only LAB lists the study."
+    ],
+    "rulesApplied": [
+      "Staging only. No new town controls or publication.",
+      "Limit text to location, input discovery and needed controls. Preserve accessibility and clear return."
+    ],
+    "rollback": "Revert this PR to restore the prior station-only Lab.",
+    "outOfScope": [
+      "Live plaza replacement",
+      "Promotion",
+      "Town menus",
+      "Analytics or save changes"
+    ],
+    "promotion": "none; staging only",
+    "unverified": [
+      "Physical iPhone performance and tactile response",
+      "Owner acceptance"
+    ],
+    "problem": "The current pixel study ends at the station exits.",
+    "currentContract": "Station scene and asset registry own placement and image paths. Lifecycle generates the LAB entry.",
+    "whyExistingIsInsufficient": "Five other mapped zones are missing from the study.",
+    "design": "Reuse the station renderer and existing scene data with read-only edge warps and per-district scenery. Preserve the original town, player assets and plaza ground.",
+    "alternativesRejected": [
+      "Modify town runtime in place",
+      "Duplicate PNG assets in git"
+    ],
+    "migration": "Update existing active entry and regenerate LAB only.",
+    "compatibility": "Existing assets, URLs, collision and lifecycle formats remain unchanged.",
+    "boundaryCases": [
+      "Both directions of all five connections",
+      "No-entry barrier, isolated cells and scene entry",
+      "Zoom and reduced motion, raw comparison, time persistence"
+    ],
+    "testPlan": [
+      "Verify plan scope, risk, impact and JS syntax",
+      "Lifecycle generator check and tests",
+      "Browser navigation, taps, palette and reachability checks"
+    ],
+    "promotionRisk": "No promotion or public listing outside staging LAB."
+  }
+}
