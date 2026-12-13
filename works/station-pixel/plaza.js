@@ -373,24 +373,6 @@ function pane(x,y,w,h,gain){
   rect(world,x,y,w,h,'#ec974a');rect(world,x,y+1,w,h-1,'#ffce69');
   rect(world,x,y+1,1,max(1,h-2),'#fff5ab');world.globalAlpha=1;
 }
-function station(p){
-  const {x,y}=p,q=power(p),gain=p.power,door=reduced()?0:round(7*min(1,q*2.3));
-  if(gain){
-    for(const [xx,w] of [[22,10],[96,4],[101,3]]){
-      for(const [yy,h] of [[81,2],[86,7]])pane(x+xx,y+yy,w,h,gain);
-      glow(world,x+xx+2,y+87,15,16,gain*.24);
-    }
-    for(const [xx,w] of [[50,6],[57,5],[65,5],[72,5]])for(const [yy,h] of [[79,4],[86,8]])pane(x+xx,y+yy,w,h,gain);
-    glow(world,x+63,y+87,27,23,gain*.29);
-  }
-  if(door){
-    rect(world,x+63-door,y+78,door*2,30,'#34232b');
-    rect(world,x+64-door,y+79,door*2-2,27,gain>.4?'#d38843':'#6a4a35');
-    rect(world,x+64-door,y+81,door*2-2,13,gain>.4?'#ffdb73':'#946444');
-    rect(world,x+63-door,y+98,door*2,1,'#573a30');
-    glow(world,x+63,y+107,door*3,7,gain*q*.63);
-  }
-}
 function prop(p){
   const a=p.art,{x,y,kind}=p,q=power(p),s=age(p);
   if(opts.compare){world.drawImage(a.im,x,y,a.w,a.h);return}
@@ -401,7 +383,7 @@ function prop(p){
     world.drawImage(a.d.canvas,0,0,a.w,35,x,y+round(1.6*q),a.w,35);
     world.drawImage(a.d.canvas,0,35,a.w,a.h-35,x,y+35,a.w,a.h-35);
   }else world.drawImage(a.d.canvas,x,y);
-  if(kind==='station')station(p);
+  if(kind==='station')architecture.station(p,q,clock);
   if(zone!=='station')scenes.detail(p,q);
   if(kind==='lamp'){
     const k=opts.lit?max(p.power,q*(reduced()?.35:.92)):0;
@@ -540,9 +522,10 @@ function render(){
     }
   }
   player.foot=player.y;
+  const inFrontOfSeats=zone==='hall'&&opts.extra&&!opts.compare&&player.foot>=350;
   actors.sort((a,b)=>a.foot-b.foot||(a===player?1:b===player?-1:a.order-b.order));
   for(const a of actors){
-    if(a===player)hero();
+    if(a===player){if(!inFrontOfSeats)hero()}
     else if(a.kind!=='tree'||!opts.compare)prop(a);
   }
   if(opts.extra&&!opts.compare){
@@ -561,6 +544,7 @@ function render(){
     }
   }
   if(zone!=='station'&&!opts.compare)scenes.above();
+  if(inFrontOfSeats)hero();
   if(opts.grid)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     if(walkable[y*N+x])rect(world,x*T,y*T,T,T,'#6be2cb3a');
     rect(world,x*T,y*T,T,1,'#fffbe55e');rect(world,x*T,y*T,1,T,'#fffbe55e');
@@ -789,7 +773,9 @@ const districts={
 };
 const records={}, idFor=id=>Object.keys(districts).find(k=>districts[k][0]===id);
 let hasVisited=false,zone='station',current,pending=null,ways=[];
+const architecture=window.PixelArchitecture({layer,rect,line,oval,world,tintHex,glow,pane,opts});
 const scenes=window.PixelDistricts({
+  architecture,
   layer,rect,line,oval,pal,tree,bush,fence,leaves,moss,rand,rn,pick,clip,world,garden,front,
   tintHex,glow,breeze,pane,hint,opts,props,age,leaf,player,
   get zone(){return zone},get now(){return t},get dusk(){return night},
@@ -872,7 +858,11 @@ async function init(){
     for(const p of map.props.filter(p=>p.enabled!==false)){
       const type=types[p.objectId],sprite=p.objectId,w=round(p.w*T),h=round(p.h*T);
       if(!type)throw Error('Unknown object '+sprite);
-      if(!jobs.has(sprite))jobs.set(sprite,loadImage(YUMANIWA_WORLD_OBJECTS.resolveSrc(sprite)).then(im=>sprites[sprite]=indexArt(im,w,h)));
+      if(!jobs.has(sprite))jobs.set(sprite,loadImage(YUMANIWA_WORLD_OBJECTS.resolveSrc(sprite)).then(im=>{
+        const art=indexArt(architecture.artFor(type,im,w,h),w,h);
+        art.im=im; // Comparison uses the unchanged source, even for newly drawn silhouettes.
+        sprites[sprite]=art;
+      }));
       rec.props.push({id:p.id,sprite,kind:type,order:rec.props.length,x:round(p.x*T),y:round(p.y*T),
         foot:round((p.footY??p.y+p.h)*T),start:-10,on:scenes.on[type]??(type==='station'?1010:1030+rec.props.length*3)});
     }
@@ -888,7 +878,7 @@ async function init(){
   for(const rec of Object.values(records)){
     rec.art=new Set(heroKeys.map(id=>sprites[id]));
     for(const p of rec.props){
-      p.art=sprites[p.sprite];p.art.lift=p.kind==='post'?.29:.13;
+      p.art=sprites[p.sprite];p.art.lift=p.kind==='post'?.29:p.kind==='station'?.19:.13;
       rec.art.add(p.art);
     }
   }
