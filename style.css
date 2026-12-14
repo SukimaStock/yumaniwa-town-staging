@@ -21,7 +21,7 @@ button,
 #mobile-controls,
 #interaction-hint,
 #message-window,
-#scene-container,
+:is(#scene-container,.menu-afterimage),
 #work-player {
     -webkit-user-select: none;
     user-select: none;
@@ -313,7 +313,7 @@ textarea {
     touch-action: none;
 }
 
-#scene-container {
+:is(#scene-container,.menu-afterimage) {
     position: absolute;
     inset: 0;
     background: rgba(10, 15, 20, 0.65);
@@ -443,11 +443,11 @@ textarea {
 
 /* 湯間庭新報 / noteカードラック
    タイトル一覧を挟まず、記事の見出しカードをそのまま並べる。 */
-#scene-container.newspaper-rack ~ #btn-debug-toggle {
+:is(#scene-container,.menu-afterimage).newspaper-rack ~ #btn-debug-toggle {
     visibility: hidden;
 }
 
-#scene-container.newspaper-rack {
+:is(#scene-container,.menu-afterimage).newspaper-rack {
     background: rgba(9, 15, 20, 0.80);
     padding-top: max(18px, env(safe-area-inset-top));
     padding-bottom: max(18px, env(safe-area-inset-bottom));
@@ -1275,7 +1275,7 @@ body,
 }
 
 /* 町外のオーバーレイ。work-player / scene-container / editor はブラウザ舞台に重ねる。 */
-#scene-container,
+:is(#scene-container,.menu-afterimage),
 #work-player,
 #editor-panel,
 #export-modal,
@@ -1795,3 +1795,223 @@ body,
 .shinpo-archive-card .note-rack-card-open:focus-visible {
     outline-color: #51463a;
 }
+
+/* Town RPG 07 */
+body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;--accent:#ffd284;--select:#295145;--muted:#bfd6bd;--rule:#557361}
+#town-screen #message-window,.rpg-window,#station-guide-map-layer .station-guide-map-window,#station-guide-map-layer .station-guide-map-confirm-card,.shinpo-rack-header{
+ border:12px solid transparent;border-image:var(--frame) 12 fill / 12px;background:none;box-shadow:none;filter:drop-shadow(0 4px 0 #08191f85);color:var(--ink);border-radius:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif
+}
+#town-screen #message-window{padding:7px 10px 9px;line-height:1.65;font-size:16px;letter-spacing:.015em}
+#message-window:after{content:"";display:block;width:10px;height:6px;float:right;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 67%,60% 67%,60% 100%,40% 100%,40% 67%,20% 67%,20% 33%,0 33%)}
+:is(#scene-container,.menu-afterimage),:is(#scene-container,.menu-afterimage).newspaper-rack{background:#071a1cd9}
+.rpg-window{padding:12px}
+.rpg-title,.shinpo-rack-title,.work-guide-machine-label,.station-guide-map-confirm-title{color:var(--accent);letter-spacing:.07em}
+.rpg-flavor,.rpg-subtitle,.shinpo-rack-lead,.shinpo-rack-subtitle{color:var(--muted);font-style:normal}
+.rpg-window-header{border-color:var(--rule)}
+.rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-close,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:#0c2c2a;border:1px solid var(--rule);font-family:inherit;min-height:42px}
+.rpg-window .rpg-menu-selected,.rpg-window .rpg-menu-item:active,#station-guide-map-layer button[data-action=confirm]{border-color:var(--line);background:var(--select);color:var(--accent)}
+.shinpo-rack-header{padding:6px;align-items:center;gap:4px}
+.shinpo-rack-title{font-size:19px}.shinpo-rack-back{padding:5px 9px;font-size:13px}.shinpo-rack-subtitle{font-size:11px}
+.shinpo-rack .shinpo-archive-card{border-radius:1px;box-shadow:0 3px #050f16a8}
+#station-guide-map-layer .station-guide-map-window{width:min(100%,560px,calc((var(--map-available-height) - 85px)*1.185));--map-toolbar-height:50px}
+#station-guide-map-layer .station-guide-map-toolbar{background:var(--fill);padding:0 3px 6px;height:52px}
+#station-guide-map-layer .station-guide-map-hint{color:var(--ink);font-size:14px}#station-guide-map-layer .station-guide-map-close{padding:0 15px;font-size:14px}
+.station-guide-map-image{image-rendering:pixelated}
+#station-guide-map-layer .station-guide-map-label{border:1px solid var(--line);outline:2px solid var(--edge);background:#10332ff5;border-radius:0;color:var(--ink);padding:4px;min-width:0;box-shadow:0 3px #08191f77}
+#station-guide-map-layer .station-guide-map-label-main{font-size:clamp(11px,3.25vw,15px);color:inherit;letter-spacing:0}
+.station-guide-map-label-sub,.station-guide-current-marker{display:none}
+.station-guide-map-hotspots button:active{background:#ffe9a03b}
+#station-guide-map-layer .station-guide-map-confirm-card{padding:10px;line-height:1.55}
+#station-guide-map-layer .station-guide-map-confirm-body{color:var(--ink)}
+#outskirts{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:1;mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+/* Small brass signs and translucent lacquer. Hit targets keep their native size. */
+#town-screen{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+#scene-name,#response,#town-screen #interaction-hint{
+ color:#fff2d4;background:#0c302df2;box-shadow:0 0 0 2px #0b1b20,0 3px 0 2px #1a131975,inset 0 0 0 2px #285146;
+ border:1px solid #dfb678;border-radius:0;text-shadow:0 2px #132021
+}
+#scene-name{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;font:600 14px/1.25 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em;transition:opacity .22s}
+#scene-name canvas{width:25px;height:24px;image-rendering:pixelated}
+#town-screen:has(#area-title.visible) #scene-name,#game-container:has(:is(#scene-container,.menu-afterimage)[style*="block"]) #ui-layer{opacity:0}
+#town-screen #area-title{
+ display:grid;grid-template-columns:54px auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;
+ width:max-content;max-width:calc(100% - 22px);box-sizing:border-box;
+ top:10%;padding:6px 14px 8px 7px;background:none;filter:drop-shadow(0 4px 0 #1e111952);text-shadow:none;
+ border:12px solid transparent;border-image:var(--frame) 12 fill /12px;text-align:left;transition:opacity .32s,transform .35s;
+}
+#area-title #seal{grid-row:1 / 3;display:grid;place-items:center;position:relative;width:52px;height:52px;background:#082725;box-shadow:inset 0 0 0 2px #457362;clip-path:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),0 calc(100% - 3px),0 3px,6px 3px)}
+#seal canvas{width:42px;height:40px;image-rendering:pixelated}
+#area-title #area-title-main{font:700 clamp(19px,5.6vw,24px)/1.3 "Hiragino Mincho ProN","Yu Mincho",serif;color:#ffdf9b;letter-spacing:.11em;margin:0;align-self:end;width:auto;word-break:keep-all}
+#area-title #area-title-sub{align-self:start;margin-top:5px;letter-spacing:.02em;line-height:1.45;font-size:13px;color:#ecedd2;text-wrap:balance}
+#area-title:is([data-symbol=hall],[data-symbol=road]) #area-title-main{font-size:clamp(15px,4.5vw,20px);letter-spacing:.02em}
+#response{position:absolute;transform:translate(-50%,-50%);max-width:calc(100% - 32px);padding:6px 10px;pointer-events:none;font-size:14px;font-weight:600;line-height:1.4;white-space:nowrap;z-index:75}
+#response[data-kind=stop]{background:#512f32;border-color:#e99973}
+#response[data-kind=look]:before{content:'◆';color:#ffd27b;padding-right:7px;font-size:10px}
+#town-screen:has(#response:not([hidden])) #area-title{opacity:0}
+#town-screen #interaction-hint{padding:6px 8px 6px 13px;min-height:42px;gap:10px}
+#interaction-action{color:#16322f;background:#edc37e;text-shadow:none;border-radius:0;font-weight:700;padding:5px 9px}
+#dpad .dpad-btn{border-radius:0;background:#092b2aeb;color:#ffebbd;border:1px solid #e1ba75;outline:2px solid #101921;box-shadow:inset 0 0 0 2px #315c50;font-size:0}
+#dpad .dpad-btn:after{content:"";display:block;width:16px;height:10px;background:currentColor;clip-path:polygon(37.5% 0,62.5% 0,62.5% 20%,75% 20%,75% 40%,87.5% 40%,87.5% 60%,100% 60%,100% 100%,0 100%,0 60%,12.5% 60%,12.5% 40%,25% 40%,25% 20%,37.5% 20%)}
+#dpad .left:after{transform:rotate(-90deg)}#dpad .down:after{transform:rotate(180deg)}#dpad .right:after{transform:rotate(90deg)}
+#dpad .dpad-btn:is(:active,.pressed){background:#ffd287;color:#143530;box-shadow:inset 0 0 0 2px #bb814d}
+:is(#scene-container,.menu-afterimage) .rpg-subtitle,.work-guide-machine-label,.shinpo-rack-subtitle{display:none}
+:is(#scene-container,.menu-afterimage) .rpg-window-header{padding:2px 0 12px;border-bottom:2px solid var(--rule)}
+.rpg-title:before,.rpg-title:after{content:'◆';display:inline-block;color:var(--line);font-size:11px;margin:0 11px;vertical-align:middle}
+:is(#scene-container,.menu-afterimage) .rpg-title{font:700 21px/1.4 "Hiragino Mincho ProN","Yu Mincho",serif}
+:is(#scene-container,.menu-afterimage) .rpg-menu-list{gap:2px}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item{background:transparent;border:1px solid transparent;min-height:46px;padding-left:28px;font-weight:500;font-size:16px;line-height:1.5;font-family:inherit}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item:is(.rpg-menu-selected,:focus-visible,:active){background:var(--select);border-color:var(--line);color:var(--accent)}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-back{margin-top:8px;border-top:1px solid #537666;color:var(--muted)}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-menu-selected:before{color:#ffd383;left:9px}
+:is(#scene-container,.menu-afterimage) .work-guide-arrow,:is(#scene-container,.menu-afterimage) .work-guide-thumb-frame,:is(#scene-container,.menu-afterimage) .note-rack-card,:is(#scene-container,.menu-afterimage) .work-guide-thumb,:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{border-radius:0}
+:is(#scene-container,.menu-afterimage) .work-guide-intro,:is(#scene-container,.menu-afterimage) .work-guide-position{font-size:14px;color:#e3ebcf}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 20px/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:#204439}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:#e6e8cf}
+#town-loading-layer .town-loading-card,#station-guide-map-layer .station-guide-map-loading-card,#work-player .work-player-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
+#work-player #work-player-controls{background:#10332f;color:var(--ink);border-bottom:2px solid var(--line)}
+#work-player-controls #btn-open-frame-source{border-radius:0;background:var(--select);border:1px solid var(--line);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){:is(#scene-container,.menu-afterimage) #area-title,#scene-name,#response{transition:none}}
+@media(max-width:350px){:is(#scene-container,.menu-afterimage) #area-title{grid-template-columns:40px auto;column-gap:7px;padding-right:6px}#area-title #seal{width:40px;height:42px}#seal canvas{width:34px;height:32px}#area-title #area-title-sub{font-size:12px}}
+:is(#scene-container,.menu-afterimage) .rpg-window{max-width:min(94vw,430px);padding:14px 10px}
+:is(#scene-container,.menu-afterimage) .rpg-window-header{margin:0 0 11px}
+:is(#scene-container,.menu-afterimage) .rpg-menu-title{margin:10px 0 14px;color:#fff1cf}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item{font-family:inherit;box-sizing:border-box;padding-right:9px}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-work-shelf-item{display:grid;grid-template-columns:1fr;gap:3px}
+.rpg-work-shelf-title{font-weight:bold}
+.rpg-work-shelf-category,.rpg-work-shelf-played{color:#fbca80;font-size:13px}
+.rpg-work-shelf-description,.rpg-work-shelf-return-guide{font-size:14px;color:#c5dccc;line-height:1.6}
+:is(#scene-container,.menu-afterimage) .work-guide-arrow{color:var(--accent);background:var(--select);border:1px solid var(--rule)}
+:is(#scene-container,.menu-afterimage) .work-guide-thumb-frame{border:2px solid var(--line)}
+:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{background:#21453c;color:#f5e6cb}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back{border:1px solid var(--line);color:var(--ink)}
+:is(#scene-container,.menu-afterimage) .note-rack-card{border:0;outline:1px solid #c49c62;box-shadow:0 3px 0 #191825}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item:active{transform:translateY(1px)}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item:focus-visible{outline:2px solid var(--accent)}
+:is(#scene-container,.menu-afterimage) .rpg-window .rpg-title{letter-spacing:.035em}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-back{border:0;border-top:1px solid var(--rule)}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-back.rpg-menu-selected{color:var(--accent)}
+#town-screen #interaction-hint:has(+ #message-backdrop[style*="block"]){visibility:hidden}
+#game-container:has(:is(#scene-container,.menu-afterimage)[style*="block"]) #area-title{visibility:hidden}
+:is(#scene-container,.menu-afterimage) .work-guide-thumb[hidden]{display:none!important}
+:is(#scene-container,.menu-afterimage) .work-guide-line{font-size:14px;line-height:1.55;text-wrap:balance}
+:is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-item:not(.town-update-nav-arrow){display:block;text-align:left;font-size:14px;padding:6px 5px 6px 28px}
+:is(#scene-container,.menu-afterimage).town-update-history .town-update-nav-arrow{border-radius:0!important;background:#21453c;color:#ffdb94}
+:is(#scene-container,.menu-afterimage).town-update-history .town-update-nav-arrow::before{display:none}
+.town-update-history time{display:block;color:#e6bc77;font:600 12px/1.5 system-ui;letter-spacing:.075em}
+@media(max-height:680px){:is(#scene-container,.menu-afterimage).town-update-history{padding-top:max(6px,env(safe-area-inset-top))}:is(#scene-container,.menu-afterimage).town-update-history .rpg-window{margin:0 auto;padding:7px}:is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-title{display:none}:is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-item:not(.town-update-nav-arrow){padding-block:3px}}
+body[data-mode=C]{--lab-bg:#172728ec;--lab-line:#cad0ae99;--ink:#fff9e7;--accent:#efe2b4;--line:#d7cc9f;--muted:#c6d1c8;--rule:#afc4ae45;--select:#f7f0ce10}
+body[data-mode=C] #town-screen #message-window,
+body[data-mode=C] :is(#scene-container,.menu-afterimage) :is(.rpg-window,.shinpo-rack-header),
+body[data-mode=C] #station-guide-map-layer :is(.station-guide-map-window,.station-guide-map-confirm-card),
+body[data-mode=C] #town-screen :is(#interaction-hint,#scene-name,#response,#area-title){
+ background:var(--lab-bg);border-image:none;border:1px solid var(--lab-line);outline:0;filter:none;box-shadow:0 2px 0 #0a17184d;text-shadow:none;color:#fff9e7;border-radius:2px
+}
+body[data-mode=C] #town-screen #area-title{top:7%;padding:8px 14px;column-gap:9px;grid-template-columns:28px auto}
+body[data-mode=C] #area-title #seal{background:none;box-shadow:none;clip-path:none;width:28px;height:28px}
+body[data-mode=C] #seal canvas{width:27px;height:26px}
+body[data-mode=C] #area-title #area-title-sub,body[data-mode=C] .rpg-title:before,body[data-mode=C] .rpg-title:after,body[data-mode=C] #response:before{display:none}
+body[data-mode=C] #area-title #area-title-main{color:var(--ink);font-size:17px;letter-spacing:.08em;align-self:center}
+body[data-mode=C] #town-screen #scene-name{border:0;font-size:13px;background:#142221ac;padding:4px 8px;letter-spacing:.03em;line-height:1.45;box-shadow:none}
+body[data-mode=C] #scene-name canvas{width:19px;height:18px}
+body[data-mode=C] #town-screen #response{font-size:14px;padding:4px 9px;font-weight:500}
+body[data-mode=C] #town-screen #interaction-hint{background:#172626de;font-weight:500;min-height:40px;padding:5px 10px}
+body[data-mode=C] #interaction-action{background:none;color:#f5dfa3;font-size:13px;border-left:1px solid var(--rule);padding:2px 0 2px 10px}
+body[data-mode=C] #town-screen #message-window{padding:14px 18px}
+body[data-mode=C] #dpad .dpad-btn{background:#17262699;opacity:.7;border:0;outline:0;box-shadow:none;color:#fff9e4;border-radius:3px}
+body[data-mode=C] #dpad .dpad-btn:after{width:13px;height:8px}
+body[data-mode=C] #dpad .dpad-btn:is(:active,.pressed){background:#203337cc;opacity:1;color:white}
+body[data-mode=C] :is(#scene-container,.menu-afterimage){background:#0812184f}
+body[data-mode=C] :is(#scene-container,.menu-afterimage).newspaper-rack{background:#0e1d1dd9}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window{padding:16px 18px;margin:6vh auto 0;max-width:370px}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-title{font-size:18px;color:var(--ink)}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-title{font-weight:400;color:var(--muted);font-size:14px}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-selected{border-color:transparent;background:#fdf7e30d}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar{background:transparent;padding:6px 10px}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-label{border:none;box-shadow:none;outline:none;background:#192728ed}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-backdrop{background:#0d191c62}
+body[data-mode=C]{--lab-bg:#111b20e6;--lab-line:transparent;--accent:#fff6da}
+body[data-mode=C] #scene-name,body[data-mode=C] #area-title #seal{display:none}
+body[data-mode=C] #town-screen :is(#area-title,#response){display:block;box-shadow:none;border:0;background:none;text-shadow:0 1px 2px #15191b,0 0 4px #171410,0 1px 8px #111}
+body[data-mode=C] #town-screen #response[hidden]{display:none}
+body[data-mode=C] #town-screen #area-title{text-align:center;top:9%}
+body[data-mode=C] #area-title #area-title-main{font-size:20px;letter-spacing:.1em;font-weight:600}
+body[data-mode=C] #area-title:is([data-symbol=road],[data-symbol=hall]) #area-title-main{font-size:17px}
+body[data-mode=C] #town-screen #response{font-weight:600}
+body[data-mode=C] #dpad .dpad-btn:not(:active):not(.pressed){background:transparent;opacity:.8;filter:drop-shadow(0 1px 2px #191416)}
+body[data-mode=C] #dpad .dpad-btn:after{background:#fffbe7;filter:drop-shadow(0 0 1px #1b1b1b)}
+body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack){background:#10171a22;flex-direction:column}
+body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack)[style*="block"]{display:flex!important}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window{margin:auto auto 10px;flex:none;border:0;box-shadow:none}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window-header{text-align:left;padding:0 0 9px;margin-bottom:6px}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-title{display:none}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-selected{background:none}
+body[data-mode=C] #town-screen #interaction-hint{box-shadow:none;border:none}
+
+/* The text scrolls within the frame. The marker sits below its last visible line. */
+body[data-mode=C] #town-screen #message-window{
+ display:flex!important;flex-direction:column;overflow:hidden!important;
+ padding:14px 18px 25px;cursor:pointer;line-height:1.65
+}
+#speech{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#town-screen #message-window::after{content:none}
+#next-page{display:block;position:absolute;right:14px;bottom:10px;width:12px;height:8px;pointer-events:none;
+ background:#ffedb5;clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,58% 75%,58% 100%,42% 100%,42% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%)}
+#town-screen #message-backdrop{display:block!important}
+#town-screen #message-window,#town-screen #message-backdrop,
+body #station-guide-map-layer,body #station-guide-map-layer .station-guide-map-confirm{
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:opacity 215ms ease-in-out,visibility 0s linear 215ms
+}
+#town-screen #message-window[style*="block"],#town-screen #message-backdrop[style*="block"],
+body #station-guide-map-layer.visible,body #station-guide-map-layer .station-guide-map-confirm.visible{
+ opacity:1;visibility:visible;pointer-events:auto;
+ transition:opacity 260ms cubic-bezier(.24,.48,.32,1),visibility 0s
+}
+body #station-guide-map-layer,body #station-guide-map-layer .station-guide-map-confirm{display:flex}
+body #station-guide-map-layer:not(.visible) *,body #station-guide-map-layer .station-guide-map-confirm:not(.visible) *{pointer-events:none!important}
+body #station-guide-map-layer:not(.visible) *{visibility:inherit}
+body #station-guide-map-layer .station-guide-map-window{transform:none;transition:opacity 230ms ease}
+body #station-guide-map-layer .station-guide-map-loading{transition:opacity 195ms ease}
+body #town-screen #area-title{transform:translateX(-50%);transition:opacity 440ms ease-in-out}
+body #town-screen #area-title.visible{transform:translateX(-50%);transition:opacity 330ms ease-out}
+body #town-screen #interaction-hint{transform:translateX(-50%);transition:opacity 205ms ease}
+body #town-screen #interaction-hint:has(+ #message-backdrop[style*="block"]){visibility:visible;pointer-events:none;opacity:0}
+body #town-screen #mobile-controls{transition:opacity 190ms ease}
+#mobile-controls.disabled *,#mobile-controls.disabled #dpad:before{pointer-events:none!important}
+body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack){padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack).departing{display:flex!important}
+body[data-mode=C] :is(#scene-container,.menu-afterimage).newspaper-rack.departing{display:block!important}
+:is(#scene-container,.menu-afterimage).departing,:is(#scene-container,.menu-afterimage).departing *{pointer-events:none!important}
+body #work-player.visible{animation:player-arrive 270ms ease-out}
+@keyframes player-arrive{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ #game-container *,#town-loading-layer,#town-loading-layer *{animation-duration:0s!important;transition-duration:0s!important;transition-delay:0s!important}
+}
+.menu-afterimage{position:fixed;inset:0;z-index:201;pointer-events:none;overflow:hidden}
+.menu-afterimage *{pointer-events:none!important}
+body:has(#station-guide-map-layer.visible) #town-screen #area-title,
+body:has(#station-guide-map-layer.visible) #town-screen #interaction-hint{opacity:0;pointer-events:none}
+#town-screen #area-title{visibility:visible!important}
+#game-container:has(:is(#scene-container,.menu-afterimage)[style*="block"]) #town-screen #area-title{opacity:0}
+body #station-guide-map-layer button:focus:not(:focus-visible){outline:none}
+
+body #work-player #work-player-loading{
+ display:flex;opacity:0;pointer-events:none;visibility:hidden;
+ transition:opacity 215ms ease-in-out,visibility 0s 215ms
+}
+body #work-player #work-player-loading.visible{
+ opacity:1;pointer-events:auto;visibility:visible;transition:opacity 220ms ease-out,visibility 0s
+}
+body[data-mode=C] :is(#scene-container,.menu-afterimage){transition:background-color 225ms ease}
+body[data-mode=C] .menu-afterimage{pointer-events:none!important;z-index:201;overflow:hidden}
+@media(prefers-reduced-motion:reduce){
+ #station-guide-map-layer,#station-guide-map-layer *,#work-player,#work-player *,:is(#scene-container,.menu-afterimage),:is(#scene-container,.menu-afterimage) *{animation:none!important;transition:none!important}
+}
+
+#work-player-controls #btn-close-work {
+  border:0; background:transparent; box-shadow:none; color:var(--ink);
+  min-height:32px; padding:7px 1px;
+}
+#work-player-controls #btn-close-work:focus:not(:focus-visible){outline:none}
+#work-player-controls #btn-close-work:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
