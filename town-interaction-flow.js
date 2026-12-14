@@ -146,6 +146,7 @@
     }
 
     function getTownTriggerById(triggerId) {
+        const door=triggerId&&window.townPixel?.streetDoor(triggerId);if(door)return door;
         if (!triggerId || !window.triggers) return null;
 
         for (var i = 0; i < triggers.length; i++) {
@@ -388,6 +389,7 @@
 
     function dispatchTrigger(trigger) {
         if (!trigger) return false;
+        if (trigger.door) return window.townPixel.openStreetDoor(trigger);
 
         if (trigger.id === "tourist_map") {
             openStationGuideMap();

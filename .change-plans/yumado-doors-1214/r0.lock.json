@@ -1,0 +1,87 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "bbf3e6cd2f583102357510ed0313faa2c32a9d6335aca7b4d4ce8fcbefe01e69",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "yumado-doors-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯窓通りの採用済み二棟と戸口だけをStagingに追加",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "fc68da2f2176bad56e898291705f28941337096e",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "town-interaction-flow.js",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-interaction-flow.js",
+      "town-pixel.js",
+      ".change-plans/yumado-doors-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Two approved street lots, footprints and front-door interactions",
+      "Existing embedded desk and AmberTime return to street"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Walk from plaza, inspect doors and return, preserve sign and lamp states"
+    ],
+    "impactChecks": [
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use existing embedded frame for both routes. Owner approved the Lab buildings for staging only."
+    ],
+    "alternativesRejected": [
+      "No changes to works, destinations or shared catalog"
+    ],
+    "boundaryCases": [
+      "Foot hitbox, narrow entries, tap cancel, return and editor isolation"
+    ],
+    "testPlan": [
+      "Syntax, scope, risk, impact, mobile scene and work return, desktop, CI and Pages"
+    ],
+    "problem": "Two approved buildings missing on street.",
+    "currentContract": "07 pixel scene and existing embedded frame.",
+    "whyExistingIsInsufficient": "No street door hotspots.",
+    "design": "Street only pixel art, keyed local triggers with original route and frame APIs.",
+    "migration": "No save changes. Cache-bust changed entry points.",
+    "compatibility": "Retain IDs, gesture paths, works, metadata and staging-only tools.",
+    "rollback": "Revert the staging PR as a unit to restore the old renderer.",
+    "promotionRisk": "Shared UI and scene interaction need separate approval for production."
+  }
+}

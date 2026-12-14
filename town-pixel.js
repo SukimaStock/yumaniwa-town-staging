@@ -166,6 +166,227 @@ function releaseMenu(node){
 }
 
 
+// Each painting is a 96×96 logical cell, aligned to the middle of its door at (48,84).
+// Coordinates used by these two painters are relative to that point.
+const houses=[
+ {key:'desk',label:'観光協会',cx:104,bed:104,base:110,paint:paintTouristDesk,
+   feet:[['観光協会',-29,-18,29,0],['鉢植え',-25,-4,-14,5]]},
+ {key:'still',label:'蒸留所',cx:312,bed:318,base:110,paint:paintDistillery,
+   feet:[['蒸留所',-30,-18,42,0],['樽',13,-5,26,5],['樽',27,-6,40,4]]}
+];
+function tilePainter(){
+ const c=document.createElement('canvas'); c.width=c.height=96;
+ const d=c.getContext('2d',{willReadFrequently:true});d.imageSmoothingEnabled=false;
+ function r(x,y,w,h,s){d.fillStyle='#'+s;d.fillRect(48+x,84+y,w,h)}
+ function dots(x,y,rows,palette){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]!=='.')r(x+i,y+j,1,1,palette[parseInt(row[i],16)])})}
+ return {c,d,r,dots};
+}
+function paintTouristDesk({r,dots}){
+ const ink='28242a',deep='392d30',beam='604134',cedar='986342',edge='b78051',sun='d79d62',
+       chalk='e8d5a8',plaster='c9b99e',pearl='fff0ce',slate='233b3e',green='35615f',teal='4c8279',rim='83af98';
+ // Plaster bays, recessed porch and continuous sill.
+ r(-29,-37,58,37,ink);r(-28,-31,56,28,beam);
+ r(-26,-29,52,18,plaster);r(-25,-25,50,14,chalk);
+ for(let x of [-28,-13,10,25]){r(x,-32,3,30,deep);r(x+1,-29,1,26,cedar)}
+ r(-28,-11,56,1,deep);r(-28,-10,56,1,edge);
+ for(let x of [-25,-21,-17,14,18,22]){r(x,-8,3,5,cedar);r(x,-8,1,5,edge)}
+ r(-30,-3,60,3,deep);r(-29,-3,58,1,'958471');r(-26,-2,52,1,'665a56');
+ // Wooden sliders. Two leaves share a single meeting stile.
+ r(-12,-29,24,29,ink);r(-11,-28,22,27,beam);
+ for(let x of [-10,1]){
+   r(x,-26,9,24,cedar);r(x,-25,9,15,beam);
+   for(let i of [0,5]){
+    r(x+i,-24,4,13,'809788');r(x+i,-22,4,10,'b8c7a8');
+    r(x+i,-22,1,10,'dfd9ae');r(x+i,-9,4,6,beam);r(x+i,-8,4,5,cedar);
+   }
+   for(let y of [-20,-15])r(x,y,9,1,beam);
+   r(x,-10,9,1,sun);r(x,-3,9,1,edge);
+ }
+ r(-1,-26,2,24,deep);r(-3,-13,1,4,'ebc37c');r(2,-13,1,4,'ebc37c');
+ r(-14,-1,28,2,ink);r(-13,-1,26,1,edge);
+ r(-15,1,30,3,'524943');r(-14,1,28,2,'bbaa8d');r(-13,1,23,1,'d9cbae');
+ // One notice under the eaves, and a framed paper map.
+ r(13,-25,12,14,beam);r(14,-24,10,12,'b78051');r(15,-23,8,10,pearl);
+ r(15,-22,4,3,'8daa72');r(17,-20,4,2,'8daa72');r(20,-19,3,2,'65a99c');r(19,-17,4,4,'65a99c');r(17,-17,2,2,'ae4834');
+ r(12,-12,14,2,deep);r(13,-12,12,1,cedar);
+ // Gabled roof. Broad, flat colour bands describe the pitch and timber fascia.
+ for(let i=-32;i<32;i++){
+   const q=i<0?-i-1:i,drop=Math.floor(q/2);
+   r(i,-49+drop,1,17-drop,ink); r(i,-48+drop,1,16-drop,beam);
+   if(q<27)r(i,-46+drop,1,14-drop, q<3?beam:plaster);
+   if(q>=4&&q<22)r(i,-44+drop,1,12-drop,chalk);
+   r(i,-66+drop,1,19,ink);r(i,-65+drop,1,16,i<0?teal:green);
+   r(i,-50+drop,1,1,i<0?rim:teal);
+   r(i,-47+drop,1,1,i<0?edge:cedar);
+   if(q%6===1||q===31)r(i,-65+drop,1,16,i<0?green:slate);
+   if(q%6===2&&q<30)r(i,-64+drop,1,13,i<0?'6a9c8c':'45736b');
+ }
+ r(-3,-67,6,21,ink);r(-2,-67,4,20,slate);r(-1,-66,2,16,teal);r(-1,-66,1,15,rim);
+ r(-2,-51,4,3,green);r(-1,-51,2,1,rim);
+ r(-1,-46,2,11,beam);r(-10,-37,20,1,beam);
+ r(-32,-35,64,6,ink);r(-33,-32,66,4,ink);r(-31,-34,62,4,green);
+ r(-30,-34,60,1,teal);r(-32,-31,64,1,slate);
+ for(let x=-30;x<31;x+=5){r(x,-34,1,4,slate);r(x+1,-32,2,2,teal);r(x+1,-31,1,1,rim)}
+ r(-30,-29,60,1,cedar);r(-28,-28,56,2,deep);r(-27,-26,54,1,beam);
+ for(let x of [-28,-13,10,25]){r(x-1,-28,5,3,deep);r(x,-28,3,1,edge)}
+ r(-27,-11,12,1,beam);r(-22,-27,2,4,deep);r(-27,-24,12,13,deep);r(-26,-23,10,11,sun);r(-25,-22,8,9,green);
+ r(-22,-21,2,2,pearl);r(-23,-18,3,1,pearl);r(-22,-17,2,3,pearl);r(-23,-15,4,1,pearl);
+ // Single low planter.
+ dots(-27,-8,[
+ '......00.......','..00.0430.00...','.043032303430..','02344233233210.','01233312221110.','.001112111100..',
+ '.555555555555..','.577777777775..','.566666666665..','..5688888665...','..5677777665...','...56666665....','...55555555....'
+ ],['213937','31543b','47834d','87b360','c8ce6b','392d30','95492f','c56b3a','e79d5d']);
+}
+function paintDistillery({r,dots}){
+ const ink='252632',dark='343441',iron='484856',lead='646572',edge='878892',hi='aaadb0',
+        joint='726d68',stone='b2ada0',light='cdc6b3',deep='392d30',beam='604134',cedar='986342',oak='b78051';
+ // Thick stone walls, with partial joints on the two corners.
+ r(-30,-37,72,37,ink);r(-29,-33,70,30,joint);r(-28,-29,68,25,stone);
+ for(let j=0;j<5;j++){
+   const y=-28+5*j;
+   for(let x=-29+(j%2?0:-5);x<41;x+=11){
+     const l=Math.max(x,-29),end=Math.min(x+10,41);
+     if(end<=l)continue;
+     const k=(j*7+x+42)%5;
+     r(l,y,end-l,4,[stone,'99978f',light,'a49f95','bfb9a8'][k]);r(l,y,end-l,1,k===2?'dad3bd':'c3beaf');
+     if(l===-29||end===41||k===2){r(l,y+4,end-l,1,'878278');r(l,y+1,1,3,joint)}
+   }
+ }
+ r(-30,-5,72,5,ink);r(-29,-4,70,3,'706d68');r(-29,-4,70,1,'8e8879');
+ for(let i=-25;i<40;i+=12)r(i,-4,1,3,iron);
+ // One arched window, its panes are the only emissive pixels.
+ r(-26,-23,12,14,joint);r(-25,-24,10,2,joint);r(-24,-25,8,2,joint);
+ r(-25,-22,10,12,ink);r(-24,-23,8,2,ink);r(-23,-24,6,2,ink);
+ for(let i of [-24,-19]){r(i,-21,3,10,'50616a');r(i,-19,3,7,'7d9593');r(i,-16,3,1,dark)}
+ r(-23,-22,6,2,'50616a');r(-21,-23,2,12,ink);
+ r(-27,-10,14,2,iron);r(-26,-10,12,1,'ded3ba');
+ // Paired wood doors set back into a pale stone reveal, latch and iron straps.
+ r(-12,-28,24,28,iron);r(-11,-27,22,27,ink);r(-10,-26,20,25,beam);
+ for(let x=-9;x<=6;x+=3){r(x,-24,2,22,x===3?'885238':cedar);r(x,-24,1,22,oak)}
+ for(let x of [-11,9]){r(x,-26,2,25,deep);r(x,-25,1,23,beam)}
+ for(let y of [-22,-8])for(let x of [-10,3]){
+   r(x,y,7,2,deep);r(x+1,y,5,1,iron);r(x+2,y,1,1,'bc9562');
+ }
+ r(-1,-25,2,24,deep);r(-3,-14,6,4,deep);r(-2,-14,4,1,'d79d62');r(-1,-13,2,2,'e7ba7d');
+ r(-13,-28,26,3,ink);r(-12,-28,24,1,light);r(-11,-27,22,1,'8d877c');
+ r(-13,-1,26,2,ink);r(-12,-1,24,1,'afa695');r(-14,1,28,3,iron);r(-13,1,26,2,'958b7c');r(-12,1,24,1,light);
+ // Eaves with a shallow hip, in the same blue-black tile family as the station.
+ r(-31,-34,74,4,deep);r(-30,-32,72,1,beam);
+ for(let x=-28;x<42;x+=9){r(x,-33,3,4,deep);r(x,-31,2,1,cedar)}
+ for(let j=0;j<22;j++){
+   const inset=Math.floor((21-j)*.44),y=-56+j,l=-35+inset,w=82-2*inset;
+   r(l,y,w,1,ink);r(l+1,y,w-2,1,j%6===5?dark:iron);
+   for(let x=-33;x<46;x+=6){
+     if(x<=l+1||x+3>=l+w-1)continue;
+     r(x,y,1,1,dark);r(x+1,y,2,1,j%6===4?'747986':lead);
+   }
+   r(l+1,y,2,1,lead);r(l+w-3,y,2,1,dark);
+ }
+ r(-27,-59,66,5,ink);r(-26,-58,64,2,lead);r(-25,-58,60,1,edge);
+ for(let x=-25;x<39;x+=8)r(x,-58,1,3,dark);
+ for(let x of [-28,36]){r(x,-60,4,6,ink);r(x+1,-59,2,3,lead);r(x+1,-59,1,2,hi)}
+ r(-35,-35,82,3,ink);r(-34,-35,80,1,dark);r(-33,-33,78,1,beam);
+ for(let x=-33;x<45;x+=6){r(x,-36,4,3,dark);r(x+1,-36,2,2,edge);r(x+1,-35,2,1,lead)}
+ // Each cask has a visible lid, a bulging belly and two iron hoops.
+ const cask=[
+ '..000000000..','.05333333320.','0544443333220','0022222222100','0245324323320','0111111111110',
+ '0677777666660','0235424323320','0235424323320','0235424323320','0111111111110','0677777666660',
+ '.02342323320.','.02343233210.','..011111110..','...0000000...'];
+ for(const [x,y] of [[27,-12],[13,-11]])dots(x,y,cask,['28242a','49362d','75432e','a46335','c78a46','e7ba7d','484348','97908a']);
+}
+// Two immutable versions share the trees, flowers outside the lots and standing sign.
+let testStreet;
+function installYumadoLots(records,material){
+ const originalStreet=records.street;
+ const old=originalStreet.cache;
+ const cache={...old,decorated:old.decorated.slice(),moonMask:old.moonMask.slice()};
+ const put=(x,y,s,cover=0)=>{
+   const i=y*384+x,c=parseInt(s,16);cache.decorated.set([c>>16,c>>8&255,c&255],3*i);
+   cache.moonMask[i]=cover;
+ };
+ const sample=(x,y,u,v)=>{
+   let i=y*384+x,j=v*384+u;
+   cache.decorated.set(old.decorated.subarray(3*j,3*j+3),3*i);
+   cache.moonMask[i]=old.moonMask[j];
+ };
+ for(const h of houses){
+   const {cx,base,bed}=h;
+   // Remove only the old poles and rope, including the bases behind the new facades.
+   for(let side of [-1,1])for(let j=69;j<96;j++)for(let i=-3;i<3;i++)
+      sample(bed+30*side+i,j,bed+side*19+i,j);
+   for(let j=72;j<=76;j++)for(let i=-27;i<=27;i++)sample(bed+i,j,bed+17+(i%6),j+10);
+   // A break in the front planter, with both ends of the box finished in wood.
+   for(let j=108;j<=130;j++)for(let x=-12;x<12;x++){
+     let k=(x+12)%12;
+     sample(cx+x,j,bed+13+k,j<128?83+(j%24):130);
+   }
+   for(let x of [cx-13,cx+12]){
+     for(let y=122;y<128;y++)put(x,y,y===122?'d79d62':y===123?'986342':'503a30',255);
+     put(x,124,'74452f',255);
+   }
+   for(let j=0;j<17;j++){
+     const wide=j>13?11:10;
+     for(let x=-wide;x<wide;x++){
+       const y=114+j;
+       let col=j===5||j===11?'907f69':j===0||j===6||j===12?'e0cba4':x===-wide||x===wide-1?'ab9576':'cbb28d';
+       if((j<6&&x===-2)||(j>11&&x===3))col='ac9475';
+       put(cx+x,y,col);
+     }
+   }
+   const cell=tilePainter();h.paint(cell);
+ 
+   h.prop={kind:"yumado-"+h.key,id:h.key,order:1,x:cx-48,y:base-84,foot:base,on:1020,start:-10,
+           labLight:h.key==='still',art:material(cell.d.getImageData(0,0,96,96).data,96,96)};
+ }
+ testStreet={...originalStreet,props:originalStreet.props.concat(houses.map(h=>h.prop)),cache};
+ records.street=testStreet;
+ testStreet.art=new Set(testStreet.props.map(p=>p.art));
+}
+
+function lightHouse(p,d,glow){
+ const cx=p.x+48,y=p.y+84;
+ d.save();
+ d.globalAlpha=p.power*.94;
+ for(let x of [-24,-19]){
+   d.fillStyle='#da8338';d.fillRect(cx+x,y-21,3,5);d.fillRect(cx+x,y-15,3,4);
+   d.fillStyle='#f9bd5c';d.fillRect(cx+x,y-20,3,4);d.fillRect(cx+x,y-15,3,3);
+   d.fillStyle='#ffe39b';d.fillRect(cx+x,y-19,1,3);d.fillRect(cx+x,y-15,1,3);
+ }
+ d.fillStyle='#cc7939';d.fillRect(cx-23,y-22,2,1);d.fillRect(cx-19,y-22,2,1);
+ d.restore();
+ glow(d,cx-20,y-16,18,17,.21*p.power);
+}
+function labDetails(id){
+ const footprints=groundDetails(id);
+ if(id!=='yumado_street_map')return footprints;
+ const keep=footprints.filter(q=>!houses.some(h=>q.y<130&&Math.abs((q.x+q.r)/2-h.bed)<36&&(q.label==='花壇'||q.label==='風鈴の支柱')));
+ for(const h of houses){
+   const x=h.cx,y=h.base;
+   keep.push({label:'花壇',x:h.bed-34,y:58,r:h.bed+34,b:64},
+     {label:'花壇',x:h.bed-34,y:119,r:x-12,b:128},
+     {label:'花壇',x:x+12,y:119,r:h.bed+34,b:128});
+   for(const [label,l,t,r,b] of h.feet)keep.push({label,x:x+l,y:y+t,r:x+r,b:y+b});
+ }
+ return keep;
+}
+function atDoor(h){
+ const r=getPlayerHitbox(player.x,player.y),cx=r.x+5,feet=r.y+3;
+ return currentScene==='yumado_street_map' && Math.abs(cx-h.cx)<=10 && feet>=h.base+3 && feet<=h.base+21;
+}
+
+const doorTriggers=houses.map(h=>({id:'yumado_'+h.key,door:h,label:h.label,actionLabel:'入る',area:{x:(h.cx-8)/16,y:6,w:1,h:1}}));
+function streetDoor(id){
+ if(currentScene!=='yumado_street_map'||!usesPixelMap())return null;
+ return doorTriggers.find(t=>id?t.id===id:atDoor(t.door))||null;
+}
+function openStreetDoor(t){
+ if(!atDoor(t.door))return false;
+ const work=t.door.key==='desk'?{id:'yumaniwa-tourist-desk',title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html',status:'open',launch:'embedded'}:getWorkById('ambertime');
+ if(!work)return false;
+ clearFocus();tapMarkerTimer=0;clearDpadInput();
+ launchWork({...work,returnLabel:'湯窓通り'});return true;
+}
+
 // grounds
 // Coordinates refer to the feet in the 384px painting. Never use the canopy or transparent margins.
 const wards={
@@ -228,7 +449,7 @@ function groundDetails(id){
 let soles=[],links=[];
 function touchesDetail(x,y,w,h){return soles.some(q=>x<q.r&&y<q.b&&x+w>q.x&&y+h>q.y)}
 function refreshDetails(){
- soles=groundDetails(activeTownSceneDef.id);
+ soles=labDetails(activeTownSceneDef.id);
  links=Array.from({length:576},(_,i)=>{
   const x=i%24*16+3,y=(i/24|0)*16+5;
   return {blocked:touchesDetail(x,y,10,6),right:touchesDetail(x,y,26,6),down:touchesDetail(x,y,10,22)}
@@ -280,6 +501,10 @@ function touchTown(tile){
  const art=document.getElementById('artwork').contentWindow;
  if(!art.inspectPainting||!art.picture)return flow.requestTap(x,y);
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
+ if(currentScene==='yumado_street_map'){
+  const door=doorTriggers.find(t=>kind==='yumado-'+t.door.key||(Math.abs(u-t.door.cx)<=12&&v>=92&&v<=128));
+  if(door){clearFocus();tapMarkerTimer=0;flow.requestTrigger(door.id);return}
+ }
  const id=kind==='sign'?(currentScene==='station_plaza'?'town_update_history_sign':'street_info'):pointsOfInterest[kind];
  const t=triggers.find(a=>a.id===id);
  const edge=flow.edgeAt(x,y);
@@ -1136,6 +1361,7 @@ document.getElementById("artwork").srcdoc=[
 "function chimes(){",
 "  let i=0;",
 "  for(const [x,y,c] of beds){",
+"    if(i===0||i===2){i++;continue}",
 "    const p=pulse('bell'+i);",
 "    const s=opts.still?0:round(breeze(x+y)*2+p*4*sin(since()*15));",
 "    const X=x+s,Y=y+26;",
@@ -1244,6 +1470,7 @@ document.getElementById("artwork").srcdoc=[
 "    for(const [X,Y,r,h] of pools)if(hypot((X-x)/r,(Y-y)/h)<1.05)return hit('pool'+X,x,y,'湯けむり坂の湧き湯');",
 "  }",
 "  if(E.zone==='street')for(let i=0;i<beds.length;i++){",
+"    if(i===0||i===2)continue;",
 "    const [X,Y,c]=beds[i];",
 "    if(hypot(X-x,Y+31-y)<24){",
 "      if(!opts.still)for(let j=0;j<5;j++)leaf(X-16+rn(18),Y+20,shades);",
@@ -1545,6 +1772,10 @@ document.getElementById("artwork").srcdoc=[
 "  a.d.putImageData(im,0,0);",
 "}",
 "function shadow(d,p){",
+"  if(p.kind==='yumado-desk'||p.kind==='yumado-still'){",
+"    const left=p.kind==='yumado-desk'?19:18;",
+"    rect(d,p.x+left+1,p.y+84,p.kind==='yumado-desk'?57:71,4,'#443b56');return;",
+"  }",
 "  const tree=p.kind==='tree',a=p.art;",
 "  const x=tree?p.cx:p.x+a.w/2,y=tree?p.foot:p.y+a.h-2;",
 "  const dir=clip((720-clock)/310,-1,1);",
@@ -1632,6 +1863,14 @@ document.getElementById("artwork").srcdoc=[
 "    for(const p of scene){",
 "      const a=p.art;",
 "      if(p.screen)continue;",
+"      if(p.kind==='yumado-desk'||p.kind==='yumado-still'){",
+"        const desk=p.kind==='yumado-desk',cx=p.x+48,foot=p.y+84;",
+"        rect(floorLit,cx-(desk?28:29),foot,desk?56:70,2,'#211c3657');",
+"        if(desk)oval(floorLit,cx-20,foot+4,7,1,'#211c3657');",
+"        else for(let x of [19,33])oval(floorLit,cx+x,foot+4,7,1,'#211c3657');",
+"        continue;",
+"      }",
+"      ",
 "      if(p.kind==='desk'){oval(floorLit,p.x+55,p.foot-2,34,2,'#211c3657');continue}",
 "      if(p.kind==='guide'){oval(floorLit,p.x+23,p.foot-3,14,2,'#211c3657');continue}",
 "      oval(floorLit,p.kind==='tree'?p.cx:p.x+a.w/2,p.foot-2,p.kind==='tree'?12:p.kind==='lamp'||p.kind==='post'?7:floor(a.w*.43),2,'#211c3657');",
@@ -1744,6 +1983,7 @@ document.getElementById("artwork").srcdoc=[
 "    world.drawImage(a.d.canvas,0,35,a.w,a.h-35,x,y+35,a.w,a.h-35);",
 "  }else world.drawImage(a.d.canvas,x,y);",
 "  if(p.editorEffects===false)return;",
+"  if(p.labLight && p.power) parent.lightHouse(p,world,glow);",
 "  if(kind==='station')station(p);",
 "  if(zone!=='station')scenes.detail(p,q);",
 "  if(kind==='lamp'){",
@@ -2013,7 +2253,7 @@ document.getElementById("artwork").srcdoc=[
 "    for(const r of data.masks)editRegistry.set(r.id,{...r,originalPixels:bytes(r.data)});",
 "    records[key]={cache,props,art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]}",
 "  }));",
-"  enter('station');",
+"  parent.installYumadoLots(records,editorArt);enter('station');",
 "  const keys=Object.fromEntries(Object.entries(districts).map(([k,[id]])=>[id,k]));",
 "  window.borderFloor=floorLit.canvas;",
 "  let last=0;",
@@ -2401,7 +2641,7 @@ document.getElementById("artwork").srcdoc=[
 "</script>"].join("\n");
 
 window.townPixel = {
-    localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
+    streetDoor,openStreetDoor,atDoor,localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
     blocked:(x,y)=>links[y*24+x]?.blocked, focused:()=>!!focusSpot, clearFocus,
     menuEnter, menuExit, fitSpeech, setDistrict, dissolve,
     wake(id){
