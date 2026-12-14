@@ -1,0 +1,89 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "66323ef02399797cd50a3979cdf904743caea435b1233fedbe60299729688e1d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-sky-20261214",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Integrate approved DotWeather Sky Lab 06 weather visuals in Staging",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "66b1e99eb6890ab2704b1a891ff0c5699eed2029",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-world.js",
+      "works/dotweather/dotweather-ui.js",
+      "data/work-lifecycle.json",
+      "DotWeather-Sky-06.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-sky-20261214/r0.lock.json",
+      "works/dotweather/dotweather-atmosphere.js",
+      "works/dotweather/dotweather-world.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-rainbow.js",
+      "works/dotweather/dotweather-showers.js",
+      "works/dotweather/dotweather-scenery.js",
+      "works/dotweather/index.html",
+      "works/dotweather/tests/atmosphere.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Weather-specific sky, cloud banks, fog, wind, precipitation and localized lightning for all time bands",
+      "Preserve live data, wind, automatic rainbow, scenery and storage. No new visible controls or Lab UI.",
+      "Regression tests for weather rendering"
+    ],
+    "ownerDecisions": [
+      "Author accepted Lab 06 for staging only"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Chromium touch navigation, city persistence and preview cancellation",
+      "Celestial rendering and mock weather"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only; storage unchanged.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Existing weather recovery suite and new focused tests",
+      "Chromium and scope, risk, impact checks"
+    ]
+  }
+}
