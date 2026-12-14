@@ -3358,6 +3358,11 @@ function getTileDistanceToTriggerCenter(tileX, tileY, trigger) {
 }
 
 function findApproachTileForTrigger(trigger) {
+    if(trigger?.door){
+        const tile={x:trigger.area.x,y:7},at=getPlayerTile();
+        const path=findPath(at.x,at.y,tile.x,tile.y);
+        return path?{tile,path}:null;
+    }
     if (!trigger || !trigger.area) return null;
 
     var startTile = getPlayerTile();
@@ -3401,6 +3406,7 @@ function findApproachTileForTrigger(trigger) {
 }
 
 function faceTrigger(trigger) {
+    if(trigger?.door){player.dir='up';return;}
     if (!trigger || !trigger.area) return;
 
     var playerTile = getPlayerTile();
@@ -3454,6 +3460,7 @@ function faceTrigger(trigger) {
 
 
 function isPlayerNearTrigger(trigger) {
+    if(trigger?.door)return window.townPixel.atDoor(trigger.door);
     if (!trigger || !trigger.area) return false;
 
     var tile = getPlayerTile();
@@ -6669,6 +6676,7 @@ function checkCollision(x, y) {
 function isColliding(r1, r2) { return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y; }
 
 function getNearbyTrigger() {
+    const door=window.townPixel?.streetDoor();if(door)return door;
     var checkX = player.x;
     var checkY = player.y;
     var checkSize = TILE_SIZE;
