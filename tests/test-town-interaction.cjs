@@ -95,6 +95,13 @@ check('a new message starts at the top after reading a long message', () => {
     assert.equal(dialog.scrollTop, 0);
 });
 check('ghost dialogue never changes canonical/draft or Editor diff',()=>{c.applyTownSceneDefinition('station_plaza','default');c.openTownEditorSession();c.closeTownEditor();const before=JSON.stringify(api.current());const t=c.triggers.find(t=>t.id==='station_ghost_npc_trigger');for(let i=0;i<3;i++){at(t.area.x,t.area.y);assert(interaction.activateTrigger(t.id));c.closeMessage();}assert.equal(JSON.stringify(api.current()),before);assert.equal(t.text,'……');assert(messages.every(t=>t!=='……'));assert(!api.isDirty());assert.equal(c.YUMANIWA_EDITOR_BUILD_DIFF().changes.triggers.length,0);});
+check('outward press from a stationary map limit exits once',()=>{
+    at(23,10);c.dpad.right=true;c.update();assert.equal(transitions.length,1);
+});
+check('limit outside exit and opposed directions do not warp',()=>{
+    at(23,7);c.keys.ArrowRight=true;c.update();assert.equal(transitions.length,0);
+    at(23,10);c.keys.ArrowLeft=true;c.update();assert.equal(transitions.length,0);
+});
 check('manual edge warp still works',()=>{at(22,10);c.keys.ArrowRight=true;for(let i=0;i<8&&!transitions.length;i++)c.update();assert.equal(transitions.length,1);});
 check('game update loop performs arrival once and stops walking for message',()=>{interaction.requestTrigger('A');for(let i=0;i<2000&&interaction.getRequest();i++)c.update();assert.deepEqual(accepted,['A']);assert.equal(c.player.isMoving,false);for(let i=0;i<5;i++)c.update();assert.deepEqual(accepted,['A']);});
 check('ground path to edge does not dispatch an implicit second warp',()=>{interaction.requestGroundMove(23,10);for(let i=0;i<2000&&interaction.getRequest();i++)c.update();assert.equal(interaction.getRequest(),null);assert.equal(transitions.length,0);});

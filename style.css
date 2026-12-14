@@ -2167,3 +2167,11 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
     }
     html[lang=en] #work-player-title { font-size:12px; letter-spacing:0 }
 }
+
+/* Leave the hall's center aisle and guide screen tappable on entry.
+   Keep the pad fixed while walking, including its transparent touch margin. */
+#town-screen #area-title[data-symbol="hall"] ~ #mobile-controls {
+    left:auto;
+    right:0;
+    transform:none;
+}
