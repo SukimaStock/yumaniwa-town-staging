@@ -19,6 +19,45 @@
     return WEEKDAYS[date.getUTCDay()] + " " + String(date.getUTCDate()).padStart(2, "0");
   }
 
+// Only the weather text changes. Use the sky gradient, never live cloud or
+// particle pixels, so a passing cloud can't change the lettering.
+function lettering(city, sky){
+ const key=city.timeOfDay+'|'+sky.top+'|'+sky.bottom;
+ if(lettering.key===key)return lettering.last;
+ const night=city.timeOfDay==='night';
+ const luma=rgb=>rgb[0]*.25+rgb[1]*.65+rgb[2]*.10;
+ const top=luma(sky.top), bottom=luma(sky.bottom);
+ const at=y=>bottom+(top-bottom)*y/640;
+ const afterglow=city.timeOfDay==='dusk';
+ const light={
+  main:[255,244,236],
+  cool:night?[205,220,233]:afterglow?[210,222,252]:[205,228,249],
+  soft:night?[200,209,227]:[223,224,240]
+ };
+ const dark={main:[15,24,55],cool:[20,50,81],soft:[33,43,77]};
+ function zone(y){
+  const lum=at(y), onLight=y>400?at(466)>124:at(330)>126;
+  const ramp=onLight?dark:light;
+  const lift=Math.max(0,Math.min(1,1-Math.abs(lum-124)/85));
+  const edge=onLight?Math.max(0,158-lum):Math.max(0,lum-94);
+  return (tone,alpha)=>({
+    color:ramp[tone],alpha:Math.round(alpha+(255-alpha)*.53*lift),
+    under:edge>5?{color:onLight?[245,248,255]:[28,27,58],alpha:Math.min(100,Math.round(edge*2.4))}:null
+  });
+ }
+ const head=zone(590), now=zone(466), hour=zone(360), week=zone(212);
+ const value={
+  main:week('main',255).color,name:head('main',242), condition:head('cool',222), control:head('soft',190),
+  current:now('main',250), low:now('cool',194), high:now('main',228),
+  hourly:hour('main',218), firstIcon:hour('cool',217), icon:hour('cool',157),
+  time:hour('soft',209), date:week('cool',215), today:week('cool',224),
+  dailyIcon:week('main',194), dailyLow:week('cool',201), dailyHigh:week('main',222),
+  power:week('soft',166)
+ };
+ lettering.key=key;lettering.last=value;
+ return value;
+}
+
   class DotWeatherUI {
     constructor() {
       const cacheState = DotWeatherData.loadCachedForecasts();
@@ -332,7 +371,7 @@
       const city = this.getDisplayCity();
       const panelColors = this.getTextColors(city);
       const sky = this.world.getStyle(city);
-      const colors = sky.light === undefined ? panelColors : root.DotWeatherAtmosphere.textColors(sky);
+      const colors = lettering(city,sky);
 
       this.world.draw(city, {
         forecast: this.viewMode !== "ambient",
@@ -360,24 +399,22 @@
 
     drawHeader(city, colors) {
       DotWeatherPixel.drawText(this.fitCityName(city.name, 20), 180, 592, {
-        scale: 2,
-        spacing: 4,
-        color: colors.main,
-        alpha: 242,
+        scale: this.fitCityName(city.name,20).length>19?1.5:2,
+        spacing: Math.max(1,Math.min(4,Math.floor(212/this.fitCityName(city.name,20).length)-10)),
+        ...colors.name,
         align: "center",
       });
 
       DotWeatherPixel.drawText(this.getDisplayCity().description, 180, 558, {
         scale: 2,
-        spacing: 4,
-        color: colors.accent,
-        alpha: 222,
+        spacing: Math.max(1,Math.min(4,Math.floor(318/String(city.description||"").length)-10)),
+        ...colors.condition,
         align: "center",
       });
 
-      const controlBaseAlpha = this.citySelectMode ? 235 : 175;
+      const controlBaseAlpha = this.citySelectMode ? 235 : (colors.control.alpha);
       const controlAlpha = Math.round(this.menuAlpha * controlBaseAlpha);
-      const controlColor = colors.main;
+      const controlColor = colors.control.color;
       DotWeatherPixel.drawText("<", 58, 590, { scale: 2, color: controlColor, alpha: controlAlpha, align: "center" });
       DotWeatherPixel.drawText(">", 302, 590, { scale: 2, color: controlColor, alpha: controlAlpha, align: "center" });
 
@@ -393,8 +430,7 @@
       DotWeatherPixel.drawText(tempText, 180, 458, {
         scale: 8,
         spacing: 5,
-        color: colors.main,
-        alpha: 248,
+        ...colors.current,
         align: "center",
       });
 
@@ -405,15 +441,13 @@
       DotWeatherPixel.drawText(lowText, 180 - temperatureGap * 0.5, 416, {
         scale: 2,
         spacing: 3,
-        color: colors.accent,
-        alpha: 190,
+        ...colors.low,
         align: "right",
       });
       DotWeatherPixel.drawText(highText, 180 + temperatureGap * 0.5, 416, {
         scale: 2,
         spacing: 3,
-        color: colors.main,
-        alpha: 225,
+        ...colors.high,
         align: "left",
       });
     }
@@ -430,19 +464,16 @@
           if (x < -bounds.itemWidth || x > 360) return;
           DotWeatherPixel.drawText(this.formatTemperature(item.temp), x + 24, 378, {
             scale: 2,
-            color: colors.main,
-            alpha: 222,
+            ...colors.hourly,
             align: "center",
           });
           DotWeatherPixel.drawIcon(item.weather, x + 24, 356, {
             scale: 1.5,
-            color: index === 0 ? colors.accent : colors.sub,
-            alpha: index === 0 ? 215 : 150,
+            ...(index===0?colors.firstIcon:colors.icon),
           });
-          DotWeatherPixel.drawText(formatHour(item.dt, city.timezone), x + 24, 338, {
-            scale: 1,
-            color: colors.main,
-            alpha: 205,
+          DotWeatherPixel.drawText(formatHour(item.dt, city.timezone), x + 24, 337, {
+            scale: 1.25,
+            ...colors.time,
             align: "center",
           });
         });
@@ -457,24 +488,20 @@
         DotWeatherPixel.drawText(formatDay(item.dt, city.timezone), 32, y, {
           scale: 2,
           spacing: 3,
-          color: colors.accent,
-          alpha: 218,
+          ...colors.date,
         });
         DotWeatherPixel.drawIcon(item.weather, 146, y + 7, {
           scale: 1.5,
-          color: first ? colors.accent : colors.main,
-          alpha: first ? 225 : 205,
+          ...(first?colors.today:colors.dailyIcon),
         });
         DotWeatherPixel.drawText(this.formatTemperature(item.low), 252, y, {
           scale: 2,
-          color: city.timeOfDay === "day" ? colors.main : colors.accent,
-          alpha: 214,
+          ...colors.dailyLow,
           align: "right",
         });
         DotWeatherPixel.drawText(this.formatTemperature(item.high), 326, y, {
           scale: 2,
-          color: colors.main,
-          alpha: 225,
+          ...colors.dailyHigh,
           align: "right",
         });
       });
@@ -484,8 +511,7 @@
       if (this.lowPower) {
         DotWeatherPixel.drawText("LOW POWER", 180, 112, {
           scale: 1,
-          color: colors.sub,
-          alpha: 100,
+          ...colors.power,
           align: "center",
         });
       }
@@ -1310,8 +1336,8 @@
         }
 
         if (SSE.ui.hit(touch, this.bounds.city)) {
-          this.citySelectMode = !this.citySelectMode;
-          SSE.audio.tone({ frequency: this.citySelectMode ? 460 : 350, duration: 0.04, volume: 0.018 });
+          this.menuOpen = true; this.panelMode = "cities";
+
           return true;
         }
       }
