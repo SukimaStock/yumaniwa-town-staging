@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5e3d1957f067cc3e49a12f0f4b9c05534a6cfd525a93f5315edc458d605bb0e6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "edge-snap-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の左右端の二重表示、キャラクターの目のドット幅の揺れ、木塀に乗れる不具合を修正する。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "58bd5fb93c1c33c9bed2be14634880fe76070dd0",
+    "canonicalSources": [
+      "style.css",
+      "main.js",
+      "town-pixel.js",
+      "index.html",
+      "layout-fix.css"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "main.js",
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-pixel-viewport.mjs",
+      ".change-plans/edge-snap-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Use one continuous view for the pixel map with a single integer scale from source pixels to display. Preserve input and overlays.",
+      "Align wood fence blocking with opaque scenery, check touch escape and paths",
+      "Add targeted browser regressions and update only the changed script/style URLs."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce 390×675 at DPR3 in the alley. Verify left/right continuity, screen pixels of the eyes, handoff to editor and fallback, reachability of doors, walking near all wooden fences."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep the authoritative 07 painted world and existing mobile/desktop input and controls. Scope this fix to map presentation and foot collision, not art or data."
+    ],
+    "alternativesRejected": [
+      "No redesign of characters or changes to the actual sprite pixels. No covering the edges with UI. No frame-rate cap."
+    ],
+    "boundaryCases": [
+      "Mobile dynamic heights, landscape, tablet, desktop, camera bounds, touch and keyboard, fractional zoom, editor/fallback, direction changes beside a fence and the cat."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope, Risk, Impact, Node syntax, browser pixel comparisons on walk and stand, blocked tile and free movement checks, existing regressions, PR checks, Staging delivery."
+    ],
+    "problem": "Two different projected maps overlap at short screen edges, fractional intermediate resampling changes dot widths and the alley wall mask starts below its art.",
+    "currentContract": "Raster district art at 384x384, 32x32 traveller cells, existing camera input and editor fallback.",
+    "whyExistingIsInsufficient": "The second image uses a different coordinate system from the 9:16 frame. Intermediate rounding loses stable pixel widths. The visible wall is taller than its blocking region.",
+    "design": "Present one world image aligned to device pixels, preserve touch-to-world conversion, align wooden wall footprints with actual surfaces while retaining exits.",
+    "migration": "No data migration. Update changed URLs in the index.",
+    "compatibility": "Preserve identities, map data, all entrances, fallback, controls and storage.",
+    "rollback": "Revert this Staging change and its cache revisions as one unit.",
+    "promotionRisk": "Shared rendering on Staging only. No production changes."
+  }
+}
