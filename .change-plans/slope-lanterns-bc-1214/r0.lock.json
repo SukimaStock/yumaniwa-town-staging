@@ -1,0 +1,87 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2b10505c03e8055b38c872123b702c180c3ad4d31f15939387cd0701f0a2b4cd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "slope-lanterns-bc-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯けむり坂の既存4基を、坂の入口に春日灯籠B、湯船の脇に丸窓の置き灯籠Cの組み合わせで差し替える。",
+    "planLevel": "full",
+    "classes": [
+      "ASSET",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5a64f494fad36f50d724126cf5ef1702cacfe04a",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "YUMANIWA-PIXEL-STANDARD.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/slope-lanterns-bc-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Only replace the four slope lanterns and their own lighting in the pixel renderer and slope art. Use the two accepted Lab designs at 1:1.",
+      "Update only the corresponding revision in index.html."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare the actual rendered entrance with B and bathside with C during day, dusk and night. Check responses, feet and the way back to the station."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が坂の入口にB、湯船の脇にCを採用して反映を依頼。Stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Use the existing native district art and its lighting. Keep terrain outside the lanterns, actor, foot boxes, touch areas and access paths intact."
+    ],
+    "alternativesRejected": [
+      "No replacement of whole scenes or placement data. No new UI, external asset request, or game changes."
+    ],
+    "boundaryCases": [
+      "Mirrored pairs, bath rim, unchanged contact shadow, lit and unlit windows, touch pulse, repeat entry, fallback."
+    ],
+    "testPlan": [
+      "Lock, scope/risk/impact, syntax, existing regressions, pixel equivalence and walking checks on mobile and desktop, PR gates and Pages content checks."
+    ],
+    "problem": "The approved entrance pair and bathside pair differ from the former uniform baked lanterns.",
+    "currentContract": "A 384 x 384 district with baked surface RGB, night mask, pixel-scale effects and fixed foot positions.",
+    "whyExistingIsInsufficient": "One fixed lantern shape and one rectangular light do not represent the selected silhouettes and apertures.",
+    "design": "Clear the baked footprints using the approved Lab background. Place B (21 x 31) and C (19 x 18) at the original ground anchors when decoding the slope. Use the same per-design mask for lighting and the existing solar and pulse controls.",
+    "migration": "No data migration. Refresh the town-pixel script URL.",
+    "compatibility": "Existing interactions, paths, identities, storage, editor and all other districts are preserved.",
+    "rollback": "Revert this Staging change together with its script revision.",
+    "promotionRisk": "Staging only. No production update."
+  }
+}
