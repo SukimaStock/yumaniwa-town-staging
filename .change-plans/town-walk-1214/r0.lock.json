@@ -1,0 +1,99 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "baa5f60b20082af32f0fa88ded942e2ce54687bbd4b76ffbcb82d0b2cf842c05",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-walk-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Fix walk occlusion, edge exits and guide access on arrival",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "45137a96d1e376b7c97efd0f099baf6d352a980e",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "style.css",
+      "town-pixel.js",
+      "data/places.js",
+      "data/town-maps.js",
+      "data/works.js",
+      "work-guide-terminal.js",
+      "data/work-guide-meta.js",
+      "data/updates.js",
+      "data/ghost-dialogue.js"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "town-pixel.js",
+      "style.css",
+      "index.html",
+      "town-interaction-flow.js",
+      "tests/test-town-interaction.cjs",
+      "tests/test-town-walk.mjs",
+      ".change-plans/town-walk-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Correct foreground and foot interaction on crates and pots, allow outward input at rest, clear guide tap from controls. Test and refresh revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce screenshots at 390x635. Confirm guide opens, edge transitions, scenery depth and walkability."
+    ],
+    "impactChecks": [
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep authored art, data, controls, language selection and navigation. Scope to the walk runtime."
+    ],
+    "alternativesRejected": [
+      "Avoid moving exhibits and changing routes."
+    ],
+    "boundaryCases": [
+      "Blocked edges, stationary outward input, keyboard and touch. Small and tall phones."
+    ],
+    "testPlan": [
+      "Check lock and diff scope/risk/impact/static, JS syntax and town regressions. Exercise JP/EN in Chromium at phone and desktop sizes and review text and hit targets."
+    ],
+    "problem": "Feet cover foreground, edge movement needs a step back, and controls intercept the guide.",
+    "currentContract": "Japanese data supplies dialogue, menus, routing and the town overlays.",
+    "whyExistingIsInsufficient": "Baked details, movement-only exits and a fixed control position.",
+    "design": "Use local depth and collision checks, intended exit direction and unobstructed guide tap targets.",
+    "migration": "No save migration. Update entry revisions.",
+    "compatibility": "Retain registered Japanese content, placement, work routes, article titles and developer tools.",
+    "rollback": "Revert this staging PR with its cache revisions. The optional preference is ignored by older versions.",
+    "promotionRisk": "Shared town UI, staging only. Separate production approval required.",
+    "ownerDecisions": [
+      "Author reported three Staging issues with five screenshots after JP/EN patch. No production change."
+    ]
+  }
+}
