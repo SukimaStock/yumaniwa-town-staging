@@ -130,7 +130,7 @@
       const city = this.getCity();
       const state = DotWeatherData.cityDataState(city);
       if (state === "live") return city;
-      if (state === "cached") return { ...city, description: "CACHED " + Math.floor((Date.now() - city.updatedAt) / 60000) + "M AGO" };
+      if (state === "cached") return { ...city, weatherDescription: city.description, description: "CACHED " + Math.floor((Date.now() - city.updatedAt) / 60000) + "M AGO" };
       return { ...city, description: this.weatherStatus === "loading" ? "UPDATING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
     }
 
@@ -330,9 +330,12 @@
 
     draw() {
       const city = this.getDisplayCity();
-      const colors = this.getTextColors(city);
+      const panelColors = this.getTextColors(city);
+      const sky = this.world.getStyle(city);
+      const colors = sky.light === undefined ? panelColors : root.DotWeatherAtmosphere.textColors(sky);
 
       this.world.draw(city, {
+        forecast: this.viewMode !== "ambient",
         wideTemperature: this.viewMode !== "ambient" && this.formatTemperature(city.temp).length >= 5,
         lowPower: this.lowPower,
         transition: this.getTransitionView(),
@@ -344,10 +347,10 @@
       this.drawFooter(city, colors);
 
       if (this.menuOpen) {
-        if (this.panelMode === "cities") this.drawCitiesPanel(city, colors);
-        else if (this.panelMode === "cityActions") this.drawCityActionsPanel(city, colors);
-        else if (this.panelMode === "addCity") this.drawAddCityPanel(city, colors);
-        else this.drawMenu(city, colors);
+        if (this.panelMode === "cities") this.drawCitiesPanel(city, panelColors);
+        else if (this.panelMode === "cityActions") this.drawCityActionsPanel(city, panelColors);
+        else if (this.panelMode === "addCity") this.drawAddCityPanel(city, panelColors);
+        else this.drawMenu(city, panelColors);
       }
       if (this.sceneryNoticeUntil > Date.now()) {
         DotWeatherPixel.drawText("SESSION ONLY", 180, this.menuOpen ? 118 : 530, { scale: 1, color: colors.main, align: "center" });

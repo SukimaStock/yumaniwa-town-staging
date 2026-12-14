@@ -155,6 +155,7 @@
   };
 
   root.DotWeatherRainbow = {
+    render: drawRainbow,
     evaluate,
     rainKind,
   };

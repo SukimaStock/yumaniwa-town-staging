@@ -48,7 +48,7 @@
     const hour = c.timeOfDay,
       wx = c.weather;
     if (land === 'city') return original.call(this, s, c);
-    const key = [land, c.id, c.timeOfDay, c.weather].join('/');
+    const key = [land, c.id, c.timeOfDay, c.weather, s.cityFar, s.cityNear].join('/');
     if (!cached.has(key)) {
       let seed = c.seed ^ 0x91ab35,
         rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296,
@@ -259,7 +259,7 @@
       lowPower: this.lowPower
     });
     const s = w.getStyle(c),
-      ink = c.timeOfDay === 'day' ? 'pixelNavy' : 'pixelWhite';
+      ink = s.light === undefined ? this.getTextColors(c).main : window.DotWeatherAtmosphere.textColors(s).main;
     drawText(this.fitCityName(c.name, 19), 180, 588, 2, ink);
     drawText('SCENERY', 180, 553, 1, ink);
     for (let i = 0; i < 5; i++) {
@@ -271,7 +271,7 @@
       if (on) drawText('>', f.x + 8, f.y + 19, 1, col);
       const x = 206,
         y = f.y + 6;
-      const key = [c.id, c.timeOfDay, c.weather].join('/');
+      const key = [c.id, c.timeOfDay, c.weather, s.bottom].join('/');
       if (v.key !== key) {
         v.key = key;
         v.thumbs = [];

@@ -178,6 +178,8 @@
           phase: randomValue() * Math.PI * 2,
         });
       }
+      // Fixed origins keep the weather layer independent of legacy particle updates.
+      this.atmoOrigins = this.weatherParticles.map(({ x, y, speed, phase }) => ({ x, y, speed, phase }));
     }
 
     generateStars(randomValue) {
@@ -535,7 +537,8 @@
     }
 
     getStyle(city) {
-      return STYLES[city?.timeOfDay] || STYLES.night;
+      const base = STYLES[city?.timeOfDay] || STYLES.night;
+      return city && root.DotWeatherAtmosphere ? root.DotWeatherAtmosphere.style(city, base) : base;
     }
 
     draw(city, options) {
@@ -549,6 +552,10 @@
       this.drawStars(style, opts.lowPower, city);
       const bodyPos = this.updateCelestialPosition(city);
       if (opts.wideTemperature) bodyPos.x = Math.min(40, bodyPos.x);
+      if (root.DotWeatherAtmosphere?.draw(this, city, skyStyle, bodyPos, opts)) {
+        this.drawGrain(style, opts.lowPower);
+        return;
+      }
       this.drawCelestialBody(skyStyle, city, bodyPos);
       this.drawClouds(style, city);
       this.drawSkyLife(city, opts.lowPower);
