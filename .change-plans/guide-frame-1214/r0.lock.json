@@ -1,0 +1,85 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "85ada9f947e8bf5cbc9660745deeae12f7155e5bb445ead5395f21048818e8c6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "guide-frame-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "展示ガイドの作品切替時に、枠・画像・次の矢印と操作位置を固定する。町の他画面は比較監査のみ。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "e14c0bb5867e5b99df7a74a5be7121ea4e219593",
+    "canonicalSources": [
+      "work-guide-terminal.css",
+      "work-guide-terminal.js",
+      "style.css",
+      "data/work-guide-meta.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "work-guide-terminal.css",
+      "index.html",
+      ".change-plans/guide-frame-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "*.js",
+      "style.css",
+      "layout-fix.css",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Reserve guide copy space during paging, keep long text reachable and preserve control targets on short screens",
+      "Update only the guide stylesheet revision in index.html"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare actual all, featured and mood pages at mobile, landscape, tablet and desktop widths with tap and keyboard. Test overflow and return. Audit similar town screens without changing them.",
+      "CSS-only PR has no changed JS to parse. Inspect CSS rules in Chromium, compare HTML diff and cache revision."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Scope limited to the requested layout correction in the existing guide on Staging. No change to other windows or visible information."
+    ],
+    "alternativesRejected": [
+      "No global fixed size on all menus, no truncation, no per-work or script-driven resize."
+    ],
+    "boundaryCases": [
+      "Single work, wrapped title, long text, missing image, small landscape, page count, orientation change"
+    ],
+    "testPlan": [
+      "Plan Lock, Scope, Risk and Impact. Browser geometry, pressed arrows and work return. Existing PR checks and post-merge file verification."
+    ],
+    "problem": "The same guide arrow shifts vertically by 21.69px at 390px and 43.38px at 320px when the description wraps.",
+    "currentContract": "The shared scene container reuses the window shell. It anchors the single-column terminal to the bottom edge.",
+    "whyExistingIsInsufficient": "A natural-height copy row moves the frame and artwork with the selected work.",
+    "design": "Scope responsive copy sizing to guide browsing. Allow scroll for future long copy. Preserve existing actions and game state. Check other paged windows without changing them.",
+    "migration": "No data changes. Refresh the guide CSS URL.",
+    "compatibility": "Existing markup, keyboard and pointer bindings and destinations remain intact.",
+    "rollback": "Revert this Staging PR and its stylesheet URL together.",
+    "promotionRisk": "Staging only. A future production release would need an independent decision."
+  }
+}
