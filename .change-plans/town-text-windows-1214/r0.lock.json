@@ -1,0 +1,111 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4f529d6a7cc5f451733e0667b7e426a3e3c8e7f2bee9ebbd8022f88058b42564",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-text-windows-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "更新記録と案内図など監査対象の枠を安定化し、作者のExcel修正を反映。旧文言と湯窓通りの立て札を整理。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT",
+      "PLACEMENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "ef0ebeef05c9365b1fac5760844e88ba12f23e66",
+    "canonicalSources": [
+      "style.css",
+      "main.js",
+      "town-update-sign.js",
+      "town-pixel.js",
+      "data/places.js",
+      "data/town-maps.js",
+      "data/station-plaza.js",
+      "data/work-guide-meta.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "main.js",
+      "town-update-sign.js",
+      "town-pixel.js",
+      "data/places.js",
+      "data/town-maps.js",
+      "data/station-plaza.js",
+      "data/work-guide-meta.js",
+      "index.html",
+      "tests/test-editor-world-object-metadata.cjs",
+      "tests/test_scene_validation.py",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/town-text-windows-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/works.js",
+      "data/world-objects.js",
+      "data/updates.js",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Keep actions and outer frames stable in updates and station guide confirmation. Preserve scrolling and return positions.",
+      "Use 18 user-supplied changes and remove the street sign as requested in three cells. Remove unreachable placeholder copy and avoid changing reachable routes.",
+      "Adjust scene count and hashes after review, extend regression to check pinned targets and internal scroll; refresh changed asset revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check map and update menus with short and long text. Restore scroll and exercise small devices, rotation, keyboard, direct links, work entry and both street doors. Compare actual strings with source workbook."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use the existing scrolling reader, hotspot and overlay behavior with scoped layout changes. No new menus or external services."
+    ],
+    "ownerDecisions": [
+      "User requested extending the stable layout and removing unused text; supplied edits in Yumaniwa-Text(1).xlsx, including removal of the street sign C4:C6. No production approval."
+    ],
+    "alternativesRejected": [
+      "No global height rule or ellipsis. No disappearance of legacy URLs, historical updates, shared station signs, works or fallback messages."
+    ],
+    "boundaryCases": [
+      "Partial final page, long record, page return, single map action, rotation and reduced motion, walking through the former sign, station and legacy map behavior."
+    ],
+    "testPlan": [
+      "Lock then verify scope, risk, impact, syntax, canonical scene validation, actual browser geometry, existing tests, CI, Staging delivery."
+    ],
+    "problem": "Page contents displace the frame and navigation targets. Text contains superseded labels and a sign the author wants removed.",
+    "currentContract": "Existing reusable overlays, canonical station and district data, scene fallback, atlas props and typed owner inputs.",
+    "whyExistingIsInsufficient": "The content currently controls the box height. A retired sign also occupies four blocked tiles and an atlas layer.",
+    "design": "Use fixed action areas around scrollable content. Update only supplied copy and duplicate or obsolete text. Remove sign and its interaction/collision together, leave door and map data intact.",
+    "migration": "No storage or schema migration. Replace only affected URL revisions.",
+    "compatibility": "Retain map routes, guide, reader anchoring, district and work identities, doors and public histories.",
+    "rollback": "Revert this Staging PR including revisions and paired tests.",
+    "promotionRisk": "Shared code and scene data, Staging only. Production requires separate approval."
+  }
+}
