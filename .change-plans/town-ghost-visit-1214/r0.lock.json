@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1c7dc8cc24a925f02d9fd96ce3fe3be00b3b11545c474ffacd818af36ee1b034",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-ghost-visit-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "おばけの会話距離と浮遊タップ、作品の再登場と日英雑談を調整",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "823a4e3939d3c488ee68036b18b611cc192855e0",
+    "canonicalSources": [
+      "town-ghost-npc.js",
+      "data/ghost-dialogue.js",
+      "town-english.js",
+      "town-memory.js",
+      "main.js",
+      "index.html",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "data/ghost-dialogue.js",
+      "town-ghost-npc.js",
+      "town-english.js",
+      "main.js",
+      "index.html",
+      "tests/test-town-ghost-hello.cjs",
+      "town-pixel.js",
+      ".change-plans/town-ghost-visit-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Align ghost reach, arrival, float taps and work rotation. Add localized work and calendar lines, revisions and regression checks."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Test float hit coverage, approach and repeat, JP/EN and saved history."
+    ],
+    "impactChecks": [
+      "ghost.runtime",
+      "ghost.work-id",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use cardinal reach, current sprite and local calendar. No UI, no new storage."
+    ],
+    "alternativesRejected": [
+      "No forced guidance, new counters or reset for existing visitors."
+    ],
+    "boundaryCases": [
+      "Diagonal arrivals, tail pixels, day 3 and calendar boundaries."
+    ],
+    "testPlan": [
+      "Scope/risk/impact/static, dialogue state tests, JP/EN browser conversations, interactions and direct routes"
+    ],
+    "problem": "Reach differs after approach, floating tail can miss taps and past work topics can be blocked indefinitely.",
+    "currentContract": "First meeting, one-shot post flag and subsequent relationship and work reactions.",
+    "whyExistingIsInsufficient": "Static circle, independent reach and recent topic filters.",
+    "design": "Share cardinal reach, align taps to paint and rotate by mention age. Keep dialogue short, preserve first encounters, no new UI.",
+    "migration": "No data migration. Refresh changed asset hashes.",
+    "compatibility": "Old meeting and event history stays intact.",
+    "rollback": "Revert the staging PR with cache revisions.",
+    "promotionRisk": "Shared town dialogue, Staging only.",
+    "ownerDecisions": [
+      "Author accepted P0-P2 ghost plan and Staging only."
+    ]
+  }
+}
