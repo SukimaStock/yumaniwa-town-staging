@@ -31,11 +31,20 @@ function paintMarker(ctx){
 // bridge
 function localAsset(path){return pixelAssets[path.split('?')[0]]||path}
 var spirit=new Image();spirit.src=localAsset('assets/maps/props/station-plaza/station-ghost-npc.png')
+// Keep the tap rectangle on the last painted frame, including its float offset.
+let spiritTap=null;
+function hitSpirit(x,y){
+ return !!spiritTap && x>=spiritTap.left && x<spiritTap.right && y>=spiritTap.top && y<spiritTap.bottom;
+}
 function paintSpirit(d){
+ spiritTap=null;
  const part=activeTownSceneDef.props.find(p=>p.id==='station_ghost_npc');
  if(!part||part.enabled===false||!spirit.naturalWidth)return;
  const shift=YUMANIWA_TOWN_PROP_RENDER_OFFSETS[part.id](part);
- d.drawImage(spirit,Math.round(part.x*16),Math.round((part.y+shift)*16),Math.round(part.w*16),Math.round(part.h*16))
+ const x=Math.round(part.x*16),y=Math.round((part.y+shift)*16),w=Math.round(part.w*16),h=Math.round(part.h*16);
+ d.drawImage(spirit,x,y,w,h);
+ const t=part.tap;
+ if(t?.enabled)spiritTap={left:x+t.x*w,right:x+(t.x+t.w)*w,top:y+t.y*h,bottom:y+(t.y+t.h)*h};
 }
 function paintActor(d){
   var outer=ctx;
@@ -2447,7 +2456,7 @@ document.getElementById("artwork").srcdoc=[
 " const hotspot=(kind,label)=>({kind,label});",
 " const dist=(u,v)=>hypot(x-u,y-v);",
 " if(zone==='station'){",
-"   if(dist(331,140)<13)return hotspot('spirit','広場のおばけ');",
+"   if(parent.hitSpirit(x,y))return hotspot('spirit','広場のおばけ');",
 "   for(const b of birds)if(dist(b.x,b.y-b.z-5)<8){scatter(b);return hotspot('bird','ぱたぱたっ')}",
 "   if(dist(304,302)<27){if(!reduced())burst(304,305);return hotspot('spring','さらさら…')}",
 " }",
