@@ -68,11 +68,16 @@ async function checkMap(width, height) {
         }));
         await assertCloseReachable();
         const select = width < 1000 ? 'tap' : 'click';
+        let previousMapFrame;
         for (const target of targets) {
             const spot = page.locator('[data-hotspot-id="' + target.id + '"]');
             await spot[select]();
             assert.equal(await page.locator('.station-guide-map-confirm-title').textContent(), await spot.getAttribute('aria-label'));
-            await page.locator('.station-guide-map-confirm-actions [data-action="cancel"]')[select]();
+            const cancel = page.locator('.station-guide-map-confirm-actions [data-action="cancel"]');
+            const frame = [await page.locator('.station-guide-map-confirm-card').boundingBox(), await cancel.boundingBox()];
+            if (previousMapFrame) assert.deepEqual(frame, previousMapFrame, 'map frame and return target must stay still');
+            previousMapFrame = frame;
+            await cancel[select]();
         }
         await assertCloseReachable();
         await close[select]();
@@ -83,10 +88,14 @@ async function checkMap(width, height) {
 
 async function checkUpdates(page) {
     await town(page, 'town_update_history');
-    const list = page.locator('#scene-container');
+    const list = page.locator('.town-update-entries');
+    const frame = () => page.locator('#scene-container .town-records').boundingBox();
+    const fixed = await frame();
+    const back = await page.locator('#scene-container .rpg-back').boundingBox();
+    const nav = await page.locator('.town-update-nav-row').boundingBox();
     const position = () => list.evaluate(el => el.scrollTop);
     const number = page.locator('.town-update-nav-page');
-    const items = list.locator('.rpg-menu-list > button:not(.rpg-back)');
+    const items = list.locator('button');
     assert.equal(await items.count(), 5);
     const firstRecord = await items.first().textContent();
     const changePage = async arrow => {
@@ -94,16 +103,21 @@ async function checkUpdates(page) {
         assert.ok(await position() > 0);
         await page.locator('.town-update-nav-arrow').filter({ hasText: arrow }).tap();
         assert.equal(await position(), 0, 'pagination must show the new page from its top');
+        assert.deepEqual(await frame(), fixed);
+        assert.deepEqual(await page.locator('.town-update-nav-row').boundingBox(), nav);
+        assert.deepEqual(await page.locator('#scene-container .rpg-back').boundingBox(), back);
     };
     await changePage('▶');
     const secondPage = await number.textContent();
     assert.match(secondPage, /^2\s*\//);
     assert.notEqual(await items.first().textContent(), firstRecord);
-    const record = items.nth(3);
-    await record.scrollIntoViewIfNeeded();
+    const record = items.last();
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
     const before = await position();
     assert.ok(before > 0);
     await record.tap();
+    assert.deepEqual(await frame(), fixed);
+    assert.deepEqual(await page.locator('#scene-container .rpg-back').boundingBox(), back);
     await page.getByRole('button', { name: '選択肢へ戻る' }).tap();
     assert.equal(await number.textContent(), secondPage);
     assert.equal(await position(), before, 'detail return must restore the selected list position');
@@ -153,7 +167,7 @@ async function checkRackWithDeveloper(page) {
 
 async function checkNoTapThrough(page) {
     await town(page, 'tomogushi_game_board');
-    const card = page.locator('.rpg-work-shelf-item').filter({ hasText: 'ODEN' });
+    const card = page.locator('#scene-container .rpg-work-shelf-item').filter({ hasText: 'ODEN' });
     for (const viaKnob of [false, true]) {
         await card.evaluate(button => {
             const list = document.getElementById('scene-container');

@@ -1811,7 +1811,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 .rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-close,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:#0c2c2a;border:1px solid var(--rule);font-family:inherit;min-height:42px}
 .rpg-window .rpg-menu-selected,.rpg-window .rpg-menu-item:active,#station-guide-map-layer button[data-action=confirm]{border-color:var(--line);background:var(--select);color:var(--accent)}
 .shinpo-rack-header{padding:6px;align-items:center;gap:4px}
-.shinpo-rack-title{font-size:19px}.shinpo-rack-back{padding:5px 9px;font-size:13px}.shinpo-rack-subtitle{font-size:11px}
+.shinpo-rack-title{font-size:19px}.shinpo-rack-back{padding:5px 9px;font-size:13px;min-height:44px}.shinpo-rack-subtitle{font-size:11px}
 .shinpo-rack .shinpo-archive-card{border-radius:1px;box-shadow:0 3px #050f16a8}
 #station-guide-map-layer .station-guide-map-window{width:min(100%,560px,calc((var(--map-available-height) - 85px)*1.185));--map-toolbar-height:50px}
 #station-guide-map-layer .station-guide-map-toolbar{background:var(--fill);padding:0 3px 6px;height:52px}
@@ -2015,3 +2015,83 @@ body[data-mode=C] .menu-afterimage{pointer-events:none!important;z-index:201;ove
 }
 #work-player-controls #btn-close-work:focus:not(:focus-visible){outline:none}
 #work-player-controls #btn-close-work:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* The paper changes inside the reader. Its lower edge stays under the thumb. */
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader {
+    display: flex;
+    flex-direction: column;
+    height: min(31.25rem, calc(100% - 10px));
+}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-post {
+    height: min(21rem, calc(100% - 10px));
+}
+.town-reader > .rpg-window-header,
+.town-reader > .rpg-menu-list,
+.town-reader .town-update-nav-row,
+.town-reader .rpg-menu-item { flex: none; }
+.town-reader .town-reader-text,
+.town-reader .town-update-entries,
+.town-records > .rpg-window-header ~ .rpg-menu-list {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.town-reader-text,
+.town-update-entries,
+.town-post > .rpg-window-header ~ .rpg-menu-list {
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+.town-update-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.town-reader-text time {
+    display: block;
+    font: 600 12px/1.5 system-ui, sans-serif;
+    color: var(--muted);
+}
+.town-reader-text .rpg-description { margin: 10px 0; }
+.town-post > .rpg-window-header ~ .rpg-menu-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    justify-content: space-between;
+}
+@media (max-height: 680px) {
+    body[data-mode=C] :is(#scene-container,.menu-afterimage):has(.town-reader) {
+        padding-top: max(6px, env(safe-area-inset-top));
+    }
+    body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader {
+        padding: 7px;
+    }
+}
+
+/* Reserve both action slots even when the station has no travel button. */
+#station-guide-map-layer .station-guide-map-confirm { padding: 6px; }
+#station-guide-map-layer .station-guide-map-confirm-card {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(100%, 340px);
+    height: min(100%, 13rem);
+    gap: 8px;
+}
+#station-guide-map-layer .station-guide-map-confirm-title { margin: 0; }
+#station-guide-map-layer .station-guide-map-confirm-body {
+    margin: 0;
+    align-content: safe center;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    touch-action: pan-y;
+}
+#station-guide-map-layer .station-guide-map-confirm-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+#station-guide-map-layer .station-guide-map-confirm-actions button {
+    min-height: 44px;
+    padding-inline: 4px;
+}
+#station-guide-map-layer .station-guide-map-confirm-actions [data-action=cancel] { grid-column: 2; }

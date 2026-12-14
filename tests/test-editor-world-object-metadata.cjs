@@ -155,10 +155,10 @@ test('Editor APIs derive fresh ordered copies from literal metadata',()=>{
     assert.equal(JSON.stringify(registry.objects),original);
 });
 const adoptedSceneHashes={
-    // 74d1918 to #945 changed only the station guide's inspect text.
-    'data/station-plaza.js':'6a8d87df46e16bb9567d1ae88a88520b46b404620fa079196a21d179e6baf1ac',
-    // Replacing Recreation Road's four lamps with props: [] restores the migration-era file.
-    'data/town-maps.js':'5bd947698407bd4d805ebe0f125d29b89b8510b9ae52f2399283a37dd3664c1c'
+    // Author-edited station notice and menu fallback texts.
+    'data/station-plaza.js':'9797f53e768a693b812b9d64efff66f6fcee6cf8486d3fa44e6d9019edeeed30',
+    // Removed the street sign, restored its tiles and updated the hall and slope copy.
+    'data/town-maps.js':'5df92bb2a72b82a9f711ab98a51bc9ac0c81fdc9332ac3139f58ff936891deac'
 };
 for(const [file,migrationHash] of Object.entries(fixture.sourceHashes)) {
     // The historical fixture also included the creation-draft renderer, tested below.
