@@ -2329,7 +2329,7 @@ document.getElementById("artwork").srcdoc=[
 "let editorMode=false,editorSelection=null,editorPreviousOptions=null,editorReady=false;",
 "let editorProjectId='yumaniwa-03-workshop-01',editorUpdatedAt=0,editorHTMLTemplate='';",
 "const editorZoneNames={station:'駅前広場',alley:'灯串横丁',street:'湯窓通り',slope:'湯けむり坂',road:'レクリエーションロード',hall:'湯窓レジャーセンター',all:'共通'};",
-"const editorNames={station:'湯間庭駅',bench:'ベンチ',lamp:'街灯',pot:'植木鉢',board:'掲示板',map:'観光案内板',post:'郵便ポスト',sign:'立て看板',curry:'路地裏マサラ',cafe:'純喫茶ダイヴ',cola:'コーラ研究所',grill:'焼き鳥屋',cart:'おでん屋台',rope:'立入禁止の柵',desk:'案内カウンター',shelf:'おすすめ棚',clock:'蒸気時計',weather:'天気の展示',coffee:'コーヒーの展示',calendar:'ジオラマの展示',guide:'展示ガイド',tree:'木',bush:'植え込み',fence:'木の柵',stone:'石',posts:'橋・柵の支柱',lattice:'格子の壁',eaves:'瓦のひさし',turf:'草地',scenery:'背景の小物',basin:'手水鉢',paving:'敷石',lantern:'石灯籠',crate:'瓶の木箱',barrel:'樽',pool:'湧き湯',bridge:'橋',water:'水路'};",
+"const editorNames={station:'湯間庭駅',bench:'ベンチ',lamp:'街灯',pot:'植木鉢',board:'掲示板',map:'観光案内板',post:'郵便ポスト',sign:'立て看板',curry:'路地裏マサラ',cafe:'純喫茶ダイヴ',cola:'コーラ研究所',grill:'焼き鳥屋',cart:'おでん屋台',rope:'立入禁止の柵',desk:'案内カウンター',shelf:'パンフレット置き場',clock:'蒸気時計',weather:'天気の展示',coffee:'コーヒーの展示',calendar:'ジオラマの展示',guide:'展示ガイド',tree:'木',bush:'植え込み',fence:'木の柵',stone:'石',posts:'橋・柵の支柱',lattice:'格子の壁',eaves:'瓦のひさし',turf:'草地',scenery:'背景の小物',basin:'手水鉢',paving:'敷石',lantern:'石灯籠',crate:'瓶の木箱',barrel:'樽',pool:'湧き湯',bridge:'橋',water:'水路'};",
 "function editorEmit(name,detail={}){window.dispatchEvent(new CustomEvent(name,{detail}));}",
 "function editorSurface(d){return makeRecordedLayer.surfaces?.get(d);}",
 "function makeRecordedLayer(group){",
