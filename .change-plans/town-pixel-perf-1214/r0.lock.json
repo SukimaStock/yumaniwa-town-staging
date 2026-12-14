@@ -1,0 +1,84 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c6254d051b9e852e3913ce39637d9b30ec89cb32fcb29844ef23cf2de0cef178",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-pixel-perf-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の内部処理を軽量化。見た目、移動、作品の動作とデータを維持",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "993cec1a8520aa0caac6f21f63976b9812c0e564",
+    "canonicalSources": [
+      "main.js",
+      "town-prop-preload.js",
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "town-prop-preload.js",
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/town-pixel-perf-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Avoid hidden draws on covered screens and behind full work frames",
+      "Stage district decoding, compact unused transparent storage and avoid redundant legacy fetches",
+      "Revise only changed script URLs in index"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare deterministic output across six districts and phone/desktop layouts, timing, work close, route, fallback and editor"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Internal optimization only, existing renderer owns all scene transitions and fallback stays available. User requested internal performance work; staging only."
+    ],
+    "alternativesRejected": [
+      "No resolution or frame-rate reduction during visible play. No asset or copy changes."
+    ],
+    "boundaryCases": [
+      "Resize, overlay fade, clock, early/direct route, rapid transition, failed decode and retained editor"
+    ],
+    "testPlan": [
+      "Lock, scope, risk, impact, node syntax and PR CI. Compare actual renderer at fixed times and positions, check cold/warm loads and resource requests, interactions and work return."
+    ],
+    "problem": "Fullscreen hidden copies, concurrent six-district initialization and unused preload compete with mobile and desktop walking.",
+    "currentContract": "Shared 07 renderer and original image fallback with editor, transition and overlay APIs.",
+    "whyExistingIsInsufficient": "All six districts decoded before first picture. Legacy prefetch runs even for the pixel renderer.",
+    "design": "Prioritize active area, prepare only needed districts, reuse loaded records, trim transparent surfaces. Skip covered drawing and redundant background preload only with fallback available.",
+    "migration": "No save changes. Cache-bust changed entry points.",
+    "compatibility": "Retain IDs, gesture paths, works, metadata and staging-only tools.",
+    "rollback": "Revert the staging PR together with its index revisions.",
+    "promotionRisk": "Shared rendering and loading need a separate production decision."
+  }
+}

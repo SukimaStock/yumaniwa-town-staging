@@ -1132,6 +1132,10 @@ function scheduleTownBackgroundIdle(callback, delayMs) {
     }, Math.max(0, Number(delayMs) || 0));
 }
 
+function pixelDistrictReady(id) {
+    return !!(window.townPixel?.readyFor?.(id) && usesPixelMap());
+}
+
 function scheduleDeferredTownSceneBackgrounds() {
     if (townDeferredBackgroundScheduled) return;
     townDeferredBackgroundScheduled = true;
@@ -1160,6 +1164,8 @@ function scheduleDeferredTownSceneBackgrounds() {
 
     function loadNext() {
         if (townDeferredBackgroundRunning) return;
+        // The original image renderer still loads on demand for editing or fallback.
+        if (pixelDistrictReady(activeTownSceneDef?.id)) townDeferredBackgroundQueue.length = 0;
 
         if (!townDeferredBackgroundQueue.length) {
             finishAll();
@@ -1225,6 +1231,7 @@ function announceTownArrivalReady() {
 // The transition owns the timeout. This subscription only reports readiness;
 // disposal makes an already queued image callback inert without cancelling the cache load.
 function waitForTownSceneBackground(sceneId, done) {
+    if (pixelDistrictReady(sceneId)) { done(); return; }
     var finished = false;
     function finish() {
         if (finished) return;
@@ -1249,6 +1256,10 @@ function loadTownSceneBackground(def) {
     bgLoaded = false;
     bgError = false;
 
+    if (window.YUMANIWA_ARRIVAL_READY && pixelDistrictReady(def.id)) {
+        bgImage = null;
+        return;
+    }
     var bgPath = def.backgroundImagePath;
 
     var entry = preloadTownSceneBackgroundAsset(bgPath, function(doneEntry) {
@@ -1348,7 +1359,8 @@ function applyTownSceneDefinition(sceneId, spawnKey, transitionToken) {
     areaZones = def.areaZones;
 
     var propApi = window.YUMANIWA_STATION_PLAZA_PROPS;
-    if (propApi && typeof propApi.preloadSceneProps === 'function') {
+    if (usesPixelMap()) window.townPixel.prepareDistrict?.(sceneId);
+    if (!pixelDistrictReady(sceneId) && propApi && typeof propApi.preloadSceneProps === 'function') {
         propApi.preloadSceneProps(def, {
             priority: 'high',
             retryOnError: true,
@@ -2156,6 +2168,7 @@ function changeSceneWithTownFade(sceneId, spawnKey) {
         return false;
     }
 
+    if (usesPixelMap()) window.townPixel.prepareDistrict?.(sceneId);
     return playTownRpgFadeTransition(
         function(token) {
             return changeTownScene(sceneId, spawnKey, token);
@@ -2622,6 +2635,7 @@ function confirmStationGuideMapMove() {
             return;
         }
 
+        if (targetIsTownScene && usesPixelMap()) window.townPixel.prepareDistrict?.(spot.target);
         playStationGuideMapDarkTransition(function(token) {
             closeStationGuideMap();
 
@@ -2951,8 +2965,8 @@ function resizeCanvas() {
 
     updateCurrentGameViewSizeFromScreen();
 
-    canvas.width = GAME_VIEW_W;
-    canvas.height = getCurrentGameViewH();
+    if (canvas.width !== GAME_VIEW_W) canvas.width = GAME_VIEW_W;
+    if (canvas.height !== getCurrentGameViewH()) canvas.height = getCurrentGameViewH();
 
     applyCanvasDisplaySize();
 
@@ -3284,7 +3298,8 @@ function isWalkableTile(tx, ty) {
 // A retained editor session owns rendering, hit testing and paths until it ends.
 // The original runtime remains usable while the optional pixel layer loads.
 function usesPixelMap() {
-    return !!window.townPixel && !debugMode && !isEditMode && !window.YUMANIWA_EDITOR_SESSION.current();
+    return !!window.townPixel && !debugMode && !isEditMode &&
+        !window.YUMANIWA_EDITOR_SESSION.current() && !window.townPixel.failed?.(activeTownSceneDef?.id);
 }
 function findPath(startX,startY,goalX,goalY) {
     const route = usesPixelMap() ? window.townPixel.path : tileRoute;
@@ -6547,7 +6562,15 @@ function handleEditorTap(tx, ty) {
 // ==========================================
 // 6. メインループと更新・判定
 // ==========================================
-function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
+function gameLoop() {
+    update();
+    // Keep the live town behind translucent menus and both work fades.
+    // Only the opaque, fully open work layer hides every town pixel.
+    const layer = isWorkPlayerOpen && document.getElementById('work-player');
+    if (!layer || layer.inert || !layer.classList.contains('visible') ||
+        !layer.getAnimations || layer.getAnimations().length) draw();
+    requestAnimationFrame(gameLoop);
+}
 
 function update() {
     if (!canControlTownPlayer()) {
@@ -8313,6 +8336,9 @@ function draw() {
 
     // Staging tools keep their live placement and draft layers.
     if (!usesPixelMap() || !window.townPixel.paintTown(cam)) {
+        // Never leave the last pixel district in the margins of a legacy scene.
+        const edge = document.getElementById('outskirts');
+        if (edge && !edge.hidden) edge.hidden = true;
         drawTownSceneBackground(cam);
 
         // The marker and every footY-sorted actor must stay above light on the ground.
