@@ -43,7 +43,7 @@ var WORK_GUIDE_META = {
     "pumpoko": {
         duration: "5〜15分",
         moods: ["play"],
-        guideLine: "地上でころころ、地下でぽよん。ふたりの野菜の旅へ。"
+        guideLine: "地上でころころ、地下でぽよん。ふたつの野菜の旅へ。"
     },
     "orbit": {
         duration: "10〜20分",

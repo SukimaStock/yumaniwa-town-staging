@@ -91,16 +91,7 @@ var DESTINATIONS = {
     yumado_street_map: {
         id: "yumado_street_map",
         title: "湯窓通り",
-        subtitle: "Shopping Street",
-        description: "湯気の向こうに、小さな店の看板が並んでいる。",
-        flavor: "まだ開いていない店も多いが、通りの奥には少しだけ気配がある。",
-        menuTitle: "どこを見ますか?",
-        items: [
-            { label: "喫茶まどべ", kind: "message", text: "窓際の席がよさそうな小さな喫茶店。準備中の札の向こうで、誰かがカップを磨いている。" },
-            { label: "湯まんじゅう屋", kind: "message", text: "蒸し器から白い湯気が上がっている。開店までもう少しらしい。" },
-            { label: "古道具屋", kind: "message", text: "入口の箱に、古いボタンや謎の部品が並んでいる。何に使うものかは分からないが、少しだけ気になる。" },
-            { label: "駅前へ戻る", kind: "back" }
-        ]
+        items: []
     }
 };
 

@@ -72,9 +72,21 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual({k: authored[k] for k in fields}, {k: scene[k] for k in fields})
                 self.assertTrue(D['validate_scene_data'](authored, objects)['ok'])
         self.assertEqual({key: len(scene['props']) for key, scene in self.node['scenes'].items()}, {
-            'station_plaza': 15, 'tomogushi_alley_map': 4, 'yumado_street_map': 1,
+            'station_plaza': 15, 'tomogushi_alley_map': 4, 'yumado_street_map': 0,
             'recreation_road_map': 4, 'leisure_center_map': 7, 'onsen_slope_map': 1,
         })
+
+    def test_street_sign_footprint_is_walkable(self):
+        street = self.node['scenes']['yumado_street_map']
+        self.assertNotIn('street_info', [t['id'] for t in street['triggers']])
+        for x in (11, 12):
+            for y in (10, 11):
+                def covers(r):
+                    return r['x'] <= x < r['x'] + r['w'] and r['y'] <= y < r['y'] + r['h']
+                self.assertTrue(any(map(covers, street['passableRects'])))
+                self.assertFalse(any(map(covers, street['blockedRects'])))
+                self.assertNotIn({'x': x, 'y': y}, street['blockedPoints'])
+        self.assertIn('town_update_history_sign', [t['id'] for t in self.node['scenes']['station_plaza']['triggers']])
 
     def test_shared_fixtures_exact_error_parity_and_purity(self):
         self.assertEqual(len(self.cases), len(self.node['results']))

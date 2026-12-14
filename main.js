@@ -1587,7 +1587,7 @@ var STATION_GUIDE_MAP_HOTSPOTS = [
     },
     {
         id: "yumado",
-        label: "大通り",
+        label: "湯窓通り",
         subLabel: "通り",
         kind: "place",
         target: "yumado_street_map",
@@ -1607,7 +1607,7 @@ var STATION_GUIDE_MAP_HOTSPOTS = [
         id: "station",
         label: "湯間庭駅",
         kind: "message",
-        text: "湯間庭駅。\n\nのんびりしたローカル線の小さな駅だ。\nここから、湯気と看板の町歩きが始まる。",
+        text: "湯間庭駅。\n\nのんびりしたローカル線の小さな駅。",
         rect: { left: 30.0, top: 74.0, width: 31.0, height: 26.0 }
     },
     {
@@ -1620,7 +1620,7 @@ var STATION_GUIDE_MAP_HOTSPOTS = [
     },
     {
         id: "onsen",
-        label: "温泉方面",
+        label: "湯けむり坂",
         subLabel: "町の奥へ",
         kind: "place",
         target: "onsen_slope_map",
@@ -2503,7 +2503,7 @@ function getStationGuideMapConfirmText(spot) {
     if (!spot) return "この場所へ移動しますか？";
 
     if (spot.kind === "message") {
-        return spot.text || "この場所は、まだ準備中です。";
+        return spot.text || "まだ準備中です。";
     }
 
     if (spot.kind === "close") {
@@ -2556,6 +2556,7 @@ function showStationGuideMapConfirm(spot) {
 
     if (body) {
         body.textContent = getStationGuideMapConfirmText(spot);
+        body.scrollTop = 0;
     }
 
     var actionLabel = getStationGuideMapConfirmActionLabel(spot);
@@ -7286,6 +7287,13 @@ function getDestinationMenuItems(dest) {
     return result;
 }
 
+// The menu and its reading pane use the same frame at these two stops.
+function townReaderClass(dest) {
+    if (dest.id === 'town_update_history') return ' town-reader town-records';
+    if (dest.id === 'town_feedback_box') return ' town-reader town-post';
+    return '';
+}
+
 window.renderDestinationMenu = function(dest) {
     if (!document.getElementById("destination-work-shelf-style")) {
         var style = document.createElement("style");
@@ -7378,7 +7386,7 @@ window.renderDestinationMenu = function(dest) {
         document.head.appendChild(style);
     }
 
-    var html = '<div class="rpg-window">';
+    var html = '<div class="rpg-window' + townReaderClass(dest) + '">';
 
     html += '<div class="rpg-window-header">';
     html += '<div class="rpg-title">' + dest.title + '</div>';
@@ -7409,14 +7417,6 @@ window.renderDestinationMenu = function(dest) {
     for (var i = 0; i < menuItems.length; i++) {
         var item = menuItems[i];
         if (!item) continue;
-
-        // 「これから増えるゲーム」は表示しない。
-        if (
-            item.label === "これから増えるゲーム" ||
-            item.label === "これから増える作品"
-        ) {
-            continue;
-        }
 
         if (item.kind === "back") {
             html +=
@@ -7494,12 +7494,15 @@ window.renderDestinationMenu = function(dest) {
 
 
 window.renderDestinationMessage = function(dest, title, text) {
-    var html = '<div class="rpg-window">';
+    var reader = townReaderClass(dest);
+    var html = '<div class="rpg-window' + reader + '">';
+    if (reader) html += '<div class="town-reader-text" tabindex="0">';
     html += '<div class="rpg-window-header">';
     html += '<div class="rpg-title">' + title + '</div>';
     html += '</div>';
 
     html += '<p class="rpg-description">' + formatText(text) + '</p>';
+    if (reader) html += '</div>';
 
     html += '<div class="rpg-menu-list" style="margin-top: 20px;">';
     html += '<button class="rpg-menu-item" onclick="returnDestinationMenu()">選択肢へ戻る</button>';

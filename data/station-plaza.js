@@ -61,7 +61,7 @@ var triggers = [
         "area": { "x": 0, "y": 6, "w": 8, "h": 3 },
         "type": "menu",
         "target": "shinpo_board",
-        "text": "広場の横長掲示板。noteの記事やお知らせを並べていく場所です。"
+        "text": "広場の掲示板。note記事やお知らせを並べていく場所です。"
     },
     {
         "id": "station_notice",
@@ -70,7 +70,7 @@ var triggers = [
         "area": { "x": 10, "y": 16, "w": 4, "h": 3 },
         "type": "inspect",
         "target": "",
-        "text": "湯間庭町。SukimaStockのゲームや、触って楽しむ小さな作品が暮らす町です。\n\n左は灯串横丁。下のレクリエーションロードを進むと、湯窓レジャーセンターがあります。右は湯窓通り、上は温泉方面へ。気になる場所へ寄り道を。"
+        "text": "湯間庭町へようこそ。ゲームやアプリを楽しむ小さな町です。\n\n左は灯串横丁。下のレクリエーションロードを進むと湯窓レジャーセンターへ。右は湯窓通り、上は温泉方面。"
     },
     {
         "id": "town_update_history_sign",
@@ -78,7 +78,7 @@ var triggers = [
         "actionLabel": "読む",
         "type": "menu",
         "target": "town_update_history",
-        "text": "町の更新記録が、新しい順に並んでいます。",
+        "text": "町の更新記録。",
         "area": { "x": 7, "y": 14, "w": 3, "h": 2 }
     },
     {
@@ -87,7 +87,7 @@ var triggers = [
         "actionLabel": "見る",
         "type": "menu",
         "target": "town_feedback_box",
-        "text": "町へのおたよりを入れられるようです。",
+        "text": "町へのおたよりをどうぞ。",
         "area": { "x": 10, "y": 2, "w": 2, "h": 4 }
     }
 ];
