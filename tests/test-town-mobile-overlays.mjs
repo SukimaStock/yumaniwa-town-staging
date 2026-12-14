@@ -118,7 +118,8 @@ async function checkUpdates(page) {
     await record.tap();
     assert.deepEqual(await frame(), fixed);
     assert.deepEqual(await page.locator('#scene-container .rpg-back').boundingBox(), back);
-    await page.getByRole('button', { name: '選択肢へ戻る' }).tap();
+    const label = await page.locator('html').getAttribute('lang') === 'en' ? 'Back to menu' : '選択肢へ戻る';
+    await page.locator('#scene-container').getByRole('button', { name: label }).tap();
     assert.equal(await number.textContent(), secondPage);
     assert.equal(await position(), before, 'detail return must restore the selected list position');
     await changePage('◀');
@@ -128,7 +129,7 @@ async function checkUpdates(page) {
 
 async function checkReturnTargets(page) {
     await town(page, 'shinpo_board');
-    const rackBack = page.locator('.shinpo-rack-back');
+    const rackBack = page.locator('#scene-container .shinpo-rack-back');
     assert.ok((await rackBack.boundingBox()).height >= 44, 'newspaper rack return height');
     await page.evaluate(() => openNoteReader({ title: 'Reader fixture', embedUrl: 'about:blank' }));
     const reader = page.locator('#work-player.visible[data-frame-mode="reader"]');
@@ -145,7 +146,7 @@ async function checkReturnTargets(page) {
 
 async function checkRackWithDeveloper(page) {
     const developer = page.locator('#btn-debug-toggle');
-    const back = page.locator('.shinpo-rack-back');
+    const back = page.locator('#scene-container .shinpo-rack-back');
     await town(page, null, true);
     await developer.waitFor({ state: 'visible' });
     await town(page, 'shinpo_board', true);

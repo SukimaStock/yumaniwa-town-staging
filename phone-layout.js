@@ -74,6 +74,7 @@
     }
 
     function clearPhoneLayout() {
+        if (!content.classList.contains("phone-layout-active")) return;
         content.classList.remove("phone-layout-active");
         frame.style.removeProperty("position");
         frame.style.removeProperty("inset");
@@ -123,7 +124,8 @@
                 inset = Math.max(0, Math.ceil(tabBottom + 4 - top));
             }
         }
-        content.style.marginTop = inset ? inset + "px" : "";
+        var margin = inset ? inset + "px" : "";
+        if (content.style.marginTop !== margin) content.style.marginTop = margin;
     }
 
     function applyPhoneLayout() {
@@ -137,24 +139,31 @@
         }
 
         var size = fitPhone(layout, content.clientWidth, content.clientHeight, collapsed);
-        content.classList.add("phone-layout-active");
-        frame.style.position = "relative";
-        frame.style.inset = "auto";
-        frame.style.width = size.width + "px";
-        frame.style.height = size.height + "px";
-        frame.style.maxWidth = "none";
-        frame.style.maxHeight = "none";
-        frame.style.flex = "0 0 auto";
-        frame.style.background = "#080a0d";
-        frame.style.boxShadow = "0 12px 32px rgba(0, 0, 0, 0.44)";
+        if (!content.classList.contains("phone-layout-active")) {
+            content.classList.add("phone-layout-active");
+            frame.style.position = "relative";
+            frame.style.inset = "auto";
+            frame.style.maxWidth = "none";
+            frame.style.maxHeight = "none";
+            frame.style.flex = "0 0 auto";
+            frame.style.background = "#080a0d";
+            frame.style.boxShadow = "0 12px 32px rgba(0, 0, 0, 0.44)";
+        }
+        if (frame.style.width !== size.width + "px") frame.style.width = size.width + "px";
+        if (frame.style.height !== size.height + "px") frame.style.height = size.height + "px";
     }
 
+    // ResizeObserver の通知中には余白を書き換えず、同じフレームの変更をまとめる。
+    var layoutFrame = null;
+    var controlsChanged = false;
     function requestLayoutUpdate() {
-        window.requestAnimationFrame(function () {
-            // main.js 側のレイアウト計算と、ResizeObserver の両方へ追従させる。
-            if (typeof window.updateWorkPlayerLayoutSize === "function") {
+        if (layoutFrame !== null) return;
+        layoutFrame = window.requestAnimationFrame(function () {
+            layoutFrame = null;
+            if (controlsChanged && typeof window.updateWorkPlayerLayoutSize === "function") {
                 window.updateWorkPlayerLayoutSize();
             }
+            controlsChanged = false;
             applyPhoneLayout();
         });
     }
@@ -168,6 +177,7 @@
         }
         controls.inert = nextHidden;
         peekTab.hidden = !nextHidden || playerLayer.dataset.mobileFrame === "immersive";
+        controlsChanged = true;
         requestLayoutUpdate();
     }
 
@@ -232,25 +242,17 @@
     var lastPlayerLayout = playerLayer.dataset.playerLayout || "";
 
     var playerObserver = new MutationObserver(function () {
-        window.requestAnimationFrame(function () {
-            var visible = playerLayer.classList.contains("visible");
-            var frameMode = playerLayer.dataset.frameMode || "";
-            var playerLayout = playerLayer.dataset.playerLayout || "";
-            var playerStateChanged = (
-                visible !== lastVisible ||
-                frameMode !== lastFrameMode ||
-                playerLayout !== lastPlayerLayout
-            );
-
+        var visible = playerLayer.classList.contains("visible");
+        var frameMode = playerLayer.dataset.frameMode || "";
+        var playerLayout = playerLayer.dataset.playerLayout || "";
+        if (visible !== lastVisible || frameMode !== lastFrameMode || playerLayout !== lastPlayerLayout) {
             lastVisible = visible;
             lastFrameMode = frameMode;
             lastPlayerLayout = playerLayout;
-
-            applyPhoneLayout();
-            if (playerStateChanged) {
-                resetForNewPlayerState();
-            }
-        });
+            resetForNewPlayerState();
+        } else {
+            requestLayoutUpdate();
+        }
     });
 
     playerObserver.observe(playerLayer, {
@@ -259,12 +261,7 @@
     });
 
     // iframeの読み込みが完了してローディングが消えた瞬間から、最初の表示時間を数える。
-    var loadingObserver = new MutationObserver(function () {
-        window.requestAnimationFrame(function () {
-            applyPhoneLayout();
-            resetForNewPlayerState();
-        });
-    });
+    var loadingObserver = new MutationObserver(resetForNewPlayerState);
 
     loadingObserver.observe(loading, {
         attributes: true,
@@ -272,9 +269,7 @@
     });
 
     if (typeof ResizeObserver !== "undefined") {
-        var resizeObserver = new ResizeObserver(function () {
-            applyPhoneLayout();
-        });
+        var resizeObserver = new ResizeObserver(requestLayoutUpdate);
         resizeObserver.observe(content);
     }
 
@@ -285,13 +280,11 @@
             lastSmallTouch = smallTouch;
             resetForNewPlayerState();
         }
-        applyPhoneLayout();
+        requestLayoutUpdate();
     });
 
     window.addEventListener("orientationchange", function () {
-        window.setTimeout(function () {
-            applyPhoneLayout();
-        }, 120);
+        window.setTimeout(requestLayoutUpdate, 120);
     });
 
     document.addEventListener("visibilitychange", function () {
@@ -303,10 +296,7 @@
         }
     });
 
-    window.requestAnimationFrame(function () {
-        applyPhoneLayout();
-        resetForNewPlayerState();
-    });
+    resetForNewPlayerState();
 
     /*
      * itch.io埋め込みの連続読み込みを抑える。

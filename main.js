@@ -85,8 +85,8 @@ var player = {
 var isMessageOpen = false;
 var pendingWarp = null;
 
-// 開発モードを戻すときは、この値だけ true にしてください。
-var DEV_MODE_ENABLED = true;
+// developer-access.js opts in on Staging or an explicit local preview.
+var DEV_MODE_ENABLED = false;
 var debugMode = false;
 var keys = {};
 var dpad = { up: false, down: false, left: false, right: false };
@@ -2358,12 +2358,7 @@ function openStationGuideMap() {
     prepareStationGuideMapOpening(layer);
 
     var params = new URLSearchParams(window.location.search || "");
-    var debugAllowed =
-        params.get("debugMap") === "1" &&
-        (
-            location.hostname.indexOf("yumaniwa-town-staging") !== -1 ||
-            location.search.indexOf("dev=1") !== -1
-        );
+    var debugAllowed = DEV_MODE_ENABLED && params.get("debugMap") === "1";
 
     layer.dataset.debugHotspots = debugAllowed ? "true" : "false";
 
@@ -2969,7 +2964,7 @@ window.onload = function() {
     // setupWorkPlayerEvents の後に呼ぶことで、戻るボタンや iframe の準備完了後に開ける。
     openInitialTownRouteFromUrl();
 
-    requestAnimationFrame(gameLoop);
+    startTownLoop();
 
     setTimeout(function() {
         updateCurrentArea();
@@ -2980,6 +2975,7 @@ window.onload = function() {
 };
 
 function resizeCanvas() {
+    townClock.forceDraw = true;
     applyTownPageFrameStyle();
     updateTownCameraZoomForViewport();
 
@@ -3875,6 +3871,7 @@ function setupInteractionHintButton() {
         }
     }
 
+    townPressResets.push(cancelPress);
     hint.addEventListener(
         "pointerdown",
         beginPress,
@@ -3993,19 +3990,7 @@ function setupEvents() {
         }
     );
 
-    window.addEventListener(
-        "blur",
-        clearDpadInput
-    );
-
-    document.addEventListener(
-        "visibilitychange",
-        function() {
-            if (document.hidden) {
-                clearDpadInput();
-            }
-        }
-    );
+    window.addEventListener("blur", releaseTownInput);
 
     function stopProp(e) {
         e.stopPropagation();
@@ -4350,6 +4335,7 @@ function setupMessageLayerEvents() {
     if (msgWin) {
         // The click following a hint tap can land on the newly opened dialog.
         var pressedInMessage = false;
+        townPressResets.push(function() { pressedInMessage = false; });
         msgWin.addEventListener('pointerdown', function() { pressedInMessage = true; });
         msgWin.addEventListener('pointercancel', function() { pressedInMessage = false; });
         msgWin.addEventListener('pointerleave', function(e) {
@@ -4398,7 +4384,8 @@ function closeTownEditor() {
     window.YUMANIWA_TOWN_INTERACTION.cancel();
     pendingWarp = null;
     document.getElementById('editor-panel').style.display = 'none';
-    document.getElementById('btn-debug-toggle').style.display = DEV_MODE_ENABLED ? 'block' : 'none';
+    var button = document.getElementById('btn-debug-toggle');
+    if (button) button.style.display = DEV_MODE_ENABLED ? 'block' : 'none';
     isEditMode = false; debugMode = false;
     document.getElementById('debug-info').style.display = 'none';
     editStep = 0; currentHoverTile = null;
@@ -6606,14 +6593,103 @@ function handleEditorTap(tx, ty) {
 // ==========================================
 // 6. メインループと更新・判定
 // ==========================================
-function gameLoop() {
-    update();
-    // Keep the live town behind translucent menus and both work fades.
-    // Only the opaque, fully open work layer hides every town pixel.
+// Keep movement, collisions and interaction timers in their original 60 Hz units.
+// The browser may deliver 30, 60 or 120 frames per second. Never replay a long stall.
+const TOWN_STEP_MS = 1000 / 60;
+const townClock = {
+    started: false, away: false, frame: null, last: null, remainder: 0,
+    sinceDraw: 0, lastActive: 0, forceDraw: true
+};
+
+const townPressResets = [];
+function releaseTownInput() {
+    keys = {};
+    clearDpadInput();
+    for (const reset of townPressResets) reset();
+}
+
+function pauseTownLoop() {
+    if (townClock.frame !== null) cancelAnimationFrame(townClock.frame);
+    townClock.frame = null;
+    townClock.last = null;
+    releaseTownInput();
+    window.YUMANIWA_TOWN_INTERACTION.cancel();
+    tapMarkerTimer = 0;
+    player.isMoving = false;
+    updatePlayerWalkAnimation(0);
+}
+
+function resumeTownLoop() {
+    if (!townClock.started || townClock.away || document.hidden || townClock.frame !== null) return;
+    townClock.last = null;
+    townClock.remainder = 0;
+    townClock.forceDraw = true;
+    townClock.frame = requestAnimationFrame(gameLoop);
+}
+
+function startTownLoop() {
+    if (townClock.started) return;
+    townClock.started = true;
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) pauseTownLoop();
+        else resumeTownLoop();
+    });
+    window.addEventListener('pagehide', function() {
+        townClock.away = true;
+        pauseTownLoop();
+    });
+    window.addEventListener('pageshow', function() {
+        townClock.away = false;
+        resumeTownLoop();
+    });
+    resumeTownLoop();
+}
+
+function townDrawInterval(now, moving) {
+    if (isEditMode || debugMode || isWorkPlayerOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return 1;
+    if (isStationGuideMapOpen || !isTownScene(currentScene)) return 5;
+    if (isMessageOpen) return 4;
+    if (moving || player.isMoving || tapMarkerTimer > 0 || window.townPixel?.focused()) {
+        townClock.lastActive = now;
+        return 1;
+    }
+    return now - townClock.lastActive < 3000 ? 2 : 3;
+}
+
+function gameLoop(now) {
+    townClock.frame = null;
+    if (document.hidden || townClock.away) return;
+
+    // Both work fades need a live town. The opaque work sleeps until close.
     const layer = isWorkPlayerOpen && document.getElementById('work-player');
-    if (!layer || layer.inert || !layer.classList.contains('visible') ||
-        !layer.getAnimations || layer.getAnimations().length) draw();
-    requestAnimationFrame(gameLoop);
+    if (layer && !layer.inert && layer.classList.contains('visible') &&
+        layer.getAnimations && !layer.getAnimations().length) {
+        player.isMoving = false;
+        updatePlayerWalkAnimation(0);
+        return;
+    }
+
+    if (townClock.last === null) townClock.lastActive = now;
+    const elapsed = Math.max(0, now - (townClock.last ?? now));
+    townClock.last = now;
+    townClock.remainder += Math.min(elapsed, 5 * TOWN_STEP_MS);
+    // Small tolerance for fractional and precision-reduced frame timestamps.
+    const steps = Math.floor((townClock.remainder + 0.5) / TOWN_STEP_MS);
+    townClock.remainder -= steps * TOWN_STEP_MS;
+    const moving = player.isMoving;
+    for (let i = 0; i < steps; i++) {
+        update();
+        if (!canControlTownPlayer()) break;
+    }
+
+    townClock.sinceDraw += steps;
+    const interval = townDrawInterval(now, moving);
+    if (townClock.forceDraw || townClock.sinceDraw >= interval) {
+        townClock.sinceDraw %= interval;
+        townClock.forceDraw = false;
+        draw();
+    }
+    townClock.frame = requestAnimationFrame(gameLoop);
 }
 
 function update() {
@@ -8168,6 +8244,7 @@ window.closeWorkPlayer = function() {
     const layer=document.getElementById('work-player');
     if(layer.inert)return;
     layer.inert=true;
+    resumeTownLoop();
     window.townPixel.dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
 };
 function finishWorkClose(){
@@ -8222,6 +8299,7 @@ function finishWorkClose(){
     }
 
     isWorkPlayerOpen = false;
+    resumeTownLoop();
     currentWorkId = null;
     currentFrameSourceUrl = "";
 
@@ -8379,6 +8457,7 @@ window.handleDestinationItem = function(destId, index) {
 // ==========================================
 // 8. 描画処理 (Canvas)
 // ==========================================
+var townOverlayDirty = true;
 function draw() {
     // Measure the input frame after switching map modes, including when
     // returning from the editor on a phone with the browser bars visible.
@@ -8387,8 +8466,19 @@ function draw() {
         edge.hidden = !edge.hidden;
         resizeCanvas();
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // In pixel districts the map is on its own surface. Only clear this
+    // transparent input canvas after feedback, editor or legacy rendering.
+    if (townOverlayDirty) ctx.clearRect(0, 0, canvas.width, canvas.height);
     var cam = getCamera();
+    var pixelMap = usesPixelMap();
+    townOverlayDirty = true;
+    if (pixelMap && !window.townPixel.focused()) {
+        if (window.townPixel.paintTown(cam)) {
+            townOverlayDirty = false;
+            return;
+        }
+        pixelMap = false; // district still loading, draw the fallback once
+    }
 
     ctx.save();
     // The backing canvas may be taller than the phone's input frame.
@@ -8397,7 +8487,7 @@ function draw() {
     ctx.translate(-cam.cameraX, -cam.cameraY);
 
     // Staging tools keep their live placement and draft layers.
-    if (!usesPixelMap() || !window.townPixel.paintTown(cam)) {
+    if (!pixelMap || !window.townPixel.paintTown(cam)) {
         // Never leave the last pixel district in the margins of a legacy scene.
         if (edge && !edge.hidden) edge.hidden = true;
         drawTownSceneBackground(cam);
