@@ -2115,3 +2115,55 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-post {
     padding-inline: 4px;
 }
 #station-guide-map-layer .station-guide-map-confirm-actions [data-action=cancel] { grid-column: 2; }
+
+/* Keep the switch reachable during the first station message, clear of the map and readers. */
+#town-language {
+    position:absolute;
+    z-index:95;
+    top:max(2px,env(safe-area-inset-top));
+    left:max(4px,env(safe-area-inset-left));
+    padding:0 9px;
+    height:44px;
+    border:0;
+    background:none;
+    color:#e4e2d1;
+    font:600 12px/1.2 system-ui,sans-serif;
+    letter-spacing:.05em;
+    cursor:pointer;
+    touch-action:manipulation;
+    isolation:isolate;
+}
+#town-language::before {
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:10px 2px;
+    background:#111b20c9;
+    border-radius:3px;
+}
+#town-language:focus-visible { outline:2px solid #ffedb5 }
+html[lang=ja] #town-language span:first-child,
+html[lang=en] #town-language span:last-child { color:#ffedb5; text-decoration:underline; text-underline-offset:3px }
+#game-container:has(#scene-container[style*="block"], #work-player.visible, #editor-panel[style*="block"]) #town-language,
+body:has(#station-guide-map-layer.visible) #town-language { display:none }
+html[lang=en] #town-screen #area-title-main { letter-spacing:.025em; white-space:pre-line }
+html[lang=en] :is(#speech,.rpg-window,.station-guide-map-confirm-card,.work-guide-line) {
+    word-break:normal;
+    overflow-wrap:break-word;
+    letter-spacing:normal;
+}
+html[lang=en] #station-guide-map-layer .station-guide-map-label {
+    width:max-content;
+    left:var(--target-x) !important;
+    top:var(--target-y) !important;
+    max-width:var(--target-width);
+    white-space:normal;
+    text-wrap:balance;
+}
+html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.2;font-size:clamp(11px,min(3.25vw,3.45vh),15px) }
+@media (max-width:390px) {
+    html[lang=en] #work-player:not([data-frame-mode="reader"]) #work-player-controls {
+        grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
+    }
+    html[lang=en] #work-player-title { font-size:12px; letter-spacing:0 }
+}

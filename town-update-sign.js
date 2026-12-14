@@ -110,6 +110,7 @@
         button.className = 'rpg-menu-item town-update-nav-arrow';
         button.textContent = direction === 'prev' ? '◀' : '▶';
         button.setAttribute('aria-label', direction === 'prev' ? '前のページ' : '次のページ');
+        window.TownLanguage?.render(button);
         button.addEventListener('click', function () {
             applyUpdatePage(targetPage, true);
         });

@@ -52,6 +52,7 @@
         button.textContent = "↻";
         button.title = "ゲームを再読み込み";
         button.setAttribute("aria-label", "ゲームを再読み込み");
+        window.TownLanguage?.render(button);
         button.addEventListener("click", retryCurrentWork);
 
         controls.insertBefore(button, sourceButton || null);
@@ -103,6 +104,7 @@
         retryButton.textContent = "↻";
         retryButton.title = "ゲームを再読み込み";
         retryButton.setAttribute("aria-label", "ゲームを再読み込み");
+        window.TownLanguage?.render(retryButton);
     }
 
     function updateButtonVisibility() {
@@ -121,6 +123,7 @@
 
         if (label && loadingLabel) {
             loadingLabel.textContent = label;
+            window.TownLanguage?.render(loadingLabel);
         }
 
         playerLayer.classList.add("is-loading");
@@ -172,6 +175,7 @@
         retryButton.classList.add("is-retrying");
         retryButton.title = "ゲームを再読み込みしています";
         retryButton.setAttribute("aria-label", "ゲームを再読み込みしています");
+        window.TownLanguage?.render(retryButton);
 
         showTownLoading("仕込み場を開けています…");
         frame.src = "about:blank";

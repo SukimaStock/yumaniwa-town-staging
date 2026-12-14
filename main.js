@@ -1770,12 +1770,14 @@ function setupStationGuideMapLoadingLayer(layer) {
     }
 
     layer.appendChild(loading);
+    window.TownLanguage?.render(loading);
 }
 
 function setStationGuideMapLoadingLabel(text) {
     var label = document.getElementById("station-guide-map-loading-label");
     if (label) {
         label.textContent = text || "地図を広げています…";
+        window.TownLanguage?.render(label);
     }
 }
 
@@ -1953,6 +1955,7 @@ function showTownLoading(label) {
 
     if (labelEl) {
         labelEl.textContent = label || TOWN_ARRIVAL_TEXT;
+        window.TownLanguage?.render(labelEl);
     }
 
     if (townArrivalLoadingHideTimer) {
@@ -2241,6 +2244,10 @@ function appendStationGuideMapLabels(layer) {
         badge.className = "station-guide-map-label";
         badge.style.left = spot.badge.left + "%";
         badge.style.top = spot.badge.top + "%";
+        // English labels can wrap to two lines. Center them inside their tap targets.
+        badge.style.setProperty('--target-x', (spot.rect.left + spot.rect.width / 2) + '%');
+        badge.style.setProperty('--target-y', (spot.rect.top + spot.rect.height / 2) + '%');
+        badge.style.setProperty('--target-width', spot.rect.width + '%');
 
         var mainLabel = document.createElement("span");
         mainLabel.className = "station-guide-map-label-main";
@@ -2334,6 +2341,7 @@ function getOrCreateStationGuideMapLayer() {
     }
 
     appendStationGuideMapLabels(layer);
+    window.TownLanguage?.render(layer);
     return layer;
 }
 
@@ -2585,6 +2593,7 @@ function showStationGuideMapConfirm(spot) {
         layer.classList.add("confirming");
     }
 
+    window.TownLanguage?.render(panel);
     panel.classList.add("visible");
     panel.setAttribute("aria-hidden", "false");
 
@@ -6926,6 +6935,10 @@ function updateInteractionHint() {
         var labelEl = document.getElementById("interaction-label");
         var actionEl = document.getElementById("interaction-action");
 
+        if (window.TownLanguage) {
+            label = window.TownLanguage.text(label);
+            actionLabel = window.TownLanguage.text(actionLabel);
+        }
         if (labelEl) labelEl.innerText = label;
         if (actionEl) actionEl.innerText = actionLabel;
 
@@ -6933,7 +6946,7 @@ function updateInteractionHint() {
         hintEl.setAttribute("aria-hidden", "false");
         hintEl.setAttribute(
             "aria-label",
-            label ? label + "を" + actionLabel : actionLabel
+            !label ? actionLabel : document.documentElement?.lang === "en" ? actionLabel + ": " + label : label + "を" + actionLabel
         );
 
         refreshInteractionHintTextLayout(hintEl);
@@ -7028,6 +7041,7 @@ function showMessage(text) {
     const speech=document.getElementById('speech');
     if(isMessageOpen)window.townPixel?.dissolve(speech,true,195);
     speech.innerHTML=msg;
+    window.TownLanguage?.render(speech);
     msgWin.inert=false;
     msgWin.style.display='block';
     speech.scrollTop=0;
@@ -7125,6 +7139,7 @@ function prepareSceneUiForChange() {
     var btnAction = document.getElementById('btn-action');
     if (btnAction) {
         btnAction.innerText = "調べる";
+        window.TownLanguage?.render(btnAction);
     }
 
     return sceneContainer;
@@ -7234,6 +7249,7 @@ window.renderDestination = function() {
         sceneContainer.innerHTML = html;
         sceneContainer.style.display = 'block';
     }
+    window.TownLanguage?.render(sceneContainer);
 
     if (
         destinationViewMode === "work_guide" &&
@@ -7949,6 +7965,7 @@ window.openNoteReader = function(article) {
 
     if (returnLabel) {
         returnLabel.innerText = "湯間庭新報";
+        document.getElementById("btn-close-work")?.setAttribute("aria-label", "湯間庭新報へ戻る");
     }
 
     if (sourceButton) {
@@ -7957,6 +7974,7 @@ window.openNoteReader = function(article) {
     }
 
     setWorkPlayerLoading(true, "今日の紙面を開いています…");
+    window.TownLanguage?.render(playerLayer);
     frame.src = embedUrl;
 
     playerLayer.classList.add("visible");
@@ -7979,6 +7997,7 @@ function setWorkPlayerLoading(isLoading, label) {
 
     if (loadingLabel && label) {
         loadingLabel.innerText = label;
+        window.TownLanguage?.render(loadingLabel);
     }
 
     loading.classList.toggle("visible", !!isLoading);
@@ -8110,6 +8129,7 @@ window.openWorkPlayer = function(work) {
     }
 
     setWorkPlayerLoading(true, getWorkOpeningLabel(work));
+    window.TownLanguage?.render(playerLayer);
     frame.src = source;
 
     playerLayer.classList.add("visible");

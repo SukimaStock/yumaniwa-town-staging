@@ -566,7 +566,7 @@ function touchTown(tile){
  if(!canControlTownPlayer()){clearFocus();return}
  focusSpot={scene:currentScene,u,v,state,msg,time:performance.now()};
  const label=document.getElementById('response');if(msg){
-  label.textContent=msg;label.dataset.kind=state;label.hidden=false;dissolve(label,true,175)
+  label.textContent=msg;window.TownLanguage?.render(label);label.dataset.kind=state;label.hidden=false;dissolve(label,true,175)
  }else if(!label.hidden)dissolve(label,false,165,()=>{label.hidden=true});
 }
 function clearFocus(){
@@ -624,7 +624,8 @@ function setDistrict(id,force=false){
  banner.dataset.symbol=kind;
  const seal=document.getElementById('seal');if(seal.dataset.ward!==id){seal.replaceChildren(emblem(kind));seal.dataset.ward=id}
  document.getElementById('area-title-main').textContent=kind==='road'?'湯間庭\nレクリエーションロード':title;
- document.getElementById('area-title-sub').textContent=sub
+ document.getElementById('area-title-sub').textContent=sub;
+ window.TownLanguage?.render(tab);window.TownLanguage?.render(banner)
 }
 
 

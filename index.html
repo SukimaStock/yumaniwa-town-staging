@@ -30,7 +30,7 @@
 <meta content="湯間庭町の案内板のそばに立つ人物" name="twitter:image:alt"/>
 <title>湯間庭町｜小さなブラウザゲームと触れる作品｜SukimaStock</title>
 <script src="./work-install-meta.js?rev=auto-9281b303"></script>
-<link href="./style.css?rev=auto-4674cf15" rel="stylesheet"/>
+<link href="./style.css?rev=auto-4e72d1c3" rel="stylesheet"/>
 <link href="./layout-fix.css?v=mobile-viewport-20261122" rel="stylesheet"/>
 <link href="./work-guide-terminal.css?rev=auto-0a009545" rel="stylesheet"/>
 <style>
@@ -64,7 +64,7 @@
 
 
 
-<!-- 固定ゲーム画面: canvas・町UI・セリフ・操作UIはこの中で管理する --><div aria-label="湯間庭町の画面" id="town-screen"><canvas aria-label="湯間庭町" id="game-canvas"></canvas><div id="ui-layer">
+<!-- 固定ゲーム画面: canvas・町UI・セリフ・操作UIはこの中で管理する --><div aria-label="湯間庭町の画面" id="town-screen"><canvas aria-label="湯間庭町" id="game-canvas"></canvas><button type="button" id="town-language" hidden><span>JP</span><span aria-hidden="true"> / </span><span>EN</span></button><div id="ui-layer">
 <div id="scene-name">駅前広場</div>
 <div id="debug-info" style="display:none;" data-nosnippet>
 <div id="coord-display">現在座標: (-, -)</div>
@@ -560,6 +560,8 @@
     }
 })();
 </script>
+<script src="./town-english.js?rev=auto-13d74f43"></script>
+<script src="./town-language.js?rev=auto-9ec38f95"></script>
 <script src="./data/world-objects.js?rev=auto-b7f5a72d"></script>
 <script src="./data/station-plaza.js?rev=auto-9797f53e"></script>
 <script>document.write('<script src="./data/notes.js?rev=' + Date.now() + '"><\/script>');</script>
@@ -575,11 +577,11 @@
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=night-readability-20261129"></script>
-<script src="./main.js?rev=auto-2c8dd363"></script>
+<script src="./main.js?rev=auto-dc661297"></script>
 <script src="./developer-access.js?rev=auto-c7efac13"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
 <script src="./data/station-plaza-props.js?rev=noon-contact-1"></script>
-<script src="./town-update-sign.js?rev=auto-13507b4b"></script>
+<script src="./town-update-sign.js?rev=auto-e496b807"></script>
 <script src="./town-prop-preload.js?rev=auto-05a085f3"></script>
 <script src="./town-interaction-flow.js?rev=auto-e9fe6301"></script>
 <script src="./town-memory.js?rev=auto-de9ef49f"></script>
@@ -591,11 +593,11 @@
 <script src="./dotweather-peek-on-tap.js?rev=auto-178293d2"></script>
 <script src="./town-analytics.js?rev=20261001-guide-source"></script>
 <script src="./share-bridge.js?v=20261003-image-save"></script>
-<script src="./work-ready.js?v=20261001-launch-retry"></script>
+<script src="./work-ready.js?rev=auto-4a1a6f91"></script>
 <script src="./tools/map-factory/zip.js?rev=creation-v1"></script>
 <script src="./town-creation-draft.js?rev=auto-2f903db5"></script>
 <script src="./town-creation-draft-ui.js?rev=auto-a5754c4a"></script>
 <script src="./town-editor-safe-export.js?rev=auto-17c6bfa4"></script>
-<script src="./town-pixel.js?rev=auto-b21ddbb4"></script>
+<script src="./town-pixel.js?rev=auto-ab9dd88c"></script>
 </body>
 </html>
