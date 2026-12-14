@@ -505,8 +505,8 @@ function detailEdge(x,y,u,v){
  const a=Math.min(y,v)*24+Math.min(x,u);
  return !links[a]?.[x===u?'down':'right']
 }
-// A player may release a direction between tile centres, alongside a narrow object.
-// Only replace that first leg if the direct step intersects one of the new footprints.
+// Mirror the tap mover's axis-by-axis sliding from the actual foot position.
+// A clear destination is insufficient when a prop interrupts the first step.
 function firstLeg(x,y){
  let a=player.x,b=player.y;
  const endX=x*16,endY=y*16-5;
@@ -514,8 +514,10 @@ function firstLeg(x,y){
   const dx=endX-a,dy=endY-b,len=Math.hypot(dx,dy);
   if(len<player.speed)return !checkCollision(endX,endY);
   const mx=dx/len*player.speed,my=dy/len*player.speed;
+  const oldX=a,oldY=b;
   if(!checkCollision(a+mx,b))a+=mx;
   if(!checkCollision(a,b+my))b+=my
+  if(a===oldX&&b===oldY)return false;
  }
  return false
 }
@@ -527,25 +529,36 @@ function pixelPath(startX,startY,goalX,goalY){
  if(result&&(!result.length||firstLeg(result[0].x,result[0].y)))return result;
  if(isWalkableTile(startX,startY)&&result&&firstLeg(startX,startY))return [{x:startX,y:startY},...result];
  if(!result&&isWalkableTile(startX,startY))return null;
- let best=null;
- for(let [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
-  const x=startX+dx,y=startY+dy;
-  if(!isWalkableTile(x,y)||!firstLeg(x,y))continue;
-  const tail=tileRoute(x,y,goalX,goalY);
-  if(tail&&(!best||tail.length+1<best.length))best=[{x,y},...tail]
+ // Along a flower bed or between pots, even adjacent tile centres may be
+ // blocked. Rejoin the grid via the nearest ring we can actually walk to.
+ // The first waypoint is walked normally, never snapped or teleported.
+ for(let radius=1;radius<=4;radius++){
+  let best=null;
+  for(let dx=-radius;dx<=radius;dx++){
+   const dy=radius-Math.abs(dx),x=startX+dx;
+   for(const y of dy?[startY-dy,startY+dy]:[startY]){
+    if(!isWalkableTile(x,y)||!firstLeg(x,y))continue;
+    const tail=tileRoute(x,y,goalX,goalY);
+    if(tail&&(!best||tail.length+1<best.length))best=[{x,y},...tail];
+   }
+  }
+  if(best)return best;
  }
- return best
+ return null
 }
 
 
 // feedback
 const pointsOfInterest={sign:'town_update_history_sign',spirit:'station_ghost_npc_trigger',board:'shinpo_board_trigger',map:'tourist_map',station:'station_notice',post:'town_feedback_box_trigger',cola:'midnight_cola_booth',grill:'yakitori_wars_booth',cafe:'junkissa_dive_booth',curry:'rojiura_masala_booth',cart:'alley_oden_work',rope:'onsen_notice',desk:'leisure_counter',shelf:'leisure_pickup',clock:'leisure_work_steamclock',weather:'leisure_work_dotweather',coffee:'leisure_work_coffee_factory',calendar:'leisure_work_diorama_calendar',guide:'leisure_catalog'};
 let focusSpot=null;
-function touchTown(tile){
+function touchTown(tile,{objectsOnly=false}={}){
  if(!canControlTownPlayer())return;
  const {x,y,worldX:u,worldY:v}=tile,flow=YUMANIWA_TOWN_INTERACTION;
  const art=document.getElementById('artwork').contentWindow;
- if(!art.inspectPainting||!art.picture||!art.showingDistrict?.(currentScene))return flow.requestTap(x,y);
+ if(!art.inspectPainting||!art.picture||!art.showingDistrict?.(currentScene)){
+  if(!objectsOnly)return flow.requestTap(x,y);
+  return;
+ }
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
  if(currentScene==='yumado_street_map'){
   const door=doorTriggers.find(t=>kind==='yumado-'+t.door.key||(Math.abs(u-t.door.cx)<=12&&v>=92&&v<=128));
@@ -553,7 +566,8 @@ function touchTown(tile){
  }
  const id=pointsOfInterest[kind];
  const t=triggers.find(a=>a.id===id);
- const edge=flow.edgeAt(x,y);
+ if(objectsOnly&&!t)return;
+ const edge=!t&&flow.edgeAt(x,y);
  const obstacle=soles.find(q=>u>=q.x&&u<q.r&&v>=q.y-4&&v<q.b);
  let state='walk',msg='',ok=true;
  tapMarkerTimer=0;
@@ -1487,10 +1501,15 @@ document.getElementById("artwork").srcdoc=[
 "  }",
 "}",
 "",
-"function chimes(){",
-"  let i=0;",
-"  for(const [x,y,c] of beds){",
-"    if(i===0||i===2){i++;continue}",
+"// Sort the moving parts with the traveller at the depth of each support.",
+"// Sway and tap animations change the drawing, never the sorting key.",
+"const hanging={",
+"  // Lots 0 and 2 now house the tourist desk and distillery.",
+"  street:beds.flatMap(([x,y],i)=>i===0||i===2?[]:[{x,y,foot:y+46,order:i,draw:()=>chime(i)}]),",
+"  alley:[{foot:344,order:0,draw:alleyLanterns}]",
+"};",
+"function chime(i){",
+"    const [x,y,c]=beds[i];",
 "    const p=pulse('bell'+i);",
 "    const s=opts.still?0:round(breeze(x+y)*2+p*4*sin(since()*15));",
 "    const X=x+s,Y=y+26;",
@@ -1500,14 +1519,12 @@ document.getElementById("artwork").srcdoc=[
 "    L(w,X,Y+5,X+s,Y+10,'#54412a');",
 "    L(w,X+s,Y+10,X+2*s,Y+18,C(['#f9d98c','#e2eac6','#d94f3e'][c]),3);",
 "    glow(w,X,Y,9,9,p*.25);",
-"    if(!opts.still&&E.dusk<.55&&(i===0||i===5)){",
+"    if(!opts.still&&E.dusk<.55&&i===5){",
 "      const h=phase()*.65+i*2.7,U=x+22*sin(h*.52),V=y+32+16*cos(h*.79),flap=1+round(1+sin(h*16));",
 "      R(w,U,V+2,1,3,'#392e22');R(w,U-flap,V,flap,3,'#fbeb9b');R(w,U+1,V,flap,3,'#fff2b0');",
 "    }",
-"    i++;",
-"  }",
 "}",
-"function alleyExtras(){",
+"function alleyLanterns(){",
 "  const t=phase();",
 "  for(let i=1;i<=6;i++){",
 "    const x=51+40*i,y=306+round(9*sin(i*PI/7));",
@@ -1515,8 +1532,6 @@ document.getElementById("artwork").srcdoc=[
 "    const k=pulse('lantern'+i),s=round(breeze(x)+k*sin(t*14)*4);",
 "    L(w,x,y,x+s,y+7,wood[1]);lantern(x+s,y+11,6,max(k,glowOn()));",
 "  }",
-"  // A ginger cat at the cart. Breathing, ears and tail are separate poses.",
-"  curledTabby(t,pulse('cat',2.5));",
 "}",
 "function curledTabby(t,k){",
 "  const fur=['#261c27','#553035','#803c2d','#b55a31','#dd793b','#ef9845','#ffbd67','#f9d696','#fff0bd','#e88776','#a45040','#766044'].map(C);",
@@ -1578,8 +1593,7 @@ document.getElementById("artwork").srcdoc=[
 "  if(!opts.extra)return;",
 "  if(E.zone==='road')stream();",
 "  if(E.zone==='slope')springs();",
-"  if(E.zone==='street')chimes();",
-"  if(E.zone==='alley')alleyExtras();",
+"  if(E.zone==='alley')curledTabby(phase(),pulse('cat',2.5));",
 "}",
 "function above(){",
 "  if(!opts.extra||E.zone!=='hall'||!opts.lit)return;",
@@ -1598,9 +1612,7 @@ document.getElementById("artwork").srcdoc=[
 "    for(const {x:X,y:Y} of lamps)if(hypot(X-x,Y-13-y)<15)return hit('lamp'+X,x,y,'石灯籠');",
 "    for(const [X,Y,r,h] of pools)if(hypot((X-x)/r,(Y-y)/h)<1.05)return hit('pool'+X,x,y,'湯けむり坂の湧き湯');",
 "  }",
-"  if(E.zone==='street')for(let i=0;i<beds.length;i++){",
-"    if(i===0||i===2)continue;",
-"    const [X,Y,c]=beds[i];",
+"  if(E.zone==='street')for(const {x:X,y:Y,order:i} of hanging.street){",
 "    if(hypot(X-x,Y+31-y)<24){",
 "      if(!opts.still)for(let j=0;j<5;j++)leaf(X-16+rn(18),Y+20,shades);",
 "      return hit('bell'+i,X,Y,'風鈴');",
@@ -1609,7 +1621,7 @@ document.getElementById("artwork").srcdoc=[
 "  if(E.zone==='road'&&x>bank(y)-2&&x<bank(y)+70&&(y<169||y>216))return hit('water',x,y,'橋の下を流れる水路');",
 "  return false;",
 "}",
-"return {types,on,reset,build,lighting,detail,below,above,touch,paintStoneLanterns};",
+"return {types,on,reset,build,lighting,detail,below,above,touch,paintStoneLanterns,beds,lamps,hanging};",
 "};",
 "",
 "</script>",
@@ -2020,7 +2032,10 @@ document.getElementById("artwork").srcdoc=[
 "    if(p.kind==='station')glow(floorLit,p.x+64,p.y+121,58,16,p.power*.58);",
 "  }",
 "  if(zone!==\"station\")scenes.lighting(floorLit);",
-"  actors.length=0;actors.push(...scene,player);if(zone==='station')actors.push({isSpirit:true,order:99,foot:159});dirty=false;",
+"  actors.length=0;actors.push(...scene,player);",
+"  if(zone==='station')actors.push({isSpirit:true,order:99,foot:159});",
+"  if(opts.extra&&!opts.compare&&scenes.hanging[zone])actors.push(...scenes.hanging[zone]);",
+"  dirty=false;",
 "}",
 "",
 "// Integer scanlines for light, including the light touching the paving.",
@@ -2263,20 +2278,24 @@ document.getElementById("artwork").srcdoc=[
 "  }",
 "  world.restore();",
 "}",
-"// The alley crates and pots are baked into the ground atlas. Capture only",
-"// their opaque pixels, not the shadows, before lighting changes their colours.",
-"function groundSilhouettes(key,rgb){",
-"  if(key!=='alley'&&key!=='hall')return [];",
+"// Inverse masks for solid details baked into the atlas. Clip the traveller",
+"// instead of repainting the floor, preserving light and animated details.",
+"function groundSilhouettes(key,{decorated:rgb,moonMask}){",
 "  const leaves=new Set([0x192835,0x1a3b39,0x255447,0x326d50,0x478754,0x62a35c,0x87bc69]);",
 "  const glass=new Set([0x211827,0xf7c972,0xd77944,0xde5e3b,0xb84333,0x244039,0x71a08a,0x9cccb0,0x2d252c,0x36705f,0x4a2828]);",
 "  const result=[];",
 "  function add(cx,foot,radius,height,opaque){",
 "    const mask=new Path2D();",
+"    mask.rect(0,0,W,W);",
 "    for(let y=foot-height;y<=foot;y++){",
+"      let start=null;",
 "      for(let x=cx-radius;x<=cx+radius;x++){",
 "        const i=(y*W+x)*3,c=(rgb[i]<<16)|(rgb[i+1]<<8)|rgb[i+2];",
-"        if(opaque(x-cx,y-foot,c))mask.rect(x,y,1,1);",
+"        if(opaque(x-cx,y-foot,c,moonMask[i/3]===255)){",
+"          if(start===null)start=x;",
+"        }else if(start!==null){mask.rect(start,y,x-start,1);start=null}",
 "      }",
+"      if(start!==null)mask.rect(start,y,cx+radius+1-start,1);",
 "    }",
 "    result.push({cx,foot,radius,height,mask});",
 "  }",
@@ -2287,22 +2306,45 @@ document.getElementById("artwork").srcdoc=[
 "    for(const [x,y] of [[59,153],[321,152],[57,311],[291,313]]){",
 "      add(x,y,8,18,(dx,dy,c)=>dy<-9?leaves.has(c):abs(dx)<=(dy<-5?5:dy<-1?4:3));",
 "    }",
-"  }else{",
+"  }else if(key==='hall'){",
 "    for(const x of [45,106,267,331]){",
 "      add(x,327,13,22,(dx,dy,c)=>dy<-11?leaves.has(c):abs(dx)<=(dy<-7?8:dy<-4?7:dy<-1?6:5));",
 "    }",
+"  }else if(key==='street'){",
+"    // Only full-coverage ink in these bands. Keep stepping stones, turf,",
+"    // shadows and both entrance paths below the traveller.",
+"    for(const [x,y] of scenes.beds){",
+"      add(x,y+10,39,11,(_dx,_dy,_c,solid)=>solid);",
+"      add(x,y+72,39,19,(dx,dy,_c,solid)=>solid&&(dy>=-16||abs(dx)>14));",
+"    }",
+"    for(const {x,y,foot} of scenes.hanging.street){",
+"      add(x,foot,35,foot-y-12,(dx,dy,_c,solid)=>solid&&(abs(dx)>22||foot+dy<=y+19));",
+"    }",
+"  }else if(key==='slope'){",
+"    for(const {x,y,design:{rows},dir} of scenes.lamps){",
+"      add(x,y,10,rows.length-1,(dx,dy)=>{",
+"        const row=rows[rows.length-1+dy],ink=row[(row.length>>1)+dx*dir];",
+"        return ink&&ink!=='.';",
+"      });",
+"    }",
+"  }else if(key==='road'){",
+"    // Seven capped posts and the two bars of each rail. Leave the gaps open.",
+"    for(const foot of [178,216])add(317,foot,51,13,(dx,dy)=>{",
+"      const distance=abs((dx+51)%16-3);",
+"      if(dy<=-11)return distance<=dy+14;",
+"      if(dy===-10)return true;",
+"      return distance<=2||(abs(dx)<51&&dy<=-3&&dy!==-5);",
+"    });",
 "  }",
 "  return result;",
 "}",
 "function hero(){",
-"  parent.paintActor(world);",
-"  // Restore the already lit front pixels before nearer actors are drawn.",
-"  if(opts.compare||!opts.extra)return;",
-"  for(const p of current.silhouettes||[]){",
+"  world.save();",
+"  if(opts.extra&&!opts.compare)for(const p of current.silhouettes){",
 "    if(player.foot>=p.foot||player.foot<p.foot-p.height||abs(player.x-p.cx)>p.radius+16)continue;",
-"    world.save();world.clip(p.mask);",
-"    world.drawImage(floorLit.canvas,0,0);world.restore();",
+"    world.clip(p.mask,'evenodd');",
 "  }",
+"  parent.paintActor(world);world.restore();",
 "}",
 "function render(){",
 "  if(dirty||(!opts.play?lastTone!==floor(clock):abs(lastTone-clock)>=5))prepare();",
@@ -2323,6 +2365,7 @@ document.getElementById("artwork").srcdoc=[
 "  actors.sort((a,b)=>a.foot-b.foot||(a===player?1:b===player?-1:a.order-b.order));",
 "  for(const a of actors){",
 "    if(a===player)hero();else if(a.isSpirit)parent.paintSpirit(world);",
+"    else if(a.draw)a.draw();",
 "    else if(a.kind!=='tree'||!opts.compare){if(a.screen){world.save();world.clip(a.screen.path,'evenodd');prop(a);world.restore()}else prop(a)}",
 "  }",
 "  if(opts.extra&&!opts.compare){",
@@ -2457,13 +2500,15 @@ document.getElementById("artwork").srcdoc=[
 "    if(key==='slope')scenes.paintStoneLanterns(cache);",
 "    const props=data.props.map(unpack);",
 "    for(const r of data.masks)editRegistry.set(r.id,{...r,originalPixels:bytes(r.data)});",
-"    const entry={cache,props,silhouettes:groundSilhouettes(key,cache.decorated),art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]};",
+"    let entry={cache,props,art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]};",
 "    // Publish only complete records. A late decode never changes the active zone.",
 "    if(key==='street'){",
 "      const lots={street:entry};",
 "      parent.installYumadoLots(lots,editorArt);",
-"      records.street=lots.street;",
-"    }else records[key]=entry;",
+"      entry=lots.street;",
+"    }",
+"    entry.silhouettes=groundSilhouettes(key,entry.cache);",
+"    records[key]=entry;",
 "    return true;",
 "  }",
 "  function load(key){",

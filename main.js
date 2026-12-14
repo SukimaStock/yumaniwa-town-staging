@@ -4082,6 +4082,16 @@ function setupEvents() {
     bindDpadButton("btn-left", "left");
     bindDpadButton("btn-right", "right");
 
+    // Keep the four direction buttons exclusive. In the transparent gaps
+    // and outer thumb rest, allow a direct hit on an exhibit, never a walk.
+    const pad = document.getElementById("dpad");
+    pad.addEventListener("pointerdown", function(e) {
+        if (e.target !== pad || !usesPixelMap() || !canControlTownPlayer()) return;
+        e.preventDefault();
+        const tile = getPointerTile(e);
+        if (tile) window.townPixel.touchTown(tile, { objectsOnly: true });
+    }, { passive: false });
+
     var actionButton =
         document.getElementById("btn-action");
 
