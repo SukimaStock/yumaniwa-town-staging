@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "715e613094dfce9827b1de66af5a2b4b92623af019f3e5cc598ef333d286a723",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-frame-budget-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の待機描画を抑え、更新周期と復帰・入力・作品のサイズ調整を安定させる。公開設定と回帰テストを保護",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "975b0633590294836e3be8adda50df914667f2ec",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "phone-layout.js",
+      "developer-access.js",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "index.html",
+      "phone-layout.js",
+      "developer-access.js",
+      "tests/test-town-lighting.cjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-frame-budget.cjs",
+      "tests/test-town-release-surface.cjs",
+      ".change-plans/town-frame-budget-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Bounded fixed steps, adaptive canvas cadence and page lifecycle. Coalesce layout writes. Restore tests and verify the developer gate, release-only settings and revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Measure mobile idle, movement and overlays, verify page resume, production preview and work return."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep 60 Hz movement semantics and collision steps, no hidden catch-up. Keep editor access on staging and local preview. No appearance, storage or game content changes."
+    ],
+    "alternativesRejected": [
+      "No global low frame cap, no large movement jumps, no production writes."
+    ],
+    "boundaryCases": [
+      "30/60/120 Hz, very long gaps, map exits, touch and keyboard, hidden on load, page cache, work fades, rotation, production with dev query."
+    ],
+    "testPlan": [
+      "Clock tests, town browser and VM regressions, simulated production gate, scope/risk/impact/static and Staging verification."
+    ],
+    "problem": "Idle canvas redraws at display rate, movement scales with refresh, stale input, resize observer writes and outdated test fixtures.",
+    "currentContract": "Each update advances one movement tick. Live background stays behind menus and work fades. Staging has development access, production disables it.",
+    "whyExistingIsInsufficient": "Tying each tick to a display frame burns idle time and changes movement on different displays.",
+    "design": "Keep the 60Hz update contract using elapsed time. Schedule draws separately. Reset timing and input when interrupted. Consolidate phone observer callbacks. Check production surface independently.",
+    "migration": "No data migration. Refresh changed asset hashes.",
+    "compatibility": "Preserve artwork, timing at 60 Hz, editor and saved data.",
+    "rollback": "Revert the staging PR with cache revisions.",
+    "promotionRisk": "Keep noindex and authoring tools on Staging only. Verify separate production candidate before publishing.",
+    "ownerDecisions": [
+      "Author requests Staging implementation of final audit P0/P1. No production publication."
+    ]
+  }
+}
