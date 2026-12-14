@@ -69,6 +69,7 @@
         var dy = target.y * TILE_SIZE + TILE_SIZE / 2 - (hitbox.y + hitbox.h / 2);
         var dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < player.speed) {
+            if(checkCollision(player.x+dx,player.y+dy)){cancel();return false}
             player.x += dx; player.y += dy;
             request.pathIndex++;
             completeIfArrived();
@@ -90,6 +91,10 @@
         if (!trigger || trigger.enabled === false || !isPlayerNearTrigger(trigger)) return false;
         var sceneId = currentScene;
         faceTrigger(trigger);
+        if(sceneId==='leisure_center_map'){
+            const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===id);
+            document.getElementById('artwork')?.contentWindow.wakeDisplay?.(kind);
+        }
         var payload = trigger;
         if (trigger.id === 'station_ghost_npc_trigger' && window.YUMANIWA_GHOST_NPC) {
             payload = window.YUMANIWA_GHOST_NPC.prepareActivation(trigger);
@@ -373,7 +378,7 @@
 
                 if (!best || score < best.score) {
                     best = {
-                        side: warp.side,
+                        target:warp.target,side: warp.side,
                         tile: { x: goalX, y: goalY },
                         score: score
                     };
@@ -432,9 +437,10 @@
 
     window.YUMANIWA_TOWN_INTERACTION = {
         requestGroundMove: requestGroundMove, requestTrigger: requestTrigger,
-        requestEdgeWarp: requestEdgeWarp, requestTap: requestTap,
+        requestEdgeWarp: requestEdgeWarp, requestTap: requestTap,edgeAt:getEdgeWarpTapCandidate,
         update: update, cancel: cancel, activateTrigger: activateTrigger, handleAction: handleAction,
         isMoving: function () { return !!request && request.pathIndex < request.path.length; },
         getRequest: function () { return request ? JSON.parse(JSON.stringify(request)) : null; }
     };
 })();
+

@@ -2325,6 +2325,7 @@ function openStationGuideMap() {
     if (!layer) return;
 
     isStationGuideMapOpen = true;
+    void layer.offsetWidth;
     prepareStationGuideMapOpening(layer);
 
     var params = new URLSearchParams(window.location.search || "");
@@ -2530,6 +2531,7 @@ function showStationGuideMapConfirm(spot) {
     var panel = getOrCreateStationGuideMapConfirmPanel();
     if (!panel) return;
 
+    void panel.offsetWidth;
     var title = panel.querySelector(".station-guide-map-confirm-title");
     var body = panel.querySelector(".station-guide-map-confirm-body");
     var confirmButton = panel.querySelector("button[data-action='confirm']");
@@ -2975,7 +2977,7 @@ function loadPlayerSprites() {
             var dir = dirs[d];
             var image = new Image();
 
-            image.src = PLAYER_SPRITE_PATHS[pose][dir];
+            image.src = localAsset(PLAYER_SPRITE_PATHS[pose][dir]);
             playerSprites[pose][dir] = image;
         }
     }
@@ -3076,6 +3078,7 @@ function rebuildCollisionGridFromBase() {
     collisionGrid = cloneCollisionGrid(baseCollisionGrid);
     applyTownPartCollisionToGrid(collisionGrid);
     carveTownEdgeWarpTiles(activeTownSceneDef);
+    refreshDetails();
 }
 
 function getPlayerTile() {
@@ -3275,10 +3278,10 @@ function drawTownDevOverlay(cam) {
 
 function isWalkableTile(tx, ty) {
     if (tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT) return false;
-    return collisionGrid[ty][tx] === 1;
+    return collisionGrid[ty][tx] === 1 && !links[ty*24+tx]?.blocked;
 }
 
-function findPath(startX, startY, goalX, goalY) {
+function tileRoute(startX, startY, goalX, goalY) {
     if (!isWalkableTile(goalX, goalY)) return null;
     if (startX === goalX && startY === goalY) return [];
 
@@ -3304,7 +3307,7 @@ function findPath(startX, startY, goalX, goalY) {
             var nx = cur.x + dirs[i].dx;
             var ny = cur.y + dirs[i].dy;
 
-            if (isWalkableTile(nx, ny) && !visited[ny][nx]) {
+            if (isWalkableTile(nx, ny) && !visited[ny][nx] && detailEdge(cur.x,cur.y,nx,ny)) {
                 visited[ny][nx] = true;
                 var newPath = cur.path.slice();
                 newPath.push({ x: nx, y: ny });
@@ -4202,7 +4205,7 @@ function setupEvents() {
                 return;
             }
 
-            window.YUMANIWA_TOWN_INTERACTION.requestTap(tileX, tileY);
+            touchTown(tappedTile);
         }
     );
 
@@ -6545,6 +6548,7 @@ function update() {
     if (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right) { dx += player.speed; manualInput = true; }
 
     if (manualInput) {
+        if(focusSpot){clearFocus();tapMarkerTimer=0}
         var beforeManualX = player.x;
         var beforeManualY = player.y;
 
@@ -6637,6 +6641,7 @@ function getPlayerHitbox(x, y) { return { x: x + 3, y: y + 10, w: 10, h: 6 }; }
 
 function checkCollision(x, y) {
     var rect = getPlayerHitbox(x, y);
+    if(touchesDetail(rect.x,rect.y,rect.w,rect.h))return true;
     var points = [
         { x: rect.x, y: rect.y }, { x: rect.x + rect.w - 1, y: rect.y },
         { x: rect.x, y: rect.y + rect.h - 1 }, { x: rect.x + rect.w - 1, y: rect.y + rect.h - 1 }
@@ -6912,6 +6917,7 @@ function updateCurrentArea() {
     }
 }
 
+var areaRevealTimer;
 function showAreaTitle(zone) {
     if (isEditMode) return;
 
@@ -6925,11 +6931,12 @@ function showAreaTitle(zone) {
 
     mainEl.textContent = titleLines.join("\n");
     subEl.textContent = zone.subtitle || "";
-    titleEl.classList.toggle("multi-line", titleLines.length > 1);
+    titleEl.classList.toggle("multi-line", titleLines.length > 1);setDistrict(currentScene,true);
 
     titleEl.classList.remove("visible");
-    setTimeout(function() {
-        titleEl.classList.add("visible");
+    clearTimeout(areaRevealTimer);
+    areaRevealTimer=setTimeout(function() {
+        if(isTownScene(currentScene))titleEl.classList.add("visible");
     }, 50);
 
     if (areaTitleTimer) clearTimeout(areaTitleTimer);
@@ -6947,7 +6954,7 @@ function updateUI() {
     var sceneName = currentScene;
     if (isTownScene(currentScene)) sceneName = getTownSceneTitle(currentScene);
     else if (DESTINATIONS[currentScene]) sceneName = DESTINATIONS[currentScene].title;
-    document.getElementById('scene-name').innerText = sceneName;
+    setDistrict(currentScene);
     if (debugMode) document.getElementById('coord-display').innerText = "現在座標: (" + tileX + ", " + tileY + ")";
 }
 
@@ -6963,15 +6970,19 @@ function showMessage(text) {
     var msgWin = document.getElementById('message-window');
     var backdrop = document.getElementById('message-backdrop');
 
-    msgWin.innerHTML = msg;
-    msgWin.style.display = 'block';
-    msgWin.scrollTop = 0;
+    const speech=document.getElementById('speech');
+    if(isMessageOpen)dissolve(speech,true,195);
+    speech.innerHTML=msg;
+    msgWin.inert=false;
+    msgWin.style.display='block';
+    speech.scrollTop=0;
 
     if (backdrop) {
         backdrop.style.display = 'block';
     }
 
     isMessageOpen = true;
+    fitSpeech();
     clearDpadInput();
     updateControlVisibility();
 }
@@ -6982,6 +6993,7 @@ function closeMessage() {
     var msgWin = document.getElementById('message-window');
     var backdrop = document.getElementById('message-backdrop');
 
+    msgWin.inert=true;
     msgWin.style.display = 'none';
 
     if (backdrop) {
@@ -7050,6 +7062,7 @@ function prepareSceneUiForChange() {
     var areaTitle = document.getElementById('area-title');
     var interactionHint = document.getElementById('interaction-hint');
 
+    clearTimeout(areaRevealTimer);
     if (areaTitle) areaTitle.classList.remove('visible');
     if (interactionHint) interactionHint.classList.remove('visible');
 
@@ -7159,9 +7172,7 @@ window.renderDestination = function() {
     }
 
     var sceneContainer = document.getElementById('scene-container');
-    sceneContainer.classList.toggle('newspaper-rack', destinationViewMode === "note_rack");
-    sceneContainer.innerHTML = html;
-    sceneContainer.style.display = 'block';
+    menuEnter(sceneContainer,html,destinationViewMode === "note_rack",currentDestinationId);
 
     if (
         destinationViewMode === "work_guide" &&
@@ -7464,9 +7475,7 @@ window.returnDestinationMenu = function() {
 
 function closeDestinationScene() {
     var sceneContainer = document.getElementById('scene-container');
-    sceneContainer.classList.remove('newspaper-rack');
-    sceneContainer.style.display = 'none';
-    sceneContainer.innerHTML = '';
+    menuExit(sceneContainer);
     rpgMenuCursorIndex = 0;
     updateInteractionHint();
     updateCurrentArea();
@@ -8046,9 +8055,21 @@ window.openWorkPlayer = function(work) {
 
 
 window.closeWorkPlayer = function() {
+    if(!isWorkPlayerOpen)return;
+    const layer=document.getElementById('work-player');
+    if(layer.inert)return;
+    layer.inert=true;
+    dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
+};
+function finishWorkClose(){
     if (!isWorkPlayerOpen) return;
 
     var closedWorkId = currentWorkId;
+    if (closedWorkId && currentScene==='leisure_center_map') {
+        const exhibit=triggers.find(t=>t.workId===closedWorkId);
+        const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===exhibit?.id);
+        if(kind)document.getElementById('artwork')?.contentWindow.wakeDisplay?.(kind);
+    }
 
     var playerLayer = document.getElementById("work-player");
     var frame = document.getElementById("work-player-frame");
@@ -8258,37 +8279,41 @@ function draw() {
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-cam.cameraX, -cam.cameraY);
 
-    drawTownSceneBackground(cam);
+    // Staging tools keep their live placement and draft layers.
+    if (isEditMode || debugMode || !paintTown(cam)) {
+        drawTownSceneBackground(cam);
 
-    // The marker and every footY-sorted actor must stay above light on the ground.
-    var propApi = window.YUMANIWA_STATION_PLAZA_PROPS;
-    var lighting = window.YUMANIWA_TOWN_LIGHTING;
-    if (lighting && lighting.active(currentScene) && propApi && propApi.drawGroundLighting) {
-        // Wide or tall viewports can show the margin beyond the station's southern wall.
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, cam.mapPixelW, cam.mapPixelH);
-        ctx.clip();
-        propApi.drawGroundLighting(lighting, currentScene);
-        ctx.restore();
-    }
-
-    if (tapMarkerTimer > 0 && tapMarkerPos && !isEditMode && !debugMode) {
-        ctx.beginPath();
-        ctx.arc(tapMarkerPos.x * TILE_SIZE + TILE_SIZE / 2, tapMarkerPos.y * TILE_SIZE + TILE_SIZE / 2, 4, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, " + (tapMarkerTimer / 60) + ")";
-        ctx.fill();
-    }
-
-    if (isTownScene(currentScene)) {
-        var px = player.x;
-        var py = player.y;
-
-        if (propApi && typeof propApi.drawTownActorsAndProps === 'function') {
-            propApi.drawTownActorsAndProps();
-        } else {
-            drawPlayerSprite(px, py);
+        // The marker and every footY-sorted actor must stay above light on the ground.
+        var propApi = window.YUMANIWA_STATION_PLAZA_PROPS;
+        var lighting = window.YUMANIWA_TOWN_LIGHTING;
+        if (lighting && lighting.active(currentScene) && propApi && propApi.drawGroundLighting) {
+            // Wide or tall viewports can show the margin beyond the station's southern wall.
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, cam.mapPixelW, cam.mapPixelH);
+            ctx.clip();
+            propApi.drawGroundLighting(lighting, currentScene);
+            ctx.restore();
         }
+
+        if (tapMarkerTimer > 0 && tapMarkerPos && !isEditMode && !debugMode) {
+            ctx.beginPath();
+            ctx.arc(tapMarkerPos.x * TILE_SIZE + TILE_SIZE / 2, tapMarkerPos.y * TILE_SIZE + TILE_SIZE / 2, 4, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255, 255, 255, " + (tapMarkerTimer / 60) + ")";
+            ctx.fill();
+        }
+
+        if (isTownScene(currentScene)) {
+            var px = player.x;
+            var py = player.y;
+
+            if (propApi && typeof propApi.drawTownActorsAndProps === 'function') {
+                propApi.drawTownActorsAndProps();
+            } else {
+                drawPlayerSprite(px, py);
+            }
+        }
+
     }
 
     if (debugMode || isEditMode) {

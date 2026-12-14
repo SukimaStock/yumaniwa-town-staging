@@ -47,7 +47,7 @@
         for (var i = start; i < end; i++) {
             var entry = source[i] || {};
             items.push({
-                label: formatDate(entry.date) + ' ' + (entry.title || '更新'),
+                label: '<time>' + formatDate(entry.date) + '</time>' + (entry.title || '更新'),
                 kind: 'message',
                 text: entry.body || '記録だけが残っています。'
             });
