@@ -108,6 +108,7 @@ function lettering(city, sky){
       this.weatherUpdatedAt = cacheState.updatedAt || 0;
       this.weatherErrorUntil = 0;
       this.weatherRequest = null;
+      this.lastWeatherCheck = Date.now();
       this.autoRefreshTimer = 0;
       this.nextWeatherAttemptAt = 0;
       this.weatherFailures = 0;
@@ -144,6 +145,7 @@ function lettering(city, sky){
       this.transitioning = false;
       this.saveCityState();
       root.addEventListener?.("online", this.resumeWeather);
+      root.addEventListener?.("pageshow", this.resumeWeather);
       root.document?.addEventListener?.("visibilitychange", this.resumeWeather);
       const cached = this.cities.filter((city) => DotWeatherData.cityDataState(city) !== "unavailable");
       if (cached.length) SSE.analytics.track("Weather Cache Display", {
@@ -156,6 +158,7 @@ function lettering(city, sky){
     leave() {
       this.context = null;
       root.removeEventListener?.("online", this.resumeWeather);
+      root.removeEventListener?.("pageshow", this.resumeWeather);
       root.document?.removeEventListener?.("visibilitychange", this.resumeWeather);
       this.dragging = false;
       this.closeCitySearch(true);
@@ -328,7 +331,10 @@ function lettering(city, sky){
       if (this.menuOpen && this.panelMode === "addCity") this.positionCitySearchInput();
 
       this.autoRefreshTimer += dt;
-      if (this.autoRefreshTimer >= 60) {
+      // Engine dt is capped after slow frames. Do not drift behind wall time.
+      const now = Date.now();
+      if (this.autoRefreshTimer >= 60 || now - this.lastWeatherCheck >= 60000 || now < this.lastWeatherCheck) {
+        this.lastWeatherCheck = now;
         this.autoRefreshTimer = 0;
         if (!this.weatherRequest && (this.weatherFailures || DotWeatherData.needsRefreshForIds(this.cityIds))) {
           this.refreshWeather({ force: false });

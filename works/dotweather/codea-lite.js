@@ -800,6 +800,13 @@ function withClip(
         return;
     }
 
+    // Some hosts keep RAF active in a hidden view. Preserve a single loop.
+    if (document.hidden) {
+        C.lastTime = 0;
+        requestAnimationFrame(frame);
+        return;
+    }
+
     const sec =
         now / 1000;
 

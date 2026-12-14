@@ -86,11 +86,32 @@
   const CELL_BLEED_RATIO = 0.08;
   const CELL_BLEED_MAX = 0.12;
 
+  // Bounded single-entry paint cache. Keep the same path rasterization and
+  // recompute the paint when the palette entry, alpha or Codea fill changes.
+  let lastSource, lastAlpha, lastFill, lastCSS;
   function drawBlock(x, y, width, height, colorValue, alpha, bleed) {
     const effectiveAlpha = alpha === undefined ? 255 : Number(alpha);
     const overlap = Math.max(0, Number(bleed) || 0);
 
+    const runtime = root.CodeaLite?.state;
+    const ctx = runtime?.ctx;
     noStroke();
+    if (ctx && runtime.rectMode === root.CORNER) {
+      if (colorValue !== lastSource || effectiveAlpha !== lastAlpha ||
+          runtime.fillStyle !== lastFill || !lastFill) {
+        lastSource = colorValue;
+        lastAlpha = effectiveAlpha;
+        fill(SSE.theme.color(colorValue, effectiveAlpha));
+        lastFill = runtime.fillStyle;
+        lastCSS = `rgba(${lastFill.r}, ${lastFill.g}, ${lastFill.b}, ${lastFill.a / 255})`;
+      }
+      // Canvas may be a preview or restored clip. Always apply its current paint.
+      ctx.fillStyle = lastCSS;
+      ctx.beginPath();
+      ctx.rect(x - overlap, y - overlap, width + 2 * overlap, height + 2 * overlap);
+      ctx.fill();
+      return;
+    }
     fill(SSE.theme.color(colorValue, effectiveAlpha));
     rect(
       x - overlap,
