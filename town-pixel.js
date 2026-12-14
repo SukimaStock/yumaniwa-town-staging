@@ -70,32 +70,58 @@ function paintTown(cam){
  }
  const picture=frame.picture(activeTownSceneDef?.id||currentScene,player,minute,performance.now());
  if(!picture)return false;
- if(typeof outskirts==="function")outskirts(cam,picture);ctx.imageSmoothingEnabled=false;ctx.drawImage(picture,0,0);drawFocus(cam);return true
-}
-function outskirts(cam,image){
- const c=document.getElementById('outskirts');
- if(!c)return;
- if(!isTownMobileFluidViewport()){
-  if(!c.hidden)c.hidden=true;
-  return;
- }
- if(c.hidden)c.hidden=false;
- const w=canvas.width,h=Math.round(w*innerHeight/innerWidth);
- if(c.width!==w||c.height!==h){c.width=w;c.height=h}
- const g=c.getContext('2d');g.imageSmoothingEnabled=false;
- g.clearRect(0,0,w,h);
- const dx=-cam.cameraX*cam.zoom,dy=(h-canvas.height)/2-cam.cameraY*cam.zoom,size=384*cam.zoom;
- // Only extend the ground layer beyond the camera. Never duplicate a character.
- if(dy>0||dy+size<h){
-  const floorImage=document.getElementById('artwork').contentWindow.borderFloor;
-  if(floorImage){
-    g.save();g.translate(dx,dy);g.scale(1,-1);g.drawImage(floorImage,0,0,size,size);
-    g.drawImage(floorImage,0,-size*2,size,size);g.restore()
-  }
- }
- g.drawImage(image,dx,dy,size,size);
+ presentTown(cam,picture,frame.borderFloor);
+ drawFocus(cam);
+ return true
 }
 
+// One copy at world resolution. Scaling the same picture to a 390px canvas
+// first would bake alternating 2px and 3px columns into the final pixels.
+let projection;
+function presentTown(cam,picture,floorImage){
+ const host=document.getElementById('outskirts');
+ const snap=cam.pixelSnap, screen=snap.frame||canvas.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+ const dot=snap.frame?snap.physicalPixelsPerWorld:screen.width*dpr/cam.viewW;
+ const mobile=isTownMobileFluidViewport()&&screen.top>0;
+ const width=screen.width, height=mobile?innerHeight:screen.height;
+ const left=screen.left, top=mobile?0:screen.top;
+ const key=[width,height,screen.height,left,screen.top,dpr,dot].join('/');
+ if(!projection||projection.key!==key){
+  const surface=host.firstElementChild;
+  const px=n=>n+'px';
+  const y0=Math.round((screen.top-top)*dpr);
+  const extra=Math.min(picture.height,Math.ceil(Math.max(0,y0)/dot)+1);
+  const fade=Math.min(height*.09,y0/dpr);
+  host.style.left=px(left);host.style.top=px(top);
+  host.style.width=px(width);host.style.height=px(height);
+  host.style.maskImage=fade>0?'linear-gradient(transparent,#000 '+px(fade)+',#000 calc(100% - '+px(fade)+'),transparent)':'none';
+  surface.width=picture.width;
+  surface.height=picture.height+extra*2;
+  surface.style.width=px(surface.width*dot/dpr);
+  surface.style.height=px(surface.height*dot/dpr);
+  const g=surface.getContext('2d');
+  g.imageSmoothingEnabled=false;
+  projection={key,surface,g,y0,extra,dx:null,dy:null}
+ }
+ const {surface,g,y0,extra}=projection;
+ const dx=-Math.round(cam.cameraX*dot);
+ const dy=y0-Math.round(cam.cameraY*dot);
+ if(dx!==projection.dx||dy!==projection.dy){
+  surface.style.transform='translate('+dx/dpr+'px,'+(dy-extra*dot)/dpr+'px)';
+  projection.dx=dx;projection.dy=dy
+ }
+ // Extend only the ground into tall phone margins. No mirrored actors.
+ if(extra&&floorImage&&(dy>0||dy+picture.height*dot<height*dpr)){
+  g.save();g.translate(0,extra);g.scale(1,-1);
+  if(dy>0)g.drawImage(floorImage,0,0,picture.width,extra,0,0,picture.width,extra);
+  if(dy+picture.height*dot<height*dpr){
+   g.drawImage(floorImage,0,picture.height-extra,picture.width,extra,0,-picture.height-extra,picture.width,extra)
+  }
+  g.restore()
+ }
+ g.drawImage(picture,0,extra)
+}
 
 // fades
 const motionReduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -423,15 +449,18 @@ function groundDetails(id){
   for(const [x,y] of [[289,238],[273,142]])box('ベンチ',x,y-15,x+42,y);
   box('植木鉢',96,218,114,239);box('植木鉢',267,219,285,240);
   box('手水鉢',280,299,329,323);box('植え込み',221,376,383,384);
-  box('木塀',0,254,94,267);box('木塀',261,250,384,265);
+  box('木塀',0,254,94,267);box('木塀',260,240,384,265);
  }
  if(z==='alley'){
   for(const [x,y] of [[19,227],[43,233],[30,248],[339,254]])box('コーラの木箱',x-8,y-10,x+9,y+1);
   for(const [x,y] of [[59,153],[321,152],[57,311],[291,313]])box('植木鉢',x-6,y-11,x+6,y+1);
   box('屋台の猫',300,247,325,257);box('積み箱',63,302,109,334);
-  box('木塀',285,276,383,287);box('植え込み',344,128,383,136);
+  // Stop just before the cap so a player beside the cat stays on a
+  // reachable tile when switching from directional controls to a tap.
+  box('木塀',285,258,384,287);box('植え込み',344,128,383,136);
  }
  if(z==='street'){
+  box('木塀',47,9,384,33);
   for(const x of [104,211,318])for(const y of [57,246]){
    box('花壇',x-34,y+1,x+34,y+7);box('花壇',x-34,y+62,x+34,y+71);
    for(const dx of [-30,30])box('風鈴の支柱',x+dx-2,y+31,x+dx+3,y+38)
@@ -758,7 +787,7 @@ for(const spot of STATION_GUIDE_MAP_HOTSPOTS){
  spot.rect={left:x/1.92,top:y/1.62,width:w/1.92,height:h/1.62};
  spot.badge={left:u/1.92,top:v/1.62};
 }
-document.querySelector('#game-container').insertAdjacentHTML('afterbegin','<canvas hidden id="outskirts" aria-hidden="true"></canvas>');
+document.querySelector('#game-container').insertAdjacentHTML('afterbegin','<div hidden id="outskirts" aria-hidden="true"><canvas></canvas></div>');
 })();
 
 document.getElementById("artwork").srcdoc=[

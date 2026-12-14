@@ -271,8 +271,16 @@ function getTownPixelSnapSettings(baseZoom) {
         return settings;
     }
 
-    // 現在の見た目から大きく変えない範囲だけ、整数 physical px / world px に寄せる。
+    // Keep a source dot on a whole number of display pixels in the native
+    // map. The editor and the image fallback keep their original tolerance.
+    var nativeMap = pixelDistrictReady(activeTownSceneDef?.id);
     var targetPhysicalPixelsPerWorld = Math.max(1, Math.round(rawPhysicalPixelsPerWorld));
+    if (nativeMap) {
+        settings.frame = rect;
+        // At low resolutions rounding down can expose space beyond the map.
+        targetPhysicalPixelsPerWorld = Math.max(targetPhysicalPixelsPerWorld,
+            Math.ceil(rect.height * dpr / (MAP_HEIGHT * TILE_SIZE)));
+    }
     var snappedZoom = targetPhysicalPixelsPerWorld / physicalPixelsPerCanvasPx;
     var zoomCorrection = Math.abs((snappedZoom / baseZoom) - 1);
 
@@ -281,7 +289,7 @@ function getTownPixelSnapSettings(baseZoom) {
     if (
         isFinite(snappedZoom) &&
         snappedZoom > 0 &&
-        zoomCorrection <= YUMANIWA_PIXEL_SNAP_MAX_ZOOM_CORRECTION
+        (nativeMap || zoomCorrection <= YUMANIWA_PIXEL_SNAP_MAX_ZOOM_CORRECTION)
     ) {
         settings.zoom = snappedZoom;
         settings.physicalPixelsPerWorld = targetPhysicalPixelsPerWorld;
@@ -486,7 +494,7 @@ function getPointerTile(e) {
 
     var cam = getCamera();
     var worldX = (point.x / cam.zoom) + cam.cameraX;
-    var worldY = (point.y / cam.zoom) + cam.cameraY;
+    var worldY = (point.y * cam.viewH / canvas.height) + cam.cameraY;
     var tileX = Math.floor(worldX / TILE_SIZE);
     var tileY = Math.floor(worldY / TILE_SIZE);
 
@@ -3490,7 +3498,9 @@ function getCamera() {
     var pixelSnap = getTownPixelSnapSettings(GAME_CAMERA_ZOOM);
     var zoom = pixelSnap.zoom;
     var viewW = GAME_VIEW_W / zoom;
-    var viewH = getCurrentGameViewH() / zoom;
+    var viewH = pixelSnap.frame
+        ? pixelSnap.frame.height * pixelSnap.dpr / pixelSnap.physicalPixelsPerWorld
+        : getCurrentGameViewH() / zoom;
     var mapPixelW = MAP_WIDTH * TILE_SIZE;
     var mapPixelH = MAP_HEIGHT * TILE_SIZE;
 
@@ -8330,6 +8340,13 @@ window.handleDestinationItem = function(destId, index) {
 // 8. 描画処理 (Canvas)
 // ==========================================
 function draw() {
+    // Measure the input frame after switching map modes, including when
+    // returning from the editor on a phone with the browser bars visible.
+    const edge = document.getElementById('outskirts');
+    if (edge && edge.hidden === pixelDistrictReady(activeTownSceneDef?.id)) {
+        edge.hidden = !edge.hidden;
+        resizeCanvas();
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     var cam = getCamera();
 
@@ -8340,7 +8357,6 @@ function draw() {
     // Staging tools keep their live placement and draft layers.
     if (!usesPixelMap() || !window.townPixel.paintTown(cam)) {
         // Never leave the last pixel district in the margins of a legacy scene.
-        const edge = document.getElementById('outskirts');
         if (edge && !edge.hidden) edge.hidden = true;
         drawTownSceneBackground(cam);
 
