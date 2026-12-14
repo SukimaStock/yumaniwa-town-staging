@@ -106,6 +106,8 @@
 
   function runNext() {
     if (running) return;
+    // When district art is active, the image renderer is only a fallback.
+    if (typeof pixelDistrictReady === 'function' && pixelDistrictReady(window.activeTownSceneDef?.id)) queue.length = 0;
 
     if (!queue.length) {
       finishAll();

@@ -50,6 +50,16 @@ function paintActor(d){
     drawPlayerSprite(player.x,player.y)
   }finally{ctx=outer;d.restore()}
 }
+// The legacy image path stays available until the requested district is ready.
+const failedArt=new Set();
+function districtUnavailable(id){failedArt.add(id)}
+function readyFor(id){
+ const frame=document.getElementById('artwork')?.contentWindow;
+ return !!(frame?.picture && frame.hasDistrict?.(id));
+}
+function prepareDistrict(id){
+ document.getElementById('artwork')?.contentWindow?.prepareDistrict?.(id);
+}
 function paintTown(cam){
  const frame=document.getElementById('artwork').contentWindow;
  if(!frame.picture)return false;
@@ -63,7 +73,13 @@ function paintTown(cam){
  if(typeof outskirts==="function")outskirts(cam,picture);ctx.imageSmoothingEnabled=false;ctx.drawImage(picture,0,0);drawFocus(cam);return true
 }
 function outskirts(cam,image){
- const c=document.getElementById('outskirts');if(!c||!isTownMobileFluidViewport())return;
+ const c=document.getElementById('outskirts');
+ if(!c)return;
+ if(!isTownMobileFluidViewport()){
+  if(!c.hidden)c.hidden=true;
+  return;
+ }
+ if(c.hidden)c.hidden=false;
  const w=canvas.width,h=Math.round(w*innerHeight/innerWidth);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
  const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -499,7 +515,7 @@ function touchTown(tile){
  if(!canControlTownPlayer())return;
  const {x,y,worldX:u,worldY:v}=tile,flow=YUMANIWA_TOWN_INTERACTION;
  const art=document.getElementById('artwork').contentWindow;
- if(!art.inspectPainting||!art.picture)return flow.requestTap(x,y);
+ if(!art.inspectPainting||!art.picture||!art.showingDistrict?.(currentScene))return flow.requestTap(x,y);
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
  if(currentScene==='yumado_street_map'){
   const door=doorTriggers.find(t=>kind==='yumado-'+t.door.key||(Math.abs(u-t.door.cx)<=12&&v>=92&&v<=128));
@@ -743,7 +759,7 @@ for(const spot of STATION_GUIDE_MAP_HOTSPOTS){
  spot.rect={left:x/1.92,top:y/1.62,width:w/1.92,height:h/1.62};
  spot.badge={left:u/1.92,top:v/1.62};
 }
-document.querySelector('#game-container').insertAdjacentHTML('afterbegin','<canvas id="outskirts" aria-hidden="true"></canvas>');
+document.querySelector('#game-container').insertAdjacentHTML('afterbegin','<canvas hidden id="outskirts" aria-hidden="true"></canvas>');
 })();
 
 document.getElementById("artwork").srcdoc=[
@@ -1744,7 +1760,14 @@ document.getElementById("artwork").srcdoc=[
 "  if(inside)return [mixNight(R,.88*r+3),mixNight(G,.89*g+5),mixNight(B,.96*b+12)];",
 "  return [mixNight(R,.615*r+1),mixNight(G,.685*g+5),mixNight(B,.78*b+.056*r+17)];",
 "}",
-"const tintHex=c=>'rgb('+surface(...[1,3,5].map(k=>parseInt(c.slice(k,k+2),16))).map(round).join(',')+')';",
+"const surfaceCache=new Map();",
+"function tintHex(c){",
+"  if(!surfaceCache.has(c)){",
+"    const rgb=surface(...[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)));",
+"    surfaceCache.set(c,'rgb('+rgb.map(round).join(',')+')');",
+"  }",
+"  return surfaceCache.get(c);",
+"}",
 "// A small dedicated ramp for the walking frames. Fall back to the painter's own",
 "// colours when a reader changes the sprite in the workshop.",
 "const moonCloth={",
@@ -1798,6 +1821,7 @@ document.getElementById("artwork").srcdoc=[
 "const litData=floorLit.createImageData(W,W);",
 "let baseExtra=null,baseData;",
 "function prepare(){",
+"  surfaceCache.clear();",
 "  lastTone=floor(clock);tone=skyAt(lastTone);moon=blueHour(lastTone);inside=zone==='hall';",
 "  if(zone==='hall')tone=tone.map((v,i)=>i===0?v:i<4?.54+v*.46:v*.46);",
 "  night=clip((.95-tone[2])*1.65);",
@@ -1851,7 +1875,7 @@ document.getElementById("artwork").srcdoc=[
 "  }",
 "  floorLit.putImageData(im,0,0);",
 "  for(const art of current.art)paint(art);",
-"  if(opts.extra){for(const tr of trees)paint(tr.art);paint(foreground)}",
+"  if(opts.extra){for(const tr of trees)paint(tr.art);if(foreground)paint(foreground)}",
 "  if(opts.shade){",
 "    const d=shadeLayer;d.clearRect(0,0,W,W);",
 "    d.save();",
@@ -2136,7 +2160,7 @@ document.getElementById("artwork").srcdoc=[
 "    else if(a.kind!=='tree'||!opts.compare){if(a.screen){world.save();world.clip(a.screen.path,'evenodd');prop(a);world.restore()}else prop(a)}",
 "  }",
 "  if(opts.extra&&!opts.compare){",
-"    world.drawImage(foreground.d.canvas,0,0);",
+"    if(foreground)world.drawImage(foreground.d.canvas,0,foreground.top||0);",
 "    for(const b of birds)pigeon(b);",
 "    if(!reduced()){",
 "      for(const s of sparks){",
@@ -2246,20 +2270,60 @@ document.getElementById("artwork").srcdoc=[
 "  const bytes=s=>{const b=atob(s),arr=new Uint8Array(b.length);for(let i=0;i<arr.length;i++)arr[i]=b.charCodeAt(i);return arr};",
 "  const material=a=>Object.assign(editorArt(bytes(a.pix),a.w,a.h),{lift:a.lift,editorCustom:a.editorCustom});",
 "  const unpack=a=>{a.art=material(a.art);return a};",
-"  await Promise.all(Object.entries(parent.atlas).map(async ([key,gz])=>{",
+"  // Remove fully transparent rows from the foreground only. Its origin is",
+"  // reapplied at draw time; prop hit masks and foot coordinates are unchanged.",
+"  function unpackFront(a){",
+"    const rgba=bytes(a.pix),stride=a.w*4;",
+"    let start=3,end=rgba.length-1;",
+"    while(start<rgba.length&&!rgba[start])start+=4;",
+"    if(start>=rgba.length)return null;",
+"    while(!rgba[end])end-=4;",
+"    const top=floor(start/stride),bottom=floor(end/stride)+1;",
+"    return Object.assign(editorArt(rgba.subarray(top*stride,bottom*stride),a.w,bottom-top),",
+"      {top,lift:a.lift,editorCustom:a.editorCustom});",
+"  }",
+"  const keys=Object.fromEntries(Object.entries(districts).map(([k,[id]])=>[id,k]));",
+"  const pendingLoads=new Map();",
+"  async function decode(key){",
+"    const gz=parent.atlas[key];",
 "    const data=await new Response(new Blob([bytes(gz)]).stream().pipeThrough(new DecompressionStream('gzip'))).json();",
-"    const cache={trees:data.trees.map(unpack),fg:material(data.fg),decorated:bytes(data.decorated),moonMask:bytes(data.moonMask)};",
+"    const cache={trees:data.trees.map(unpack),fg:unpackFront(data.fg),decorated:bytes(data.decorated),moonMask:bytes(data.moonMask)};",
 "    const props=data.props.map(unpack);",
 "    for(const r of data.masks)editRegistry.set(r.id,{...r,originalPixels:bytes(r.data)});",
-"    records[key]={cache,props,art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]}",
-"  }));",
-"  parent.installYumadoLots(records,editorArt);enter('station');",
-"  const keys=Object.fromEntries(Object.entries(districts).map(([k,[id]])=>[id,k]));",
+"    const entry={cache,props,art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]};",
+"    // Publish only complete records. A late decode never changes the active zone.",
+"    if(key==='street'){",
+"      const lots={street:entry};",
+"      parent.installYumadoLots(lots,editorArt);",
+"      records.street=lots.street;",
+"    }else records[key]=entry;",
+"    return true;",
+"  }",
+"  function load(key){",
+"    if(!key)return false;",
+"    if(records[key])return true;",
+"    if(!pendingLoads.has(key)){",
+"      const task=decode(key).catch(error=>{",
+"        parent.districtUnavailable(districts[key][0]);",
+"        console.warn('Pixel district unavailable',key,error);",
+"        return false;",
+"      });",
+"      pendingLoads.set(key,task);",
+"    }",
+"    return pendingLoads.get(key);",
+"  }",
+"  window.hasDistrict=id=>!!records[keys[id]];",
+"  window.showingDistrict=id=>zone===keys[id]&&!!current;",
+"  window.prepareDistrict=id=>load(keys[id]);",
+"  // Start just the initial district. Pre-warm each destination during its fade.",
+"  const first=keys[parent.activeTownSceneDef?.id]||'station';",
+"  if(await load(first))enter(first);",
 "  window.borderFloor=floorLit.canvas;",
 "  let last=0;",
 "  window.picture=(scene,actor,minute,now)=>{",
 "    const key=keys[scene];if(!key)return null;",
-"    if(key!==zone)enter(key);",
+"    if(!records[key]){load(key);return null}",
+"    if(key!==zone||!current){enter(key);parent.document.body.dataset.art='1'}",
 "    const dt=last?Math.min(.08,(now-last)/1000):0;last=now;elapsed+=dt;",
 "    if(key==='alley'){",
 "      const source=parent.activeTownSceneDef.props.find(a=>a.id==='alley_oden_cart'),cart=props.find(p=>p.id==='alley_oden_cart');",
@@ -2269,7 +2333,7 @@ document.getElementById("artwork").srcdoc=[
 "    Object.assign(player,{x:actor.x+8,y:actor.y+16,walk:actor.isMoving});",
 "    animate(dt);render();return world.canvas",
 "  };",
-"  parent.document.body.dataset.art='1';",
+"  if(current)parent.document.body.dataset.art='1';",
 "}",
 "",
 "// Pixel workshop bridge. Original 03 generators remain the source of every unedited asset.",
@@ -2334,7 +2398,11 @@ document.getElementById("artwork").srcdoc=[
 "    if(!seen.has(key)){seen.set(key,colors.length);colors.push([bytes[j],bytes[j+1],bytes[j+2]])}",
 "    ids[i]=seen.get(key);alphas[i]=bytes[j+3];",
 "  }",
-"  return {im:original?.im||editorCanvas(bytes,w,h),w,h,colors,ids,alphas,d:layer(w,h),lift:original?.lift,hero:original?.hero,editorCustom:true};",
+"  // Normal play needs only the lit canvas. Build the unlit copy on demand.",
+"  const indices=colors.length<=256?new Uint8Array(ids):colors.length<=65536?new Uint16Array(ids):ids;",
+"  let source=original?.im;",
+"  return {get im(){return source||(source=editorCanvas(editorPixels(this),w,h))},",
+"    w,h,colors,ids:indices,alphas,d:layer(w,h),lift:original?.lift,hero:original?.hero,editorCustom:true};",
 "}",
 "function editorRegister(meta,bytes,ref){",
 "  let r=editRegistry.get(meta.id);",
@@ -2641,6 +2709,7 @@ document.getElementById("artwork").srcdoc=[
 "</script>"].join("\n");
 
 window.townPixel = {
+    readyFor,prepareDistrict,failed:id=>failedArt.has(id),
     streetDoor,openStreetDoor,atDoor,localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
     blocked:(x,y)=>links[y*24+x]?.blocked, focused:()=>!!focusSpot, clearFocus,
     menuEnter, menuExit, fitSpeech, setDistrict, dissolve,
