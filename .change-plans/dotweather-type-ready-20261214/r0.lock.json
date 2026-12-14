@@ -1,0 +1,84 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "edca9834801a665ed87d81708c4d39572d7443fce8908e56caf0d7786a60fda5",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-type-ready-20261214",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply approved Lab 09 text hierarchy and city management to DotWeather staging",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "a113dff968f22859c5c941133995fe1751bb000c",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-ui.js",
+      "data/work-lifecycle.json",
+      "DotWeather-Lab-09.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-type-ready-20261214/r0.lock.json",
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-pixel.js",
+      "works/dotweather/dotweather-menu.js",
+      "works/dotweather/tests/legibility.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Weather text palette, contrast and time size",
+      "Menu grouping, city shortcut, drag and two-tap reorder, compact scenery and removal controls",
+      "Regression tests, preserve storage and live service contracts"
+    ],
+    "ownerDecisions": [
+      "Author accepted Lab 09 for staging only"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "City navigation, reorder, scenery, removal confirmation, weather appearance"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only; storage unchanged.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Weather recovery, atmosphere, focused UI tests",
+      "Browser touch and storage, CI scope risk impact"
+    ]
+  }
+}

@@ -123,6 +123,12 @@
 
   function drawText(value, x, y, options) {
     const opts = options || {};
+    if(opts.under && opts.scale<8){
+      pushMatrix();
+      translate(0,-1);
+      drawText(value,x,y,{...opts,...opts.under,under:null});
+      popMatrix();
+    }
     const textValue = String(value ?? "").toUpperCase();
     const scale = Math.max(1, Number(opts.scale) || 2);
     const spacing = opts.spacing === undefined ? scale : Number(opts.spacing);
