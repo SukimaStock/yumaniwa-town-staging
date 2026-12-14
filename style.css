@@ -1897,7 +1897,9 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .rpg-window-header{margin:0 0 11px}
 :is(#scene-container,.menu-afterimage) .rpg-menu-title{margin:10px 0 14px;color:#fff1cf}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item{font-family:inherit;box-sizing:border-box;padding-right:9px}
-:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-work-shelf-item{display:grid;grid-template-columns:1fr;gap:3px}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-work-shelf-item{display:grid;grid-template-columns:1fr;gap:3px;padding-block:9px}
+:is(#scene-container,.menu-afterimage) .rpg-work-shelf-category { margin-bottom: 0; }
+:is(#scene-container,.menu-afterimage) .rpg-work-shelf-description { margin-top: 0; }
 .rpg-work-shelf-title{font-weight:bold}
 .rpg-work-shelf-category,.rpg-work-shelf-played{color:#fbca80;font-size:13px}
 .rpg-work-shelf-description,.rpg-work-shelf-return-guide{font-size:14px;color:#c5dccc;line-height:1.6}
@@ -2036,14 +2038,11 @@ body[data-mode=C] .menu-afterimage{pointer-events:none!important;z-index:201;ove
 #work-player-controls #btn-close-work:focus:not(:focus-visible){outline:none}
 #work-player-controls #btn-close-work:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* The paper changes inside the reader. Its lower edge stays under the thumb. */
+/* Fit short lists and letters to their contents. Scroll only the paper when full. */
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader {
     display: flex;
     flex-direction: column;
-    height: min(31.25rem, calc(100% - 10px));
-}
-body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-post {
-    height: min(21rem, calc(100% - 10px));
+    max-height: calc(100% - 10px);
 }
 .town-reader > .rpg-window-header,
 .town-reader > .rpg-menu-list,
@@ -2073,11 +2072,12 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-post {
     font: 600 12px/1.5 system-ui, sans-serif;
     color: var(--muted);
 }
-.town-reader-text .rpg-description { margin: 10px 0; }
+.rpg-window .rpg-description { margin: 8px 0 0; }
+.rpg-window .rpg-flavor { margin: 8px 0; }
+.rpg-window > .rpg-description + .rpg-menu-list { margin-top: 8px; }
 .town-post > .rpg-window-header ~ .rpg-menu-list {
     flex: 1 1 auto;
     min-height: 0;
-    justify-content: space-between;
 }
 @media (max-height: 680px) {
     body[data-mode=C] :is(#scene-container,.menu-afterimage):has(.town-reader) {
@@ -2088,19 +2088,28 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-post {
     }
 }
 
+/* Keep the history frame steady when landscape leaves only a few lines. */
+@media (orientation: landscape) and (max-height: 350px) {
+    body[data-mode=C] :is(#scene-container,.menu-afterimage) .town-records {
+        height: calc(100% - 10px);
+    }
+}
+
 /* Reserve both action slots even when the station has no travel button. */
 #station-guide-map-layer .station-guide-map-confirm { padding: 6px; }
 #station-guide-map-layer .station-guide-map-confirm-card {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     width: min(100%, 340px);
-    height: min(100%, 13rem);
+    height: min(100%, 10rem);
     gap: 8px;
 }
 #station-guide-map-layer .station-guide-map-confirm-title { margin: 0; }
 #station-guide-map-layer .station-guide-map-confirm-body {
     margin: 0;
     align-content: safe center;
+    white-space: normal;
+    text-wrap: balance;
     overflow-y: auto;
     overflow-wrap: anywhere;
     touch-action: pan-y;
