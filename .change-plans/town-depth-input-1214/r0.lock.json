@@ -1,0 +1,105 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "83a953c0d29e3d1f483d3a541b1a7c89d95838306f7cd2e645822531538359b5",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-depth-input-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "自然に隠れる挙動を保って小物の前後、タップ経路、十字キーと地形の矛盾を直す",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "PLACEMENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "3458a947efa488a9da7747c7035cce5f4472c4f6",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "style.css",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "data/town-maps.js"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "style.css",
+      "data/town-maps.js",
+      "index.html",
+      "tests/test-town-interaction.cjs",
+      "tests/test-town-walk.mjs",
+      "tests/test-town-depth-input.mjs",
+      ".change-plans/town-depth-input-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "data/work-lifecycle.json"
+    ],
+    "expectedChanges": [
+      "Depth for hanging, garden, bridge and stone details. Reconcile alley and slope terrain with traversal.",
+      "Recover tap routing from valid manual positions. Keep thumb controls usable while exposing obscured exhibits. Regression tests and cache revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check audited day/night overlap and full concealment, transitions, hidden wall and slope, JP/EN touch targets and movement in Chromium/WebKit."
+    ],
+    "impactChecks": [
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep foot-based depth, existing interaction lifecycle and scene IDs. Preserve natural hiding and thumb controls without a new indicator. Correct only inconsistent ground and route behavior."
+    ],
+    "alternativesRejected": [
+      "No outlines, transparency or forced foreground hero. No relocation of scenery. No closing off hiding places."
+    ],
+    "boundaryCases": [
+      "Stuck starts near pots and beds, switching control scheme, downward exit, hidden hero, sign and exhibit overlap, arrows, language and editor."
+    ],
+    "testPlan": [
+      "Scope/risk/impact/static, scene contract and interaction tests. Browser walks, representative front/back pixels, recheck all previously stuck samples, touch and edge navigation."
+    ],
+    "problem": "Flat painted foreground details and different routing and input boundaries contradict walking and tapping.",
+    "currentContract": "Pixel town with foot hitbox, tile route requests, directional control and day/night layers.",
+    "whyExistingIsInsufficient": "Static ground or below-only effects ignore depth, adjacent centres may be unreachable and invisible control padding blocks objects.",
+    "design": "Restore correct front pixels by depth, use collision-tested initial routes, pass intentional object touches and align passable rectangles.",
+    "migration": "No migrations. Update revisions of changed scripts.",
+    "compatibility": "Keep original scenes, art, languages, links, work data, editor and saves.",
+    "rollback": "Revert this staging PR as a unit including revisions.",
+    "promotionRisk": "Shared navigation and rendering, separate production approval required.",
+    "ownerDecisions": [
+      "Author requested the audited contradictions be fixed, explicitly retaining natural hiding. Staging only, no production approval."
+    ]
+  }
+}
