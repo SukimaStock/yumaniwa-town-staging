@@ -1,5 +1,5 @@
 // 湯間庭町 / 開発機能の公開環境ゲート
-// staging は常時ON、本番は ?dev=1 のときだけONにする。
+// Staging は常時ON。ローカル確認は ?dev=1 で有効。本番は常にOFF。
 (function () {
     var params = new URLSearchParams(window.location.search || "");
     var path = window.location.pathname || "";
@@ -7,7 +7,11 @@
         path === "/yumaniwa-town-staging" ||
         path.indexOf("/yumaniwa-town-staging/") === 0;
 
-    var enabled = isStaging || params.get("dev") === "1";
+    var local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+    var productionPath = path === "/yumaniwa-town" || path.indexOf("/yumaniwa-town/") === 0;
+    var enabled = isStaging || (local && !productionPath && params.get("dev") === "1");
+    var entry = document.getElementById("btn-debug-toggle");
+    if (entry) entry.hidden = !enabled;
 
     if (typeof DEV_MODE_ENABLED !== "undefined") {
         DEV_MODE_ENABLED = enabled;

@@ -111,7 +111,7 @@
 </div>
 </div>
 
-<button id="btn-debug-toggle" type="button">開発</button>
+<button hidden id="btn-debug-toggle" type="button">開発</button>
 <div id="editor-panel" style="display:none;" data-nosnippet>
 <div class="editor-header">
 <strong>マップ編集</strong>
@@ -172,8 +172,9 @@
     var enabled =
         path === '/yumaniwa-town-staging' ||
         path.indexOf('/yumaniwa-town-staging/') === 0 ||
-        params.get('dev') === '1' ||
-        params.get('loadTrace') === '1';
+        (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+            !/^\/yumaniwa-town(?:\/|$)/.test(path) &&
+            (params.get('dev') === '1' || params.get('loadTrace') === '1'));
 
     var perf = window.performance;
     var marks = [];
@@ -577,8 +578,8 @@
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=night-readability-20261129"></script>
-<script src="./main.js?rev=auto-bad8720e"></script>
-<script src="./developer-access.js?rev=auto-c7efac13"></script>
+<script src="./main.js?rev=auto-89d3400c"></script>
+<script src="./developer-access.js?rev=auto-533f2296"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
 <script src="./data/station-plaza-props.js?rev=noon-contact-1"></script>
 <script src="./town-update-sign.js?rev=auto-e496b807"></script>
@@ -589,7 +590,7 @@
 <script src="./data/ghost-dialogue.js?rev=auto-4f9919e3"></script>
 <script src="./town-ghost-npc.js?rev=auto-2c1c1dc4"></script>
 <script src="./town-editor-spatial.js?rev=auto-6b68c48b"></script>
-<script src="./phone-layout.js?rev=auto-f190799a"></script>
+<script src="./phone-layout.js?rev=auto-d4228a25"></script>
 <script src="./dotweather-peek-on-tap.js?rev=auto-178293d2"></script>
 <script src="./town-analytics.js?rev=20261001-guide-source"></script>
 <script src="./share-bridge.js?v=20261003-image-save"></script>

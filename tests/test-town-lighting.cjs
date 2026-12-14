@@ -633,7 +633,8 @@ test('town draw paints all four lamp footprints before markers and footY-sorted 
       traces.push({name:source.name, rect});
     }
   };
-  env.getCamera = () => ({zoom:1, cameraX:0, cameraY:0, mapPixelW:384, mapPixelH:384});
+  env.document.getElementById = () => null;
+  env.getCamera = () => ({pixelSnap:{frame:false},zoom:1, cameraX:0, cameraY:0, mapPixelW:384, mapPixelH:384});
   env.preloadTownSceneBackgroundAsset = () => ({loaded:true, image:{name:'ground'}});
   const props = Array.from(scene.props).filter(p => p.enabled !== false);
   for (const prop of props) {
@@ -847,7 +848,8 @@ test('leisure center draws only loaded exhibit contacts before the original foot
   env.currentScene = leisure;
   env.activeTownSceneDef = scene;
   env.canvas = {width:390, height:780};
-  env.getCamera = () => ({zoom:1, cameraX:0, cameraY:0, mapPixelW:384, mapPixelH:384});
+  env.document.getElementById = () => null;
+  env.getCamera = () => ({pixelSnap:{frame:false},zoom:1, cameraX:0, cameraY:0, mapPixelW:384, mapPixelH:384});
   env.player.y = 11 * 16;
   env.playerSprites.stand.down = {...sprite('player.png'), name:'player'};
   env.preloadTownSceneBackgroundAsset = () => ({loaded:true, image:{name:'ground'}});
