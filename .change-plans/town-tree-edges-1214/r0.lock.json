@@ -1,0 +1,84 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "11f0526508671249a06deb482bc8a7c2ba32cb7873c4fe24fcc003a378adc5e5",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-tree-edges-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前広場の木が塀を貫く再発と、縦長画面で樹冠が地図端で途切れる表示を修正。駅舎の試作はローカル限定で本差分に含めない。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "d01524ce4a9b7c0102e62c4859300da30e8d483a",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "YUMANIWA-PIXEL-STANDARD.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-tree-layers.mjs",
+      ".change-plans/town-tree-edges-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Preserve intended depth of trees behind fences in the packed renderer, using the same occlusion geometry for drawing and inspection.",
+      "Continue trees into visible map margins on tall phones, retaining the camera and one integer pixel scale.",
+      "Add browser regression coverage and refresh the script reference."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare screenshot poses on station plaza and onsen slope. Check other districts, day and night, wind, feet, input and editor fallback."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use native tree pixels and current packed fence masks. Preserve artwork, map positions, tap and collision geometry, movement, camera and other UI."
+    ],
+    "alternativesRejected": [
+      "Do not flatten all trees into the ground, duplicate characters, add an opaque band or change the station facade."
+    ],
+    "boundaryCases": [
+      "Packed masks without editor foot metadata, upper left and right fences, intentional foreground trees, tapping through walls, tree motion, alpha edges, short/tall devices and district revisits."
+    ],
+    "testPlan": [
+      "Plan/Scope/Risk/Impact, syntax, packed browser pixel and interaction regressions, mobile and desktop tests, PR gates and Pages verification."
+    ],
+    "problem": "Fence occlusion lost in the compact district records. Tree crowns are visibly truncated at y=0 where the displayed map extends into phone margins.",
+    "currentContract": "Native 384-square map and cached district layers. User input maps to the central viewport. Trees can start beyond the map.",
+    "whyExistingIsInsufficient": "Packed fence records lack the optional depth field and only the floor is extended beyond the world rectangle.",
+    "design": "Derive fence depth from mask geometry when metadata is omitted, synchronize pixel clipping and hit testing, and continue only relevant tree art in visible margins at the same coordinates and animation phase.",
+    "migration": "No save or art migration. Update the revision for the script.",
+    "compatibility": "Keep district resources, collision and character coordinates, controls and editor fallback intact.",
+    "rollback": "Revert this PR with the matching script URL.",
+    "promotionRisk": "Shared Staging renderer only. No production changes."
+  }
+}
