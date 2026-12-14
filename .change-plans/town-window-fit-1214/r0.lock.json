@@ -1,0 +1,88 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "77d690ae11bdaadbcaa6c908f1e2468e9e33c8196752db4fe3c7eae2589d2f0d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-window-fit-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の各ウィンドウを点検し、内容量に応じて余白と高さを調整する",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "f93a4145fcf2502cb2812f716abe7c8c38f20975",
+    "canonicalSources": [
+      "style.css",
+      "index.html",
+      "work-guide-terminal.css",
+      "main.js",
+      "town-update-sign.js",
+      "work-guide-terminal.js"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "work-guide-terminal.css",
+      "index.html",
+      "tests/test-town-window-fit.mjs",
+      ".change-plans/town-window-fit-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Fit post, records and details to content with bounded scrolling. Reduce surplus space in other town panels where observed. Keep targets reachable. Refresh relevant entry revisions and test."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect JP and EN window sizing, menu and detail returns, scrolling, travel confirmations, guide and touch targets on mobile portrait, landscape and desktop."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "runtime.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Adjust existing town layouts only. Preserve button sizes and interaction order. No new UI or content."
+    ],
+    "alternativesRejected": [
+      "No global scale down, artwork changes, new controls, work or editor redesign."
+    ],
+    "boundaryCases": [
+      "Short and long text, overflow, 320px screens, landscape, English wrapping, scroll restoration and page changes."
+    ],
+    "testPlan": [
+      "Lock, scope, risk, impact, static and browser tests on phone and desktop. Check map, guide, history, post and menus."
+    ],
+    "problem": "Short menus and confirmations reserve too much vertical space.",
+    "currentContract": "Existing CSS shells hold translated menus and scrolling readers above the walk.",
+    "whyExistingIsInsufficient": "Fixed heights and space-between spread short content across the viewport.",
+    "design": "Limit maximum heights instead of forcing panels to fill their budgets. Keep controls anchored and long text scrollable.",
+    "migration": "Cache revisions only",
+    "compatibility": "Preserve all labels, destination IDs, links, language selection and input.",
+    "rollback": "Revert PR and its revisions together.",
+    "promotionRisk": "Shared CSS, staging only.",
+    "ownerDecisions": [
+      "Author requested review and correction of all town windows after identifying excess space in mail and history. Staging only."
+    ]
+  }
+}
