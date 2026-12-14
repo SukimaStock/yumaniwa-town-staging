@@ -1,0 +1,85 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8e5caf74b5487284bf8cde1f3f918569d97207c324fcded7e11580870e35eeb0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-perf10-20261214",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply approved DotWeather Lab 10 performance and resume improvements to staging",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "2a4c9053ee71820731a1898c3ec5efd288f6d9d8",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-pixel.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/codea-lite.js",
+      "data/work-lifecycle.json",
+      "DotWeather-10.patch"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-perf10-20261214/r0.lock.json",
+      "works/dotweather/index.html",
+      "works/dotweather/codea-lite.js",
+      "works/dotweather/dotweather-pixel.js",
+      "works/dotweather/dotweather-ui.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Reuse single paint state for pixel rendering while preserving paths",
+      "Skip hidden frame work, check wall time and pageshow for refresh",
+      "Update local script versions"
+    ],
+    "ownerDecisions": [
+      "Author requested staging integration of Lab 10"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Render parity, continuous rain, hidden and visible transitions, recovery and refresh cadence"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this PR only; storage unchanged.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Existing Node tests and JS syntax",
+      "Chromium replay and approved patch comparison, CI scope risk impact"
+    ]
+  }
+}
