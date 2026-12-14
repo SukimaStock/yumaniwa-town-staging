@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "96149ec92299155e85ef4c7b43a66396cb78837b0f9129e364a7225e4d09ca63",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-ghost-hello-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前のおばけは初対面で挨拶し、ポストの発見には次の会話で一度反応する",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "8136e0c90859554de46a1072d5f057bc0f8fe9a9",
+    "canonicalSources": [
+      "town-ghost-npc.js",
+      "data/ghost-dialogue.js",
+      "town-english.js",
+      "town-memory.js",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "data/ghost-dialogue.js",
+      "town-ghost-npc.js",
+      "town-english.js",
+      "main.js",
+      "index.html",
+      "tests/test-town-ghost-hello.cjs",
+      ".change-plans/town-ghost-hello-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Use one greeting before any letterbox reaction, including a prior discovery. Localize both lines. Respect post visits, including a successfully opened direct view. Test and refresh revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise real conversations in both languages before and after visiting the box. Verify repeat meetings and saved state."
+    ],
+    "impactChecks": [
+      "ghost.runtime",
+      "ghost.work-id",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep the existing event flag and encounter count, no save reset or added UI. Only adjust greeting, its post reaction and related route."
+    ],
+    "alternativesRejected": [
+      "No forced guidance, new counters or reset for existing visitors."
+    ],
+    "boundaryCases": [
+      "Post first vs ghost first, reloading, existing memories, language changes and unavailable storage."
+    ],
+    "testPlan": [
+      "Scope/risk/impact/static, dialogue state tests, JP/EN browser conversations, interactions and direct routes"
+    ],
+    "problem": "The first conversation advertises the post and can consume its event before introducing the ghost.",
+    "currentContract": "First meeting, one-shot post flag and subsequent relationship and work reactions.",
+    "whyExistingIsInsufficient": "The current first meeting is a hint regardless of the order of discovery.",
+    "design": "Always greet first, then use the existing one-shot event only when the box has been seen. Keep existing artwork, work dialogue and memory schema.",
+    "migration": "No data migration. Refresh changed asset hashes.",
+    "compatibility": "Old meeting and event history stays intact.",
+    "rollback": "Revert the staging PR with cache revisions.",
+    "promotionRisk": "Shared town dialogue, Staging only.",
+    "ownerDecisions": [
+      "Author accepted the greeting 「……あ、見えてる？」 and letterbox comment only after discovery. Staging only."
+    ]
+  }
+}
