@@ -70,7 +70,7 @@ function paintTown(cam){
  }
  const picture=frame.picture(activeTownSceneDef?.id||currentScene,player,minute,performance.now());
  if(!picture)return false;
- presentTown(cam,picture,frame.borderFloor);
+ presentTown(cam,picture,frame);
  drawFocus(cam);
  return true
 }
@@ -78,7 +78,8 @@ function paintTown(cam){
 // One copy at world resolution. Scaling the same picture to a 390px canvas
 // first would bake alternating 2px and 3px columns into the final pixels.
 let projection;
-function presentTown(cam,picture,floorImage){
+function presentTown(cam,picture,frame){
+ const floorImage=frame.borderFloor;
  const host=document.getElementById('outskirts');
  const snap=cam.pixelSnap, screen=snap.frame||canvas.getBoundingClientRect();
  const dpr=window.devicePixelRatio||1;
@@ -111,14 +112,15 @@ function presentTown(cam,picture,floorImage){
   surface.style.transform='translate('+dx/dpr+'px,'+(dy-extra*dot)/dpr+'px)';
   projection.dx=dx;projection.dy=dy
  }
- // Extend only the ground into tall phone margins. No mirrored actors.
+ // Mirror only the ground. Continue edge foliage upright in the same pixel grid.
  if(extra&&floorImage&&(dy>0||dy+picture.height*dot<height*dpr)){
   g.save();g.translate(0,extra);g.scale(1,-1);
   if(dy>0)g.drawImage(floorImage,0,0,picture.width,extra,0,0,picture.width,extra);
   if(dy+picture.height*dot<height*dpr){
    g.drawImage(floorImage,0,picture.height-extra,picture.width,extra,0,-picture.height-extra,picture.width,extra)
   }
-  g.restore()
+  g.restore();
+  frame.drawTreeMargins(g,extra,dy>0,dy+picture.height*dot<height*dpr)
  }
  g.drawImage(picture,0,extra)
 }
@@ -2072,16 +2074,16 @@ document.getElementById("artwork").srcdoc=[
 "  const step=floor(t*8)/8;",
 "  return sin(step*1.8+offset*.03)*(.34+.29*sin(step*.83))+((s>0&&s<2.8)?sin(s*PI/2.8)*(1.45+.46*sin(s*8)):0);",
 "}",
-"function flutter(p,amount,limit){",
+"function flutter(p,amount,limit,destination){",
 "  const a=p.art,im=a.d.canvas;",
 "  let prev=0,dx=round(amount*1.8);",
 "  for(let j=1;j<=limit&&dx!==0;j++){",
 "    const next=round(amount*sq(1-j/limit)*1.8);",
 "    if(next===dx)continue;",
-"    world.drawImage(im,0,prev,a.w,j-prev,p.x+dx,p.y+prev,a.w,j-prev);",
+"    destination.drawImage(im,0,prev,a.w,j-prev,p.x+dx,p.y+prev,a.w,j-prev);",
 "    prev=j;dx=next;",
 "  }",
-"  world.drawImage(im,0,prev,a.w,a.h-prev,p.x,p.y+prev,a.w,a.h-prev);",
+"  destination.drawImage(im,0,prev,a.w,a.h-prev,p.x,p.y+prev,a.w,a.h-prev);",
 "}",
 "function pane(x,y,w,h,gain){",
 "  world.globalAlpha=clip(gain);",
@@ -2106,12 +2108,25 @@ document.getElementById("artwork").srcdoc=[
 "    glow(world,x+63,y+107,door*3,7,gain*q*.63);",
 "  }",
 "}",
+"function foliage(d,p){",
+"  if(p.editorEffects===false){d.drawImage(p.art.d.canvas,p.x,p.y);return}",
+"  const sway=breeze(p.x)+(reduced()?0:power(p)*sin(age(p)*13)*2.5);",
+"  flutter(p,sway,p.kind==='tree'?p.art.h-17:18,d);",
+"}",
+"// The world is clipped at 384x384. Reuse the tinted sprites in their actual",
+"// depth order, including the same sway. The opaque world covers the middle.",
+"window.drawTreeMargins=(d,pad,top,bottom)=>{",
+"  if(!opts.extra||opts.compare)return;",
+"  d.save();d.translate(0,pad);",
+"  for(const p of actors){",
+"    if(p.kind==='tree'&&((top&&p.y<0)||(bottom&&p.y+p.art.h>W)))foliage(d,p);",
+"  }",
+"  d.restore();",
+"};",
 "function prop(p){",
 "  const a=p.art,{x,y,kind}=p,q=power(p),s=age(p);",
 "  if(opts.compare){world.drawImage(a.im,x,y,a.w,a.h);return}",
-"  if(p.editorEffects!==false&&(kind==='tree'||kind==='pot')){",
-"    flutter(p,breeze(x)+(reduced()?0:q*sin(s*13)*2.5),kind==='tree'?a.h-17:18);return;",
-"  }",
+"  if(kind==='tree'||kind==='pot'){foliage(world,p);return}",
 "  if(p.editorEffects!==false&&kind==='bench'&&q&&!reduced()){",
 "    world.drawImage(a.d.canvas,0,0,a.w,35,x,y+round(1.6*q),a.w,35);",
 "    world.drawImage(a.d.canvas,0,35,a.w,a.h-35,x,y+35,a.w,a.h-35);",
@@ -2325,7 +2340,7 @@ document.getElementById("artwork").srcdoc=[
 "  props.push(...next.props);for(const p of props)p.start=-10;",
 "  raw=next.im;",
 "  for(const d of [terrain,garden,front])d.clearRect(0,0,W,W);",
-"  trees.push(...next.cache.trees);for(const tr of trees)tr.start=-12;setTreeScreens(next);",
+"  trees.push(...next.cache.trees);for(const tr of trees)tr.start=-12;setTreeScreens();",
 "  foreground=next.cache.fg;scenes.reset();",
 "  if(key==='station')for(const [x,y] of [[138,184],[155,192],[143,203]])birds.push({x,y,z:0,ox:x,oy:y,sx:x,sy:y,tx:x,ty:y,dir:1,start:-4,land:0});",
 "  const start=next.map.spawnPoints[spawnName]||next.map.spawnPoints.default;",
@@ -2616,33 +2631,48 @@ document.getElementById("artwork").srcdoc=[
 "  return {...meta,modified:editorHasChange(r.id),effects:editOverrides.get(r.id)?.effects!==false,zoneName:editorZoneNames[r.zone]||r.zone,sharedCount:r.sharedKey?[...editRegistry.values()].filter(a=>a.sharedKey===r.sharedKey).length:1};",
 "}",
 "function editorRead(id){const r=editRegistry.get(id);if(!r)throw Error('パーツが見つかりません。');return {...editorMetadata(r),pixels:editorEffective(id),originalPixels:new Uint8ClampedArray(r.originalPixels)};}",
-"// Reuse the edited alpha of the wall. Wind may move foliage over a wall,",
-"// but the root and lower trunk behind it stay out of sight.",
-"function setTreeScreens(rec){",
-"  const keys=zone==='station'?[1,2]:zone==='alley'?[1]:[];",
+"// Atlas masks store bounds and RGBA, unlike editor records which also",
+"// have foot. Both describe the same wall. Build one mask for paint and taps.",
+"function setTreeScreens(){",
 "  for(const tr of trees)tr.screen=null;",
-"  for(const n of keys){",
-"    const id='piece:'+zone+':garden:fence:'+String(n).padStart(3,'0'),r=editRegistry.get(id);",
-"    if(!r)continue;",
-"    let bytes=editorEffective(id),path=new Path2D();",
+"  for(const [id,r] of editRegistry){",
+"    if(!id.startsWith('piece:'+zone+':garden:fence:')||r.parentId)continue;",
+"    const {x,y,width,height}=r;",
+"    const foot=r.foot??(y+height);",
+"    // Trees planted in the wall's half-tile border belong behind it.",
+"    // Nearer trees (e.g. the southern corners of the plaza) stay in front.",
+"    const behind=trees.filter(tr=>tr.foot>=y&&tr.foot<=foot+T/2&&",
+"      tr.x<x+width&&tr.x+tr.art.w>x);",
+"    if(!behind.length)continue;",
+"    const bytes=editorEffective(id);",
+"    let last=height-1;",
+"    const solid=(i,j)=>bytes[(j*width+i)*4+3]>=128;",
+"    while(last>=0){",
+"      let i=0;while(i<width&&!solid(i,last))i++;",
+"      if(i<width)break;",
+"      last--;",
+"    }",
+"    if(last<0)continue;",
+"    // If a root extends past the plinth, carry only its solid columns down.",
+"    // Never add two coincident holes to an even-odd clip.",
+"    const rows=max(last+1,...behind.map(tr=>tr.y+tr.art.h-y));",
+"    const hidden=(i,j)=>i>=0&&i<width&&j>=0&&j<rows&&solid(i,min(j,last));",
+"    const path=new Path2D();",
 "    path.rect(0,0,W,W);",
-"    for(let j=0;j<r.height;j++){",
+"    for(let j=0;j<rows;j++){",
 "      let i=0;",
-"      while(i<r.width){",
-"        if(bytes[(j*r.width+i)*4+3]<128){i++;continue}",
-"        let x=i++;while(i<r.width&&bytes[(j*r.width+i)*4+3]>=128)i++;",
-"        path.rect(r.x+x,r.y+j,i-x,1);",
+"      while(i<width){",
+"        if(!hidden(i,j)){i++;continue}",
+"        const start=i++;while(i<width&&hidden(i,j))i++;",
+"        path.rect(x+start,y+j,i-start,1);",
 "      }",
 "    }",
-"    if(zone===\"station\"&&n===2){for(let u=0;u<r.width;u++)if(bytes[((r.height-3)*r.width+u)*4+3]>=128)path.rect(r.x+u,r.y+r.height-2,1,9)}",
-"    for(const tr of trees)if(tr.foot<=r.foot+5&&tr.foot>=r.y&&tr.x<r.x+r.width&&tr.x+tr.art.w>r.x)tr.screen={r,bytes,path};",
+"    const screen={path,hidden:(u,v)=>hidden(floor(u)-x,floor(v)-y)};",
+"    for(const tr of behind)tr.screen=screen;",
 "  }",
 "}",
 "function behindWall(p,x,y){",
-"  if(!p.screen)return false;",
-"  const {r,bytes}=p.screen,i=floor(x)-r.x,j=floor(y)-r.y;",
-"  if(zone===\"station\"&&r.id.endsWith(\"fence:002\")&&j>=r.height-2&&j<r.height+7&&i>=0&&i<r.width)return bytes[((r.height-3)*r.width+i)*4+3]>=128;",
-"  return i>=0&&j>=0&&i<r.width&&j<r.height&&bytes[(j*r.width+i)*4+3]>=128",
+"  return !!p.screen&&p.screen.hidden(x,y);",
 "}",
 "function orderGarden(rec,z){",
 "  // In the two lower corners, plants grow behind the fence.",
