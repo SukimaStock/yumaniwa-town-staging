@@ -1,0 +1,81 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "842701b22b9640ecdf12469ac75c419fc75831530e6e3e7f0363e148ad8ee58c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-b-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭駅の駅舎に作者採用のB案を反映する。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3736a34febdea27bf3bfb61fcd8f79342821bf12",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "YUMANIWA-PIXEL-STANDARD.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/station-b-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Replace only station art pixels with the approved B model and update script cache key."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare day, dusk and night to the approved B. Check station, tree masks, mobile and desktop."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use the approved fixed clock, green eaves and doors as supplied at native resolution."
+    ],
+    "alternativesRejected": [
+      "Exclude A, comparison UI and unrelated edits."
+    ],
+    "boundaryCases": [
+      "Night panes, animated door, editor, town interaction, tall screen and other district rendering."
+    ],
+    "testPlan": [
+      "Plan/Scope/Risk/Impact, syntax, packed browser pixel and interaction regressions, mobile and desktop tests, PR gates and Pages verification."
+    ],
+    "problem": "The current station has rough details. The owner selected the B design.",
+    "currentContract": "Station prop at (28,256) with native 128px artwork and independent light overlays.",
+    "whyExistingIsInsufficient": "Current pixels still show the old station.",
+    "design": "Replace only art.pix in the station prop and update the cache key.",
+    "migration": "No migration.",
+    "compatibility": "No changes to geometry, lighting logic, saves or interactions.",
+    "rollback": "Revert this PR with the matching script URL.",
+    "promotionRisk": "Shared Staging renderer only. No production changes."
+  }
+}
