@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d61acaa6faaf0099fd6baf872295d0fc2a7cf33160fe9d17bc043162f8d2b757",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-rpg07-20261214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町 試作07の6地区と操作画面を統合し作品から戻るボタンの枠を除去",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "18834d908dda2da34467f4944ea725df867dd371",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "style.css",
+      "town-interaction-flow.js",
+      "town-update-sign.js",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "style.css",
+      "town-update-sign.js",
+      "town-interaction-flow.js",
+      "town-pixel.js",
+      ".change-plans/town-rpg07-20261214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Six pixel districts, C windows, persistent readers and 8 poses",
+      "Borderless work return with keyboard focus retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Mobile portrait, move, visit board/map/guide, return from work"
+    ],
+    "impactChecks": [
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Integrate rendering separately from work and editorial data, preserve staging editor and routes. Owner requested staging of completed 07 with unboxed return."
+    ],
+    "alternativesRejected": [
+      "Standalone export points to production works and lacks staging tools"
+    ],
+    "boundaryCases": [
+      "Fast taps, reduced motion, artwork unavailable, editing mode, map navigation and work return"
+    ],
+    "testPlan": [
+      "Check JS and PR gates, mobile reader continuity, frame return and walking, compare main files"
+    ],
+    "problem": "Trial 07 is local and draws a border around the work return control.",
+    "currentContract": "Shared town canvas, work frame and explicit staging creation tools.",
+    "whyExistingIsInsufficient": "Original rendering does not show the approved pixel art or persistent windows.",
+    "design": "Use isolated native pixel renderer and local assets with existing scene and work APIs. Keep source data and dev actions.",
+    "migration": "No save changes. Cache-bust changed entry points.",
+    "compatibility": "Retain IDs, gesture paths, works, metadata and staging-only tools.",
+    "rollback": "Revert the staging PR as a unit to restore the old renderer.",
+    "promotionRisk": "Shared UI and scene interaction need separate approval for production."
+  }
+}
