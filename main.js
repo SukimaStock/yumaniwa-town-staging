@@ -8351,7 +8351,9 @@ function draw() {
     var cam = getCamera();
 
     ctx.save();
-    ctx.scale(cam.zoom, cam.zoom);
+    // The backing canvas may be taller than the phone's input frame.
+    // Match feedback (including the blocked-tap X) to the projected map.
+    ctx.scale(cam.zoom, cam.pixelSnap.frame ? canvas.height / cam.viewH : cam.zoom);
     ctx.translate(-cam.cameraX, -cam.cameraY);
 
     // Staging tools keep their live placement and draft layers.

@@ -128,6 +128,29 @@ try {
         for (const [x,walk] of [[26,false],[47,true],[128,false],[352,true]]) await checkPixels(x, walk);
         console.log('PASS continuous edges, input and one-dot eyes at 390 x', height);
     }
+    // On a short phone the feedback canvas keeps at least 620 rows. Measure
+    // the actual blocked-tap X in screen coordinates, not just the input tile.
+    await page.setViewportSize({width:390, height:600});
+    const delta = await page.evaluate(() => {
+        resizeCanvas();
+        draw();
+        const rect = canvas.getBoundingClientRect();
+        const point = getPointerTile({clientX:195, clientY:500});
+        focusSpot = {scene:currentScene, u:point.worldX, v:point.worldY,
+            state:'stop', msg:'×', time:performance.now()};
+        draw();
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const rows = [];
+        for (let i=3; i<rgba.length; i+=4) {
+            if (rgba[i]) rows.push(Math.floor(i / (4 * canvas.width)));
+        }
+        townPixel.clearFocus();
+        if (!rows.length) throw Error('missing blocked-tap marker');
+        const center = (rows[0] + rows.at(-1) + 1) / 2;
+        return Math.abs(rect.top + center * rect.height / canvas.height - 500);
+    });
+    assert.ok(delta < 3, 'blocked-tap marker offset in CSS pixels: ' + delta);
+    console.log('PASS blocked-tap marker at 390 x 600', delta);
     await page.setViewportSize({width: 667, height:375});
     assert.ok(await page.evaluate(() => {
         resizeCanvas();
