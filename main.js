@@ -3392,6 +3392,14 @@ function getTileDistanceToTriggerCenter(tileX, tileY, trigger) {
     return Math.sqrt(dx * dx + dy * dy);
 }
 
+// The ghost can be walked through. Approach from one side, but allow
+// conversation on the same tile when the player walks there manually.
+function ghostTileDistance(x, y, area) {
+    var dx = Math.max(area.x - x, x - (area.x + area.w - 1), 0);
+    var dy = Math.max(area.y - y, y - (area.y + area.h - 1), 0);
+    return dx + dy;
+}
+
 function findApproachTileForTrigger(trigger) {
     if(trigger?.door){
         const tile={x:trigger.area.x,y:7},at=getPlayerTile();
@@ -3415,6 +3423,7 @@ function findApproachTileForTrigger(trigger) {
             for (var x = minX; x <= maxX; x++) {
                 if (!isWalkableTile(x, y) || !isTileInsideRectWithPadding(x, y, trigger.area, 2)) continue;
 
+                if (isDedicatedGhostTrigger(trigger) && ghostTileDistance(x, y, trigger.area) !== 1) continue;
                 var path = findPath(startTile.x, startTile.y, x, y);
                 if (!path) continue;
 
@@ -3499,6 +3508,7 @@ function isPlayerNearTrigger(trigger) {
     if (!trigger || !trigger.area) return false;
 
     var tile = getPlayerTile();
+    if (isDedicatedGhostTrigger(trigger)) return ghostTileDistance(tile.x, tile.y, trigger.area) <= 1;
     return isTileInsideRectWithPadding(tile.x, tile.y, trigger.area, 2);
 }
 
@@ -6751,7 +6761,8 @@ function getNearbyTrigger() {
             h: t.area.h * TILE_SIZE
         };
 
-        if (isColliding(targetRect, tr) || isColliding(pRect, tr)) {
+        if (isDedicatedGhostTrigger(t) ? isPlayerNearTrigger(t) :
+            isColliding(targetRect, tr) || isColliding(pRect, tr)) {
             return t;
         }
     }
