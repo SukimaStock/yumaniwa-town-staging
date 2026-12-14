@@ -47,22 +47,25 @@
     text("DONE", 310, 524, blue, "right");
     for (const y of [502, 389, 225]) box(50, y, 260, 1, rule);
     const kind = scenes[c.id];
+    const state = DotWeatherData.cityDataState(this.getCity());
     const vals = [
       this.cities.length + "  >",
       ({ wire: "HOUSES", field: "FIELDS", hill: "HILLS", sea: "SEA" }[kind] || "CITY") + "  >",
       DotWeatherViewMode.get(this).toUpperCase(),
       "°" + this.temperatureUnit,
       this.lowPower ? "ON" : "OFF",
-      this.weatherStatus === "loading" ? "..." : this.weatherStatus === "error" ? "FAILED" : this.getUpdateValue(),
+      this.getUpdateValue(),
     ];
     rows.forEach(([, label, y], i) => {
       text(label, 50, y);
       text(vals[i], 310, y, blue, "right");
     });
     text(
-      DotWeatherData.cityDataState(this.getCity()) === "cached"
+      state === "cached"
         ? "CACHED OPEN-METEO DATA"
-        : "WEATHER DATA: OPEN-METEO",
+        : state === "live"
+          ? "WEATHER DATA: OPEN-METEO"
+          : this.weatherStatus === "loading" ? "CONNECTING TO OPEN-METEO" : "WEATHER DATA: UNAVAILABLE",
       180,
       142,
       mist,
