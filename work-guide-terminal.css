@@ -142,7 +142,16 @@
     display: flex;
 }
 
+/* Keep the picture and both paging targets still as the description wraps.
+   Allow a title, two lines of copy and the venue. Longer entries scroll here. */
 .work-guide-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(max-content, 1fr) max-content;
+    block-size: 6.75rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    touch-action: pan-y;
     text-align: center;
 }
 
@@ -153,6 +162,7 @@
 }
 
 .work-guide-line {
+    align-self: center;
     max-width: 540px;
     margin: 9px auto 0;
     font-size: 13px;
@@ -161,6 +171,7 @@
 }
 
 .work-guide-meta-row {
+    grid-row: 3;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -207,6 +218,10 @@
         border-radius: 9px;
     }
 
+    .work-guide-copy {
+        block-size: 6.5rem;
+    }
+
     .work-guide-work-title {
         font-size: 17px;
     }
@@ -235,6 +250,55 @@
     .work-guide-arrow-spacer {
         width: 32px;
         height: 54px;
+    }
+}
+
+@media (max-width: 359px) {
+    /* Narrow phones need a third line for the current descriptions. */
+    .work-guide-copy {
+        block-size: 8rem;
+    }
+}
+
+/* On short screens keep the same controls in view, including the back row. */
+@media (max-height: 500px) and (orientation: landscape) {
+    body[data-mode=C] :is(#scene-container, .menu-afterimage):has(.work-guide-copy) {
+        padding-top: max(6px, env(safe-area-inset-top));
+    }
+
+    body[data-mode=C] :is(#scene-container, .menu-afterimage) .work-guide-terminal:has(.work-guide-copy) {
+        padding-block: 6px;
+        margin-bottom: 0;
+    }
+
+    .work-guide-browse-head,
+    .work-guide-image-row {
+        margin-bottom: 5px;
+    }
+
+    .work-guide-thumb-frame {
+        justify-self: center;
+        max-width: clamp(116px, (100dvh - 294px) * 1200 / 630, 100%);
+    }
+
+    .work-guide-actions {
+        margin-top: 6px;
+    }
+}
+
+@media (max-height: 350px) and (orientation: landscape) {
+    .work-guide-line,
+    .work-guide-meta-row,
+    .work-guide-actions {
+        margin-top: 2px;
+    }
+
+    .work-guide-copy {
+        block-size: 5.75rem;
+    }
+
+    .work-guide-actions {
+        gap: 2px;
     }
 }
 
