@@ -252,7 +252,7 @@ function firstLeg(x,y){
  }
  return false
 }
-function findPath(startX,startY,goalX,goalY){
+function pixelPath(startX,startY,goalX,goalY){
  const result=tileRoute(startX,startY,goalX,goalY);
  if(!isWalkableTile(goalX,goalY))return null;
  const a=getPlayerTile();
@@ -2399,3 +2399,13 @@ document.getElementById("artwork").srcdoc=[
 "})();",
 "",
 "</script>"].join("\n");
+
+window.townPixel = {
+    localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
+    blocked:(x,y)=>links[y*24+x]?.blocked, focused:()=>!!focusSpot, clearFocus,
+    menuEnter, menuExit, fitSpeech, setDistrict, dissolve,
+    wake(id){
+        const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===id);
+        if(kind)document.getElementById('artwork')?.contentWindow?.wakeDisplay?.(kind);
+    }
+};

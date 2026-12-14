@@ -91,10 +91,7 @@
         if (!trigger || trigger.enabled === false || !isPlayerNearTrigger(trigger)) return false;
         var sceneId = currentScene;
         faceTrigger(trigger);
-        if(sceneId==='leisure_center_map'){
-            const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===id);
-            document.getElementById('artwork')?.contentWindow.wakeDisplay?.(kind);
-        }
+        if (sceneId==='leisure_center_map' && usesPixelMap()) window.townPixel.wake(id);
         var payload = trigger;
         if (trigger.id === 'station_ghost_npc_trigger' && window.YUMANIWA_GHOST_NPC) {
             payload = window.YUMANIWA_GHOST_NPC.prepareActivation(trigger);

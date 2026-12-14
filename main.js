@@ -2977,7 +2977,7 @@ function loadPlayerSprites() {
             var dir = dirs[d];
             var image = new Image();
 
-            image.src = localAsset(PLAYER_SPRITE_PATHS[pose][dir]);
+            image.src = window.townPixel?.localAsset(PLAYER_SPRITE_PATHS[pose][dir]) || PLAYER_SPRITE_PATHS[pose][dir];
             playerSprites[pose][dir] = image;
         }
     }
@@ -3078,7 +3078,7 @@ function rebuildCollisionGridFromBase() {
     collisionGrid = cloneCollisionGrid(baseCollisionGrid);
     applyTownPartCollisionToGrid(collisionGrid);
     carveTownEdgeWarpTiles(activeTownSceneDef);
-    refreshDetails();
+    window.townPixel?.refreshDetails();
 }
 
 function getPlayerTile() {
@@ -3278,7 +3278,17 @@ function drawTownDevOverlay(cam) {
 
 function isWalkableTile(tx, ty) {
     if (tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT) return false;
-    return collisionGrid[ty][tx] === 1 && !links[ty*24+tx]?.blocked;
+    return collisionGrid[ty][tx] === 1 && (!usesPixelMap() || !window.townPixel.blocked(tx,ty));
+}
+
+// A retained editor session owns rendering, hit testing and paths until it ends.
+// The original runtime remains usable while the optional pixel layer loads.
+function usesPixelMap() {
+    return !!window.townPixel && !debugMode && !isEditMode && !window.YUMANIWA_EDITOR_SESSION.current();
+}
+function findPath(startX,startY,goalX,goalY) {
+    const route = usesPixelMap() ? window.townPixel.path : tileRoute;
+    return route(startX,startY,goalX,goalY);
 }
 
 function tileRoute(startX, startY, goalX, goalY) {
@@ -3307,7 +3317,7 @@ function tileRoute(startX, startY, goalX, goalY) {
             var nx = cur.x + dirs[i].dx;
             var ny = cur.y + dirs[i].dy;
 
-            if (isWalkableTile(nx, ny) && !visited[ny][nx] && detailEdge(cur.x,cur.y,nx,ny)) {
+            if (isWalkableTile(nx, ny) && !visited[ny][nx] && (!usesPixelMap() || window.townPixel.detailEdge(cur.x,cur.y,nx,ny))) {
                 visited[ny][nx] = true;
                 var newPath = cur.path.slice();
                 newPath.push({ x: nx, y: ny });
@@ -4205,7 +4215,8 @@ function setupEvents() {
                 return;
             }
 
-            touchTown(tappedTile);
+            if (usesPixelMap()) window.townPixel.touchTown(tappedTile);
+            else window.YUMANIWA_TOWN_INTERACTION.requestTap(tileX, tileY);
         }
     );
 
@@ -6548,7 +6559,7 @@ function update() {
     if (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right) { dx += player.speed; manualInput = true; }
 
     if (manualInput) {
-        if(focusSpot){clearFocus();tapMarkerTimer=0}
+        if (window.townPixel?.focused()) { window.townPixel.clearFocus(); tapMarkerTimer=0; }
         var beforeManualX = player.x;
         var beforeManualY = player.y;
 
@@ -6641,7 +6652,7 @@ function getPlayerHitbox(x, y) { return { x: x + 3, y: y + 10, w: 10, h: 6 }; }
 
 function checkCollision(x, y) {
     var rect = getPlayerHitbox(x, y);
-    if(touchesDetail(rect.x,rect.y,rect.w,rect.h))return true;
+    if (usesPixelMap() && window.townPixel.touchesDetail(rect.x,rect.y,rect.w,rect.h)) return true;
     var points = [
         { x: rect.x, y: rect.y }, { x: rect.x + rect.w - 1, y: rect.y },
         { x: rect.x, y: rect.y + rect.h - 1 }, { x: rect.x + rect.w - 1, y: rect.y + rect.h - 1 }
@@ -6931,7 +6942,8 @@ function showAreaTitle(zone) {
 
     mainEl.textContent = titleLines.join("\n");
     subEl.textContent = zone.subtitle || "";
-    titleEl.classList.toggle("multi-line", titleLines.length > 1);setDistrict(currentScene,true);
+    titleEl.classList.toggle("multi-line", titleLines.length > 1);
+    window.townPixel?.setDistrict(currentScene,true);
 
     titleEl.classList.remove("visible");
     clearTimeout(areaRevealTimer);
@@ -6954,7 +6966,8 @@ function updateUI() {
     var sceneName = currentScene;
     if (isTownScene(currentScene)) sceneName = getTownSceneTitle(currentScene);
     else if (DESTINATIONS[currentScene]) sceneName = DESTINATIONS[currentScene].title;
-    setDistrict(currentScene);
+    if (window.townPixel) window.townPixel.setDistrict(currentScene);
+    else document.getElementById('scene-name').innerText = sceneName;
     if (debugMode) document.getElementById('coord-display').innerText = "現在座標: (" + tileX + ", " + tileY + ")";
 }
 
@@ -6971,18 +6984,19 @@ function showMessage(text) {
     var backdrop = document.getElementById('message-backdrop');
 
     const speech=document.getElementById('speech');
-    if(isMessageOpen)dissolve(speech,true,195);
+    if(isMessageOpen)window.townPixel?.dissolve(speech,true,195);
     speech.innerHTML=msg;
     msgWin.inert=false;
     msgWin.style.display='block';
     speech.scrollTop=0;
+    msgWin.scrollTop=0;
 
     if (backdrop) {
         backdrop.style.display = 'block';
     }
 
     isMessageOpen = true;
-    fitSpeech();
+    window.townPixel?.fitSpeech();
     clearDpadInput();
     updateControlVisibility();
 }
@@ -7172,7 +7186,12 @@ window.renderDestination = function() {
     }
 
     var sceneContainer = document.getElementById('scene-container');
-    menuEnter(sceneContainer,html,destinationViewMode === "note_rack",currentDestinationId);
+    if (window.townPixel) window.townPixel.menuEnter(sceneContainer,html,destinationViewMode === "note_rack",currentDestinationId);
+    else {
+        sceneContainer.classList.toggle('newspaper-rack', destinationViewMode === 'note_rack');
+        sceneContainer.innerHTML = html;
+        sceneContainer.style.display = 'block';
+    }
 
     if (
         destinationViewMode === "work_guide" &&
@@ -7475,7 +7494,12 @@ window.returnDestinationMenu = function() {
 
 function closeDestinationScene() {
     var sceneContainer = document.getElementById('scene-container');
-    menuExit(sceneContainer);
+    if (window.townPixel) window.townPixel.menuExit(sceneContainer);
+    else {
+        sceneContainer.classList.remove('newspaper-rack');
+        sceneContainer.style.display = 'none';
+        sceneContainer.innerHTML = '';
+    }
     rpgMenuCursorIndex = 0;
     updateInteractionHint();
     updateCurrentArea();
@@ -8056,10 +8080,11 @@ window.openWorkPlayer = function(work) {
 
 window.closeWorkPlayer = function() {
     if(!isWorkPlayerOpen)return;
+    if (!window.townPixel) return finishWorkClose();
     const layer=document.getElementById('work-player');
     if(layer.inert)return;
     layer.inert=true;
-    dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
+    window.townPixel.dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
 };
 function finishWorkClose(){
     if (!isWorkPlayerOpen) return;
@@ -8067,8 +8092,7 @@ function finishWorkClose(){
     var closedWorkId = currentWorkId;
     if (closedWorkId && currentScene==='leisure_center_map') {
         const exhibit=triggers.find(t=>t.workId===closedWorkId);
-        const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===exhibit?.id);
-        if(kind)document.getElementById('artwork')?.contentWindow.wakeDisplay?.(kind);
+        if (usesPixelMap()) window.townPixel.wake(exhibit?.id);
     }
 
     var playerLayer = document.getElementById("work-player");
@@ -8280,7 +8304,7 @@ function draw() {
     ctx.translate(-cam.cameraX, -cam.cameraY);
 
     // Staging tools keep their live placement and draft layers.
-    if (isEditMode || debugMode || !paintTown(cam)) {
+    if (!usesPixelMap() || !window.townPixel.paintTown(cam)) {
         drawTownSceneBackground(cam);
 
         // The marker and every footY-sorted actor must stay above light on the ground.
