@@ -2729,12 +2729,14 @@ function openTownPlaceFromRoute(placeId) {
         // 物理端末から開いた時の位置保存・復元は変更しない。
         var returnScene = DESTINATIONS[placeId].returnScene;
         if (isTownScene(returnScene) && !changeTownScene(returnScene)) return false;
-        changeScene(placeId);
+        if (!changeScene(placeId)) return false;
     }
 
     if (!isTownScene(placeId) && placeId !== "shinpo_board") {
         destinationViewMode = getDestinationListViewMode(placeId);
         renderDestination();
+        // A direct visit opens the menu without firing the physical post trigger.
+        if (placeId === 'town_feedback_box') window.YumaniwaMemory?.recordFlag('feedbackBoxSeen');
     }
 
     return true;

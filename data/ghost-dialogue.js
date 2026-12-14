@@ -4,11 +4,7 @@
 // ==========================================
 window.GHOST_DIALOGUE = {
     firstMeet: [
-        '最近、赤い箱が置かれたんだけど、なんだろう…'
-    ],
-
-    firstMeetAfterFeedback: [
-        'あの赤い箱、もう見てきたんだ。'
+        '……あ、見えてる？'
     ],
 
     sameDay: [
@@ -53,10 +49,7 @@ window.GHOST_DIALOGUE = {
 
     events: {
         feedbackBox: [
-            '赤い箱、見てきたんだ。',
-            'あの箱、手紙を入れるものなんだね。',
-            '赤い箱、今日はちょっと普通に見える。',
-            '何の箱か分かると、少しだけつまらないね。'
+            'あの赤い箱、手紙を入れるものなんだね。'
         ]
     },
 
@@ -154,3 +147,6 @@ window.GHOST_DIALOGUE = {
         'ここからだと、町の真ん中はよく見えないんだ。'
     ]
 };
+
+// 旧版の読み手にも、ポストを見た順にかかわらず同じ挨拶を渡す。
+window.GHOST_DIALOGUE.firstMeetAfterFeedback = window.GHOST_DIALOGUE.firstMeet;
