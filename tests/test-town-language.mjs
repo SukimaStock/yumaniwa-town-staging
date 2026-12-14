@@ -1,0 +1,186 @@
+// Serve the staging root locally, then node tests/test-town-language.mjs http://127.0.0.1:8000/
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const base = new URL(process.argv[2]);
+const errors = [];
+
+async function visit(locale, query, width, height, denyStorage = false) {
+    const page = await browser.newPage({
+        locale, viewport: {width, height}, isMobile: width < 900, hasTouch: width < 900, reducedMotion: 'reduce'
+    });
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === base.origin ? route.continue() : route.abort();
+    });
+    if (denyStorage) await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }});
+    });
+    await page.goto(new URL(query, base).href);
+    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
+    return page;
+}
+const lang = page => page.locator('html').getAttribute('lang');
+const position = page => page.evaluate(() => [currentScene, player.x, player.y, player.dir, performance.timeOrigin]);
+const checkMissing = async page => assert.deepEqual(await page.evaluate(() => TownLanguage.missing()), []);
+
+async function languages() {
+    const page = await visit('ja-JP', '?lang=en&test=1#walk', 390, 844);
+    const toggle = page.locator('#town-language');
+    const speech = page.locator('#speech');
+    const initial = await position(page);
+    assert.equal(await lang(page), 'en');
+    assert.match(await speech.innerText(), /Station Square/);
+    await toggle.tap();
+    assert.match(await speech.innerText(), /駅前広場/);
+    assert.equal(await lang(page), 'ja');
+    assert.deepEqual(await position(page), initial);
+    assert.match(page.url(), /lang=ja&test=1#walk/);
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await lang(page), 'en');
+    assert.equal(await page.evaluate(() => isMessageOpen), true);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => isMessageOpen), false);
+    await page.goto(base.href);
+    assert.equal(await lang(page), 'en');
+    await page.goto(new URL('?lang=ja', base).href);
+    assert.equal(await lang(page), 'ja');
+    await page.goto(base.href);
+    assert.equal(await lang(page), 'en', 'a shared link should not overwrite a saved preference');
+    await page.close();
+
+    const blocked = await visit('ja', '?lang=invalid', 1280, 800, true);
+    assert.equal(await lang(blocked), 'ja');
+    await blocked.locator('#town-language').click();
+    assert.equal(await lang(blocked), 'en');
+    await blocked.keyboard.press('Enter');
+    assert.equal(await blocked.evaluate(() => isMessageOpen), false);
+    await blocked.close();
+    console.log('PASS preference, direct links, first visit, keyboard, blocked storage');
+}
+
+async function map(page) {
+    await page.evaluate(() => openStationGuideMap());
+    await page.locator('#station-guide-map-layer.map-ready').waitFor();
+    const badLabels = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('.station-guide-map-hotspot')];
+        return [...document.querySelectorAll('.station-guide-map-label')].filter(node => {
+            const box = node.getBoundingClientRect();
+            const button = buttons.find(b => b.ariaLabel === node.firstElementChild.textContent);
+            return !button || node.scrollWidth > node.clientWidth + 1 ||
+                [box.top + 2, box.bottom - 2].some(y => document.elementFromPoint(box.x + box.width / 2, y) !== button);
+        }).map(node => node.innerText);
+    });
+    assert.deepEqual(badLabels, []);
+    for (const spot of await page.locator('.station-guide-map-hotspot').all()) {
+        await spot.click();
+        assert.equal(await page.locator('.station-guide-map-confirm-title').innerText(), await spot.getAttribute('aria-label'));
+        await page.getByRole('button', {name:'Back to map', exact:true}).click();
+    }
+    await page.locator('.station-guide-map-close').click();
+    await checkMissing(page);
+}
+
+async function walk() {
+    const page = await visit('en-US', '', 320, 568);
+    assert.equal(await lang(page), 'en');
+    await page.locator('#message-window').tap();
+    for (const id of await page.evaluate(() => Object.keys(TOWN_SCENE_MAPS))) {
+        await page.evaluate(async id => {
+            await document.getElementById('artwork').contentWindow.prepareDistrict(id);
+            changeScene(id);
+            draw();
+        }, id);
+        await page.waitForFunction(id => currentScene === id && canControlTownPlayer(), id);
+        const before = await position(page);
+        const title = page.locator('#area-title-main');
+        const name = await title.textContent();
+        assert.match(name, /^[A-Za-z \n]+$/);
+        await page.locator('#town-language').tap();
+        assert.match(await title.textContent(), /[ぁ-ヿ一-龯]/u);
+        await page.locator('#town-language').tap();
+        assert.equal(await title.textContent(), name);
+        assert.deepEqual(await position(page), before);
+    }
+    await checkMissing(page);
+    await page.evaluate(() => changeScene('station_plaza'));
+    await page.waitForFunction(() => canControlTownPlayer());
+    for (const [width,height] of [[320,568],[568,320],[390,844],[1280,800]]) {
+        await page.setViewportSize({width,height});
+        await map(page);
+    }
+    await page.setViewportSize({width:320,height:568});
+    await page.locator('#town-language').tap();
+    await page.evaluate(() => openStationGuideMap());
+    await page.locator('#station-guide-map-layer.map-ready').waitFor();
+    assert.equal(await page.locator('.station-guide-map-close').innerText(), '閉じる');
+    await page.locator('.station-guide-map-close').click();
+    await page.evaluate(() => showMessage(YUMANIWA_GHOST_NPC.prepareActivation({}).text));
+    const original = await page.locator('#speech').innerText();
+    const memory = await page.evaluate(() => JSON.stringify(localStorage));
+    await page.locator('#town-language').tap();
+    assert.notEqual(await page.locator('#speech').innerText(), original);
+    await page.locator('#town-language').tap();
+    assert.equal(await page.locator('#speech').innerText(), original);
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), memory);
+    await page.locator('#town-language').tap();
+    await page.locator('#message-window').tap();
+    await page.evaluate(() => {
+        const scan = value => {
+            if (typeof value === 'string') TownLanguage.text(value);
+            else if (value && typeof value === 'object') Object.values(value).forEach(scan);
+        };
+        scan([GHOST_DIALOGUE, TOWN_UPDATES, WORK_GUIDE_META, WORK_GUIDE_MOODS, TOWN_MEMORY_SEEDS]);
+        for (const scene of Object.values(TOWN_SCENE_MAPS)) {
+            for (const t of scene.triggers) scan([t.label, t.actionLabel, t.text]);
+        }
+        for (const work of WORKS) scan([work.title,work.frameTitle,work.menuTitle,work.menuCategory,work.menuDescription,work.returnLabel]);
+        for (const dest of Object.values(DESTINATIONS)) {
+            scan([dest.title, dest.description, dest.flavor, dest.menuTitle]);
+            if (dest.id === 'shinpo_board') continue;
+            for (const item of dest.items) scan([item.label.replace(/<time>.*?<\/time>/,''),item.text]);
+        }
+    });
+    await checkMissing(page);
+    await page.evaluate(() => changeScene('town_update_history'));
+    await page.getByRole('button', {name:'Continue'}).click();
+    await page.locator('.town-update-nav-arrow').last().click();
+    await page.locator('.town-update-entries button').first().click();
+    await page.getByRole('button', {name:'Back to menu'}).click();
+    assert.match(await page.locator('.town-update-nav-page').innerText(), /^2 /);
+    await page.evaluate(() => changeScene('leisure_catalog'));
+    await page.locator('[data-guide-action=all]').click();
+    const count = await page.evaluate(() => WORKS.filter(w => w.status === 'open').length);
+    for (let i=0; i<count; i++) {
+        const card = page.locator('.work-guide-copy');
+        assert.doesNotMatch(await card.innerText(), /[ぁ-ん一-龯]/u);
+        assert.ok(await card.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+        await page.locator('[data-guide-action=next]').click();
+    }
+    await page.evaluate(() => openWorkPlayer({...getWorkById('rojiura-masala'), launch:'embedded', entry:'about:blank'}));
+    assert.ok(await page.locator('#work-player-title').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+    assert.equal(await page.locator('#work-player-return-label').innerText(), 'Back');
+    assert.equal(await page.locator('#town-language').isVisible(), false);
+    await page.locator('#btn-close-work').tap();
+    await page.locator('#work-player.visible').waitFor({state:'hidden'});
+    await page.evaluate(() => changeScene('shinpo_board'));
+    assert.match(await page.locator('.shinpo-rack-lead').innerText(), /in Japanese/);
+    await checkMissing(page);
+    assert.equal(await page.evaluate(() => TownLanguage.text('未訳のテスト')), '未訳のテスト');
+    assert.deepEqual(await page.evaluate(() => TownLanguage.missing()), ['未訳のテスト']);
+    await page.close();
+    console.log('PASS districts, map targets, town copy, guide, work return, articles, missing translations');
+}
+
+try {
+    await languages();
+    await walk();
+    assert.deepEqual(errors, []);
+} finally {
+    await browser.close();
+}

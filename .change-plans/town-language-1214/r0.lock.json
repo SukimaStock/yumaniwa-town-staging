@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b1016731cb7d6a8a0c7da9c6a992e3c646da39685c49d45fc77d1f62bffe4ee4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-language-1214",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町の町内表示を日本語・英語で選択可能にする",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "438842e4faaeca9e5dfea7c48fdcd15e3bfc850c",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "style.css",
+      "town-pixel.js",
+      "data/places.js",
+      "data/town-maps.js",
+      "data/works.js",
+      "work-guide-terminal.js",
+      "data/work-guide-meta.js",
+      "data/updates.js",
+      "data/ghost-dialogue.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "style.css",
+      "main.js",
+      "town-pixel.js",
+      "town-language.js",
+      "town-english.js",
+      "town-update-sign.js",
+      "work-ready.js",
+      "town-interaction-flow.js",
+      "tests/test-town-language.mjs",
+      ".change-plans/town-language-1214/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Add compact JP / EN toggle, browser default, manual storage and query override. Localize text and accessible labels at render boundaries and retain Japanese art.",
+      "Add translation fallback and missing copy checks, word wrapping, asset revisions, mobile and desktop regression coverage."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check switching in place, map, signs, conversation, destinations, guide, article language disclosure, return from work and browser storage failures on mobile and desktop."
+    ],
+    "impactChecks": [
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.shared",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep scene, registered data and work identities untouched. One visible switch on the walk screen only. No redundant captions, promotional copy or new menu."
+    ],
+    "alternativesRejected": [
+      "Avoid duplicating the town, changing work internals or reloading on language change."
+    ],
+    "boundaryCases": [
+      "Small screens, optional storage blocked, direct URLs, unknown strings, accessibility, tag-preserving dialogue, long English titles and descriptions, work return and navigation."
+    ],
+    "testPlan": [
+      "Check lock and diff scope/risk/impact/static, JS syntax and town regressions. Exercise JP/EN in Chromium at phone and desktop sizes and review text and hit targets."
+    ],
+    "problem": "Overseas visitors cannot follow town interactions in English.",
+    "currentContract": "Japanese data supplies dialogue, menus, routing and the town overlays.",
+    "whyExistingIsInsufficient": "English work landing pages do not translate the town itself.",
+    "design": "Isolated English dictionary keyed by original copy, localized rendering and one reversible language preference. Keep existing navigation and artwork.",
+    "migration": "No save migration. One optional language preference and revisioned scripts.",
+    "compatibility": "Retain registered Japanese content, placement, work routes, article titles and developer tools.",
+    "rollback": "Revert this staging PR with its cache revisions. The optional preference is ignored by older versions.",
+    "promotionRisk": "Shared town UI, staging only. Separate production approval required.",
+    "ownerDecisions": [
+      "The author requested starting implementation following the JP / EN corner switch proposal with browser default, saved preference, language URLs and in-place switching. No production instruction or final adoption."
+    ]
+  }
+}
