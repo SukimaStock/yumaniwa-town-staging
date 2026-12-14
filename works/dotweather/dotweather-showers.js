@@ -97,6 +97,7 @@
   };
 
   root.DotWeatherShowers = {
+    cycle: showerIntensity,
     isShower,
     intensity(city) {
       return showerIntensity(Number(World.prototype.time) || 0, city);
