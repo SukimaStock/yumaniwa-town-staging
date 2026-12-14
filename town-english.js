@@ -1,7 +1,6 @@
 // Town text is translated per displayed line. Keep Japanese keys in NFC.
 window.YUMANIWA_EN = Object.freeze({
-    "最近、赤い箱が置かれたんだけど、なんだろう…": "That red box is new. I wonder what it's for...",
-    "あの赤い箱、もう見てきたんだ。": "Oh, you've already seen the red box.",
+    "……あ、見えてる？": "...Oh, you can see me?",
     "また会ったね。": "We meet again.",
     "……まだいたんだ。": "...Still here?",
     "今日はよく会うね。": "We keep running into each other today.",
@@ -30,10 +29,7 @@ window.YUMANIWA_EN = Object.freeze({
     "久しぶり。町は、だいたい同じ。": "Been a while. Town's mostly the same.",
     "ベンチはまだあるよ。": "The bench is still here.",
     "何日ぶりかは数えてないけど、久しぶり。": "I haven't been counting, but it's been a while.",
-    "赤い箱、見てきたんだ。": "So you saw the red box.",
-    "あの箱、手紙を入れるものなんだね。": "Oh, that box is for letters.",
-    "赤い箱、今日はちょっと普通に見える。": "The red box looks pretty ordinary today.",
-    "何の箱か分かると、少しだけつまらないね。": "It was more fun when we didn't know what it was.",
+    "あの赤い箱、手紙を入れるものなんだね。": "Oh, so that red box is for letters.",
     "あの電柱のビラ、どれにした？": "Which flyer on the pole did you pick?",
     "その大根、もう出汁がしみたかな。": "Think that daikon's soaked up the broth yet?",
     "あの樽、いつ瓶に詰めるの？": "When will you bottle the whisky in that barrel?",
