@@ -4017,6 +4017,8 @@ function setupEvents() {
             }
 
             window.YUMANIWA_TOWN_INTERACTION.cancel();
+            // A short press can end before the next animation frame.
+            if (canControlTownPlayer() && tryTownEdgeWarp(dir)) return;
             dpad[dir] = true;
             el.classList.add("pressed");
 
@@ -6645,14 +6647,9 @@ function update() {
         updateInteractionHint();
         updateCurrentArea();
 
-        var warpSide = null;
-        if (player.isMoving) {
-            if (player.dir === 'left' && (keys['ArrowLeft'] || keys['a'] || keys['A'] || dpad.left)) warpSide = 'left';
-            if (player.dir === 'right' && (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right)) warpSide = 'right';
-            if (player.dir === 'up' && (keys['ArrowUp'] || keys['w'] || keys['W'] || dpad.up)) warpSide = 'up';
-            if (player.dir === 'down' && (keys['ArrowDown'] || keys['s'] || keys['S'] || dpad.down)) warpSide = 'down';
-        }
-        if (warpSide && tryTownEdgeWarp(warpSide)) return;
+        // At a clamped map limit the player can press outward without moving.
+        // Use net input, and still require the matching exit tile in tryTownEdgeWarp.
+        if ((dx || dy) && tryTownEdgeWarp(player.dir)) return;
     } else {
         // 経路の最初・最後の短い一歩も含め、タップ移動中は歩行アニメを維持する。
         var tapPathWasActive = window.YUMANIWA_TOWN_INTERACTION.isMoving();
