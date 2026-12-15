@@ -29,6 +29,24 @@
 - 本番側にだけ修正がある場合は、先に staging へ取り込んでから反映すること
 - 作品追加時は、町内導線・直リンク・Manifest・更新履歴・必要な会話や計測も合わせて確認すること
 
+## 町本体の公開候補
+
+町の表示・移動・案内だけを更新する場合も、対象を本番の最新コミットから選んで組み立てる。作品内の変更、試作や候補の公開は依頼に含まれたものに限る。作品を追加する場合は [六つのReady](#六つのready) も適用する。
+
+1. **本番との差を分ける。** 新しい描画・照明・辞書・スタイル・地区データ・画像の依存を確認する。本番固有の検索リンク、新報のバックナンバー、計測、検索エンジンの確認ファイルを保つ。町だけの更新で作品の公開集合を変えない。
+2. **本番用の入口を確かめる。** staging の `noindex,nofollow`、LAB、制作下書き、開発ボタンを持ち込まない。公開用のパスでも開発モードが無効で、変更したスクリプトとCSSの読み込み先が更新されるかを見る。
+3. **実際の構成で歩く。** 初訪問で案内を閉じてすぐ歩き、再訪、作品直リンク、地図からの移動、戻った後の操作を確かめる。日英で本番固有のリンクまで読む。場面ごとの検査例は [散歩と仕草](TOWN-EXPERIENCE.md#変更した部分の確かめ方) を参照する。
+
+**台帳から見えない入口もたどる。** 例えば観光協会は `openStreetDoor` が `./works/yumaniwa-tourist-desk/index.html` を直接開く。独立ページとして本番に含める場合は、対象の本番候補の `data/standalone-pages.json`、`tools/standalone-pages.cjs`、実ファイルと照合する。紹介だけが残ったり、未公開の作品に通じたりしないか確認する。行き先が候補にない場合は無断で実体を追加せず、入口と紹介を含めて公開範囲を決め直す。
+
+町だけを移す場合の比較には、staging にある次のテストを使える。左が組み立てた本番候補、右が変更前の本番。ディレクトリは実際の検査対象に置き換える。
+
+```sh
+node tests/test-town-release-surface.cjs /path/to/candidate /path/to/published
+```
+
+引数なしの検査対象は staging の開発機能と環境分離。2引数では候補の開発機能・新報リンクと、既存の計測・サイトマップ・サイト確認ファイル等の保持を確認する。これだけで町の動作やリンク先の英訳、配信は確かめられない。別途承認された変更で保持対象も変わる場合は、その差分を分離して審査する。検査を通す目的で本番固有の項目を消さない。
+
 ## 差分がずれた場合
 
 staging と本番の双方に独自変更がある場合、どちらか一方で丸ごと上書きしない。
@@ -75,7 +93,7 @@ Scene Visitや新session ID等の計測体系を追加しない。Plausible設�
 | `/en/w/<id>/` | 英語の検索・共有ページ。自己canonical、英語本文・OGP文面・JSON-LDを持ち、日本語ページとhreflangで相互接続 |
 | `/?work=<id>` | 町shellの実行入口。作品固有OGPを期待しない |
 | `/w/<id>/?open=1` | 既存互換の直接起動shortcut。町shellへredirect可。通常share URLにしない |
-| `/works/<id>/` | embedded実体・単体検証/standalone。公開10作品の実行ページはnoindex,followとし、検索代表は日英紹介ページ。未知の作品へ一律適用しない |
+| `/works/<id>/` | embedded実体・単体検証/standalone。既存の対象作品の実行ページはnoindex,followとし、検索代表は日英紹介ページ。未知の作品へ一律適用しない |
 | 通常itch URL | 作品紹介/配布用 |
 | itch embed-upload URL | 町内iframe専用。告知URLにしない |
 
@@ -171,6 +189,24 @@ stagingのopenを公開許可としない。CoffeeFactory等を無断で含め�
 - Release Validatorは選択した新作IDについて両契約を静的検査し、欠落をFAILにする。
 - 文面は作品説明の転載ではなく、看板は更新記録、おばけは町の住人の一言として書く。最終文面はOwner Decision。
 
+### 作品の入口を確認する
+
+[町への登録手順](OPERATIONS.md#作品を町に置く) に沿って、意図した入口と戻り先を対応させる。以下は Town Ready と Guide Ready を確かめる具体例。新しい公開段階は増やさない。
+
+| 入口 | 確かめること |
+| --- | --- |
+| 施設の一覧がある場合 | 承認された施設の一覧に一度だけ出る。作品を閉じて一覧を再び操作できる |
+| 展示ガイド | 「すべて見る」と該当の気分から同じ作品を開ける。戻ったときに棚の位置と選択が残る |
+| 店先・筐体 | 足元まで歩いて決定する場合と絵をタップする場合で、紹介と起動する作品のIDが一致する。戻って隣の入口も使える |
+| `?work=<id>` | 新しいタブから対象を起動し、想定した施設・地区へ戻れる。案内や前の移動予約に遮られない |
+
+町内の表示は日英で確認する。外部タブを使う作品は共通プレイヤーの閉じる操作を求めず、タブを戻した後に町の操作を確かめる。関連する検査例は `tests/test-work-guide.cjs`、`tests/test-town-direct-routes.cjs`、`tests/test-town-language.mjs`、`tests/test-mobile-work-frame.mjs`。言語テストの一部は空のページで共通プレイヤーを確かめている。作品本体の読み込み、主操作、復帰、再入場は対象作品で試す。
+
+**静的検査で見える入口には限りがある。** `tools/release-validator.cjs` は地区データにある `type: 'work'` と `workId` を探し、対応する prop、タップ設定、登録画像を検査する。例えばレジャーセンターの DotWeather はこの経路で追える。動的に組み立てる屋台や、[湯窓通りの扉](TOWN-BUILDING.md#4-湯窓通りに学ぶ) はこの照合だけでは検証できない。
+
+- `scene.menu-only` は静的な入口を検出できなかったという意味。実際に入口がないという保証にはならない。別の入口が検出されても、新しい扉まで確認済みとは限らない。
+- physical 配置を意図したら `--physical` で指定する。実装と検査の前提が合わない場合は、該当する入口と実機・ブラウザの確認範囲を記録し、既存の HQ Review で扱う。指定を外したり、架空の prop を登録したりして FAIL や HQ_REQUIRED を解消しない。
+
 ### 毎回Standard / 変更時だけConditional
 
 毎回: 新作の町内導線・直リンク・駅前看板の更新履歴・おばけの作品会話・mobile/PC主操作・戻る・町操作・再入場・通常再訪。
@@ -180,7 +216,7 @@ production候補の差分/環境検証、配信後の実URL・画像・sitemap�
 
 | 条件 | 追加する確認 |
 | --- | --- |
-| physical配置変更 | 既存scene validator、object画像、trigger参照、接近、collision/tap、隣接通路。Editor/Desk契約を変更時は既存テスト |
+| physical配置変更 | 既存scene validator、object画像、trigger参照、接近、collision/tap、隣接通路。実行時の入口は上記の照合も行う。Editor/Desk契約を変更時は既存テスト |
 | scene出入口/遷移変更 | 対象遷移の往復・入力保持・連打・戻り先、既存interaction/transitionテスト |
 | 共通player/frame/Engine変更 | 影響profileごとの代表作、関係する音/保存/共有/fullscreen |
 | SW/PWA/cache変更 | scope/cache更新・通常再訪・ホーム画面・他作品cacheを消さない。offline提供時だけoffline |
@@ -200,14 +236,14 @@ node tools/release-validator.cjs --env staging --ids diorama-calendar,rojiura-ma
 # 意図したphysical配置の欠落も検出（既存triggerは指定なしでも検査）
 node tools/release-validator.cjs --env staging --ids dotweather --physical dotweather
 
-# 準備済みproduction候補を読む。対象全件を明示した例。公開やコピーは行わない。
+# 以下は既存公開分がすべてreleasedの場合の例。変数の意味は末尾の Work lifecycle を参照。
 node tools/release-validator.cjs --root /path/to/production-candidate --env production \
   --ids diorama-calendar,rojiura-masala,steamclock \
-  --published diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,rainy-window
+  --published "${PUBLISHED_IDS:?検査対象を含む全作品を指定}" --articles "${ARTICLE_IDS:?全記事を指定}"
 
 # 本番公開全件: 検証済みのproduction checkoutを集合の入力元に指定
 node tools/release-validator.cjs --root /path/to/production-candidate --env production \
-  --production-root /path/to/verified-production-snapshot --all-production
+  --production-root /path/to/verified-production-snapshot --all-production --articles "${ARTICLE_IDS:?全記事を指定}"
 
 # machine-readable結果は標準出力（必要な場合だけ利用者が保存）
 node tools/release-validator.cjs --env staging --ids dotweather --json
@@ -245,9 +281,9 @@ lastmodの実質的変更日との一致は履歴レビューで確認し、今�
 
 ### 本番候補の準備と残る境界
 
-候補branch・差分・検証・rollbackの準備は公開と別工程。今回のSEO候補は既存公開10作品だけを現行productionから選別し、staging noindex・固定案内・開発UI・試作を持ち込まない。生成時のinstruction参照は「候補準備のみ」と明記し、それをmerge/deploy承認として流用しない。Search Console / Bingの設定・送信も別の指示を待つ。
+候補branch・差分・検証・rollbackの準備は公開と別工程。既存の公開集合は確認したproductionのSHAから取り、明示された変更だけを加える。staging noindex・固定案内・開発UI・試作を持ち込まない。生成時のinstruction参照は「候補準備のみ」と明記し、それをmerge/deploy承認として流用しない。Search Console / Bingの設定・送信も別の指示を待つ。
 
-現在も個別判断が必要なもの：staging新WORLD OBJECT基盤と旧production基盤を越える移送、新しいanalytics/UTM体系、未知の公開/保存/launch契約。Search generator・日英metadata・公開10作品の実行noindex整理は実装済みで、過去のPhase 2未決事項として繰り返さない。
+現在も個別判断が必要なもの：staging新WORLD OBJECT基盤と旧production基盤を越える移送、新しいanalytics/UTM体系、未知の公開/保存/launch契約。既存作品のSearch generator・日英metadata・実行noindex整理は実装済みで、過去のPhase 2未決事項として繰り返さない。
 
 ## Work lifecycleによるproductionゲート
 
@@ -255,23 +291,32 @@ lastmodの実質的変更日との一致は履歴レビューで確認し、今�
 active/frozen/未登録workはproduction対象外。candidate化には明示的な候補化指示、実反映には別のproduction指示が必要。
 releasedは既存公開集合へ保持できるが新規移行の対象ではない。公開済み作品の修正指示も個別にRelease記録へ残す。
 
+以下は新規移行を含む例。ID列はカンマ区切り。`PROMOTE_IDS` は今回新たに移行する候補、`PUBLISHED_IDS` は既存分を含む承認済み全作品、`CHECK_IDS` は検査する作品、`ARTICLE_IDS` は本番に残す新報の記事ID全件。`PRODUCTION_REF` には今回の明示的な本番指示の参照を用いる。新報を含む本番で `--articles` を省略すると、その記事を含まない生成・検査になる。下記は記事がある場合の例。記事がない構成ではこの引数を省く。
+
 ```sh
 # staging正本で、移行するcandidateだけを選択してread-only確認
-node tools/work-lifecycle.cjs --promotion-check --ids <candidate IDs> \
-  --production-instruction '<今回のユーザーproduction指示の参照>'
+node tools/work-lifecycle.cjs --promotion-check --ids "${PROMOTE_IDS:?移行する候補を指定}" \
+  --production-instruction "${PRODUCTION_REF:?今回の本番指示を指定}"
 
-# 新作を含むproduction候補: FULL_SETは既存released＋今回candidate。
+# 新作を含むproduction候補の検査。候補のパスを実際の場所に置き換える。
 # --promoteは今回新規移行するcandidateだけ。candidate化指示を使い回さない。
 node tools/release-validator.cjs --root /path/to/production-candidate --env production \
-  --ids <検査対象IDs> --published <FULL_SET> --promote <candidate IDs> \
-  --production-instruction '<今回のユーザーproduction指示の参照>'
+  --ids "${CHECK_IDS:?検査対象を指定}" --published "${PUBLISHED_IDS:?全作品を指定}" \
+  --articles "${ARTICLE_IDS:?全記事を指定}" --promote "${PROMOTE_IDS:?移行する候補を指定}" \
+  --production-instruction "${PRODUCTION_REF:?今回の本番指示を指定}"
 
-# production用のSearch生成にも同じ二段階チェックを適用
-node tools/generate-work-search-pages.cjs --env production --published <FULL_SET> \
-  --promote <candidate IDs> --production-instruction '<今回の指示の参照>' --write
 ```
 
-既存公開集合を読み取り検査するだけの場合はreleasedだけの集合を渡し、--promoteは不要。
+次のコマンドの対象は実行ディレクトリ。承認された本番候補の作業ツリーに移動し、そのルートで実行する。
+
+```sh
+# これは読み取り検査。生成が必要なときだけ同じ指定の --write を先に実行する。
+node tools/generate-work-search-pages.cjs --env production \
+  --published "${PUBLISHED_IDS:?全作品を指定}" --articles "${ARTICLE_IDS:?全記事を指定}" \
+  --promote "${PROMOTE_IDS:?移行する候補を指定}" --production-instruction "${PRODUCTION_REF:?今回の本番指示を指定}" --check
+```
+
+既存公開集合を読み取り検査する場合、全件が `released` なら `--promote` は不要。実際の本番にある作品が `candidate` のままなら、昇格の根拠と配信記録を先に照合する。既存作品を集合から落としたり、今回の依頼を過去の公開許可に読み替えたりしない。
 production生成の--writeは既存公開集合だけでも今回の明示指示参照が必要。
 昇格対象がないstaging生成・検査の従来コマンドは変更しない。
 production snapshotに台帳がなければproduction検査はFAIL。省略を旧動作への迂回として扱わない。

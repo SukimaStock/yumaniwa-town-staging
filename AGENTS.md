@@ -8,9 +8,22 @@ Search / Share v2 の日英文面・検索語彙・schemaTypeの正本は `data/
 変更種別と作業の重さは [CHANGE-OPERATIONS.md](CHANGE-OPERATIONS.md) で分類する。
 repository変更前の実行範囲は [CHANGE-PLAN.md](CHANGE-PLAN.md) で固定する。軽量対象外PR / promotionではPlan Lockのdigestへ固定する。
 実装後の確認証拠は [CHANGE-VERIFICATION.md](CHANGE-VERIFICATION.md) でexact SHAへ固定する。
-手順は [OPERATIONS.md](OPERATIONS.md)、
-Release完成判定の唯一の正本は [RELEASE-WORKFLOW.md](RELEASE-WORKFLOW.md)。
-配置の契約は `tools/SCENE-DATA-CONTRACT.md` と `YUMANIWA-PIXEL-STANDARD.md` を参照する。
+日常の手順は [OPERATIONS.md](OPERATIONS.md)、Release完成判定の唯一の正本は [RELEASE-WORKFLOW.md](RELEASE-WORKFLOW.md)。
+
+## 町を育てるときの入口
+
+まず、散歩のどこが変わるかを一つ選ぶ。例えば「パン屋を一軒」なら、外観だけか、入って作品を開けるかで作業が変わる。依頼で決まったことは引き継ぎ、未決の配置や行き先は作者の選択として残す。
+
+| 今回の変更 | 先に読むところ |
+| --- | --- |
+| 独立した試作を置く | [LABへの接続](OPERATIONS.md#新作制作ツールのlab接続)。町への設置は別の判断 |
+| 既存の棚や店の一覧に作品を加える | [作品を町に置く手順](OPERATIONS.md#作品を町に置く)。新しい建物は不要 |
+| 建物・小物を描く、移す、店先から入れるようにする | [建物と入口](TOWN-BUILDING.md)。保存配置は [Scene契約](tools/SCENE-DATA-CONTRACT.md)、絵の寸法と人物は [ピクセル基準](YUMANIWA-PIXEL-STANDARD.md) |
+| 立ち止まり、仕草、案内、町の英語表示を変える | [散歩と仕草](TOWN-EXPERIENCE.md)。触った部分のテストもここから選ぶ |
+| 地区を増やす、地区同士をつなぐ | [変更分類のWORLDと既存手順C](CHANGE-OPERATIONS.md)。地理、入口、戻り先を先に確認 |
+| 公開候補を確認する | [町だけの差分](RELEASE-WORKFLOW.md#町本体の公開候補) または [新作の公開条件](RELEASE-WORKFLOW.md#六つのready) |
+
+作業が重なるときは該当する行を組み合わせる。変更分類、承認、公開条件は従来の正本に従う。
 
 ## 全新規制作の表現監査（2026-10-18）
 
@@ -111,7 +124,7 @@ runtime patch／compatibility例外、既存ID/URL/保存keyの変更はHQ対象
 - frozenは探索終了。コード・画像・音・URLを保存し、原則追加開発しない。再開はユーザーの明示的な再開指示を`resumeDecision`へ記録し、frozen → activeへ戻してから行う。ARCHIVE.mdの記録修正はゲーム内容の変更と区別する。
 - 凍結時はwork内のARCHIVE.mdに8項目を短く記録し、台帳のarchive/theme/freezeDecisionを設定する。`node tools/work-lifecycle.cjs --write-lab`でLABを更新する。
 - `released`は既存公開の記録。公開集合への保持は新規移行ではない。公開済み作品の修正も別の明示的なproduction指示と既存Release手順が必要。
-- production反映前は`node tools/work-lifecycle.cjs --promotion-check --ids <candidate IDs> --production-instruction '<今回のユーザー指示の参照>'`。read-onlyの適格性確認であり、ツール成功は公開実施・ユーザー許可の証明ではない。
+- 新規移行の前は [Work lifecycleの手順](RELEASE-WORKFLOW.md#work-lifecycleによるproductionゲート) に沿って staging で `node tools/work-lifecycle.cjs --promotion-check` に対象IDと今回の本番指示の参照を渡す。読み取り専用の適格性確認であり、ツール成功は公開実施・ユーザー許可の証明ではない。
 - 対象だけを選別移送する。台帳全体、LAB、ARCHIVE、active/frozenのコード・asset・検索ページを本番へコピーしない。公開候補snapshotには公開対象の台帳項目だけを含め、昇格の判断は必ずstaging正本で行う。
 
 詳しい手順と証拠の扱いは[OPERATIONS.md](OPERATIONS.md)、production検査は[RELEASE-WORKFLOW.md](RELEASE-WORKFLOW.md)。
