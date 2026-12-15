@@ -112,7 +112,7 @@
           ctx.rect(i*width,0,width,height);
           ctx.clip();
           ctx.translate(i ? width : width-360,0);
-          w.draw(c,{lowPower:ui.lowPower,forecast:false,transition:transitions[i]});
+          w.draw(c,{lowPower:ui.lowPower||reduced(),forecast:false,transition:transitions[i]});
         });
         const style=w.getStyle(c);
         const colors=DotWeatherUI.lettering(c,{...style,
@@ -150,7 +150,7 @@
     if(SSE.viewport.logicalWidth!==(wide?720:360)) SSE.viewport.configure(wide?720:360,wide?360:640);
     if(!active)return;
     this.duo ||= new Duo();
-    this.duo.worlds.forEach(w=>w.update(dt,{lowPower:this.lowPower||reduced()}));
+    if(!reduced()) this.duo.worlds.forEach(w=>w.update(dt,{lowPower:this.lowPower}));
   };
   U.draw=function(){
     if(!enabled(this)||this.menuOpen||this.preview)return draw.call(this);
