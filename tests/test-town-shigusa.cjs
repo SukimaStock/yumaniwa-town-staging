@@ -1,0 +1,121 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const pixels = read('town-pixel.js');
+const main = read('main.js');
+const motion = {matches:false};
+let target, time = 0, metDays = 0, opened = 0;
+const el = {hidden:true, classList:{add(){}, remove(){}, toggle(){}, contains:()=>true},
+    querySelector(){return el}, setAttribute(){}, removeAttribute(){}};
+const ctx = {
+    document:{getElementById:()=>el, documentElement:{lang:'ja'}, addEventListener(){}},
+    matchMedia:()=>motion, addEventListener(){}, TownLanguage:{text:s=>s},
+    YUMANIWA_TOWN_INTERACTION:{isMoving:()=>false}, YUMANIWA_ARRIVAL_READY:true,
+    currentScene:'station_plaza', TILE_SIZE:16, player:{}, keys:{}, dpad:{}, triggers:[],
+    canControlTownPlayer:()=>true, pixelDistrictReady:()=>true, getNearbyTrigger:()=>target,
+    YumaniwaMemory:{getNpcSnapshot:()=>({metDays})},
+    getNoteArticleById:()=>({url:'https://example.org/'}), recordShinpoArticleOpen(){opened++}
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+const run = text => vm.runInContext(text, ctx);
+function section(text, start, end) {
+    const i=text.indexOf(start), j=text.indexOf(end,i);
+    assert(i>=0 && j>i, start);
+    return text.slice(i,j);
+}
+run(read('data/work-guide-meta.js'));
+run(section(pixels, 'const snackArt=', 'function paintActor('));
+run(pixels.slice(pixels.indexOf('// Stationary observations')));
+run(section(main, 'var currentWorkId = null;', 'var workPlayerReturnDestinationId'));
+run(section(main, 'window.openNoteArticleFromRack =', 'function renderNoteRackCard'));
+const stop = ctx.townStillness;
+function stand(x, y, dir='right') {
+    stop.reset();
+    Object.assign(ctx.player,{x:x-8,y:y-16,dir,isMoving:false});
+}
+function wait(ms) {
+    stop.step(time);
+    for(let i=0;i<ms;i+=50)stop.step(time+=50);
+}
+
+stand(280,315);
+wait(3000);
+assert(stop.age('basin')>2.99);
+ctx.dpad.left=true;
+wait(100);
+assert(!stop.age('basin'));
+ctx.dpad.left=false;
+stand(312,160);
+wait(2000);
+assert.equal(stop.greeting.known,false);
+metDays=1;
+stop.reset();
+wait(2000);
+assert.equal(stop.greeting.known,true);
+
+ctx.currentScene='tomogushi_alley_map';
+stand(200,144,'up');
+target={id:'midnight_cola_booth',workId:'midnight-cola',area:{x:12,w:3}};
+wait(3000);
+assert.equal(stop.taste.id,'midnight-cola');
+ctx.player.isMoving=true;
+wait(100);
+assert(!stop.taste && !stop.hand);
+
+ctx.currentWorkId='midnight-cola';
+const src='https://example.org/works/midnight-cola/index.html';
+const doc={readyState:'complete',body:{childElementCount:1},title:'Game'};
+for(const url of ['about:blank',src+'-previous']) {
+    ctx.rememberWorkFrame({src,contentDocument:{...doc,URL:url}});
+    assert.equal(ctx.displayedWork,null);
+}
+ctx.rememberWorkFrame({src,contentDocument:{...doc,URL:src}});
+stop.returnFromWork(ctx.displayedWork);
+assert.equal(stop.hand.id,'midnight-cola');
+ctx.open=()=>null;
+ctx.openNoteArticleFromRack('article');
+assert.equal(opened,0);
+assert.equal(stop.hand.id,'midnight-cola');
+ctx.open=()=>({});
+ctx.openNoteArticleFromRack('article');
+assert.equal(opened,1);
+assert.equal(stop.hand.id,'newspaper');
+
+target=null;
+ctx.currentScene='station_plaza';
+stand(312,205);
+wait(11000);
+assert.equal(stop.hand.id,'newspaper','standing near a seat must not consume an item');
+stand(296,155);
+wait(3000);
+stop.markSeated();
+wait(2000);
+stand(200,256);
+wait(6000);
+assert.equal(stop.hand.id,'newspaper','walking away keeps the folded paper');
+stand(296,155);
+wait(3000);
+stop.markSeated();
+wait(7200);
+assert(!stop.hand);
+motion.matches=true;
+stop.returnFromWork('oden');
+stand(312,160);
+wait(3000);
+assert(!stop.hand && !stop.greeting);
+
+const map = {};
+map.window=map;
+vm.runInNewContext(read('data/station-plaza.js'),map);
+const plaza=map.YUMANIWA_BUILD_STATION_PLAZA_SCENE();
+const covers=(rects,x,y)=>rects.some(r=>x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h);
+for(const [x,y] of [[14,18],[15,18],[16,18],[14,19],[15,19],[16,19],[17,19]]){
+    assert(covers(plaza.passableRects,x,y) && !covers(plaza.blockedRects,x,y));
+}
+for(const [x,y] of [[17,18],[18,19],[17,20],[16,20]])assert(covers(plaza.blockedRects,x,y));
+assert(!/Trial|snack-trial/.test(pixels+read('index.html')+JSON.stringify(plaza.spawnPoints)));
+console.log('PASS station access, greeting, preview, work and article open, bench and motion');
