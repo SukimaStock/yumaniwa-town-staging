@@ -526,6 +526,18 @@ var rpgMenuCursorIndex = 0;
 // 町内コンテンツ用: 触れるらくがき・itch.ioゲームを iframe 内で開く共通プレイヤー
 var isWorkPlayerOpen = false;
 var currentWorkId = null;
+// Local works can leave an item only once their own document has loaded.
+// Ignore a cancelled request, a previous document, and the reader's iframe.
+var displayedWork = null;
+function rememberWorkFrame(frame) {
+    const layer = document.getElementById('work-player');
+    if (!currentWorkId || !layer || layer.inert || !layer.classList.contains('visible')) return;
+    const doc = frame.contentDocument;
+    if (!doc || doc.URL === 'about:blank' || doc.readyState !== 'complete' ||
+        !doc.body?.childElementCount || /^404\b/.test(doc.title)) return;
+    if (doc.URL.split('#')[0] !== frame.src.split('#')[0]) return;
+    displayedWork = currentWorkId;
+}
 var workPlayerReturnDestinationId = null;
 
 var workPlayerReturnDestinationId = null;
@@ -7949,11 +7961,13 @@ window.openNoteArticleFromRack = function(articleId) {
     var article = getNoteArticleById(articleId);
     if (!article || !article.url) return;
 
-    recordShinpoArticleOpen(article);
-
     // 保存版だけは町の紙面を開く。それ以外は従来どおりnoteへ進む。
     var target = article.archivePage ? new URL(article.archivePage, window.location.href).href : article.url;
-    window.open(target, "_blank");
+    const opened = window.open(target, "_blank");
+    if (opened) {
+        recordShinpoArticleOpen(article);
+        window.townStillness?.returnFromWork('newspaper');
+    }
 };
 
 function renderNoteRackCard(slot) {
@@ -8058,6 +8072,7 @@ window.openNoteReader = function(article) {
 
     window.YUMANIWA_TOWN_INTERACTION.cancel();
 
+    displayedWork = null;
     currentWorkId = null;
     currentFrameSourceUrl = article.url || "";
     workPlayerReturnDestinationId = currentDestinationId;
@@ -8143,8 +8158,10 @@ function setupWorkPlayerEvents() {
     }
 
     if (frame) {
+        frame.addEventListener("error", function() { displayedWork = null; });
         frame.addEventListener("load", function() {
             if (!isWorkPlayerOpen) return;
+            rememberWorkFrame(frame);
 
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
             if (frame.src && frame.src !== "about:blank") {
@@ -8199,6 +8216,7 @@ window.openWorkPlayer = function(work) {
         lastClosedWorkId = null;
     }
 
+    displayedWork = null;
     currentWorkId = work.id || null;
     currentFrameSourceUrl = "";
 
@@ -8267,6 +8285,10 @@ function finishWorkClose(){
     if (!isWorkPlayerOpen) return;
 
     var closedWorkId = currentWorkId;
+    if (closedWorkId && displayedWork === closedWorkId) {
+        window.townStillness?.returnFromWork(closedWorkId);
+    }
+    displayedWork = null;
     if (closedWorkId && currentScene==='leisure_center_map') {
         const exhibit=triggers.find(t=>t.workId===closedWorkId);
         if (usesPixelMap()) window.townPixel.wake(exhibit?.id);
