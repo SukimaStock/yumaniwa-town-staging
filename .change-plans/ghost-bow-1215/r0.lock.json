@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "14eb5c6b7b755e438e1a803274fccc9b14161558146103d18fade2cda3f4b05b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ghost-bow-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前のおばけと旅人の挨拶から伸びる腕を除き、目線と会釈に変更",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "56834c46b3aac512fd906c5bed76ff9a5e05cc9f",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/ghost-bow-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Replace extended wave overlays with existing bows and short facial greeting. Refresh revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check left/right/front/back, close, unknown/known, interruption and reduced motion."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "おばけの反応と主人公の手の伸びを見直す。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Reuse bow frames and preserve dialogue, memory, movement, tap and reduced motion."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Near, far, held item and motion preference."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Old waving overlays extend both arms.",
+    "currentContract": "Native 384px painting and touchTown; common work player with per-work open counts.",
+    "whyExistingIsInsufficient": "The wave still composites long sleeves over a standing cell.",
+    "design": "Known ghost smiles and dips before traveller bows. Unknown ghost looks over only.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
