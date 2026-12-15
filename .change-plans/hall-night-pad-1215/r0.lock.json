@@ -1,0 +1,85 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e15e9da13ca61c848727226f278c3e3352836d6108b68702df401ece005ada6b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "hall-night-pad-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "展示ガイド旧位置の夜間マスク残りと十字キー押下色を修正",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "eff6fbca2b4406e5385af8d6d6affaa2c6b744ef",
+    "canonicalSources": [
+      "town-pixel.js",
+      "style.css",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "style.css",
+      "index.html",
+      ".change-plans/hall-night-pad-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Move the lighting mask with the guide mat. Preserve transparent controls under touch and pressed states. Refresh script and CSS revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect old floor by day and night and all four pressed directions and release."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "スクリーンショットで報告された2件の不具合をstaging修正。"
+    ],
+    "hqDecisions": [
+      "Retain current controls, tap geometry and guide placement."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Narrow screens, editor, return, controls, adjacent exhibits."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Bright oval at night and tinted pad on press.",
+    "currentContract": "Native 384px painting and touchTown; common work player with per-work open counts.",
+    "whyExistingIsInsufficient": "Moving RGB alone left the old night mask and the active direction has a separate background.",
+    "design": "Move mask with RGB and reset former mask pixels. Keep pressed feedback confined to arrow opacity.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
