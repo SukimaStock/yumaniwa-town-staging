@@ -41,7 +41,7 @@ function paintSpirit(d){
  const part=activeTownSceneDef.props.find(p=>p.id==='station_ghost_npc');
  if(!part||part.enabled===false||!spirit.naturalWidth)return;
  const shift=YUMANIWA_TOWN_PROP_RENDER_OFFSETS[part.id](part);
- const x=Math.round(part.x*16),y=Math.round((part.y+shift)*16),w=Math.round(part.w*16),h=Math.round(part.h*16);
+ const x=Math.round(part.x*16),y=Math.round((part.y+shift)*16)+townPauses.spiritDip(),w=Math.round(part.w*16),h=Math.round(part.h*16);
  d.drawImage(spirit,x,y,w,h);
  townPauses.greet(d,x,y,w,h);
  const t=part.tap;
@@ -521,7 +521,7 @@ const townPauses=(()=>{
    const c=document.createElement('canvas');c.width=c.height=32;
    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
    if(left){g.translate(32,0);g.scale(-1,1)}
-   const wash=type.startsWith('wash'),wave=type.startsWith('wave');
+   const wash=type.startsWith('wash');
    const high=['up','listen','inhale'].includes(type);
    const dy=(wash||type==='bow'||type==='nod')?2:high?-1:0;
    const dx=wash?2:type==='bow'?1:0;
@@ -531,18 +531,12 @@ const townPauses=(()=>{
    if(type==='inhale')g.drawImage(base,11,19,8,5,11,18,8,5);
    if(['listen','inhale','exhale','bow'].includes(type))dots(g,18+dx,14+dy,['FFF','KKF']);
    if(type==='up')dots(g,19,12,['K','K','F']);
-   if(wash||wave){
+   if(wash){
      dots(g,13,22,['JJDK','JDDK','DDDK','KPPK']);
      if(type==='washDip'){
        dots(g,14,21,['LJJKK','JJJJJK.KKKK','DJJJJJJDDFFK','KDDDJJJJDSSK','..KKDDDDDSSK','....KKKKKTT']);
      }else if(type==='washLift'){
        dots(g,14,21,['LJJKK...KFFK','JJJJJK.KSFFK','DJJJJJJDSSK','KDDJJJDDKK','..KDDDKK','...KKK']);
-     }else if(type==='waveLow'){
-       dots(g,13,20,['JLJK...KFFK','JJJK..KJSSK','DJJKKKJDDK','KDJJJDDKK','KDDDDKK','.KKKK']);
-     }else{
-       dots(g,13,20,['JLJK....KJDK','JJJK...KJDK','DJJKKKKJDK','KDJJJJDDK','KDDDDKK','.KKKK']);
-       const out=type==='waveOut';
-       dots(g,21+(out?1:0),16,['.KKK','KFFK','KFSK','KSSK','KDDK']);
      }
    }
    bank.set(key,c);return c;
@@ -559,9 +553,7 @@ const townPauses=(()=>{
        let pose='stand';
        if(known&&t>=2.48&&t<3.75){
          const u=t-2.48;
-         const bow=stop.hand||(Math.abs(player.x+8-331)<18&&player.y+16<169);
-         pose=bow?(u>.24&&u<.91?'bow':u>=.06&&u<1.09?'bowLean':'stand'):
-              u<.21||u>1.02?'waveLow':u<.48||u>.79?'wave':'waveOut';
+         pose=u>.24&&u<.91?'bow':u>=.06&&u<1.09?'bowLean':'stand';
        }
        return [pose,player.x+8>331];
      }
@@ -607,26 +599,33 @@ const townPauses=(()=>{
    }
    return true;
  }
+ // A brief dip precedes the traveller's reply. Include it in the painted hit box.
+ function spiritDip(){
+   const hello=window.townStillness?.greeting;
+   if(!hello?.known)return 0;
+   const a=hello.t-1.83;
+   return a<0||a>=.82?0:a<.16||a>=.66?1:2;
+ }
  function greet(d,x,y,w,h){
    const hello=window.townStillness?.greeting;
    if(!hello||hello.t<.94||hello.t>5.36||w!==37||h!==37)return;
    const dir=Math.sign(player.x+8-331);
    d.save();d.translate(x,y);
-   // The face moves a single pixel toward the visitor.
-   d.fillStyle='#fff';d.fillRect(13,12,11,5);
-   d.fillStyle='#17151b';d.fillRect(14+dir,13,1,1);d.fillRect(22+dir,13,1,1);
-   d.fillRect(17+dir,15,3,1);
-   const a=hello.t-1.83;
-   if(hello.known&&a>=0&&a<1.2){
-     // Use the hand with enough space when the visitor is very close.
-     const close=Math.abs(player.x+8-331)<26&&player.y+16<170;
-     if(close?dir<=0:dir>0){d.translate(37,0);d.scale(-1,1)}
-     if(a<.18||a>.97)dots(d,3,16,['.KKK..','KWWWKW','KWWWWW','.KMMMW','..KKKW']);
-     else dots(d,2,a<.48||a>.76?13:12,['.KKK...','KWWWK..','KWWWKK.','.KWWWWM','.KWWWWW','..KMMWW','...KKWW']);
+   d.fillStyle='#fff';d.fillRect(12,12,13,5);
+   d.fillStyle='#17151b';
+   if(hello.known&&hello.t>=1.99&&hello.t<2.49){
+     for(const eye of [14+dir,22+dir]){
+       d.fillRect(eye,12,1,1);
+       d.fillRect(eye-1,13,1,1);
+       d.fillRect(eye+1,13,1,1);
+     }
+   }else{
+     d.fillRect(14+dir,13,1,1);d.fillRect(22+dir,13,1,1);
    }
+   d.fillRect(17+dir,15,3,1);
    d.restore();
  }
- return {draw,greet};
+ return {draw,greet,spiritDip};
 })();
 function paintActor(d,station,rest,fishTime,moment){
   if(station&&rest&&paintRest(d,rest))return;
