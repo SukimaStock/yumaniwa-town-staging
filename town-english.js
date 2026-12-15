@@ -352,6 +352,7 @@ window.YUMANIWA_EN = Object.freeze({
     "町を歩くたび、どこかに新しいものが運び込まれているかもしれません。": "Each time you visit, you might spot something new that just came in.",
     "町のお知らせ": "Town news",
     "湯間庭新報": "Yumaniwa Shinpo",
+    "湯間庭新報のバックナンバー": "Yumaniwa Shinpo archives (in Japanese)",
     "掲示板には、その日ごとに違う読みものが何枚か貼られている。": "A few articles hang on the board. The selection changes from day to day.",
     "紙の端が、風で少しだけ揺れている。": "The edges of the papers flutter in the breeze.",
     "今日はどの記事を読みますか?": "What would you like to read today?",
