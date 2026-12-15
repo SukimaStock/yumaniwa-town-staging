@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a294e5f3e765a229a2b4e3559e8f4c0813d40d48a696065b0134671f60a307b0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-shigusa-06-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町の仕草 第6版を通常の散歩へ組み込む",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "PLACEMENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "53c80030387f96185057b28c13c3ea3888c25e37",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "data/station-plaza.js",
+      "town-interaction-flow.js",
+      "town-ghost-npc.js",
+      "town-memory.js",
+      "data/works.js",
+      "OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "data/station-plaza.js",
+      "tests/test-town-shigusa.cjs",
+      ".change-plans/town-shigusa-06-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "town-memory.js",
+      "data/works.js",
+      "data/notes.js",
+      "data/town-maps.js",
+      "town-ghost-npc.js",
+      "town-interaction-flow.js"
+    ],
+    "expectedChanges": [
+      "Add the approved small actor reactions, opened-item carry, newspaper and bench states, ghost familiarity and approach to the basin. Change only the paved collision branch and code, regression coverage and cache revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check station access, ghost conversations and props, carrying on foot, bench, article and work return, reduced motion, JP/EN controls on desktop and phone. Report unobserved device tests as unverified."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Extend the existing on-screen actor and dwell clock. Change the canonical station grid and its pixel collisions together. Retain default arrival, work URLs and menu, notes, saves and current editor. No new labels, menus or automatic trial routing."
+    ],
+    "alternativesRejected": [
+      "Shipping the standalone file, overriding spawn points, saving an inventory, adding buttons or separate animation timers."
+    ],
+    "boundaryCases": [
+      "Leave while sitting, new tab blocked, blank or cancelled frame, stale load after exit, pose interrupted by moving or hiding, crossing birds and ghost, carrying with hands occupied."
+    ],
+    "testPlan": [
+      "Verify shared runtime, collision bounds and return from the basin, all six scene and spawn contracts, depth, preview vs work opening, map and menu, multiple languages, input and bench interruption. Run scope, risk, impact and PR checks."
+    ],
+    "problem": "Town exploration has ambient responses but lacks the accepted traveller reactions and continuity on the walk back from an attraction.",
+    "currentContract": "Six existing scenes use the same interaction controller and clock. Work and note opening, ghost memory, and station navigation have dedicated owners.",
+    "whyExistingIsInsufficient": "The traveller cannot reach the basin rim and lacks item and gesture states outside of the trial.",
+    "design": "Use the shared render and dwell pipeline, bounded sprite frames, transient held items after a successful opening, and one narrow paved path. Use existing memory for the ghost.",
+    "migration": "No save migration. Refresh changed asset revisions in index.html.",
+    "compatibility": "Retain works, stations and edges, artwork proportions, depth, languages, early input cancellation and reduced motion.",
+    "rollback": "Revert this single staging PR with its asset revisions.",
+    "promotionRisk": "Staging only. Check mobile rendering, access and work return before any separate production decision.",
+    "ownerDecisions": [
+      "User requested integration of the accepted Shigusa 06 trial in the existing Staging workflow. No production release."
+    ]
+  }
+}
