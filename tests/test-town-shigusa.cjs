@@ -76,6 +76,34 @@ for(const url of ['about:blank',src+'-previous']) {
 ctx.rememberWorkFrame({src,contentDocument:{...doc,URL:src}});
 stop.returnFromWork(ctx.displayedWork);
 assert.equal(stop.hand.id,'midnight-cola');
+// Returning from an open work leaves its item in hand. Stop for one taste,
+// or leave immediately and carry the item to the next shop or the bench.
+const vendors=['midnight-cola','oden','yakitori-wars','junkissa-dive','rojiura-masala'];
+for(const id of vendors){
+    target={id:'shop-'+id,workId:id,area:{x:12,w:3}};
+    stand(200,144,'up');
+    stop.returnFromWork(id);
+    const carried=stop.hand;
+    wait(1400);
+    assert(!stop.taste);
+    wait(200);
+    assert.equal(stop.taste.id,id);
+    assert.equal(stop.taste.fromHand,id===carried?.id);
+    assert(stop.taste.startedAt>=1.5 && stop.taste.startedAt<=stop.taste.age);
+    wait(7800);
+    assert(!stop.taste);
+    assert.equal(stop.hand,carried);
+}
+stop.returnFromWork('midnight-cola');
+target={id:'oden-cart',workId:'oden',area:{x:12,w:3}};
+stand(200,144);
+wait(3000);
+assert.equal(stop.taste.id,'oden');
+assert.equal(stop.taste.fromHand,false);
+ctx.player.isMoving=true;
+wait(100);
+assert(!stop.taste);
+assert.equal(stop.hand.id,'midnight-cola');
 ctx.open=()=>null;
 ctx.openNoteArticleFromRack('article');
 assert.equal(opened,0);
@@ -85,6 +113,15 @@ ctx.openNoteArticleFromRack('article');
 assert.equal(opened,1);
 assert.equal(stop.hand.id,'newspaper');
 
+stand(200,144);
+wait(3000);
+assert.equal(stop.taste.id,'oden');
+assert.equal(stop.hand.id,'newspaper');
+motion.matches=true;
+wait(100);
+assert(!stop.taste && !stop.hand);
+motion.matches=false;
+stop.returnFromWork('newspaper');
 target=null;
 ctx.currentScene='station_plaza';
 stand(312,205);
