@@ -1,0 +1,101 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9a8e0ea054a6b4548f01576f41444eecd6815946d01cea760a44778c26b28336",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-growing-guide-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町の制作手順を棚卸しして、追加内容から現行の実装と確認方法へ辿れるようにする",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "5c2b8dee4b52a22111aab6e71faaa54e327a455d",
+    "canonicalSources": [
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "RELEASE-WORKFLOW.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "tools/SCENE-DATA-CONTRACT.md",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "town-pixel.js",
+      "main.js",
+      "data/works.js",
+      "town-english.js",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      "AGENTS.md",
+      "OPERATIONS.md",
+      "RELEASE-WORKFLOW.md",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "tools/SCENE-DATA-CONTRACT.md",
+      "TOWN-BUILDING.md",
+      "TOWN-EXPERIENCE.md",
+      ".change-plans/town-growing-guide-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "engine/**",
+      "tools/*.cjs",
+      "main.js",
+      "index.html",
+      "town-pixel.js",
+      "CHANGE-PLAN.md",
+      "CHANGE-VERIFICATION.md",
+      "CHANGE-OPERATIONS.md"
+    ],
+    "expectedChanges": [
+      "Document current building, placement, animation, language and work entry paths with examples. Point existing guides at one detail source per topic. Preserve release requirements and authorization."
+    ],
+    "staticChecks": [
+      "change-operations-regression"
+    ],
+    "manualChecks": [
+      "Review cross-links, runtime names and samples against the baseline. Exercise a bakery addition, existing work slot and a scene gesture on paper; verify unchanged gates."
+    ],
+    "impactChecks": [
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Docs only. Retain owner decisions, schemas, tests, exact blob checks, existing release and change gates. Separate current examples from supported patterns."
+    ],
+    "alternativesRejected": [
+      "A separate parallel work registry, automatic publication, changing runtime or replacing existing asset and placement contracts."
+    ],
+    "boundaryCases": [
+      "Decoration vs enterable house, existing menu vs new physical venue, translated work vs translated town, staging-only vs production."
+    ],
+    "testPlan": [
+      "Inspect baseline refs. Verify local links, paths, commands, sample routes, independent review, changed files, plan lock and base-trusted CI."
+    ],
+    "problem": "The current development entry points omit new pixel scenes and localized interaction patterns.",
+    "currentContract": "AGENTS routes changes, OPERATIONS describes work, RELEASE-WORKFLOW owns acceptance, Scene contract protects data and Pixel standard covers PNGs.",
+    "whyExistingIsInsufficient": "Runtime lots and Motion 02 fall outside the legacy PNG instructions. Preview, doorway and language bindings can be missed.",
+    "design": "Add focused building and experience guides with concise entry points and references in existing docs. Distinguish recipes, technical facts and author decisions.",
+    "migration": "Documentation only. No data, runtime or published site changes.",
+    "compatibility": "Maintain existing gates and lab, test and release commands. No additional approvals or production scope.",
+    "rollback": "Revert the documentation PR as a unit.",
+    "promotionRisk": "Staging only. Production requires a separate decision.",
+    "ownerDecisions": [
+      "The author requested a town rules inventory and organization to support future work. No new location, publication or feature was authorized."
+    ]
+  }
+}
