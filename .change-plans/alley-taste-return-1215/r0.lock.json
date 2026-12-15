@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2968686852165193ef88336dae9577d40488e261fba261e16bcc6d019e34aa10",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "alley-taste-return-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "灯串横丁で作品から戻った時と手荷物がある時にも、店先でひと口味わう動きを出す",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "aed446aefddb2bd47d10723fb0d4fc96205a486b",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-shigusa.cjs"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-shigusa.cjs",
+      ".change-plans/alley-taste-return-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Allow an idle tasting when holding a shop item or newspaper. Keep carry state separate, interrupt on movement, reuse existing frames.",
+      "Refresh pixel script revision and test shop returns in the gesture suite."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Open and close a shop. Inspect shop idle, same and different item, cancellation, bench use, reduced motion and empty-handed regression."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "退店時の手荷物で試食が見られない問題をstagingで修正。"
+    ],
+    "hqDecisions": [
+      "One tasting while stopped, retain carried items and existing bench flow. No new UI, persistence or game changes."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Carried snack, paper, curry, empty hands, walking, motion preference."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Returning with an item prevents all subsequent shop tastings.",
+    "currentContract": "Shared 32px traveller sprites and townStillness timing.",
+    "whyExistingIsInsufficient": "The empty hand guard excludes the actual return path.",
+    "design": "Separate the preview gesture from the saved hand. Hold one prop at a time, handle returning to the same shop, preserve movement and reduced motion.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
