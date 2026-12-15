@@ -298,10 +298,14 @@ const snackArt=(()=>{
    return sprite;
  }
  function show(d,gesture){
-   const kind=menu.get(gesture.id),t=gesture.age-2.08;
+   const kind=menu.get(gesture.id);
+   if(!kind)return false;
+   // Already carrying this serving: lift it as the preview opens. The usual
+   // empty-hand bookends would make the serving vanish and reappear.
+   const t=gesture.fromHand?gesture.age-gesture.startedAt+kind[0][0]:gesture.age-2.08;
    if(t<0)return false;
-   const row=kind?.find(r=>t<r[0]);
-   if(!row)return false;
+   const row=kind.find(r=>t<r[0]);
+   if(!row||(gesture.fromHand&&row[1]<0))return false;
    const raw=playerSprites.stand.right;
    if(!raw?.naturalWidth)return false;
    const src=window.YUMANIWA_TOWN_LIGHTING?.image(currentScene,raw,'@player')||raw;
@@ -4401,9 +4405,11 @@ function step(now){
    if(idle.kind==='map'){openStationGuideMap();return}
    if(idle.kind==='preview'){
      showEntry(t);
-     if(!motion.matches&&!hand&&scene===alley&&snackArt.serves(t.workId)){
+     if(!motion.matches&&scene===alley&&snackArt.serves(t.workId)){
        const mid=(t.area.x+t.area.w/2)*TILE_SIZE;
-       idle.taste={id:t.workId,age:0,left:player.dir==='left'||(player.dir!=='right'&&x<mid&&t.workId==='oden')};
+       // Only the visible gesture changes. Walking away restores the carried item.
+       idle.taste={id:t.workId,fromHand:hand?.id===t.workId,startedAt:age,age,
+         left:player.dir==='left'||(player.dir!=='right'&&x<mid&&t.workId==='oden')};
      }
    }
  }
