@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "eeecf756113f5a68228a1a6f769548c8c68229de41d6d60989dd6ee4ee40cfd6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-morning-taps-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町の朝の主人公の明るさを補正し、通れない地面では拒否表示を出さない",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "a647884e4c48e9fc5513d954c50b55326f121ba5",
+    "canonicalSources": [
+      "index.html",
+      "engine/town-lighting.js",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "main.js",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "tests/test-town-lighting.cjs",
+      "tests/test-town-pixel-viewport.mjs",
+      "OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "engine/town-lighting.js",
+      "main.js",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "tests/test-town-lighting.cjs",
+      "tests/test-town-pixel-viewport.mjs",
+      "tests/test-town-interaction.cjs",
+      ".change-plans/town-morning-taps-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/**",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Give the morning player the same protection against dim ambient light as evening and night. Remove blocked-tap X, negative status and redraw path. Keep valid input feedback, previous ordinary walk and explicit interaction cancellation. Refresh revisions and cover updated behavior."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare traveller standing, walking, sitting and gestures in morning, daylight, evening, night and indoors. Inspect failed input and successful path, controls and object responses on desktop and phone. State unobserved device checks."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use the existing per-role exposure and cache for all player poses. Remove only refusal feedback and preserve cancellation of stale activation and warps. Keep real scene, editor, positive taps, and input geometry."
+    ],
+    "alternativesRejected": [
+      "Brightening the map, changing time boundaries, substituting another error symbol or adding messages."
+    ],
+    "boundaryCases": [
+      "07:17 local, 05:00 and 08:00, evening and night, indoor and lighting off, queued ground vs action, failed path, short touch screen, control and editor transitions."
+    ],
+    "testPlan": [
+      "Scope, Risk, Impact and PR checks. Run lighting, walking and interaction regressions, compare actual actor colors in rendered frames, verify no rejection paint or announcement, valid marker, stale activation cancellation and map projection."
+    ],
+    "problem": "The morning player shares the dark ground transform and tapping unreachable ground produces an unwanted rejection cue.",
+    "currentContract": "Town lighting selects a cached state per role. The movement controller owns arrival; the pixel renderer projects a separate map under the input canvas.",
+    "whyExistingIsInsufficient": "Morning bypasses the special player exposure, and failed taps paint and announce a refusal.",
+    "design": "Use a morning-specific player state in the town adapter. Drop the negative status and overlay branch and retain normal walk input and explicit cancellation of actions.",
+    "migration": "No save or data migration. Refresh changed script URLs.",
+    "compatibility": "Preserve the lighting engine API, hours, props, lighting off, menu, scene navigation, debug layers and languages.",
+    "rollback": "Revert this single PR and its root script revisions together.",
+    "promotionRisk": "Staging only. Production requires a separate decision.",
+    "ownerDecisions": [
+      "Owner requested a review of time-of-day character brightness and silent blocked taps, within the current Staging work."
+    ]
+  }
+}

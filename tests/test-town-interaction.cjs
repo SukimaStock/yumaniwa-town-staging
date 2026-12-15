@@ -36,6 +36,25 @@ function edge(){return {side:'right',tile:{x:23,y:10}};}
 check('A replaced by B executes only B',()=>{assert(interaction.requestTrigger('A'));assert(interaction.requestTrigger('B'));drain();assert.deepEqual(accepted,['B']);});
 check('A replaced by ground never activates A',()=>{interaction.requestTrigger('A');interaction.requestGroundMove(3,5);drain();assert.deepEqual(accepted,[]);});
 check('unreachable B destroys old path and arrival A',()=>{interaction.requestTrigger('A');for(let y=0;y<24;y++)c.collisionGrid[y][13]=2;assert(!interaction.requestTrigger('B'));drain();assert.deepEqual(accepted,[]);});
+check('a blocked tap preserves a plain walk and its marker',()=>{
+    assert(interaction.requestGroundMove(7,10));
+    interaction.update();
+    const before=JSON.stringify(interaction.getRequest());
+    c.collisionGrid[5][5]=2;
+    assert(!interaction.requestGroundMove(5,5));
+    assert.equal(JSON.stringify(interaction.getRequest()),before);
+    assert.equal(c.tapMarkerPos.x,7);
+    for(let y=0;y<24;y++) c.collisionGrid[y][12]=2;
+    assert(!interaction.requestGroundMove(15,12));
+    assert.equal(JSON.stringify(interaction.getRequest()),before);
+    drain();assert.equal(c.getPlayerTile().x,7);assert.deepEqual(accepted,[]);
+});
+check('a collision-only tap cannot leave a pending exit',()=>{
+    assert(interaction.requestEdgeWarp(edge()));
+    interaction.missGroundTap();
+    assert.equal(interaction.getRequest(),null);assert.equal(c.tapMarkerTimer,0);
+    drain();assert.deepEqual(transitions,[]);
+});
 check('unwalkable ground destroys old request',()=>{interaction.requestTrigger('A');c.collisionGrid[5][5]=2;assert(!interaction.requestGroundMove(5,5));drain();assert.deepEqual(accepted,[]);});
 check('edge request replaced by trigger cannot warp',()=>{interaction.requestEdgeWarp(edge());interaction.requestTrigger('A');drain();assert.deepEqual(accepted,['A']);assert.equal(transitions.length,0);});
 check('trigger request replaced by edge cannot activate old trigger',()=>{interaction.requestTrigger('A');assert(interaction.requestEdgeWarp(edge()));drain();assert.deepEqual(accepted,[]);assert.equal(transitions.length,1);assert.equal(c.currentScene,'tomogushi_alley_map');});

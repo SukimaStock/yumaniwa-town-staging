@@ -608,7 +608,6 @@ function paintTown(cam){
  presentTown(cam,picture,frame);
  window.townStillness?.positionSpeech(cam);
  window.townStillness?.placeNotice(cam);
- drawFocus(cam);
  return true
 }
 
@@ -964,7 +963,7 @@ function openStreetDoor(t){
  if(!atDoor(t.door))return false;
  const work=t.door.key==='desk'?{id:'yumaniwa-tourist-desk',title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html',status:'open',launch:'embedded'}:getWorkById('ambertime');
  if(!work)return false;
- clearFocus();tapMarkerTimer=0;clearDpadInput();
+ tapMarkerTimer=0;clearDpadInput();
  launchWork({...work,returnLabel:'湯窓通り'});return true;
 }
 
@@ -1091,7 +1090,6 @@ function pixelPath(startX,startY,goalX,goalY){
 
 // feedback
 const pointsOfInterest={sign:'town_update_history_sign',spirit:'station_ghost_npc_trigger',board:'shinpo_board_trigger',map:'tourist_map',station:'station_notice',post:'town_feedback_box_trigger',cola:'midnight_cola_booth',grill:'yakitori_wars_booth',cafe:'junkissa_dive_booth',curry:'rojiura_masala_booth',cart:'alley_oden_work',rope:'onsen_notice',desk:'leisure_counter',shelf:'leisure_pickup',clock:'leisure_work_steamclock',weather:'leisure_work_dotweather',coffee:'leisure_work_coffee_factory',calendar:'leisure_work_diorama_calendar',guide:'leisure_catalog'};
-let focusSpot=null;
 function touchTown(tile,{objectsOnly=false}={}){
  if(!canControlTownPlayer())return;
  const {x,y,worldX:u,worldY:v}=tile,flow=YUMANIWA_TOWN_INTERACTION;
@@ -1103,17 +1101,17 @@ function touchTown(tile,{objectsOnly=false}={}){
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
  if(currentScene==='yumado_street_map'){
   const door=doorTriggers.find(t=>kind==='yumado-'+t.door.key||(Math.abs(u-t.door.cx)<=12&&v>=92&&v<=128));
-  if(door){clearFocus();tapMarkerTimer=0;flow.requestTrigger(door.id);return}
+  if(door){tapMarkerTimer=0;flow.requestTrigger(door.id);return}
  }
  if(currentScene==='station_plaza'&&kind==='spring'){
    if(objectsOnly)return;
    const at=getPlayerTile();
    const ok=flow.requestGroundMove(17,19);
    if(ok){
-     clearFocus();tapMarkerTimer=0;
+     tapMarkerTimer=0;
      if(at.x===17&&at.y===19)player.dir='right';
+     document.getElementById('response').textContent=TownLanguage.text('手水鉢');
    }
-   document.getElementById('response').textContent=TownLanguage.text(ok?'手水鉢':'ここは通れない。');
    return;
  }
  const id=pointsOfInterest[kind];
@@ -1123,33 +1121,20 @@ function touchTown(tile,{objectsOnly=false}={}){
  const obstacle=soles.find(q=>u>=q.x&&u<q.r&&v>=q.y-4&&v<q.b);
  const detail=kind==='desk'||kind==='shelf';
  const status=document.getElementById('response');
- let ok=true;
- focusSpot=null;tapMarkerTimer=0;
+ let ok;
  if(t&&!detail)ok=flow.requestTrigger(t.id);
  else if(edge&&(!hit||kind==='tree'))ok=flow.requestEdgeWarp(edge);
- else if(hit||obstacle){
-   flow.cancel();
+ else if(obstacle&&!hit)return flow.missGroundTap();
+ else if(hit){
+   flow.cancel();tapMarkerTimer=0;
    // The canvas already animates the touched object. Retain an equivalent spoken cue.
    const words=hit?.label||obstacle?.label||t?.label||'';
    status.textContent=words?TownLanguage.text(words):'';
    return;
  }else ok=flow.requestGroundMove(x,y);
- status.textContent=ok?'':TownLanguage.text('ここは通れない。');
- if(!ok&&canControlTownPlayer())focusSpot={scene:currentScene,u,v,time:performance.now()};
+ if(ok)status.textContent='';
+ else if(!flow.isMoving())tapMarkerTimer=0;
 }
-function clearFocus(){focusSpot=null}
-function drawFocus(cam){
- if(!focusSpot)return;
- const {scene,u,v,time}=focusSpot,age=performance.now()-time;
- if(scene!==currentScene||!canControlTownPlayer()||age>540){clearFocus();return}
- const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
- ctx.save();ctx.translate(Math.round(u),Math.round(v));
- ctx.globalAlpha=quiet?1:Math.max(0,Math.min(1,age/90,(540-age)/270));
- ctx.fillStyle='#352d2b';ctx.fillRect(-3,-3,7,7);ctx.fillStyle='#ffba93';
- for(let i=-2;i<=2;i++){ctx.fillRect(i,i,1,1);ctx.fillRect(-i,i,1,1)}
- ctx.restore()
-}
-
 
 // badges
 // Six 19px enamel signs. Left light, shaded right rim.
@@ -3926,7 +3911,7 @@ document.getElementById("artwork").srcdoc=[
 window.townPixel = {
     emblem,readyFor,prepareDistrict,failed:id=>failedArt.has(id),
     streetDoor,openStreetDoor,atDoor,localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
-    blocked:(x,y)=>links[y*24+x]?.blocked, focused:()=>!!focusSpot, clearFocus,
+    blocked:(x,y)=>links[y*24+x]?.blocked,
     menuEnter, menuExit, fitSpeech, setDistrict, dissolve,
     wake(id){
         const kind=Object.keys(pointsOfInterest).find(k=>pointsOfInterest[k]===id);
