@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6a364e0e895dd97e5fdc4223ba1c18d30b09231b7707d45806cc04d88b5110e0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "hall-guide-up-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "レジャーセンターの操作パネルを共通位置に戻し展示ガイドを上へ移動",
+    "planLevel": "full",
+    "classes": [
+      "PLACEMENT",
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "4b2a962deb452b2a39ee5c8260f517114d65196f",
+    "canonicalSources": [
+      "style.css",
+      "data/town-maps.js",
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-depth-input.mjs"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "data/town-maps.js",
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-depth-input.mjs",
+      ".change-plans/hall-guide-up-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Remove hall pad override. Move guide, mat, collision, trigger, directions and update affected input tests and cache revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check entry, pad alignment, walk and tap, exits, calendar and miniature cabinet."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review",
+      "scene.rendering",
+      "scene.collision",
+      "scene.interaction",
+      "scene.editor-desk",
+      "scene.validation",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "共通位置と展示ガイド上方移設。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Use center aisle with clearance from entrance and side exhibits. Preserve arrow behavior."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Narrow screens, editor, return, controls, adjacent exhibits."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Moving the hall controls breaks positioning consistency.",
+    "currentContract": "Native 384px painting and touchTown; common work player with per-work open counts.",
+    "whyExistingIsInsufficient": "Guide overlaps standard controls on entry.",
+    "design": "Put guide on upper aisle clear of common pad, preserving original art, scale, and floor finish.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "Only hall placement and control alignment change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
