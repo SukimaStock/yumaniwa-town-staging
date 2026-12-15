@@ -66,7 +66,7 @@
             return;
         }
         if (root.nodeType !== Node.ELEMENT_NODE) return;
-        if (root === button || root.id === 'debug-info' || root.id === 'interaction-hint') return;
+        if (root === button || root.id === 'debug-info' || root.id === 'interaction-hint' || root.id === 'field-note' || root.id === 'response') return;
         if (root.matches('.shinpo-archive-headline,.note-rack-fallback-title')) {
             root.lang = 'ja';
             return;
