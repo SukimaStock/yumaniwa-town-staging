@@ -1,0 +1,76 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9808640f965f9c90ba40f7d530623cfe8cfd6b74493a4f2359ac923efa50358e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-duo-motion-20261215",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Respect reduced motion in DUO drawing and updates per PR 1126 review",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "e69833a9a20fd5f8ac6a5d9a5a931b39e0ebfcc3",
+    "canonicalSources": [
+      "works/dotweather/dotweather-duo.js",
+      "works/dotweather/dotweather-world.js",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-duo-motion-20261215/r0.lock.json",
+      "works/dotweather/dotweather-duo.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Freeze DUO world animation clocks under reduced motion and pass lowPower to the renderer. No new UI."
+    ],
+    "ownerDecisions": [
+      "Author requested staging only after Lab 07"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reduced motion rain stays fixed, normal weather animates, city buttons still cycle"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert PR; existing viewMode normalizer falls back to forecast.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Node syntax, browser motion checks and staging CI"
+    ]
+  }
+}
