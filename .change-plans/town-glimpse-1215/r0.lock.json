@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e8cdc229f5569d123032a87ccba5348a0c6d79f240c6929efb476d58becf4eee",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-glimpse-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭町の立ち止まり体験08と案内の簡素化をStagingに反映",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "625830d864ff252540f9934a3d420bef112a51e4",
+    "canonicalSources": [
+      "main.js",
+      "town-pixel.js",
+      "town-language.js",
+      "town-interaction-flow.js",
+      "style.css",
+      "index.html",
+      "data/work-guide-meta.js",
+      "OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "town-pixel.js",
+      "town-language.js",
+      "town-interaction-flow.js",
+      "style.css",
+      "index.html",
+      "tests/test-town-glimpse.cjs",
+      ".change-plans/town-glimpse-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/works.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Station directions, inline JP/EN previews, map dwell, depth-sorted birds, bench poses and district reactions, quiet touch feedback, regression tests and revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check movement, signs, map, exhibits, ghost priority and resuming from a pause on phones and desktop."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Use existing town clock and sprite renderer. Keep local work URLs, editor, first visit flow and scene data."
+    ],
+    "alternativesRejected": [
+      "Avoid embedding the standalone prototype or changing production."
+    ],
+    "boundaryCases": [
+      "Early exit, reduced motion, interrupted tap, overlay, language change, crossing actors, return from exhibit."
+    ],
+    "testPlan": [
+      "Node syntax, scene and interaction regression, canvas depth and stop timing, scope/risk and PR checks."
+    ],
+    "problem": "Extra prompts interrupt exploring the town and tapping scenery duplicates visible feedback.",
+    "currentContract": "The shared interaction flow owns actions and the pixel renderer draws all six districts.",
+    "whyExistingIsInsufficient": "Walking up to exhibits shows only names and purely descriptive notices interrupt walking.",
+    "design": "Use a shared cancellable dwell clock and the existing button, separate passive notices from actions, and render ambient responses in scene depth order.",
+    "migration": "No persisted changes. Refresh root asset revisions.",
+    "compatibility": "Preserve staging editor, walking, URLs, language, first visit and game states.",
+    "rollback": "Revert the staging PR with cache revisions.",
+    "promotionRisk": "Keep noindex and authoring tools on Staging only. Verify separate production candidate before publishing.",
+    "ownerDecisions": [
+      "Owner approved Glimpse 08 for staging only."
+    ]
+  }
+}
