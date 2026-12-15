@@ -660,7 +660,7 @@ function readyFor(id){
  return !!(frame?.picture && frame.hasDistrict?.(id));
 }
 function prepareDistrict(id){
- if(id==='recreation_road_map')refreshRoadWorks();
+ if(id==='recreation_road_map'||id==='leisure_center_map')refreshMiniatures();
  document.getElementById('artwork')?.contentWindow?.prepareDistrict?.(id);
 }
 function paintTown(cam){
@@ -1018,17 +1018,30 @@ function labDetails(id){
  return keep;
 }
 function atDoor(h){
+ if(h.scene){
+   if(h.scene!==currentScene||!visibleMiniatures.some(p=>p.id===h.id)||!pixelDistrictReady(currentScene))return false;
+   const x=player.x+8,y=player.y+13;
+   return Math.abs(x-h.x)<=h.reach && Math.abs(y-h.y)<=18;
+ }
  const r=getPlayerHitbox(player.x,player.y),cx=r.x+5,feet=r.y+3;
  return currentScene==='yumado_street_map' && Math.abs(cx-h.cx)<=10 && feet>=h.base+3 && feet<=h.base+21;
 }
 
 const doorTriggers=houses.map(h=>({id:'yumado_'+h.key,door:h,label:h.label,actionLabel:'入る',area:{x:(h.cx-8)/16,y:6,w:1,h:1}}));
 function streetDoor(id){
+ // The interaction flow uses this lookup both for hints and for confirming an ID.
+ if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map'){
+   return visibleMiniatures.find(h=>(!id||id===h.trigger.id)&&atDoor(h))?.trigger||null;
+ }
  if(currentScene!=='yumado_street_map'||!usesPixelMap())return null;
  return doorTriggers.find(t=>id?t.id===id:atDoor(t.door))||null;
 }
 function openStreetDoor(t){
  if(!atDoor(t.door))return false;
+ if(t.door.scene){
+   player.dir=t.door.facing;
+   return openMiniature(t.door);
+ }
  const work=t.door.key==='desk'?{id:'yumaniwa-tourist-desk',title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html',status:'open',launch:'embedded'}:getWorkById('ambertime');
  if(!work)return false;
  tapMarkerTimer=0;clearDpadInput();
@@ -1156,19 +1169,64 @@ function pixelPath(startX,startY,goalX,goalY){
 }
 
 
-// The traveller's two shortcuts live on the verges, outside the walking grid.
-// Keep painted pixels and hit targets on the same list, even on a first visit.
-const roadWorks=[
- {id:'pumpoko',x:137,y:268,height:16,draw:drawRoadPumpkin,frame:t=>t%6>5.5?1:0},
- {id:'orbit',x:255,y:82,height:20,draw:drawRoadGlobe,frame:t=>Math.floor(t*2)%24}
+// A single history snapshot governs the art, touch targets and action hints.
+const miniatures=[
+ {id:'pumpoko',scene:'recreation_road_map',x:137,y:268,height:16,reach:39,facing:'left',draw:drawRoadPumpkin,frame:t=>t%6>5.5?1:0},
+ {id:'orbit',scene:'recreation_road_map',x:255,y:82,height:20,reach:32,facing:'right',draw:drawRoadGlobe,frame:t=>Math.floor(t*2)%24},
+ {id:'by-the-way',scene:'leisure_center_map',x:299,y:317,height:22,reach:16,facing:'down',draw:drawMiniCabinet,frame:t=>t%3>=1.5&&t%3<2.5?1:0}
 ];
-let visibleRoadWorks=[];
-function refreshRoadWorks(){
- visibleRoadWorks=roadWorks.filter(({id})=>
-   window.YumaniwaMemory?.getWorkSnapshot?.(id)?.opened>0 && getWorkById(id)?.status==='open');
+let visibleMiniatures=[];
+function refreshMiniatures(){
+ visibleMiniatures=miniatures.filter(item=>{
+   const work=getWorkById(item.id);
+   if(work?.status!=='open'||!(window.YumaniwaMemory?.getWorkSnapshot?.(item.id)?.opened>0))return false;
+   item.trigger={id:'mini_'+item.id,workId:item.id,door:{id:item.id,scene:item.scene,x:item.x,y:item.y,reach:item.reach,facing:item.facing},label:work.frameTitle||work.title,actionLabel:'遊ぶ',
+     area:{x:Math.floor(item.x/16),y:Math.floor(item.y/16),w:1,h:1}};
+   return true;
+ });
 }
-function paintRoadWorks(world,tint,minute,time){
- for(const item of visibleRoadWorks){
+function openMiniature(item){
+ const work=getWorkById(item.id);
+ if(work?.status!=='open'||item.scene!==currentScene)return false;
+ tapMarkerTimer=0;clearDpadInput();
+ launchWork({...work,returnLabel:item.scene==='recreation_road_map'?'レクリエーションロード':work.returnLabel});
+ return true;
+}
+function drawMiniCabinet(dot,lift){
+ const rows=[
+ '..000000000000..',
+ '.03333333333320.',
+ '.03222222222210.',
+ '.01111111111110.',
+ '.01000000000010.',
+ '.01044444444010.',
+ '.01045555554010.',
+ '.01045555554010.',
+ '.01045555554010.',
+ '.01045555554010.',
+ '.01045555554010.',
+ '.01044444444010.',
+ '.01000000000010.',
+ '..011111111110..',
+ '.02222200222220.',
+ '0333330780333320',
+ '0222220660222210',
+ '0000000000000000',
+ '.01111111111110.',
+ '.01111111111110.',
+ '.00000000000000.',
+ '..00........00..'];
+
+ const pal=['241f29','35433f','b59e77','fff0bf','1c292f','526159','922e28','ffe29a','ef5434'];
+ function stamp(lines,x0,y0){
+   lines.forEach((row,y)=>[...row].forEach((i,x)=>{if(i!=='.')dot(x+x0,y+y0,'#'+pal[i])}));
+ }
+ stamp(rows,0,0);
+ stamp(['.33','333','323','33.'],6,7-lift);
+}
+function paintMiniatures(world,tint,minute,time){
+ for(const item of visibleMiniatures){
+   if(item.scene!==currentScene)continue;
    const frame=item.frame(time);
    if(!item.sprite){
      item.sprite=document.createElement('canvas');
@@ -1264,16 +1322,8 @@ function touchTown(tile,{objectsOnly=false}={}){
   if(!objectsOnly)return flow.requestTap(x,y);
   return;
  }
- if(currentScene==='recreation_road_map'){
-  const item=visibleRoadWorks.find(p=>Math.hypot(u-p.x,v-p.y)<15);
-  if(item){
-   const work=getWorkById(item.id);
-   if(work?.status!=='open')return;
-   tapMarkerTimer=0;clearDpadInput();
-   launchWork({...work,returnLabel:'レクリエーションロード'});
-   return;
-  }
- }
+ const item=visibleMiniatures.find(p=>p.scene===currentScene&&Math.hypot(u-p.x,v-p.y)<15);
+ if(item){openMiniature(item);return}
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
  if(currentScene==='yumado_street_map'){
   const door=doorTriggers.find(t=>kind==='yumado-'+t.door.key||(Math.abs(u-t.door.cx)<=12&&v>=92&&v<=128));
@@ -3476,7 +3526,7 @@ document.getElementById("artwork").srcdoc=[
 "    world.drawImage(floorLit.canvas,0,0);",
 "    if(opts.extra&&zone==='station')spring();",
 "    if(zone!=='station')scenes.below();",
-"    if(zone==='road'&&!editorMode)parent.paintRoadWorks(world,tintHex,lastTone,reduced()?0:elapsed);",
+"    if(zone==='road'&&!editorMode)parent.paintMiniatures(world,tintHex,lastTone,reduced()?0:elapsed);",
 "    for(const p of props)if(p.editorEffects!==false&&opts.lit&&p.kind==='lamp'&&power(p))glow(world,p.x+15,p.y+54,37,20,power(p)*.42);",
 "  }",
 "  parent.paintMarker(world);if(aim&&!opts.compare){",
@@ -3507,6 +3557,7 @@ document.getElementById("artwork").srcdoc=[
 "    else if(a.kind!=='tree'||!opts.compare){if(a.screen){world.save();world.clip(a.screen.path,'evenodd');prop(a);world.restore()}else prop(a)}",
 "  }",
 "  if(opts.extra&&!opts.compare){",
+"    if(zone==='hall'&&!editorMode)parent.paintMiniatures(world,tintHex,lastTone,reduced()?0:elapsed);",
 "    if(foreground)world.drawImage(foreground.d.canvas,0,foreground.top||0);",
 "    if(!reduced()){",
 "      for(const s of sparks){",
@@ -4176,7 +4227,14 @@ function setNotice(t){
  }
  note.lang=english?'en':'ja';note.hidden=false;layoutKey='';
 }
+let aboveCabinet=false;
 function placeNotice(cam){
+ // The lower shelf is directly behind the usual hint on tall phones.
+ const nearCase=currentScene==='leisure_center_map'&&visibleMiniatures.some(h=>h.scene===currentScene&&atDoor(h));
+ if(aboveCabinet!==nearCase){
+   aboveCabinet=nearCase;
+   box.style.bottom=nearCase?'58%':'';
+ }
  if(note.hidden)return;
  const key=[cam.cameraY,cam.viewH,player.y,innerWidth,innerHeight].join('/');
  if(layoutKey===key)return;
@@ -4194,7 +4252,7 @@ function placeNotice(cam){
 let hand=null;
 const portable=new Set(['newspaper','midnight-cola','junkissa-dive','oden','yakitori-wars']);
 function returnFromWork(id){
- if(currentScene==='recreation_road_map')refreshRoadWorks();
+ if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map')refreshMiniatures();
  if(!portable.has(id)||motion.matches)return;
  clearStop();
  hand={id};
