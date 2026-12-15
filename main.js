@@ -2280,7 +2280,7 @@ function getOrCreateStationGuideMapLayer() {
         '<div class="station-guide-map-backdrop" aria-hidden="true"></div>' +
         '<div class="station-guide-map-window" role="dialog" aria-modal="true" aria-label="駅前案内図">' +
         '<div class="station-guide-map-toolbar">' +
-        '<div class="station-guide-map-hint">行き先をタップ</div>' +
+        '<div class="station-guide-map-hint" role="status" aria-live="polite">行き先をタップ</div>' +
         '<button class="station-guide-map-close" type="button" aria-label="地図を閉じる">閉じる</button>' +
         '</div>' +
         '<div class="station-guide-map-image-wrap">' +
@@ -2354,7 +2354,10 @@ function openStationGuideMap() {
     if (!layer) return;
 
     isStationGuideMapOpen = true;
+    window.townStillness?.mapOpened();
     void layer.offsetWidth;
+    const hint=layer.querySelector('.station-guide-map-hint');
+    if(hint)hint.textContent=window.TownLanguage?.text('行き先をタップ')||'行き先をタップ';
     prepareStationGuideMapOpening(layer);
 
     var params = new URLSearchParams(window.location.search || "");
@@ -2400,6 +2403,13 @@ function closeStationGuideMap() {
 
 function handleStationGuideMapHotspot(spot) {
     if (!spot) return;
+    if (spot.kind === 'close') { closeStationGuideMap(); return; }
+    const label=document.querySelector('#station-guide-map-layer .station-guide-map-hint');
+    if (label) {
+        const caption=spot.kind==='message'?spot.text.split('\n').pop():'行き先をタップ';
+        label.textContent=window.TownLanguage?.text(caption)||caption;
+    }
+    if (spot.kind==='message') return;
     showStationGuideMapConfirm(spot);
 }
 
@@ -6609,6 +6619,7 @@ function releaseTownInput() {
 }
 
 function pauseTownLoop() {
+    window.townStillness?.reset();
     if (townClock.frame !== null) cancelAnimationFrame(townClock.frame);
     townClock.frame = null;
     townClock.last = null;
@@ -6686,6 +6697,7 @@ function gameLoop(now) {
     const interval = townDrawInterval(now, moving);
     if (townClock.forceDraw || townClock.sinceDraw >= interval) {
         townClock.sinceDraw %= interval;
+        window.townStillness?.step(now);
         townClock.forceDraw = false;
         draw();
     }
@@ -7024,9 +7036,12 @@ function updateInteractionHint() {
     }
 
     var t = getNearbyTrigger();
+    if (window.townStillness?.skipButton(t) || window.townStillness?.atSign()) t = null;
+    hintEl.inert = !t;
+    hintEl.tabIndex = t ? 0 : -1;
 
     if (t) {
-        var label = t.label || "";
+        var label = t.id === "shinpo_board_trigger" ? "掲示板" : t.label || "";
         var actionLabel = t.actionLabel || "調べる";
         var labelEl = document.getElementById("interaction-label");
         var actionEl = document.getElementById("interaction-action");
@@ -8153,6 +8168,7 @@ function setupWorkPlayerEvents() {
 }
 
 window.openWorkPlayer = function(work) {
+    window.townStillness?.reset();
     var source = getWorkPlayerSource(work);
 
     if (!work || !source) {

@@ -409,6 +409,7 @@
         }
 
         if (trigger.type === "inspect") {
+            if (window.townStillness?.reveal(trigger)) return true;
             showMessage(trigger.text);
             return true;
         }
@@ -442,4 +443,3 @@
         getRequest: function () { return request ? JSON.parse(JSON.stringify(request)) : null; }
     };
 })();
-
