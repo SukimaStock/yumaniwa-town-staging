@@ -1,0 +1,90 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d034d8a9e87787a5ecccec34524f7cd27bec219d63b19ac1dc6ead81908ef536",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "mini-exhibits-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "By the Way.卓上機の設置と、開いたことのある3作品の接近・決定操作に対応",
+    "planLevel": "full",
+    "classes": [
+      "ASSET",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "13dc03280f09c483e323b1af35db8029b4cdf251",
+    "canonicalSources": [
+      "town-pixel.js",
+      "town-memory.js",
+      "main.js",
+      "index.html",
+      "data/works.js",
+      "YUMANIWA-PIXEL-STANDARD.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/mini-exhibits-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Add the approved 16x22 mini cabinet on the right bookcase. Share per-work history, tap, proximity, preview and launch for the three exhibits.",
+      "Only refresh town-pixel rev."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "All three open from tap and nearby action; no automatic launch or hidden controls; check preview, other exhibits, motion, history and returns."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "承認済みの卓上機と3作品の接近操作をstagingに反映。"
+    ],
+    "hqDecisions": [
+      "Reuse runtime trigger lookup and work player with correct return destinations. No new saved data, signs or collision changes."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Missing history, one or both opened, other scenes, foreground, unavailable art, reduced motion, close and reopen."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "The two shortcuts are tap-only. By the Way. has no miniature.",
+    "currentContract": "Native 384px painting and touchTown; common work player with per-work open counts.",
+    "whyExistingIsInsufficient": "Permanent map props cannot reflect individual visitor history.",
+    "design": "Use the approved cabinet pixels at (299,317) with motion preference support. Share visible exhibits across scene painting, tap and action routes. Restrict to current pixel district.",
+    "migration": "No migration, only the town-pixel rev changes.",
+    "compatibility": "No changes to saved scenes, game code, shared player, memory format or routes.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
