@@ -59,7 +59,7 @@
       version: 1,
       fallback: "forecast",
       validate(value) {
-        return value === "forecast" || value === "ambient";
+        return value === "forecast" || value === "ambient" || value === "duo";
       },
     });
 
