@@ -1092,7 +1092,7 @@ function groundDetails(id){
   box('受付',35,79,106,95);box('パンフレット置き場',293,67,348,82);
   box('時計の展示台',50,142,79,154);box('天気の展示台',304,164,337,178);
   box('珈琲の展示台',39,249,89,263);box('暦の展示台',297,268,334,282);
-  box('展示ガイド',180,271,204,287);
+  box('展示ガイド',180,143,204,159);
   box('本棚',30,329,134,355);box('本棚',245,329,350,355);
  }
  if(z==='road'){
@@ -1929,7 +1929,7 @@ document.getElementById("artwork").srcdoc=[
 "    R(g,x,30,10,324,wood[1]);R(g,x+2,30,6,324,wood[3]);",
 "    for(let i=0;i<10;i++)R(g,x,38+33*i,10,2,wood[5]);",
 "  }",
-"  for(const [x,y] of [[64,151],[320,175],[64,263],[316,279],[192,282]]){",
+"  for(const [x,y] of [[64,151],[320,175],[64,263],[316,279],[192,154]]){",
 "    O(g,x,y,28,8,'#674f40');O(g,x,y,26,7,'#49625a');",
 "  }",
 "  for(const x of [31,247]){",
@@ -3700,6 +3700,20 @@ document.getElementById("artwork").srcdoc=[
 "    const cache={trees:data.trees.map(unpack),fg:unpackFront(data.fg),decorated:bytes(data.decorated),moonMask:bytes(data.moonMask)};",
 "    if(key==='slope')scenes.paintStoneLanterns(cache);",
 "    const props=data.props.map(unpack);",
+"    if(key==='hall'){",
+"      // Guide sprite is separate, but its green mat is baked into the original rug.",
+"      const guide=props.find(p=>p.kind==='guide');",
+"      const placed=parent.getTownSceneDefinition('leisure_center_map').props.find(p=>p.id===guide.id);",
+"      const dy=round(placed.y*T)-guide.y;",
+"      guide.y+=dy;guide.foot=round(placed.footY*T);",
+"      const rgb=cache.decorated;",
+"      for(let y=274;y<=290;y++)for(let x=164;x<=220;x++){",
+"        const i=(y*W+x)*3;",
+"        if(rgb[i]!==0x67&&rgb[i]!==0x39)continue;",
+"        rgb.copyWithin(i+dy*W*3,i,i+3);",
+"        rgb.set([201,185,158],i);",
+"      }",
+"    }",
 "    for(const r of data.masks)editRegistry.set(r.id,{...r,originalPixels:bytes(r.data)});",
 "    let entry={cache,props,art:new Set(props.map(p=>p.art)),map:TOWN_SCENE_MAPS[districts[key][0]]};",
 "    // Publish only complete records. A late decode never changes the active zone.",
@@ -4223,7 +4237,7 @@ function setNotice(t){
    note.dataset.kind='sign';
    note.textContent=t.id==='onsen_notice'?
      (english?'The hot springs ahead are under construction.':'この先の温泉は工事中です。'):
-     (english?'Away from the desk. The exhibit guide is at the back.':'ただいま席を外しています。展示ガイドは奥の端末にあります。');
+     (english?'Away from the desk. The exhibit guide is in the center aisle.':'ただいま席を外しています。展示ガイドは中央通路にあります。');
  }
  note.lang=english?'en':'ja';note.hidden=false;layoutKey='';
 }

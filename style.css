@@ -2177,15 +2177,6 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
     html[lang=en] #work-player-title { font-size:12px; letter-spacing:0 }
 }
 
-/* Leave the hall's center aisle and guide screen tappable on entry.
-   Keep the pad fixed while walking, including its transparent touch margin. */
-#town-screen #area-title[data-symbol="hall"] ~ #mobile-controls {
-    left:auto;
-    right:0;
-    transform:none;
-}
-
-
 #aside-ghost{position:fixed;z-index:55;pointer-events:none;background:#fbf1cf;color:#29324a;padding:7px 11px;max-width:min(220px,76vw);font:600 14px/1.5 system-ui,sans-serif;border-radius:5px;box-shadow:0 2px 0 2px #222235a6;white-space:normal}
 #aside-ghost:after{content:"";position:absolute;left:var(--point);bottom:-7px;border:4px solid transparent;border-top:8px solid #fbf1cf;border-bottom:0}
 #aside-ghost[hidden]{display:none}
