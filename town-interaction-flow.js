@@ -16,12 +16,18 @@
         updateInteractionHint();
         return true;
     }
+    // Missing a path leaves a plain walk alone, never a queued action or warp.
+    function missGroundTap() {
+        if (request && (request.sceneId !== currentScene || request.arrival.type !== 'none')) cancel();
+        if (!request) tapMarkerTimer = 0;
+        return false;
+    }
     function requestGroundMove(x, y) {
-        cancel();
-        if (!canInteract() || !isWalkableTile(x, y)) return false;
+        if (!canInteract()) { cancel(); return false; }
+        if (!isWalkableTile(x, y)) return missGroundTap();
         var start = getPlayerTile();
         var path = findPath(start.x, start.y, x, y);
-        return path ? begin(path, {x:x, y:y}, {type:'none'}) : false;
+        return path ? begin(path, {x:x, y:y}, {type:'none'}) : missGroundTap();
     }
     function requestTrigger(id) {
         cancel();
@@ -40,8 +46,7 @@
         return path ? begin(path, tile, {type:'edgeWarp', side:candidate.side}) : false;
     }
     function requestTap(x, y) {
-        cancel();
-        if (!canInteract()) return false;
+        if (!canInteract()) { cancel(); return false; }
         var trigger = getTapPartTriggerAtTile(x, y) ||
             getDirectTapTriggerCandidate(x, y, getTapManagedTriggerIds());
         // A selected but unreachable trigger must not fall through to another action.
@@ -436,7 +441,7 @@
     }
 
     window.YUMANIWA_TOWN_INTERACTION = {
-        requestGroundMove: requestGroundMove, requestTrigger: requestTrigger,
+        requestGroundMove: requestGroundMove, missGroundTap: missGroundTap, requestTrigger: requestTrigger,
         requestEdgeWarp: requestEdgeWarp, requestTap: requestTap,edgeAt:getEdgeWarpTapCandidate,
         update: update, cancel: cancel, activateTrigger: activateTrigger, handleAction: handleAction,
         isMoving: function () { return !!request && request.pathIndex < request.path.length; },

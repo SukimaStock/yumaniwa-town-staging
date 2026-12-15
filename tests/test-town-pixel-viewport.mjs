@@ -128,29 +128,44 @@ try {
         for (const [x,walk] of [[26,false],[47,true],[128,false],[352,true]]) await checkPixels(x, walk);
         console.log('PASS continuous edges, input and one-dot eyes at 390 x', height);
     }
-    // On a short phone the feedback canvas keeps at least 620 rows. Measure
-    // the actual blocked-tap X in screen coordinates, not just the input tile.
+    // The 600px viewport has a taller input backing store. Project two
+    // unreachable points through that surface and check the actual tap path.
     await page.setViewportSize({width:390, height:600});
-    const delta = await page.evaluate(() => {
+    await enter('station_plaza');
+    const points = await page.evaluate(() => {
         resizeCanvas();
+        Object.assign(player, {x:192, y:240, dir:'down', isMoving:false});
+        YUMANIWA_TOWN_INTERACTION.cancel();
+        tapMarkerTimer = 0;
         draw();
-        const rect = canvas.getBoundingClientRect();
-        const point = getPointerTile({clientX:195, clientY:500});
-        focusSpot = {scene:currentScene, u:point.worldX, v:point.worldY,
-            state:'stop', msg:'×', time:performance.now()};
-        draw();
-        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        const rows = [];
-        for (let i=3; i<rgba.length; i+=4) {
-            if (rgba[i]) rows.push(Math.floor(i / (4 * canvas.width)));
-        }
-        townPixel.clearFocus();
-        if (!rows.length) throw Error('missing blocked-tap marker');
-        const center = (rows[0] + rows.at(-1) + 1) / 2;
-        return Math.abs(rect.top + center * rect.height / canvas.height - 500);
+        const cam = getCamera(), rect = canvas.getBoundingClientRect();
+        return [[248,275],[270,261],[200,232]].map(([x,y])=>{
+            const clientX = rect.left + (x-cam.cameraX)*rect.width/cam.viewW;
+            const clientY = rect.top + (y-cam.cameraY)*rect.height/cam.viewH;
+            const tile = getPointerTile({clientX,clientY});
+            if(Math.abs(tile.worldX-x)>.05 || Math.abs(tile.worldY-y)>.05) throw Error('input projection');
+            return {clientX,clientY,walkable:isWalkableTile(tile.x,tile.y)};
+        });
     });
-    assert.ok(delta < 3, 'blocked-tap marker offset in CSS pixels: ' + delta);
-    console.log('PASS blocked-tap marker at 390 x 600', delta);
+    assert.deepEqual(points.map(p=>p.walkable),[false,false,true]);
+    for (const point of points.slice(0,2)) {
+        await page.touchscreen.tap(point.clientX, point.clientY);
+        const result = await page.evaluate(() => {
+            draw();
+            const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+            return [YUMANIWA_TOWN_INTERACTION.getRequest(), tapMarkerTimer,
+                document.getElementById('response').textContent, rgba.some((v,i)=>i%4===3 && v>0)];
+        });
+        assert.deepEqual(result,[null,0,'',false]);
+    }
+    await page.touchscreen.tap(points[2].clientX,points[2].clientY);
+    assert.ok(await page.evaluate(()=>YUMANIWA_TOWN_INTERACTION.isMoving() && tapMarkerTimer>0));
+    const walk = await page.evaluate(()=>YUMANIWA_TOWN_INTERACTION.getRequest());
+    for (const p of points.slice(0,2)) {
+        await page.touchscreen.tap(p.clientX, p.clientY);
+        assert.deepEqual(await page.evaluate(()=>YUMANIWA_TOWN_INTERACTION.getRequest()), walk);
+    }
+    console.log('PASS quiet blocked taps, valid marker and input projection at 390 x 600');
     await page.setViewportSize({width: 667, height:375});
     assert.ok(await page.evaluate(() => {
         resizeCanvas();

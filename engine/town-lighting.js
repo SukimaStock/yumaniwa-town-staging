@@ -21,6 +21,9 @@
     // Preserve the evening ground and projected shadows, while keeping the
     // outdoor objects and walking poses readable at dusk.
     const objectEvening = ready ? {...renderer.PERIODS.evening, ambient: 0.90} : null;
+    // At dawn the ground is shaded. The traveller has no directional
+    // light map, so keep the morning tint without dimming the face to 67%.
+    const playerMorning = ready ? {...renderer.PERIODS.morning, ambient: 0.99} : null;
     const playerEvening = ready ? {...renderer.PERIODS.evening, ambient: 0.98} : null;
     const highSun = ready ? {...renderer.PERIODS.noon, altitude: 0.93, azimuth: 0.22, sun: 0.18} : null;
     const maxEntries = 96;
@@ -89,6 +92,7 @@
     }
 
     function lightingState(objectId) {
+        if (period === 'morning' && objectId === '@player') return playerMorning;
         if (period === 'evening' && objectId) return objectId === '@player' ? playerEvening : objectEvening;
         if (period !== 'night') return period;
         if (objectId === '@player') return playerNight;

@@ -6672,7 +6672,7 @@ function townDrawInterval(now, moving) {
     if (isEditMode || debugMode || isWorkPlayerOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return 1;
     if (isStationGuideMapOpen || !isTownScene(currentScene)) return 5;
     if (isMessageOpen) return 4;
-    if (moving || player.isMoving || tapMarkerTimer > 0 || window.townPixel?.focused()) {
+    if (moving || player.isMoving || tapMarkerTimer > 0) {
         townClock.lastActive = now;
         return 1;
     }
@@ -6733,7 +6733,6 @@ function update() {
     if (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right) { dx += player.speed; manualInput = true; }
 
     if (manualInput) {
-        if (window.townPixel?.focused()) { window.townPixel.clearFocus(); tapMarkerTimer=0; }
         var beforeManualX = player.x;
         var beforeManualY = player.y;
 
@@ -8505,62 +8504,55 @@ function draw() {
         resizeCanvas();
     }
     // In pixel districts the map is on its own surface. Only clear this
-    // transparent input canvas after feedback, editor or legacy rendering.
+    // transparent input canvas after editor or legacy rendering.
     if (townOverlayDirty) ctx.clearRect(0, 0, canvas.width, canvas.height);
     var cam = getCamera();
-    var pixelMap = usesPixelMap();
-    townOverlayDirty = true;
-    if (pixelMap && !window.townPixel.focused()) {
-        if (window.townPixel.paintTown(cam)) {
-            townOverlayDirty = false;
-            return;
-        }
-        pixelMap = false; // district still loading, draw the fallback once
+    if (usesPixelMap() && window.townPixel.paintTown(cam)) {
+        townOverlayDirty = false;
+        return;
     }
+    townOverlayDirty = true;
 
     ctx.save();
     // The backing canvas may be taller than the phone's input frame.
-    // Match feedback (including the blocked-tap X) to the projected map.
+    // Keep editor overlays aligned with the projected map.
     ctx.scale(cam.zoom, cam.pixelSnap.frame ? canvas.height / cam.viewH : cam.zoom);
     ctx.translate(-cam.cameraX, -cam.cameraY);
 
     // Staging tools keep their live placement and draft layers.
-    if (!pixelMap || !window.townPixel.paintTown(cam)) {
-        // Never leave the last pixel district in the margins of a legacy scene.
-        if (edge && !edge.hidden) edge.hidden = true;
-        drawTownSceneBackground(cam);
+    // Never leave the last pixel district in the margins of a legacy scene.
+    if (edge && !edge.hidden) edge.hidden = true;
+    drawTownSceneBackground(cam);
 
-        // The marker and every footY-sorted actor must stay above light on the ground.
-        var propApi = window.YUMANIWA_STATION_PLAZA_PROPS;
-        var lighting = window.YUMANIWA_TOWN_LIGHTING;
-        if (lighting && lighting.active(currentScene) && propApi && propApi.drawGroundLighting) {
-            // Wide or tall viewports can show the margin beyond the station's southern wall.
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(0, 0, cam.mapPixelW, cam.mapPixelH);
-            ctx.clip();
-            propApi.drawGroundLighting(lighting, currentScene);
-            ctx.restore();
+    // The marker and every footY-sorted actor must stay above light on the ground.
+    var propApi = window.YUMANIWA_STATION_PLAZA_PROPS;
+    var lighting = window.YUMANIWA_TOWN_LIGHTING;
+    if (lighting && lighting.active(currentScene) && propApi && propApi.drawGroundLighting) {
+        // Wide or tall viewports can show the margin beyond the station's southern wall.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, cam.mapPixelW, cam.mapPixelH);
+        ctx.clip();
+        propApi.drawGroundLighting(lighting, currentScene);
+        ctx.restore();
+    }
+
+    if (tapMarkerTimer > 0 && tapMarkerPos && !isEditMode && !debugMode) {
+        ctx.beginPath();
+        ctx.arc(tapMarkerPos.x * TILE_SIZE + TILE_SIZE / 2, tapMarkerPos.y * TILE_SIZE + TILE_SIZE / 2, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, " + (tapMarkerTimer / 60) + ")";
+        ctx.fill();
+    }
+
+    if (isTownScene(currentScene)) {
+        var px = player.x;
+        var py = player.y;
+
+        if (propApi && typeof propApi.drawTownActorsAndProps === 'function') {
+            propApi.drawTownActorsAndProps();
+        } else {
+            drawPlayerSprite(px, py);
         }
-
-        if (tapMarkerTimer > 0 && tapMarkerPos && !isEditMode && !debugMode) {
-            ctx.beginPath();
-            ctx.arc(tapMarkerPos.x * TILE_SIZE + TILE_SIZE / 2, tapMarkerPos.y * TILE_SIZE + TILE_SIZE / 2, 4, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(255, 255, 255, " + (tapMarkerTimer / 60) + ")";
-            ctx.fill();
-        }
-
-        if (isTownScene(currentScene)) {
-            var px = player.x;
-            var py = player.y;
-
-            if (propApi && typeof propApi.drawTownActorsAndProps === 'function') {
-                propApi.drawTownActorsAndProps();
-            } else {
-                drawPlayerSprite(px, py);
-            }
-        }
-
     }
 
     if (debugMode || isEditMode) {
