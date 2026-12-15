@@ -3063,6 +3063,7 @@ function updatePlayerWalkAnimation(movedDistance) {
     // 動き始めた最初のフレームから walk を出す。
     if (!player.walkWasMoving) {
         player.walkWasMoving = true;
+        player.walkPhase = 0;
         player.walkFrame = 1;
         player.walkDistance = 0;
         return;
@@ -3072,6 +3073,7 @@ function updatePlayerWalkAnimation(movedDistance) {
 
     while (player.walkDistance >= PLAYER_WALK_STEP_PX) {
         player.walkDistance -= PLAYER_WALK_STEP_PX;
+        player.walkPhase = (player.walkPhase + 1) % 4;
         player.walkFrame = player.walkFrame === 0 ? 1 : 0;
     }
 }
@@ -3083,7 +3085,7 @@ function getPlayerSpritePose() {
 
 function drawPlayerSprite(px, py) {
     var pose = getPlayerSpritePose();
-    var sprite = playerSprites[pose] && playerSprites[pose][player.dir];
+    var sprite = window.townWalkingCell?.(player.dir) || (playerSprites[pose] && playerSprites[pose][player.dir]);
 
     if (!sprite || !sprite.complete || !sprite.naturalWidth) {
         drawFallbackPlayer(px, py);
