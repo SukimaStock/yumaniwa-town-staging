@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "85cdd1c2cd9d9ccf0745bc70dfb145c1275b10f86e1b2aed58419fadb50cfa46",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-duo-20261215",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Integrate approved Lab 07 paired-city view and native dither in DotWeather staging",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "9f21a29d0a8a653a89ad25cb9550add5fc12c722",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-viewmode.js",
+      "works/dotweather/sketch.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-menu.js",
+      "data/work-lifecycle.json",
+      "DotWeather-Duo-07.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-duo-20261215/r0.lock.json",
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-viewmode.js",
+      "works/dotweather/dotweather-duo.js",
+      "works/dotweather/sketch.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-menu.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Extend existing view mode with DUO and local renderer using adjacent registered cities, real weather, shared sky and native transitions",
+      "Keep existing forecast and ambient defaults, controls and storage key; no shared UI or extra copy"
+    ],
+    "ownerDecisions": [
+      "Author requested staging only after Lab 07"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Cycle both directions, single city fallback, reduced motion, portrait and landscape, menu, persistence and original views"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert PR; existing viewMode normalizer falls back to forecast.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Check JS syntax and browser integration with deterministic weather, staging CI and deployment"
+    ]
+  }
+}

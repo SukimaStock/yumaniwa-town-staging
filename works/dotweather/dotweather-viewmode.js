@@ -11,15 +11,17 @@
   const STORAGE_KEY = "viewMode";
   const FORECAST = "forecast";
   const AMBIENT = "ambient";
+  const DUO = "duo";
 
   function normalizeMode(value) {
-    return value === AMBIENT ? AMBIENT : FORECAST;
+    return value === DUO || value === AMBIENT ? value : FORECAST;
   }
 
   function ensureMode(ui) {
-    if (ui.viewMode !== FORECAST && ui.viewMode !== AMBIENT) {
+    if (ui.viewMode !== FORECAST && ui.viewMode !== AMBIENT && ui.viewMode !== DUO) {
       ui.viewMode = normalizeMode(root.SSE.storage.get(STORAGE_KEY, FORECAST));
     }
+    if (ui.viewMode === DUO && ui.cities?.length < 2) ui.viewMode = FORECAST;
     return ui.viewMode;
   }
 
@@ -55,7 +57,8 @@
   }
 
   function toggleMode(ui) {
-    setMode(ui, ensureMode(ui) === AMBIENT ? FORECAST : AMBIENT);
+    const mode = ensureMode(ui);
+    setMode(ui, mode === FORECAST ? AMBIENT : mode === AMBIENT && ui.cities?.length > 1 ? DUO : FORECAST);
   }
 
   const originalEnter = UI.prototype.enter;
@@ -141,6 +144,7 @@
   root.DotWeatherViewMode = {
     FORECAST,
     AMBIENT,
+    DUO,
     get(ui) { return ensureMode(ui); },
     set(ui, value) { setMode(ui, value); },
     toggle(ui) { toggleMode(ui); },

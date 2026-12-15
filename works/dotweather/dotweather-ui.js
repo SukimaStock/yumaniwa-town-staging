@@ -1352,5 +1352,6 @@ function lettering(city, sky){
     }
   }
 
+  DotWeatherUI.lettering = lettering;
   root.DotWeatherUI = DotWeatherUI;
 })(typeof window !== "undefined" ? window : globalThis);
