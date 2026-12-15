@@ -549,6 +549,10 @@
       const skyStyle = this.resolveSkyStyle(style, opts.transition);
 
       this.drawSky(skyStyle);
+      if (city.weatherUnavailable && !city.description?.startsWith("DEBUG ")) {
+        this.drawSkyline(style, city);
+        return;
+      }
       this.drawStars(style, opts.lowPower, city);
       const bodyPos = this.updateCelestialPosition(city);
       if (opts.wideTemperature) bodyPos.x = Math.min(40, bodyPos.x);

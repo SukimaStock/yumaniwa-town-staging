@@ -603,21 +603,26 @@
       }
 
       const updatedAt = Date.now();
-      let normalized;
-      try {
-        normalized = payloads.map((payload, index) => normalizeForecast(cities[index], payload, updatedAt));
-      } catch (_error) {
-        throw diagnosticError("normalize", "Forecast response could not be normalized.");
-      }
-
-      normalized.forEach((forecast, index) => applyForecast(cities[index], forecast));
-      liveCityCount = Math.max(liveCityCount, cities.length);
+      // Only matched, positional responses can be isolated safely. Keep each
+      // failed city's last verified observation (including its original age).
+      const valid = [];
+      payloads.forEach((payload, index) => {
+        if (!validatePayload(payload) || payload.error) return;
+        const city = cities[index];
+        const forecast = normalizeForecast(city, payload, updatedAt);
+        valid.push({ city, forecast });
+      });
+      if (!valid.length) throw diagnosticError("normalize", "No valid forecasts.");
+      valid.forEach(({city, forecast}) => applyForecast(city, forecast));
+      const refreshed = valid.map(item => item.city);
+      liveCityCount = catalog.filter(validCachedForecast).length;
       lastUpdatedAt = updatedAt;
-      saveCache(cities, updatedAt);
+      saveCache(refreshed, updatedAt);
       return {
         updatedAt,
-        count: cities.length,
-        cities,
+        count: refreshed.length,
+        failedCount: cities.length - refreshed.length,
+        cities: refreshed,
         durationMs: Date.now() - startedAt,
       };
     },
