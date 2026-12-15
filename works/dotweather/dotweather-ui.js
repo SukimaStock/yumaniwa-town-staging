@@ -173,7 +173,7 @@ function lettering(city, sky){
       const state = DotWeatherData.cityDataState(city);
       if (state === "live") return city;
       if (state === "cached") return { ...city, weatherDescription: city.description, description: "CACHED " + Math.floor((Date.now() - city.updatedAt) / 60000) + "M AGO" };
-      return { ...city, description: this.weatherStatus === "loading" ? "UPDATING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
+      return { ...city, weatherUnavailable: true, weather: "clear", windSpeed: 0, description: this.weatherStatus === "loading" ? "UPDATING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
     }
 
     formatTemperature(value) {
@@ -257,6 +257,14 @@ function lettering(city, sky){
           this.cityIndex = activeIndex >= 0 ? activeIndex : 0;
           this.world.setCity(this.getCity());
           this.weatherUpdatedAt = result.updatedAt;
+          if (result.failedCount) {
+            // Keep successful observations visible and use the existing retry
+            // schedule for the missing observations without a second request.
+            stage = "fetch";
+            const error = new Error("Incomplete forecast batch");
+            error.dotWeather = { type: "partial", durationMs: result.durationMs };
+            throw error;
+          }
           this.weatherStatus = "live";
           this.weatherErrorUntil = 0;
           this.nextWeatherAttemptAt = 0;

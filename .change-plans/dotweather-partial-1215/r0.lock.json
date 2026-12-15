@@ -1,0 +1,82 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5e908659b0a98443183efc1d6045d6c9cbb7ff3067f115eb657aa36ab8fc554e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-partial-1215",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Isolate invalid city weather and suppress unverified conditions",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "6354ce9a1f9302b1999326a5083900aa493ad162",
+    "canonicalSources": [
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-world.js",
+      "data/work-lifecycle.json"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-partial-1215/r0.lock.json",
+      "works/dotweather/index.html",
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/dotweather-world.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "data/**",
+      "tools/**",
+      ".github/**",
+      "index.html",
+      "town-analytics.js",
+      "sw.js"
+    ],
+    "expectedChanges": [
+      "Apply valid batch members only, retain per-city cache dates and retry partial failures. Keep rejecting mismatched arrays.",
+      "Render time of day and scenery without weather effects for unavailable cities. Update local resource revisions."
+    ],
+    "ownerDecisions": [
+      "Author requests both fixes and tests ahead of production release"
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Released work, normal staging Plan Lock. Preserve existing storage, runtime and service contracts."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Partial and full failure, valid and expired cache, recovery and DUO navigation"
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert PR; existing viewMode normalizer falls back to forecast.",
+    "outOfScope": [
+      "API replacement",
+      "Shared Engine or analytics architecture",
+      "Production writes",
+      "New warning or loading surfaces"
+    ],
+    "promotion": "none",
+    "unverified": [
+      "Physical iOS, battery life and real-world live weather service behavior."
+    ],
+    "testPlan": [
+      "Node syntax, browser fixtures, view modes, release checks"
+    ]
+  }
+}
