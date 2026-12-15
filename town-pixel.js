@@ -215,11 +215,13 @@ const snackArt=(()=>{
  const ink={i:'#adb9c2',j:'#e3eff0',y:'#c3cd7e',k:'#211c29',s:'#7e412b',w:'#fff4cc',h:'#ffcc71',b:'#d37932',t:'#975025',
    a:'#753a26',c:'#dc3932',r:'#982133',g:'#437677',v:'#a9e7d1',n:'#ead6b0',q:'#a68c7c'};
  const from={K:[16,18],J:[14,20],L:[16,20],D:[13,23],F:[16,16],S:[14,15],U:[16,21],B:[15,26]};
- const arms=[
-  ['..KKKK','.KJLJK','.KJJJK...KKK','.KJJDKKKKFFK','.KDJJJJDDFSK','..KDDDDKKKK','...KKKK'],
-  ['..KKKK','.KJLJK....KKK','.KJJJK...KFFK','.KJJDKKKKDFSK','.KDJJJJJDDKK','..KDDDDKKK','...KKKK'],
-  ['..KKKK....KKK','.KJLJK...KFFK','.KJJJK..KDFSK','.KJJJKKKJDKK','.KDJJJJJDK','..KDDDDKK','...KKKK'],
-  ['..KKKK....FSK','.KJLJK...KDDK','.KJJJK..KJDK','.KJJJKKKJDK','.KDJJJJDDK','..KDDDDKK','...KKKK']
+ // Draw one bent sleeve, including its grip. The elbow stays at the waist.
+ // The four poses share the same shoulder, cuffs and two-pixel hand.
+ const sleeves=[
+   [20,['DLJJK','DJJJK..KKK','KJJJJJJDFFK','KDJJJJDDFTK','KKDDKKKKKK']],
+   [20,['DLJJK..KKK','DJJJK.KDFFK','KJJJJJJDFTK','KDJJJDDKKK','KKDDKKK']],
+   [19,['.......KKK','DLJJK.KDFFK','DJJJK.JDFTK','KJJJJJDDKK','KDJJDDKK','KKDDKKK']],
+   [18,['........FFK','.......KFTK','DLJJK.KJJDK','DJJJKKJDDK','KJJJJJDK','KDJJDDK','KKDDKKK']]
  ];
  const skew=['.q.','nqq','.s.','wwh','.s.','hbt','bts','.h.','.h.','.h.'];
  const bottle=['.v.','.g.','gak','vak','ccr','wcr','rak','ggk','kkk'];
@@ -232,40 +234,39 @@ const snackArt=(()=>{
  const grill=[[.38,-1],[.68,0],[1.72,1],[1.95,2],[2.52,3,true],[2.76,2,true],[3.43,1,true],[4.16,1],[4.42,0],[4.92,-1]];
  const curry=[[.38,-1],[.74,0],[1.69,1],[2.05,2],[2.65,3,true],[3.06,2,true],[3.55,1,true],[4.29,1],[4.60,0],[5.09,-1]];
  const menu=new Map([['oden',hotFrames],['midnight-cola',cold],['junkissa-dive',coffee],['yakitori-wars',grill],['rojiura-masala',curry]]);
- function drawDish(stamp,kind,arm,end){
-   if(kind===coffee){
-     const x=[20,21,22,21][arm],y=[19,18,17,16][arm];
-     // Dark coffee inside an ivory rim, one blue-green stripe, tiny loop handle.
-     stamp(x,y,arm===3?['wwwq.','wggnq','wnnq.','.qq..']:['waawq','wnnw.','wggwq','.nq..']);
-     stamp(x-1,y+3,['FFqqS','SSKK.']);
-   }else if(kind===grill){
-     const bitten=end>2.52;
-     if(arm<=1){
-       const x=arm===0?22:23,y=arm===0?22:21;
-       const line=['.bt','hbs','tsy','.y.','hbs','bts','.h.','.h.','.h.'];
-       const top=bitten?3:0;
-       stamp(x,y-7+top,line.slice(top));
-       stamp(x-3,y,['DFF','DSK']);
+ // Highlights, cuff, knuckle shadow and trousers follow the current player light.
+ const tastingInk={...from,L:[15,20],T:[13,25],P:[13,26]};
+ function drawDish(stamp,kind,arm,bitten){
+   if(kind===hotFrames||kind===grill){
+     const hot=kind===hotFrames;
+     if(arm<2){
+       const cut=bitten?(hot?2:3):0;
+       const stick=hot?skew:grilled;
+       stamp(22,16-arm+cut,stick.slice(cut));
+       stamp(22,22-arm,['F','T']);
      }else if(arm===2){
-       stamp(22,15,[bitten?'...':'bt.',bitten?'...':'hbs',bitten?'...':'.ts','.y.','.hb','..bs','..sh','...h']);
-       stamp(21,20,['KFF','KSS']);
+       const tip=hot?['.n..','nnq.']:['.bt.','hbs.'];
+       if(!bitten)stamp(22,16,tip);
+       stamp(21,18,hot?['..ww.','..wh.','.hbt.','..ts.','...h.']:['..y..','.hb..','.bt..','..sh.','...h.']);
      }else{
-       stamp(21,16,['hbs....','btSyhb.','.s..bts','.....sh','.......h']);
-       stamp(22,18,['KFFK','.SSK']);
+       stamp(21,16,hot?['.n..w..','nnqwwbt','..hhhbs','......h']:['.bt....','hbsyhb.','..hhbts','......h']);
      }
+   }else if(kind===cold){
+     if(arm<2){stamp(22,16-arm,bottle);stamp(22,22-arm,['F','T'])}
+     else if(arm===2)stamp(22,16,['v....','gg...','vgak.','.vack','gwcrk','.ragk','..kk.']);
+     else stamp(21,14,['....ggk','..gacrk','vgvwcrk','..gargk','..ggkkk']);
+   }else if(kind===coffee){
+     const x=arm===2?22:21;
+     stamp(x,19-arm,arm===3?['wwwq.','wggnq','wnnq.','.qq..']:mug);
    }else{
-     // The far hand supports the dish at a fixed height. Only the spoon travels.
-     const y=arm===0?23:22;
-     stamp(18,y+1,['JJDDFFSK','DDKKKKK']);
-     stamp(20,y-2,['....wwn.', '.bbrwwnn','wttbbwww','.nggggn.']);
-     if(arm<=1)stamp(18,y-3,['.ii....','FF.ii..','SS..ij']);
-     if(arm===2)stamp(20,18,[end<2.6?'...bh':'...ij','.Fiii','KSS..']);
-     if(arm===3)stamp(21,16,['bh.','ii.','FF.','SS.']);
+     // Fixed far hand and bowl. The near hand moves only the spoon.
+     if(arm<2)stamp(20,20-arm,['..ii','iiij']);
+     else if(arm===2)stamp(20,18,[bitten?'..ij':'..bh','.ii.','i...']);
+     else stamp(21,16,['bh','ii']);
    }
  }
  const cells=new WeakMap();
  function cell(src,row,kind){
-   const hot=kind===hotFrames;
    let frames=cells.get(src);
    if(!frames){frames=new Map();cells.set(src,frames)}
    if(frames.has(row))return frames.get(row);
@@ -275,7 +276,7 @@ const snackArt=(()=>{
    function stamp(x,y,rows){
      rows.forEach((line,j)=>[...line].forEach((code,i)=>{
        if(code==='.')return;
-       const uv=from[code];
+       const uv=tastingInk[code];
        if(uv)g.drawImage(src,uv[0],uv[1],1,1,x+i,y+j,1,1);
        else {g.fillStyle=ink[code];g.fillRect(x+i,y+j,1,1)}
      }));
@@ -283,25 +284,15 @@ const snackArt=(()=>{
    g.drawImage(src,0,0,32,32);
    if(closed)stamp(18,14,['FFF','KKF']);
    if(arm>=0){
-     stamp(13,21,['JJJU','JJJU','JDDU','DDDK']);
-     if(kind===hotFrames||kind===cold)stamp(13,25,['KBBB','KBBK']);
-     stamp(11,19,arms[arm]);
-     const eaten=hot&&end>2.65;
-     if(kind!==hotFrames&&kind!==cold)drawDish(stamp,kind,arm,end);
-     else if(arm<=1){
-       const x=arm===0?22:23,y=arm===0?22:21;
-       if(hot)stamp(x,y-7+(eaten?2:0),skew.slice(eaten?2:0));
-       else stamp(x,y-6,bottle);
-       stamp(x-3,y,['DFF','DSK']);
-     }else if(arm===2){
-       if(hot)stamp(22,15,[eaten?'....':'.n..',eaten?'....':'nnq.','.wh.','.ww.','.hbt','..ts','..h.','..h.']);
-       else stamp(22,15,['v...','.g..','.gak','.vck','..wcr','..rak','..ggk','..kkk']);
-       stamp(21,20,['KFF','KSS']);
-     }else{
-       if(hot)stamp(21,15,['.n.....','nnq.w..','..wwhbt','...h.bts','.....h.','......h']);
-       else stamp(21,15,['..ggccagk','vgvawcrgk','..kkrrggk']);
-       stamp(22,18,['KFFK','.SSK']);
+     // Erase the lowered fingertips with the trousers below, not a second fist.
+     stamp(13,25,['PP']);
+     if(kind===curry){
+       stamp(18,23,['DDJJJK','KDDFFTK','...KKK']);
+       stamp(20,21,['.bb.wwn','wttbwww','.ngggn.']);
      }
+     const [y,pose]=sleeves[arm];
+     stamp(12,y,pose);
+     drawDish(stamp,kind,arm,end>kind[4][0]);
    }
    frames.set(row,sprite);
    return sprite;
@@ -382,10 +373,10 @@ const snackArt=(()=>{
  const mug=['waawq','wnnw.','wggwq','.nq..'];
  // A folded copy goes under the arm. On the bench it opens once, then folds.
  const paperCache=new WeakMap();
- function paper(base,dir,seatAge){
+ function paper(base,dir,seatAge,lower){
    const back=dir==='up',side=dir==='right'||dir==='left',t=seatAge;
    const frame=t<3.78||t>9.5?0:t<4.05||t>9.18?1:t<6.49?2:t<6.78?3:4;
-   const key=dir+frame;
+   const key=dir+frame+'|'+lower;
    let store=paperCache.get(base);
    if(!store){store=new Map();paperCache.set(base,store)}
    if(store.has(key))return store.get(key);
@@ -408,7 +399,7 @@ const snackArt=(()=>{
    }
    if(back){
      if(frame){g.save();g.translate(0,-3);page();g.restore()}
-     else rows(21,18,fold);
+     else rows(21,18+lower,fold);
    }
    g.drawImage(base,0,0);
    if(back){
@@ -416,9 +407,9 @@ const snackArt=(()=>{
    }else if(side){
      if(dir==='left'){g.translate(32,0);g.scale(-1,1)}
      rows(13,21,['jjjk','jjdk','djjjjjjk','dddddddk','kppk']);
-     rows(19,18,fold);rows(17,22,['jjdhhk','dddssk']);
+     rows(19,18+lower,fold);rows(17,22+lower,['jjdhhk','dddssk']);
    }else if(!frame){
-     rows(8,19,fold);rows(10,23,['hhk','ssk']);
+     rows(8,19+lower,fold);rows(10,23+lower,['hhk','ssk']);
    }else{
      rows(12,24,['ddkkkdd','ppkkkpp']);
      page();
@@ -426,13 +417,13 @@ const snackArt=(()=>{
    }
    store.set(key,c);return c;
  }
- function held(base,dir,hand,seatAge=-1){
-   if(hand.id==='newspaper')return paper(base,dir,seatAge);
+ function held(base,dir,hand,seatAge=-1,lower=0){
+   if(hand.id==='newspaper')return paper(base,dir,seatAge,lower);
    const kind=menu.get(hand.id),drink=kind===cold||kind===coffee;
    const sitting=seatAge>=0;
    const phase=!sitting?0:seatAge<3.84?1:seatAge<4.13?2:seatAge<(drink?5.02:4.74)?3:seatAge<5.22?4:5;
    const tasted=phase>=4;
-   const key=hand.id+'|'+dir+'|'+phase+'|'+tasted;
+   const key=hand.id+'|'+dir+'|'+phase+'|'+tasted+'|'+lower;
    let store=carriedCells.get(base);
    if(!store){store=new Map();carriedCells.set(base,store)}
    if(store.has(key))return store.get(key);
@@ -456,7 +447,7 @@ const snackArt=(()=>{
    }
    if(back){
      // On the far side of the bench the raised hand passes behind the head.
-     const x=phase===3?23:24,y=phase===3?18:(phase===2||phase===4)?20:23;
+     const x=phase===3?23:24,y=phase===3?18:(phase===2||phase===4)?20:23+lower;
      dot(x-4,y,['KJJJK','KDDDK','.KKK.']);
      if(phase===3){
        if(kind===cold)dot(19,15,['..gaccagk','vgvawcrgk','..kkrrggk']);
@@ -472,11 +463,11 @@ const snackArt=(()=>{
      g.drawImage(base,0,0);
      if(dir==='left'){g.translate(32,0);g.scale(-1,1)}
      // Cover the hanging sleeve with the folded arm.
-     dot(13,21,['JJDK','JJJK','DJDDJJJDK','DDDDDDKK','KPPK']);
+     dot(13,21,['JJDK','JJJK','DJDD','DDDK','KPPK']);
      dot(11,25,['KKPP']);
-     dot(16,22,['..KKKFFK','JJJDDSSK','DDDKKKK']);
-     prop(23,22);
-     dot(21,22,['FF','SK']);
+     dot(16,22+lower,['..KKKFFK','JJJDDSSK','DDDKKKK']);
+     prop(23,22+lower);
+     dot(21,22+lower,['FF','SK']);
    }else{
      g.drawImage(base,0,0);
      const lift=phase===2||phase===4;
@@ -490,9 +481,9 @@ const snackArt=(()=>{
        else dot(9,16,['.....q.','...wnnq','.hwwq..','hbt....']);
        dot(11,19,['KFFK','JSSK','JDK']);
      }else{
-       const x=lift?10:sitting?9:8,y=lift?21:sitting?23:22;
+       const x=lift?10:sitting?9:8-lower,y=lift?21:sitting?23:22+lower;
        dot(10,20,['KJJK','KJJD','KJJD','KDDK','KKK']);
-       if(!sitting)dot(8,22,['SJJDK','SDDDK','.KKK.']);
+       if(!sitting)dot(x,y,['SJJDK','SDDDK','.KKK.']);
        if(lift)dot(11,20,['KJJK','JDDK','DDK']);
        prop(x,y);
        dot(x,y,['FFK','SSK']);
@@ -522,15 +513,17 @@ const townPauses=(()=>{
    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
    if(left){g.translate(32,0);g.scale(-1,1)}
    const wash=type.startsWith('wash');
-   const high=['up','listen','inhale'].includes(type);
-   const dy=(wash||type==='bow'||type==='nod')?2:high?-1:0;
+   const high=['lookUp','listen','inhale'].includes(type);
+   const shallow=type==='carryNod'||type==='carryFront'||type==='carryBack';
+   const dy=shallow?1:(wash||type==='bow'||type==='nod')?2:high?-1:0;
    const dx=wash?2:type==='bow'?1:0;
    g.drawImage(base,0,19,32,13,0,19,32,13);
    if(dy<0)dots(g,14,18,['KKFSK']);
    g.drawImage(base,0,0,32,19,dx,dy,32,19);
    if(type==='inhale')g.drawImage(base,11,19,8,5,11,18,8,5);
-   if(['listen','inhale','exhale','bow'].includes(type))dots(g,18+dx,14+dy,['FFF','KKF']);
-   if(type==='up')dots(g,19,12,['K','K','F']);
+   if(['listen','inhale','exhale','bow','carryNod'].includes(type))dots(g,18+dx,14+dy,['FFF','KKF']);
+   if(type==='carryFront')dots(g,12,15,['.F....F','KKK..KKK']);
+   if(type==='lookUp')dots(g,19,12,['K','K','F']);
    if(wash){
      dots(g,13,22,['JJDK','JDDK','DDDK','KPPK']);
      if(type==='washDip'){
@@ -573,7 +566,7 @@ const townPauses=(()=>{
    if(m.kind==='mist'&&a>=1.15&&a<4.84){
      const dx=m.pool-player.x-8;
      if(Math.abs(dx)<16||Math.abs(player.y+16-m.y)>28)return;
-     return [a<1.86||a>4.34?'stand':a<2.5?'up':a<3.51?'inhale':'exhale',dx<0];
+     return [a<1.86||a>4.34?'stand':a<2.5?'lookUp':a<3.51?'inhale':'exhale',dx<0];
    }
  }
  function draw(d,stop,m,station){
@@ -581,12 +574,20 @@ const townPauses=(()=>{
    const choice=select(stop,m);
    if(!choice)return false;
    const [pose,left,t,front]=choice;
-   const cell=townMotionCells(pose,left?1:0);
+   // Lower the wrist before nodding. The deeper empty-handed frames lean into the item.
+   let name=pose,lower=0;
+   if(stop.hand){
+     if(pose==='bowLean'){name='stand';lower=1}
+     if(pose==='bow'){name='carryNod';lower=2}
+     if(pose==='nod'){name=front==='up'?'carryBack':'carryFront';lower=1}
+   }
+   const cell=townMotionCells(name,left?1:0);
    const raw=cell||playerSprites.stand[front||'right'];
    if(!raw?.naturalWidth)return false;
    const base=window.YUMANIWA_TOWN_LIGHTING?.image(currentScene,raw,'@player')||raw;
-   let sprite=cell?base:make(base,pose==='windLook'?'up':pose==='bowLean'?'stand':pose,left);
-   if(stop.hand)sprite=snackArt.held(sprite,front||(left?'left':'right'),stop.hand);
+   const fallback=name==='windLook'?'lookUp':name==='bowLean'?'stand':name;
+   let sprite=cell?base:make(base,fallback,left);
+   if(stop.hand)sprite=snackArt.held(sprite,front||(left?'left':'right'),stop.hand,-1,lower);
    const x=Math.round(player.x)-8,y=Math.round(player.y)-16;
    d.drawImage(sprite,x,y);
    if(station){lastPlazaSprite=sprite;lastPlazaX=x;lastPlazaY=y}
