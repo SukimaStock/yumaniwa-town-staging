@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "890a9c4f1f3344786ebdfe39a9cdaa1e06120635850c6a5ebb28a944faf88252",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-motion-02-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "採用済みの動きの見本帳02の歩行、お辞儀、手洗い、風鈴を反映",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "b2df3d226fab4b1ec1139080e502ac579951163a",
+    "canonicalSources": [
+      "index.html",
+      "town-pixel.js",
+      "main.js",
+      "engine/town-lighting.js",
+      "OPERATIONS.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-pixel.js",
+      "main.js",
+      ".change-plans/town-motion-02-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "data/**",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Alternate the four approved walking frames and use the approved bow, wash and wind poses. Refresh script revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check frames, handedness, stopping and existing lighting path."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep the existing movement clock and layer approved source sprites before lighting."
+    ],
+    "alternativesRejected": [
+      "Changing speed, adding controls or applying the earlier six-frame trial."
+    ],
+    "boundaryCases": [
+      "Start and stop, left and right, carried items, dawn and reduced motion."
+    ],
+    "testPlan": [
+      "Check syntax, compare rendered frames with Motion 02, inspect transition boundaries and CI."
+    ],
+    "problem": "One foot repeats and idle gestures need the approved poses.",
+    "currentContract": "Every 24px the movement clock alternates walk and stand.",
+    "whyExistingIsInsufficient": "Two poses cannot alternate opposite feet.",
+    "design": "Track a four-state phase and use preloaded sprite images with the existing player lighting and gesture timing.",
+    "migration": "No save or data migration. Refresh changed script URLs.",
+    "compatibility": "Preserve the lighting engine API, hours, props, lighting off, menu, scene navigation, debug layers and languages.",
+    "rollback": "Revert this single PR and its root script revisions together.",
+    "promotionRisk": "Staging only. Production requires a separate decision.",
+    "ownerDecisions": [
+      "Owner approved Motion 02 for staging."
+    ]
+  }
+}
