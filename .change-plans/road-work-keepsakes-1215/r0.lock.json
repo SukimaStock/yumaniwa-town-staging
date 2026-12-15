@@ -1,0 +1,90 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c93d19dd9295ff914062edeaba39e9c26a31ce17086cd83e6c1cea8b9a953c69",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "road-work-keepsakes-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "開いた履歴のある作品だけ、レクリエーションロードにカボチャと地球儀を描き、タップで対応作品を開く。",
+    "planLevel": "full",
+    "classes": [
+      "ASSET",
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "40fe7f60fe2bc760b650805617cfeb76a57ba221",
+    "canonicalSources": [
+      "town-pixel.js",
+      "town-memory.js",
+      "main.js",
+      "index.html",
+      "data/works.js",
+      "YUMANIWA-PIXEL-STANDARD.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/road-work-keepsakes-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "data/**",
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js",
+      "style.css"
+    ],
+    "expectedChanges": [
+      "Add two small animated pixel props in the road painting, with individual visibility and tap targets tied to existing work snapshots. Reuse the embedded launcher and respect reduced motion.",
+      "Refresh only the town-pixel revision. No new copy or panels."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check no history, either work, both, persistence, mobile and desktop, day/night, reduced motion, safe taps and return to the road."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "両方をレクリエーションロードに置き、既存の開いた履歴を使用する。staging反映のみ。"
+    ],
+    "hqDecisions": [
+      "Reuse existing memory, registry and player. Use unwalkable verges, keep the bridge and path clear and avoid new storage or editor objects."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Missing history, one or both opened, other scenes, foreground, unavailable art, reduced motion, close and reopen."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Visitors cannot revisit PUMPOKO and ORBIT from the road after opening them.",
+    "currentContract": "Native 384px painting and touchTown; common work player with per-work open counts.",
+    "whyExistingIsInsufficient": "Permanent map props cannot reflect individual visitor history.",
+    "design": "Draw the pumpkin on the left verge and the globe by the stream. Share eligibility and location for art and tap. Use existing work IDs and embedded return flow.",
+    "migration": "No migration, only the town-pixel rev changes.",
+    "compatibility": "No changes to saved scenes, game code, shared player, memory format or routes.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}

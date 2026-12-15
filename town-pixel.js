@@ -660,6 +660,7 @@ function readyFor(id){
  return !!(frame?.picture && frame.hasDistrict?.(id));
 }
 function prepareDistrict(id){
+ if(id==='recreation_road_map')refreshRoadWorks();
  document.getElementById('artwork')?.contentWindow?.prepareDistrict?.(id);
 }
 function paintTown(cam){
@@ -1155,6 +1156,104 @@ function pixelPath(startX,startY,goalX,goalY){
 }
 
 
+// The traveller's two shortcuts live on the verges, outside the walking grid.
+// Keep painted pixels and hit targets on the same list, even on a first visit.
+const roadWorks=[
+ {id:'pumpoko',x:137,y:268,height:16,draw:drawRoadPumpkin,frame:t=>t%6>5.5?1:0},
+ {id:'orbit',x:255,y:82,height:20,draw:drawRoadGlobe,frame:t=>Math.floor(t*2)%24}
+];
+let visibleRoadWorks=[];
+function refreshRoadWorks(){
+ visibleRoadWorks=roadWorks.filter(({id})=>
+   window.YumaniwaMemory?.getWorkSnapshot?.(id)?.opened>0 && getWorkById(id)?.status==='open');
+}
+function paintRoadWorks(world,tint,minute,time){
+ for(const item of visibleRoadWorks){
+   const frame=item.frame(time);
+   if(!item.sprite){
+     item.sprite=document.createElement('canvas');
+     item.sprite.width=16;item.sprite.height=item.height;
+   }
+   // Repaint only the changed frame or solar palette, never the road atlas.
+   if(item.lastFrame!==frame||item.minute!==minute){
+     const d=item.sprite.getContext('2d');
+     d.clearRect(0,0,16,item.height);
+     d.fillStyle='#291e305c';d.fillRect(2,item.height-2,13,2);
+     const dot=(x,y,color)=>{d.fillStyle=tint(color);d.fillRect(x,y,1,1)};
+     item.draw(dot,frame);
+     item.lastFrame=frame;item.minute=minute;
+   }
+   world.drawImage(item.sprite,item.x-8,item.y-item.height/2);
+ }
+}
+function drawRoadPumpkin(dot,lift){
+ const colors=['#342329','#873b28','#c95924','#ef8429','#ffb644','#ffe49b','#365435','#80a540','#c4d462'];
+ const rows=[
+  '.......00.......',
+  '......0630......',
+  '......060.......',
+  '...0000700000...',
+  '..034300434320..',
+  '.03440345403320.',
+  '0344304554303320',
+  '0443305444303320',
+  '0433204444303220',
+  '0333203443203220',
+  '0233203433202210',
+  '.02221033201210.',
+  '..012102220110..',
+  '...0001111000...',
+  '......0000......'
+ ];
+ rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')dot(x,y+1,colors[c])}));
+ ['..0000','.08760','67760.','.000..'].forEach((row,y)=>{
+   for(let x=0;x<row.length;x++)if(row[x]!=='.')dot(8+x,y+1-lift,colors[row[x]]);
+ });
+}
+function drawRoadGlobe(dot,spin){
+ // Scroll the continents behind a fixed highlight, brass meridian and stand.
+ const colors=['#252333','#73422d','#b5733c','#f5c66b','#fff0bb','#28506b','#337f9e','#54b7c0','#a5e1d8','#679246','#b2ca61'];
+ const rows=[
+  '..........00....',
+  '....00000030....',
+  '...0877776000...',
+  '..0887777665030.',
+  '.088777776665030',
+  '.087777776665030',
+  '.077777766665020',
+  '.077777666655020',
+  '.076666666655020',
+  '..0666666555030.',
+  '...065555550020.',
+  '..030000000020..',
+  '...0223333220...',
+  '....00032000....',
+  '......0320......',
+  '.....003200.....',
+  '...0033332200...',
+  '..034333222110..',
+  '..011111111110..',
+  '...0000000000...'
+ ];
+ const land=[
+  '...###.....##...####....',
+  '..#######..###########..',
+  '..##..##....###.####....',
+  '...#.......###....##....',
+  '....###...#####....#....',
+  '....####...###......##..',
+  '....###....##......####.',
+  '....##......#.......##..',
+  '....#...................'
+ ];
+ rows.forEach((row,y)=>[...row].forEach((c,x)=>{
+   if(c==='.')return;
+   let k=Number(c);
+   if(k>=5&&k<=7&&land[y-2][(x+spin)%24]==='#')k=k>=6?10:9;
+   dot(x,y,colors[k]);
+ }));
+}
+
 // feedback
 const pointsOfInterest={sign:'town_update_history_sign',spirit:'station_ghost_npc_trigger',board:'shinpo_board_trigger',map:'tourist_map',station:'station_notice',post:'town_feedback_box_trigger',cola:'midnight_cola_booth',grill:'yakitori_wars_booth',cafe:'junkissa_dive_booth',curry:'rojiura_masala_booth',cart:'alley_oden_work',rope:'onsen_notice',desk:'leisure_counter',shelf:'leisure_pickup',clock:'leisure_work_steamclock',weather:'leisure_work_dotweather',coffee:'leisure_work_coffee_factory',calendar:'leisure_work_diorama_calendar',guide:'leisure_catalog'};
 function touchTown(tile,{objectsOnly=false}={}){
@@ -1164,6 +1263,16 @@ function touchTown(tile,{objectsOnly=false}={}){
  if(!art.inspectPainting||!art.picture||!art.showingDistrict?.(currentScene)){
   if(!objectsOnly)return flow.requestTap(x,y);
   return;
+ }
+ if(currentScene==='recreation_road_map'){
+  const item=visibleRoadWorks.find(p=>Math.hypot(u-p.x,v-p.y)<15);
+  if(item){
+   const work=getWorkById(item.id);
+   if(work?.status!=='open')return;
+   tapMarkerTimer=0;clearDpadInput();
+   launchWork({...work,returnLabel:'レクリエーションロード'});
+   return;
+  }
  }
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
  if(currentScene==='yumado_street_map'){
@@ -3367,6 +3476,7 @@ document.getElementById("artwork").srcdoc=[
 "    world.drawImage(floorLit.canvas,0,0);",
 "    if(opts.extra&&zone==='station')spring();",
 "    if(zone!=='station')scenes.below();",
+"    if(zone==='road'&&!editorMode)parent.paintRoadWorks(world,tintHex,lastTone,reduced()?0:elapsed);",
 "    for(const p of props)if(p.editorEffects!==false&&opts.lit&&p.kind==='lamp'&&power(p))glow(world,p.x+15,p.y+54,37,20,power(p)*.42);",
 "  }",
 "  parent.paintMarker(world);if(aim&&!opts.compare){",
@@ -4084,6 +4194,7 @@ function placeNotice(cam){
 let hand=null;
 const portable=new Set(['newspaper','midnight-cola','junkissa-dive','oden','yakitori-wars']);
 function returnFromWork(id){
+ if(currentScene==='recreation_road_map')refreshRoadWorks();
  if(!portable.has(id)||motion.matches)return;
  clearStop();
  hand={id};
