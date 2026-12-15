@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6d58ecb9a37e068c99e0fef0da2c015e3f0fec33008ca729bdaa2981f1d5c41a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-motion-poses-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯けむり坂の見上げ、手荷物があるときの会釈、灯串横丁5店の試食を修正し回帰検査を追加",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "bb4d999e595cc971f851bd8af9d7f3ade75bb2e5",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-motion-poses.mjs"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-motion-poses.mjs",
+      ".change-plans/town-motion-poses-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Isolate mist poses from directional walking, keep hands and objects clear of the face while bowing, redraw compact forearms and servings for five shops.",
+      "Refresh town-pixel revision and add focused pose regressions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect before/after frames left and right with every item, actual slope, interrupted and reduced motion, five shops and regression suite."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "監査で挙げた3点の修正を依頼。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Keep movement, layering, timing, interaction, reduced motion and existing work opening behavior intact. No extra copy or panels."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Hands empty/full, missing sprites, day/night, interruptions and walking."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "The mist look selects a walking cell. Carried items can cover the face during bows. Tasting arms look stretched.",
+    "currentContract": "Shared 32px traveller sprites and townStillness timing.",
+    "whyExistingIsInsufficient": "The shared up key selects the wrong art and fixed offsets ignore the moving head.",
+    "design": "Separate pose selection from walk direction, use a smaller nod and adjust held positions, anchor tasting gestures close to chest with dish-specific frames. Check both directions and existing overlays.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
