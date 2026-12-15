@@ -485,7 +485,9 @@ function getVisibleNoteArticles() {
     }
 
     function showIfReady() {
-        if (hasSeen()) return false;
+        if (hasSeen() || !window.YUMANIWA_ARRIVAL_READY) return false;
+        // A queued destination belongs to the visitor, even before the first step.
+        if (window.player?.isMoving || window.YUMANIWA_TOWN_INTERACTION?.getRequest?.()) return false;
         if (typeof currentScene === "undefined" || currentScene !== "station_plaza") return false;
         if (typeof isWorkPlayerOpen !== "undefined" && isWorkPlayerOpen) return false;
         if (typeof isMessageOpen !== "undefined" && isMessageOpen) return false;
@@ -509,7 +511,7 @@ function getVisibleNoteArticles() {
         window.changeScene = function(sceneId, spawnKey) {
             var result = baseChangeScene.apply(this, arguments);
             if (sceneId === "station_plaza") {
-                window.setTimeout(showIfReady, 120);
+                window.setTimeout(showIfReady, 0);
             }
             return result;
         };
@@ -517,6 +519,9 @@ function getVisibleNoteArticles() {
 
     window.addEventListener("load", function() {
         installSceneHook();
-        window.setTimeout(showIfReady, 900);
+        // Let the initial URL route finish in the current load task.
+        function onArrival() { window.setTimeout(showIfReady, 0); }
+        if (window.YUMANIWA_ARRIVAL_READY) onArrival();
+        else window.addEventListener('yumaniwa:arrival-ready', onArrival, { once: true });
     });
 })();

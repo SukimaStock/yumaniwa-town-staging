@@ -72,6 +72,22 @@ async function checkMap(width, height) {
         for (const target of targets) {
             const spot = page.locator('[data-hotspot-id="' + target.id + '"]');
             await spot[select]();
+            const id = await spot.getAttribute('data-hotspot-id');
+            if (id === 'station') {
+                const hint = page.locator('.station-guide-map-hint');
+                assert.ok(await hint.isVisible());
+                const expected = await page.evaluate(() => TownLanguage.text('のんびりしたローカル線の小さな駅。'));
+                assert.equal(await hint.innerText(), expected);
+                assert.equal(await page.locator('#station-guide-map-layer.confirming').count(), 0);
+                continue;
+            }
+            if (id === 'current') {
+                await page.locator('#station-guide-map-layer.visible').waitFor({state:'hidden'});
+                assert.equal(await page.evaluate(() => isStationGuideMapOpen), false);
+                await page.evaluate(() => openStationGuideMap());
+                await page.locator('#station-guide-map-layer.map-ready').waitFor();
+                continue;
+            }
             assert.equal(await page.locator('.station-guide-map-confirm-title').textContent(), await spot.getAttribute('aria-label'));
             const cancel = page.locator('.station-guide-map-confirm-actions [data-action="cancel"]');
             const frame = [await page.locator('.station-guide-map-confirm-card').boundingBox(), await cancel.boundingBox()];

@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6733dd536973fca8b69541836b8806d93349ca1827c242038c6b884970a2b109",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-arrival-audit-1215",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "初回案内の割り込み防止と新報リンクの英訳、地図操作回帰の現行化",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision"
+    ],
+    "environment": "staging",
+    "baseSha": "6653288e883a39fc0c838d6a0b401bce777c9708",
+    "canonicalSources": [
+      "index.html",
+      "data/notes.js",
+      "town-english.js",
+      "tests/test-town-language.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "main.js",
+      "town-language.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "data/notes.js",
+      "town-english.js",
+      "tests/test-town-language.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/town-arrival-audit-1215/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "tools/**",
+      ".github/**",
+      "engine/sukimastock-lighting.v0.1.0.js",
+      "town-memory.js"
+    ],
+    "expectedChanges": [
+      "Use arrival readiness instead of delayed first message, add archive translation and exercise distinct map actions. Refresh revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify initial and repeat visit behavior, archive text and map targets."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "hqDecisions": [
+      "Keep the existing local preference, entry points and UI."
+    ],
+    "alternativesRejected": [
+      "Shortening the timer or removing the guide."
+    ],
+    "boundaryCases": [
+      "Direct routes, first and repeat visits, loading, storage denied, English and Japanese, walking and resizing."
+    ],
+    "testPlan": [
+      "Browser map tests, translation, tap and repeat visits. Syntax and required checks."
+    ],
+    "problem": "A delayed guide cancels walking and an archive link lacks English.",
+    "currentContract": "Once per station visitor, translated town UI, seven map buttons.",
+    "whyExistingIsInsufficient": "Timer races user input, tests assume uniform confirmation.",
+    "design": "Gate guide on arrival and idle input, keep original label as dictionary key. Test station hint, current position dismissal and five destination prompts.",
+    "migration": "No save or data migration. Refresh changed script URLs.",
+    "compatibility": "Preserve the lighting engine API, hours, props, lighting off, menu, scene navigation, debug layers and languages.",
+    "rollback": "Revert this single PR and its root script revisions together.",
+    "promotionRisk": "Staging only. Production requires a separate decision.",
+    "ownerDecisions": [
+      "Apply pre-release audit fixes to staging."
+    ]
+  }
+}

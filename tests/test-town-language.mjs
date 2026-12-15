@@ -19,7 +19,14 @@ async function visit(locale, query, width, height, denyStorage = false) {
     if (denyStorage) await page.addInitScript(() => {
         Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }});
     });
+    await page.addInitScript(() => {
+        window.addEventListener('yumaniwa:arrival-ready', () => {
+            window.setTimeout(() => { window.guideReadyOnArrival = isMessageOpen; }, 100);
+        }, {once:true});
+    });
     await page.goto(new URL(query, base).href);
+    await page.waitForFunction(() => typeof window.guideReadyOnArrival === 'boolean');
+    assert.equal(await page.evaluate(() => window.guideReadyOnArrival), true);
     await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
     return page;
 }
@@ -34,6 +41,8 @@ async function languages() {
     const initial = await position(page);
     assert.equal(await lang(page), 'en');
     assert.match(await speech.innerText(), /Station Square/);
+    assert.equal(await page.evaluate(() => TownLanguage.text('湯間庭新報のバックナンバー')),
+        'Yumaniwa Shinpo archives (in Japanese)');
     await toggle.tap();
     assert.match(await speech.innerText(), /駅前広場/);
     assert.equal(await lang(page), 'ja');
@@ -47,6 +56,8 @@ async function languages() {
     await page.keyboard.press('Space');
     assert.equal(await page.evaluate(() => isMessageOpen), false);
     await page.goto(base.href);
+    await page.waitForFunction(() => typeof window.guideReadyOnArrival === 'boolean');
+    assert.equal(await page.evaluate(() => window.guideReadyOnArrival), false);
     assert.equal(await lang(page), 'en');
     await page.goto(new URL('?lang=ja', base).href);
     assert.equal(await lang(page), 'ja');
@@ -79,6 +90,22 @@ async function map(page) {
     assert.deepEqual(badLabels, []);
     for (const spot of await page.locator('.station-guide-map-hotspot').all()) {
         await spot.click();
+        const id = await spot.getAttribute('data-hotspot-id');
+        if (id === 'station') {
+            const hint = page.locator('.station-guide-map-hint');
+            assert.ok(await hint.isVisible());
+            const expected = await page.evaluate(() => TownLanguage.text('のんびりしたローカル線の小さな駅。'));
+            assert.equal(await hint.innerText(), expected);
+            assert.equal(await page.locator('#station-guide-map-layer.confirming').count(), 0);
+            continue;
+        }
+        if (id === 'current') {
+            await page.locator('#station-guide-map-layer.visible').waitFor({state:'hidden'});
+            assert.equal(await page.evaluate(() => isStationGuideMapOpen), false);
+            await page.evaluate(() => openStationGuideMap());
+            await page.locator('#station-guide-map-layer.map-ready').waitFor();
+            continue;
+        }
         assert.equal(await page.locator('.station-guide-map-confirm-title').innerText(), await spot.getAttribute('aria-label'));
         await page.getByRole('button', {name:'Back to map', exact:true}).click();
     }
