@@ -564,7 +564,7 @@
           actionLabel: '見る',
           type: 'menu',
           target: 'leisure_catalog',
-          area: { x: 10, y: 14, w: 4, h: 4 },
+          area: { x: 10, y: 6, w: 4, h: 4 },
           tapPadding: 1,
           text: '展示ガイド。'
         }
@@ -640,7 +640,7 @@
         {
           id: 'leisure_catalog_terminal',
           objectId: 'leisure_catalog_terminal_01',
-          x: 10.5625, y: 15.125, w: 2.875, h: 2.875, footY: 18.0,
+          x: 10.5625, y: 7.125, w: 2.875, h: 2.875, footY: 10.0,
           enabled: true,
           catalogKey: 'worldObjectFacility',
           collision: { enabled: true, x: 0.12, y: 0.74, w: 0.76, h: 0.22 },

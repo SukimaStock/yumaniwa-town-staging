@@ -113,14 +113,16 @@ try {
     await page.close();
     console.log('PASS clear alley ground and both slope approaches');
 
-    // These hit points are inside the pad, in the gaps between its arrows.
+    // The guide is clear on entry. The calendar and sign also work through pad gaps.
     for (const [id,x,y,u,v,trigger,lang] of [
-        [hall,264,154,316,257,'leisure_work_diorama_calendar','ja'],
-        [hall,138,158,192,260,'leisure_catalog','en'],
+        [hall,300,154,300,257,'leisure_work_diorama_calendar','ja'],
+        [hall,200,64,192,132,'leisure_catalog','en'],
         [station,130,118,130,252,'town_update_history_sign','ja']
     ]) {
         const touch=await visit(lang);
+        const originalPad=await touch.locator('#dpad').boundingBox();
         await enter(touch,id);
+        assert.deepEqual(await touch.locator('#dpad').boundingBox(),originalPad);
         if(id===hall && lang==='ja') {
             // Away from a display, resting a thumb in the centre must do nothing.
             const pad=await touch.locator('#dpad').boundingBox();
@@ -134,7 +136,7 @@ try {
             const sx=r.left+(u-c.cameraX)*r.width/c.viewW,sy=r.top+(v-c.cameraY)*r.height/c.viewH;
             return [sx,sy,document.elementFromPoint(sx,sy).id];
         },[x,y,u,v]);
-        assert.equal(target,'dpad');
+        assert.equal(target,trigger==='leisure_catalog'?'game-canvas':'dpad');
         if(id===station) {
             // Here the up arrow itself is on the sign. It must still move the
             // traveller rather than starting a second approach to the sign.
@@ -154,5 +156,5 @@ try {
         await touch.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS transparent thumb rest permits calendar, guide and sign activation');
+    console.log('PASS guide clear on entry and transparent thumb rest permits calendar and sign activation');
 } finally { await browser.close(); }
