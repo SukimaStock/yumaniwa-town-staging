@@ -11,7 +11,7 @@
 変更依頼を受けたら `CHANGE-OPERATIONS.md` で影響を確認し、[CHANGE-PLAN.md §1](CHANGE-PLAN.md#1-plan-level) の3ルートへ振り分ける。軽量対象ならPR本文の短いscopeと関連回帰だけで進め、対象外は従来の事前Plan Lockで保護する。
 詳細な昇格ルールは `RELEASE-WORKFLOW.md` も参照する。
 
-画像アセット・WORLD OBJECTのピクセル基準は `YUMANIWA-PIXEL-STANDARD.md` を正本とする。
+[町を育てるときの入口](AGENTS.md#町を育てるときの入口) から、変更する部分を選ぶ。建物は [建物と入口](TOWN-BUILDING.md)、作品は [作品を町に置く](#作品を町に置く)、立ち止まりや案内は [散歩と仕草](TOWN-EXPERIENCE.md) を参照する。画像と主人公の基準は [ピクセル基準](YUMANIWA-PIXEL-STANDARD.md) にまとめた。
 
 ## 日常開発の実行境界（2026-10-11）
 
@@ -46,7 +46,8 @@ Workへ実装を任せる日は、iPhone側のGit操作は不要。作者は依�
 | --- | --- | --- |
 | 新しいゲームを作る | Workへ依頼 → 独立したworkをstagingで試す。Engine作品は既存`works/_starter/`、らくがきは別の`works/_template/` | 手触りを試す。町の設置・候補化・公開は別判断 |
 | 既存作品を修正する | WorkがLifecycleと差分を確認 → 該当する軽量ルートまたは事前Lock → 関連回帰・PR | 変えた操作・画面・音だけ触って確認 |
-| 町へ物を置く | 既存素材ならEditor → 差分/下書きZIP → Desk/Work。新素材ならFactory → Cleaner → Desk登録を追加 | 見た目と置き場所。座標が決まっていればWorkへ反映を任せられる |
+| 町へ物を置く | [通常表示と保存配置を照合](TOWN-BUILDING.md#2-描画と保存の分担)。保存配置はEditor → 差分 → Desk/Work。新しい登録画像はFactory → Cleaner → Desk。コードで描く物は描画側も確認 | 見た目、置き場所、入口の有無 |
+| 既存施設の一覧に作品を足す | [作品を町に置く](#作品を町に置く)。一覧、展示ガイド、町内告知、日英、復帰を確認 | 地区、作品名、紹介文、必要ならおすすめへの採用 |
 | 共通Engineを更新する | Workが参照作品・保存/音/入力への影響を調べ、既存Full Plan・代表作回帰・Canaryで確認 | iPhoneの入力、音、復帰。旧作品の一括移行はしない |
 | StagingからProductionへ出す | 作者が対象と今回の公開を明示 → Workが選別候補・PR・Safety Checks・配信後確認 | candidate化と実際の公開を別に指示する |
 | 問題の変更を戻す | 「この変更だけ戻して」とWorkへ依頼 → 変更元を特定し、既存の部分復元または通常revert PR | 戻した体験。productionを戻すなら対象を明示する |
@@ -61,6 +62,10 @@ Workへ実装を任せる日は、iPhone側のGit操作は不要。作者は依�
 2. 新規制作では生成前に[表現監査](#新規制作の表現監査)を開始する。Workが最新main・関連PR・Lifecycle・現行契約を読み、独立branchを準備する。軽量対象外は**実装より前**にPlan Lockをcommitする。
 3. Workが実装・関連回帰・差分確認・PR・required checksまで進める。許可された範囲の安全なstaging反映にも、同じ許可を聞き直さない。
 4. 作者がstagingで変更した体験を確認する。iPhoneで制作を続ける場合だけ、下記のローカル同期へ進む。
+
+町を育てる依頼は「どこで」「何ができるように」「何を残すか」を短く伝えればよい。例えば「湯窓通りの風鈴を残して、外観だけのパン屋を一軒試したい」。未定の場所を提案するときは、見た目と通路を比較できるようにする。
+
+今後、入口の作り方や確認方法が変わったら、該当する手順と古くなった例を一緒に見直す。個々の建物や作品を足すたびに、この索引へ全件を転記する必要はない。
 
 作者がコードを書かない日は、Working Copy・Deskを経由する必要はない。Workの一時checkoutは長期バックアップではない。
 
@@ -151,7 +156,7 @@ productionの検出・identity不一致では、従来どおり接続・書き�
 
 ### 2. YumaniwaDesk で編集
 
-日常的な町のデータ更新は、原則として YumaniwaDesk から staging に行う。
+日常的な町のデータ更新は、原則として YumaniwaDesk から staging に行う。実行時に描く建物や扉は保存対象に含まれないことがある。[Scene契約の範囲](tools/SCENE-DATA-CONTRACT.md#この契約で確認できる範囲) と照合する。
 
 主な対象:
 
@@ -459,23 +464,16 @@ Search / Share v2 では、町内runtimeと検索・共有面の正本を分け�
 
 generatorは staging の `status: open` 集合を自動採用しない。必ず、今回productionへ公開してよい**全作品集合**を `--published` に明示する。
 
-staging生成例:
+staging生成例。リポジトリのルートで、確認した全作品IDをカンマ区切りで環境変数 `PUBLISHED_IDS` に設定してから実行する。既存の公開作品を落とさないよう、古いコマンド例のID列を使い回さない。
 
 ```sh
-node tools/generate-work-search-pages.cjs \
-  --env staging \
-  --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,rainy-window,pumpoko \
-  --write
-
-node tools/generate-work-search-pages.cjs \
-  --env staging \
-  --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,rainy-window,pumpoko \
-  --check
+node tools/generate-work-search-pages.cjs --env staging --published "${PUBLISHED_IDS:?確認した公開集合を指定}" --write
+node tools/generate-work-search-pages.cjs --env staging --published "${PUBLISHED_IDS:?確認した公開集合を指定}" --check
 ```
 
-productionではmainへ直接生成しない。production candidate branchで `--env production` と明示した全公開集合を使い、生成後に `--check` を通す。
+productionではmainへ直接生成しない。候補branchで [公開集合と指示の確認](RELEASE-WORKFLOW.md#work-lifecycleによるproductionゲート) を行い、生成と検査に同じ作品・新報記事の集合を渡す。
 
-metadataが存在するだけでは公開対象にならない。たとえばCoffeeFactoryのSearch metadataがstagingにあっても、Owner承認・必要素材・Release対象集合に入るまではproductionへ含めない。
+metadataが存在するだけでは公開対象にならない。新作はOwner承認・必要素材・Release対象集合が揃うまでproductionへ含めない。
 
 ### 公開後の検索観測と必要な改善
 
@@ -501,6 +499,7 @@ metadataが存在するだけでは公開対象にならない。たとえばCof
 - production の `main.js` は `DEV_MODE_ENABLED = false` を維持
 - production の開発UIは通常アクセスで表示されない
 - 作品追加時は町内導線・直リンク・Manifest・必要アセット・`data/updates.js` の `workIds` 付き更新履歴・`data/ghost-dialogue.js` の `works[id]` 会話を確認
+- 町本体に変更がある場合は [町本体の公開候補](RELEASE-WORKFLOW.md#町本体の公開候補) を照合する
 - 既存公開URLを壊していない
 
 ## staging と production がずれた場合
@@ -614,6 +613,24 @@ Restore-Hunks: {"index.html":[12]}
 
 `update` のように内容が分からない名前は、できるだけ避ける。
 
+## 作品を町に置く
+
+**「遊べる試作」「町で見つかる作品」「本番で公開する作品」は別々に確認する。** 試作を置く依頼なら [LAB接続](#新作制作ツールのlab接続) を使う。作品名や配置の決定、候補化、本番公開の許可は [AGENTS.md](AGENTS.md) の範囲を守る。
+
+| 変更したいこと | 参照先と、変わる範囲 |
+| --- | --- |
+| 既存の一覧に加える | [作品台帳](data/works.js) の `venue` と `status` を確認。`buildWorkMenuItems` が `open` の作品を拾い、[施設データ](data/places.js) の `refreshTownContent` が一覧を作る。既存の `venue` は `leisure_center` と `tomogushi_alley`。手書きの第二の一覧を作らない |
+| 展示ガイドに載せる | [展示ガイド契約](RELEASE-WORKFLOW.md#新作の展示ガイド契約) に従い、所要時間・気分・一言を登録。全作品と気分の棚で探す。「おすすめ」は手動選定 |
+| 町の人に知らせる | [町内告知契約](RELEASE-WORKFLOW.md#新作の町内告知契約) に従い、更新記録とおばけの会話を作品IDで結ぶ。過去の記録を残す |
+| 実際の店先や筐体から開く | [建物と入口](TOWN-BUILDING.md) で保存配置か動的な入口かを確かめる。立ち止まって紹介する場合は [店先の紹介](TOWN-EXPERIENCE.md#店先の紹介を足すとき) も確認 |
+| 英語で遊びに行けるようにする | 町で見る作品名や説明、更新、会話は [町内辞書](town-english.js) と [切替処理](town-language.js)。検索用の日英ページは [検索・共有の生成](#search--share-v2-の生成)。作品内の言語は各作品が管理する |
+
+一覧のデータができても、マップ上に新しい入口が現れるわけではない。展示ガイド `leisure_catalog` は [専用端末](work-guide-terminal.js) の `getEligibleWorks` が、施設をまたいで台帳とガイド情報を読む。直リンクの戻り先は [main.js](main.js) の `getWorkVenueDestinationId` で照合する。
+
+**例　レジャーセンターの既存の棚にゲームを一つ加える。** 展示ガイドの「すべて見る」→ ゲーム → 同じ棚、「気分から探す」→ ゲーム → 同じ気分と位置、直リンク → ゲーム → 町をそれぞれ試す。別の筐体を置く依頼がなければ、建物や通行判定、立ち止まり用の画像一覧に手を加えない。既存の登録・公開条件は次の手順で確認する。
+
+**作品の場所を変える・展示を終える場合**は、旧入口、紹介、ガイドのおすすめ、会話からの誘導、直リンクの戻り先を確認する。更新記録を残し、公開URLや保存データの削除を含めない。扱いは [変更分類のWORKと手順D](CHANGE-OPERATIONS.md) に従う。
+
 ## 新作登録からRelease検査へ（Phase 2）
 
 完成判定・URL役割・検査commandは `RELEASE-WORKFLOW.md` を正本とする。
@@ -623,30 +640,25 @@ Restore-Hunks: {"index.html":[12]}
 2. embeddedは `works/<id>/` と依存を配置する。Engine利用作品は
    `engine/SUKIMASTOCK-NEW-WORK.md` の既存handoff/exportを使う。
    itchは最終upload番号と通常紹介URLを別に記録する。externalはHTTPS URL。
-3. Deskで `data/works.js` へ登録する。完成済みfolderがある場合は「雛形から作る」をOFF。
+3. `data/works.js` へ登録する。Deskで完成済みのフォルダを使う場合は「雛形から作る」をOFF。
    title/menuTitle/frameTitleは用途の違いを保つ。launch・frameModeを明示し、phoneは幅高さを指定。
    **スマホの湯間庭フレーム**：町内で開く作品は、読み込み後に上部バーが自動収納される。ゲーム・操作する作品は `mobileFrame` を省略し、作品の外にノブを残す。Diorama Calendarの月送りや雨の日の窓の指描きのように、画面タップ自体が作品の操作ならこちらを使う。
    鑑賞中は町のUIをすべて隠したい同一オリジンの作品には、`data/works.js` の作品項目に `mobileFrame: "immersive"` を指定する。DotWeather・SteamClockが該当する。作品のタップでノブが一時表示され、ノブから町のバーを開ける。
    `playerLayout` は表示寸法の設定。固定比率の作品には `playerWidth`・`playerHeight` に作品本来の寸法を登録し、ノブ用の余白は町側で確保する。
-4. **menu-only:** 既存施設の一覧はworksから生成される。画像・Editor・collisionを追加する必要はない。
-   **physical:** Owner承認済み配置にobject→prop→trigger→workIdを接続する。
-   新画像が必要な時だけFactory→Cleaner→WORLD OBJECT台帳へ。
-   駅前は `data/station-plaza.js`、他sceneは `data/town-maps.js` が配置の正本。
-   Editor diffをDeskのsource/before/hash/scene検証経由で適用する。
+4. [町に置く手順](#作品を町に置く) の台帳、ガイド、町内告知、町の英訳を照合する。**店先にも置く場合**は [入口の確認](RELEASE-WORKFLOW.md#作品の入口を確認する) を加える。保存配置はEditor差分とDeskのsource/before/hash/scene検証を通す。新しい共通処理が必要なら実装前に影響を整理する。
 5. install metadata・共有素材と `data/work-search-meta.js` の日英metadataを準備し、明示した公開集合でSearch / Share generatorを実行する。`w/`・`en/w/`・sitemapは生成物として扱う。作品の公開状態とは別工程なので「作品を登録しました」を「公開完了」に言い換えない。
 6. Deskのcache fingerprint更新を含めて差分を見る。手編集でも参照scriptのcache更新を確認。
    prop preloadはscene/objectを参照する。作品内部assetのpreloadは作品側で確認する。
-7. `node tools/release-validator.cjs --env staging --ids <id>` を実行する。
-   physicalなら `--physical <id>`。FAIL/HQを記録し、外部確認待ちを残す。
+7. 対象の作品IDを `WORK_ID` に設定し、`node tools/release-validator.cjs --env staging --ids "${WORK_ID:?作品IDを指定}"` を実行する。
+   physicalなら `--physical "$WORK_ID"` を加える。動的な入口は [検査の範囲](RELEASE-WORKFLOW.md#作品の入口を確認する) に注意。FAIL/HQを記録し、外部確認待ちを残す。
 8. 新作の町内導線・直リンク・mobile/PC主操作・戻る・再入場、通常再訪を確認。
    同じlaunch/frameの既存作品1件、対象施設の出入り1経路を最小回帰とする。
    スマホは小型縦画面（例 375×667）、余白のある縦画面（390×844）、横画面（844×390）で確認する。ノブのタップ範囲が作品に重ならず、既存の余白で足りる場合は作品が移動・縮小せず、固定比率の画面が歪まないことを見る。完全収納作品ではタップでノブを呼び出しても絵が動かず、ノブ→バー→町へ戻れることも試す。
-   追加のConditionalはRelease Manualで選ぶ。
+   追加の検査は [変更時だけの確認](RELEASE-WORKFLOW.md#毎回standard--変更時だけconditional) から選ぶ。
 9. Status・差分・Commit/Pushを確認。production候補の作成・公開は許可された別工程として
    `RELEASE-WORKFLOW.md` へ渡す。
 
-Phase 2時点の既知の赤は意図した検出結果。Diorama Calendar／路地裏マサラのページや
-SteamClockのsitemapを、Validator実装と一緒に変更しない。
+過去のPhase 2の検査結果は当時の記録。今回の対象と実際の差分を照合し、検査を通すために対象外の作品やsitemapを書き換えない。
 
 ---
 
@@ -807,7 +819,7 @@ Engineの版付きURLは参照先の区別であり、同じファイルを変�
 | --- | --- | --- |
 | Change PR Gate / Change Verification Evidence | base側の固定実装による軽量ルート/Lock、Scope/Risk/Impact、変更コードのsyntax・exact blob | 全作品の挙動テストや実機・作者承認ではない |
 | Change Operations Tests | 運用ゲートの回帰とPythonのDesk/scene/Starter/Canary等。対象path変更時 | 運用文書変更でも既存検査を維持 |
-| Release Validator Tests | Lifecycle・凍結差分・LAB、公開10作品の生成一致、Guide/町内告知/静的Release | 起動後の操作や外部サービスは別確認 |
+| Release Validator Tests | Lifecycle・凍結差分・LAB、対象の公開集合の生成一致、Guide/町内告知/静的Release | 起動後の操作や外部サービスは別確認 |
 | World Consistency Audit | 指定されたPUMPOKO/ORBIT等のtrace契約・source integration | 新しい全workへ自動で同じゲーム判定を課すものではない |
 | New Work Starter / 個別export | Starter採用・bundle/export整合、ORBIT/PUMPOKOの配布物 | 生成ZIPそのものの実機確認と長期保管は別 |
 | Production Safety Checks / PUMPOKO Production Candidate Audit | JS/Python syntax、公開環境・manifest、既存町/導線・指定公開作品のsnapshot | 配信前条件の一部。公開後HTTP/操作・検索/計測は別 |

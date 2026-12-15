@@ -1,12 +1,30 @@
-# Yumaniwa Pixel Standard v0.2.1
+# Yumaniwa Pixel Standard v0.3
 
 制定: 2026-09-25
+
+v0.3（2026-12-15）では通常の散歩画面、登録画像、主人公の描画を分けて整理した。Cleaner の形式と保存仕様は従来通り。
 
 v0.2.1更新: CONTENT_BOUNDSのaspect-safe化、Leisure Center / Onsen検証、WORLD OBJECT正本分離を反映。
 
 湯間庭町の画像アセットを、生成元・端末・保存倍率に左右されず、同じ「町のピクセル密度」で扱うための基準。
 
 この文書は WORLD OBJECT パイプラインの正本とする。
+
+### 何を描き直すか
+
+| 対象 | 先に見るところ |
+| --- | --- |
+| いつもの散歩画面に出る建物・植木・柵 | [通常表示のドット絵](#通常表示のドット絵) と [建物と入口](TOWN-BUILDING.md) |
+| 登録PNGの新規制作・置き換え | 以下の §1〜10 と §16。既存例と移行時の数値は §11〜13 |
+| 主人公の歩行・仕草 | [§15 主人公](#15-character-assets) と [散歩と仕草](TOWN-EXPERIENCE.md) |
+
+### 通常表示のドット絵
+
+通常の散歩画面では [town-pixel.js](town-pixel.js) の `decode` が地区別の圧縮データ `atlas` を展開し、地区固有の描き足しを重ねる。湯窓通りの建物は `installYumadoLots`、湯けむり坂の石灯籠は `paintStoneLanterns` を見る。圧縮された元絵、描き足し、登録PNGのどれが画面の対象を描くか、先に確かめる。登録PNGだけを変えても普段の景色に反映されない場合がある。
+
+1. 隣の建物や柵を同じ倍率で並べる。人物との高さ、輪郭の太さ、明るい面と影の向きを比べる。例として `tilePainter` の矩形やドット列は整数の論理座標に描く。色数やキャンバス寸法を別の素材に無条件で移さない。
+2. 原寸で扉や足元を読める形にしてから、拡大して輪郭の欠け、点の孤立、透け、タイルの継ぎ目を直す。木や柵の向こうを歩けるなら、人物が隠れる部分と見える部分を往復で確認する。
+3. 編集・描画失敗時にも使う素材、残る影、通行判定を区別する。登録PNGを変更するときは従来の規約を適用する。コードで描く部分だけの変更で、同じものを登録PNGや保存配置にもう一つ作る必要はない。
 
 ## 1. Core Rule
 
@@ -154,7 +172,7 @@ Cleaner CANONICAL v0.2.1時点:
 
 | Target | Logical Canvas | 用途 |
 |---|---:|---|
-| CHARA | 16x24 | キャラクター候補。Character Pipeline確立までは暫定 |
+| CHARA | 16x24 | Cleanerの人物候補枠。現行主人公には §15 を使う |
 | PROP_S | 24x24 | 小型小物 |
 | PROP_M | 32x32 | 標準小物 |
 | PROP_W | 48x40 | 横広小物 |
@@ -166,7 +184,9 @@ Cleaner CANONICAL v0.2.1時点:
 | SHOP_S | 96x96 | 小型店舗候補 |
 | SHOP_L | 128x128 | 大型店舗候補 |
 
-Presetは固定的な物体分類ではない。実際のTown scaleを優先する。\n\n`FACILITY_L` は駅舎の検証開始に合わせて追加した128x128の大型施設クラス。既存の `SHOP_L` と寸法は同じだが、TARGET名を物体の役割と矛盾させないため分離する。
+Presetは固定的な物体分類ではない。実際のTown scaleを優先する。
+
+`FACILITY_L` は駅舎の検証開始に合わせて追加した128x128の大型施設クラス。既存の `SHOP_L` と寸法は同じだが、TARGET名を物体の役割と矛盾させないため分離する。
 
 ## 6. Manual TARGET Lock
 
@@ -277,7 +297,7 @@ PLACEMENT
 
 `placementSnapshot` は受け渡し・監査用であり、live placementの正本ではない。
 
-live placementの正本はsceneごとに分ける。
+保存配置の正本はsceneごとに分ける。既存のおばけの例外を含む [保存元の対応](tools/SCENE-DATA-CONTRACT.md#sourceとbefore) に従う。
 
 - 駅前広場: `data/station-plaza.js`
 - その他のTown scene: `data/town-maps.js`
@@ -337,7 +357,9 @@ relative値は新しいw/hに合わせて再計算してよい。
 
 ## 12. Station Plaza Status
 
-駅前広場の有効PROPは13インスタンス。
+以下の §12〜13 は v0.2.1 時点の登録画像の検証記録。現在の配置や数は、対象コミットの台帳と地区データで確認する。
+
+当時の駅前広場の有効PROPは13インスタンス。
 
 WORLD OBJECT化済み: **13 / 13**
 
@@ -381,11 +403,11 @@ WORLD OBJECT種類: **8**
 
 ## 13. Current Migration State
 
-現在は旧方式と新方式が混在している。
+v0.2.1 時点の移行内訳を以下に残す。
 
 WORLD OBJECT registryへ正式登録済み:
 
-- 駅前広場の現行WORLD OBJECT
+- 駅前広場の当時のWORLD OBJECT
 - 灯串横丁4店舗
 - 湯窓レジャーセンター7種
 - onsen_no_entry_barrier_01
@@ -424,19 +446,20 @@ Pixel Snapはカメラ/CSS/端末物理ピクセル間の揺れを減らすた�
 
 ## 15. Character Assets
 
-Character Pipelineはv0.1のWORLD OBJECT検証から分離する。
+### 主人公の基準（Motion 02）
 
-現在のプレイヤー画像のように高解像度ソースを32px程度へ直接縮小すると、目や線の太さが不均一になる場合がある。
+[main.js](main.js) が移動距離を数え、[town-pixel.js](town-pixel.js) の `townMotionCells` が歩行と一部の仕草の原画を持つ。現在の主人公を直すときはこの組を見本にする。NPCの寸法やすべての仕草の枚数まで固定しない。
 
-将来は:
+| 対象 | 現行の基準 | 確認方法 |
+| --- | --- | --- |
+| 大きさと位置 | 原画は32×32。16×16の人物枠の下辺中央が基準点。歩行の当たりは `getPlayerHitbox` の10×6 | 基準点を揃えて各コマを重ね、接地側の靴、影、扉の前の位置を確認。透明余白まで当たりに含めない |
+| 歩行 | 4方向、各4コマで一巡。歩き出しは `walkPhase` の0。実際に24px進むたびに次のコマへ | 右足と左足を交互に出し、腕は反対側の脚と連動。正面・背面で鞄や肩紐を左右反転させない。停止、壁、方向転換、再出発も見る |
+| 立ち姿と補助画像 | `townWalkingCell` が使えないときは `playerSprites` へ戻る。`walkFrame` は従来の2状態 | `walkFrame` だけを切り替える検査では4コマを確認できない。実際に歩き、停止時の顔と服も見比べる |
+| お辞儀・手洗い・風鈴 | `townPauses` で姿勢と向きを選び、`paintActor` が描く | お辞儀は肩と顔を一緒に動かす。手洗いは肘と指先を鉢に合わせる。風鈴は前髪の輪郭と目を保ち、見上げてから目を閉じる |
 
-- stand / walk
-- 4 directions
-- foot anchor
-- frame alignment
-- native logical canvas
+原画を描き直すときは、髪・顔を機械的に回転して生じる穴、袖と鞄の重なり、靴の描き残しをコマ割りで確認する。歩調を変えるときは絵の差と区別できるよう、まず同じ道・速さ・向きで見比べる。
 
-を含むCharacter Pipelineとして別途確立する。
+色の比較では照明前の原画と、`@player` の照明を通した実際の町を分ける。影を二度焼き込まない。朝の顔、夜の輪郭、左右の向き、手荷物があるとき、動きを減らしたときも変更に応じて見る。検査例は [散歩と仕草の索引](TOWN-EXPERIENCE.md#変更した部分の確かめ方) にまとめた。
 
 ## 16. Acceptance Checklist
 
