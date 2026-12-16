@@ -10,8 +10,9 @@ const motion = {matches:false};
 let target, time = 0, metDays = 0, opened = 0;
 const el = {hidden:true, classList:{add(){}, remove(){}, toggle(){}, contains:()=>true},
     querySelector(){return el}, setAttribute(){}, removeAttribute(){}};
+const speech={hidden:true};
 const ctx = {
-    document:{getElementById:()=>el, documentElement:{lang:'ja'}, addEventListener(){}},
+    document:{getElementById:id=>id==='aside-ghost'?speech:el, documentElement:{lang:'ja'}, addEventListener(){}},
     matchMedia:()=>motion, addEventListener(){}, TownLanguage:{text:s=>s},
     YUMANIWA_TOWN_INTERACTION:{isMoving:()=>false}, YUMANIWA_ARRIVAL_READY:true,
     currentScene:'station_plaza', TILE_SIZE:16, player:{}, keys:{}, dpad:{}, triggers:[],
@@ -56,6 +57,22 @@ metDays=1;
 stop.reset();
 wait(2000);
 assert.equal(stop.greeting.known,true);
+
+// Leave the radius to rearm. Sample the entire 5–8 second start window.
+stand(200,210);
+wait(100);
+motion.matches=true;
+stand(312,160);
+let sawText=false;
+for(let i=0;i<82;i++){
+    wait(100);
+    assert(!stop.greeting && !stop.canReact);
+    if(!speech.hidden && speech.textContent)sawText=true;
+}
+assert(sawText,'reduced motion preserves the text-only aside');
+wait(3000);
+assert(speech.hidden);
+motion.matches=false;
 
 ctx.currentScene='tomogushi_alley_map';
 stand(200,144,'up');
@@ -144,6 +161,47 @@ stop.returnFromWork('oden');
 stand(312,160);
 wait(3000);
 assert(!stop.hand && !stop.greeting);
+
+// A work appearing at an existing stop must not restart the scenery.
+motion.matches=false;
+ctx.currentScene='recreation_road_map';
+stand(232,82);
+wait(2600);
+const token=stop.token;
+target={id:'mini_orbit',workId:'orbit'};
+wait(1600);
+assert.equal(stop.token,token);
+assert(stop.age('scenery')>4 && stop.age('preview')<2);
+motion.matches=true;
+wait(1800);
+assert(!stop.age('scenery') && stop.age('preview')>1.5);
+motion.matches=false;
+ctx.currentScene='tomogushi_alley_map';
+stand(282,254,'up');
+target={id:'alley_oden_work',workId:'oden',area:{x:16,w:3}};
+stop.returnFromWork('oden');
+wait(4100);
+assert(stop.taste.fromHand && stop.age('cat')>4);
+ctx.dpad.up=true;
+wait(100);
+assert(!stop.taste && !stop.age('cat') && !stop.age('preview'));
+assert.equal(stop.hand.id,'oden');
+ctx.dpad.up=false;
+stand(282,254,'up');
+wait(4000);
+assert(stop.taste && !stop.age('cat'),'cat cooldown is independent of tasting');
+
+ctx.currentScene='station_plaza';
+target={id:'station_ghost_npc_trigger'};
+stand(306,156);
+wait(3100);
+assert(stop.greeting && stop.age('bench')<1);
+wait(3000);
+stop.markSeated();
+wait(300);
+assert(stop.hand,'greeting time must not consume a serving');
+wait(2300);
+assert(!stop.hand);
 
 const map = {};
 map.window=map;

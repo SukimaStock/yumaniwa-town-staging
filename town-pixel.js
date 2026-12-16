@@ -302,7 +302,7 @@ const snackArt=(()=>{
    if(!kind)return false;
    // Already carrying this serving: lift it as the preview opens. The usual
    // empty-hand bookends would make the serving vanish and reappear.
-   const t=gesture.fromHand?gesture.age-gesture.startedAt+kind[0][0]:gesture.age-2.08;
+   const t=gesture.fromHand?gesture.age-1.5+kind[0][0]:gesture.age-2.08;
    if(t<0)return false;
    const row=kind.find(r=>t<r[0]);
    if(!row||(gesture.fromHand&&row[1]<0))return false;
@@ -325,9 +325,9 @@ const snackArt=(()=>{
  // Knees fold in, shoes stay on the same ground line. Keep the same collision
  // and depth ordering as walking. Never move the traveller towards the animal.
  const crouches=new WeakMap();
- function watch(d,type,t){
+ function watch(d,type,t,catStart=3.56){
    const cat=type==='cat';
-   const start=cat?3.56:1.15, end=cat?11.72:5.38;
+   const start=cat?catStart:1.15, end=cat?11.72:5.38;
    if(t<start||t>=end)return false;
    const src=playerSprites.stand.right;
    if(!src?.naturalWidth)return false;
@@ -644,14 +644,15 @@ function paintActor(d,station,rest,fishTime,moment){
     }else paintActorShadow(d);
     const stop=window.townStillness;
     if(townPauses.draw(d,stop,moment,station))return;
-    if(!station&&stop?.observing&&player.dir==='right'){
-      const x=player.x+8,y=player.y+16;
-      if(currentScene==='tomogushi_alley_map'&&x>=268&&x<=295&&y>=245&&y<=267&&
-        snackArt.watch(d,'cat',stop.age('cat')))return;
-      if(currentScene==='recreation_road_map'&&fishTime>=0&&snackArt.watch(d,'fish',fishTime))return;
-    }
     const taste=stop?.taste;
     if(taste&&snackArt.show(d,taste))return;
+    if(!station&&stop?.observing){
+      const x=player.x+8,y=player.y+16;
+      if((player.dir==='right'||(player.dir==='up'&&stop.catAfterTaste))&&
+        currentScene==='tomogushi_alley_map'&&x>=268&&x<=295&&y>=245&&y<=267&&
+        snackArt.watch(d,'cat',stop.age('cat'),stop.catAfterTaste))return;
+      if(player.dir==='right'&&currentScene==='recreation_road_map'&&fishTime>=0&&snackArt.watch(d,'fish',fishTime))return;
+    }
     if(stop?.hand&&paintRest(d,{x:Math.round(player.x)+8,y:Math.round(player.y)+16,dir:player.dir,moving:player.isMoving,walk:getPlayerSpritePose()==='walk'}))return;
     drawPlayerSprite(player.x,player.y)
   }finally{ctx=outer;d.restore()}
@@ -4186,8 +4187,10 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const plaza='station_plaza',alley='tomogushi_alley_map';
 const ghost='station_ghost_npc_trigger';
 const en=()=>document.documentElement.lang==='en';
+const previewDelay=1.5,tasteEnd=7.31;
 const idle={
-  kind:'', seconds:0, token:0, key:'', last:null,
+  guide:'', guideKey:'', guideStart:0, reactions:new Set(), benchDelay:0,
+  seconds:0, token:0, key:'', last:null,
   nextCat:0, catArmed:true, nextSpirit:0, spiritArmed:true,
   whisper:0, whisperAt:0, whisperIndex:-1
 };
@@ -4285,14 +4288,19 @@ function resetAll(){
  if(wasPinned)updateInteractionHint();
  clearStop();
 }
-function clearStop(){
+function clearGuide(){
  if(note&&!note.hidden){note.hidden=true;note.replaceChildren()}
- if(idle.kind==='preview'){
+ if(idle.guide==='preview'){
    box.classList.remove('peek','words');
    box.removeAttribute('aria-describedby');
  }
+ idle.read=false;idle.guide='';idle.guideKey='';
+}
+function clearStop(){
+ clearGuide();
  if(!speech.hidden)speech.hidden=true;
- idle.seated=false;idle.taste=null;idle.read=false;idle.last=null;idle.kind='';idle.key='';idle.seconds=0;
+ idle.reactions.clear();idle.benchDelay=0;
+ idle.seated=false;idle.taste=null;idle.last=null;idle.key='';idle.seconds=0;
 }
 function showEntry(t){
  const id=workKey(t),img=box.querySelector('img'),note=box.querySelector('#peek-note');
@@ -4344,6 +4352,41 @@ function mapOpened(){
  explicit=null;viewedMap=triggers.find(t=>t.id==='tourist_map')?.area;
  clearStop();
 }
+// A guide owns the hint, never the whole stop. Collect local reactions once
+// per position and direction, including when a nearby work has been unlocked.
+function collectReactions(scene,x,y,catRange,spiritRange,t,now){
+ const active=idle.reactions;
+ const bench=scene===plaza&&!motion.matches&&(
+   (x>=282&&x<=308&&y>=147&&y<=163)||(x>=299&&x<=325&&y>=205&&y<=223));
+ // Returning visitors can still read the ghost's aside with motion reduced.
+ if(scene===plaza&&spiritRange<=44&&(!bench||t?.id===ghost)){
+   active.add('spirit');
+   // Finish the greeting before the first step towards the seat at 2.45s.
+   if(bench)idle.benchDelay=5.1-2.45;
+   const met=window.YumaniwaMemory?.getNpcSnapshot('ghost')?.metDays>0;
+   idle.known=met;idle.whisperAt=Infinity;
+   if(met&&idle.spiritArmed&&now>=idle.nextSpirit){
+     idle.spiritArmed=false;
+     if(idle.whisperIndex<0||Math.random()<.55)idle.whisperAt=5+Math.random()*3;
+   }
+ }
+ if(motion.matches)return;
+ if(scene===plaza){
+   if(bench)active.add('bench');
+   if(x>=277&&x<=281&&y>=310&&y<=318&&player.dir!=='left')active.add('basin');
+   if(x>=85&&x<=269&&y>=168&&y<=225)active.add('flock');
+ }
+ if(scene===alley){
+   if(catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
+   if(y>=276&&y<=322&&x>=65&&x<=309)active.add('scenery');
+ }
+ if(scene==='yumado_street_map'||scene==='recreation_road_map'||scene==='onsen_slope_map')active.add('scenery');
+}
+function ageOf(kind){
+ if(kind&&idle.guide===kind)return idle.seconds-idle.guideStart;
+ if(!idle.reactions.has(kind))return 0;
+ return kind==='bench'?Math.max(0,idle.seconds-idle.benchDelay):idle.seconds;
+}
 function step(now){
  if(motion.matches)hand=null;
  const x=player.x+8,y=player.y+16,scene=currentScene;
@@ -4364,61 +4407,48 @@ function step(now){
     YUMANIWA_TOWN_INTERACTION.isMoving()||dpad.up||dpad.down||dpad.left||dpad.right||
     directions.some(k=>keys[k])||!pixelDistrictReady(scene))return clearStop();
  const t=explicit?.t||getNearbyTrigger();
- let kind='';
- if(passive(t))kind='notice';
+ let guide='';
+ if(passive(t))guide='notice';
  else if(t?.id==='tourist_map'&&scene===plaza){
    // Only pause in front of the illustrated face. Tapping still works from the side.
    const a=t.area;
    if(!viewedMap&&player.dir==='up'&&y>=(a.y+a.h)*TILE_SIZE&&
-      x>=a.x*TILE_SIZE&&x<(a.x+a.w)*TILE_SIZE&&!box.classList.contains('hint-pressed'))kind='map';
- }else if(t&&(images[workKey(t)]||notes[t.id]))kind='preview';
- else if(!t&&scene===plaza&&!motion.matches&&
-   ((x>=282&&x<=308&&y>=147&&y<=163)||(x>=299&&x<=325&&y>=205&&y<=223)))kind='bench';
- else if(!t&&scene===plaza&&!motion.matches&&x>=277&&x<=281&&y>=310&&y<=318&&player.dir!=='left')kind='basin';
- else if(scene===plaza && spiritRange<=44 && (!t||t.id===ghost))kind='spirit';
- else if(!t&&scene===alley&&catRange<=42)kind='cat';
- else if(!t&&scene===plaza&&x>=85&&x<=269&&y>=168&&y<=225)kind='flock';
- else if(!t&&scene===alley&&y>=276&&y<=322&&x>=65&&x<=309&&!motion.matches)kind='scenery';
- else if(!t&&!motion.matches&&(scene==='yumado_street_map'||scene==='recreation_road_map'||scene==='onsen_slope_map'))kind='scenery';
- if(!kind)return clearStop();
- const key=[scene,x,y,player.dir,kind,t?.id,en()].join('|');
+      x>=a.x*TILE_SIZE&&x<(a.x+a.w)*TILE_SIZE&&!box.classList.contains('hint-pressed'))guide='map';
+ }else if(t&&(images[workKey(t)]||notes[t.id]))guide='preview';
+ const key=[scene,x,y,player.dir,motion.matches].join('|');
  if(idle.key!==key){
-   clearStop();idle.key=key;idle.kind=kind;idle.last=now;idle.token++;
-   if(kind==='spirit'){
-     const met=window.YumaniwaMemory?.getNpcSnapshot('ghost')?.metDays>0;
-     idle.known=met;idle.whisperAt=Infinity;
-     if(met&&idle.spiritArmed&&now>=idle.nextSpirit){
-       idle.spiritArmed=false;
-       if(idle.whisperIndex<0||Math.random()<.55)idle.whisperAt=5+Math.random()*3;
-     }
-   }
-   if(kind==='cat'&&(!idle.catArmed||now<idle.nextCat))idle.kind='quiet';
+   clearStop();idle.key=key;idle.last=now;idle.token++;
+   collectReactions(scene,x,y,catRange,spiritRange,t,now);
+ }
+ const guideKey=[guide,t?.id,en()].join('|');
+ if(idle.guideKey!==guideKey){
+   clearGuide();idle.guideKey=guideKey;idle.guide=guide;idle.guideStart=idle.seconds;
  }
  const before=idle.seconds;
  idle.seconds+=Math.max(0,Math.min(.2,(now-idle.last)/1000));idle.last=now;
- const age=idle.seconds;
- if(idle.kind==='notice'&&!idle.read&&(explicit||age>=1.35)){
+ const age=idle.seconds,guideAge=age-idle.guideStart;
+ if(idle.guide==='notice'&&!idle.read&&(explicit||guideAge>=1.35)){
    idle.read=true;
    setNotice(t);
  }
- if(before<1.5&&age>=1.5){
-   if(idle.kind==='map'){openStationGuideMap();return}
-   if(idle.kind==='preview'){
+ if(before-idle.guideStart<previewDelay&&guideAge>=previewDelay){
+   if(idle.guide==='map'){openStationGuideMap();return}
+   if(idle.guide==='preview'){
      showEntry(t);
-     if(!motion.matches&&scene===alley&&snackArt.serves(t.workId)){
+     if(!idle.taste&&!motion.matches&&scene===alley&&snackArt.serves(t.workId)){
        const mid=(t.area.x+t.area.w/2)*TILE_SIZE;
        // Only the visible gesture changes. Walking away restores the carried item.
-       idle.taste={id:t.workId,fromHand:hand?.id===t.workId,startedAt:age,age,
+       idle.taste={id:t.workId,fromHand:hand?.id===t.workId,startedAt:age,age:previewDelay,
          left:player.dir==='left'||(player.dir!=='right'&&x<mid&&t.workId==='oden')};
      }
    }
  }
- if(idle.taste)idle.taste.age=age;
- if(idle.kind==='bench'&&idle.seated&&age>=(hand?.id==='newspaper'?10.04:5.88))hand=null;
- if(idle.kind==='cat'&&before<3&&age>=3){
+ if(idle.taste)idle.taste.age=previewDelay+age-idle.taste.startedAt;
+ if(idle.seated&&ageOf('bench')>=(hand?.id==='newspaper'?10.04:5.88))hand=null;
+ if(idle.reactions.has('cat')&&before<3&&age>=3){
     idle.catArmed=false;idle.nextCat=now+30000;
  }
- if(idle.kind==='spirit'){
+ if(idle.reactions.has('spirit')){
     if(before<idle.whisperAt&&age>=idle.whisperAt){
       idle.nextSpirit=now+180000;murmur();
     }
@@ -4426,14 +4456,16 @@ function step(now){
  }
 }
 window.townStillness={mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
-  age(kind){return idle.kind===kind?idle.seconds:0},
+  age:ageOf,
   returnFromWork,
-  markSeated(){if(idle.kind==='bench')idle.seated=true},
+  markSeated(){if(idle.reactions.has('bench'))idle.seated=true},
   get hand(){return !motion.matches?hand:null},
-  get canReact(){return !motion.matches&&!!idle.kind},
-  get greeting(){return !motion.matches&&idle.kind==='spirit'?{t:idle.seconds,known:idle.known}:null},
-  get observing(){return !motion.matches&&(idle.kind==="cat"||idle.kind==="scenery")},
-  get taste(){return !motion.matches&&idle.taste&&currentScene===alley&&idle.seconds<7.31?idle.taste:null},
+  get canReact(){return !motion.matches&&idle.reactions.size>0},
+  get greeting(){return !motion.matches&&idle.reactions.has('spirit')?{t:idle.seconds,known:idle.known}:null},
+  get observing(){return !motion.matches&&(idle.reactions.has('cat')||idle.reactions.has('scenery'))},
+  // Let the cat move throughout the tasting, but ease into the crouch only afterwards.
+  get catAfterTaste(){return idle.taste?idle.taste.startedAt+tasteEnd-previewDelay:undefined},
+  get taste(){return !motion.matches&&idle.taste&&currentScene===alley&&idle.taste.age<tasteEnd?idle.taste:null},
   get token(){return idle.token}
 };
 window.addEventListener('pagehide',resetAll);
