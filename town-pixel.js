@@ -849,9 +849,9 @@ function releaseMenu(node){
 // Each painting is a 96×96 logical cell, aligned to the middle of its door at (48,84).
 // Coordinates used by these two painters are relative to that point.
 const houses=[
- {key:'desk',label:'観光協会',cx:104,bed:104,base:110,paint:paintTouristDesk,
+ {key:'desk',windowId:'yumaniwa-tourist-desk',label:'観光協会',cx:104,bed:104,base:110,paint:paintTouristDesk,
    feet:[['観光協会',-29,-18,29,0],['鉢植え',-25,-4,-14,5]]},
- {key:'still',label:'蒸留所',cx:312,bed:318,base:110,paint:paintDistillery,
+ {key:'still',windowId:'ambertime',label:'蒸留所',cx:312,bed:318,base:110,paint:paintDistillery,
    feet:[['蒸留所',-30,-18,42,0],['樽',13,-5,26,5],['樽',27,-6,40,4]]}
 ];
 function tilePainter(){
@@ -1059,7 +1059,7 @@ function atDoor(h){
  return currentScene==='yumado_street_map' && Math.abs(cx-h.cx)<=10 && feet>=h.base+3 && feet<=h.base+21;
 }
 
-const doorTriggers=houses.map(h=>({id:'yumado_'+h.key,door:h,label:h.label,actionLabel:'入る',area:{x:(h.cx-8)/16,y:6,w:1,h:1}}));
+const doorTriggers=houses.map(h=>({id:'yumado_'+h.key,door:h,windowId:h.windowId,label:h.label,actionLabel:'入る',area:{x:(h.cx-8)/16,y:6,w:1,h:1}}));
 function streetDoor(id){
  // The interaction flow uses this lookup both for hints and for confirming an ID.
  if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map'){
@@ -1074,7 +1074,7 @@ function openStreetDoor(t){
    player.dir=t.door.facing;
    return openMiniature(t.door);
  }
- const work=t.door.key==='desk'?{id:'yumaniwa-tourist-desk',title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html',status:'open',launch:'embedded'}:getWorkById('ambertime');
+ const work=t.door.key==='desk'?{id:t.windowId,title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html?rev=auto-102f3355',status:'open',launch:'embedded'}:getWorkById(t.windowId);
  if(!work)return false;
  tapMarkerTimer=0;clearDpadInput();
  launchWork({...work,returnLabel:'湯窓通り'});return true;
@@ -4349,7 +4349,7 @@ const notes={
  town_feedback_box_trigger:['町の感想や気づいたことを送れます。','Send a note about your visit.'],
  yumado_desk:['湯間庭町を知るための、散歩の寄り道。','Stop in to learn about Yumaniwa Town.']
 };
-function workKey(t){return t.id==='yumado_still'?'ambertime':t.workId}
+function workKey(t){return t.windowId||t.workId}
 const box=document.getElementById('interaction-hint');
 const speech=document.getElementById('aside-ghost');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');

@@ -40,7 +40,7 @@ body.viewing{margin:0;overflow:hidden;background:#edf0e8;overscroll-behavior:non
 .viewing .workbench{height:100%;width:100%}
 .viewing .scene{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;border:0;border-radius:0;overflow:hidden;background:#edf0e8}
 #visitor-tools{display:none}.viewing #visitor-tools{display:flex;position:fixed;inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));justify-content:space-between;pointer-events:none;z-index:5;gap:8px}
-#visitor-tools button{pointer-events:auto;min-width:44px;min-height:44px;width:44px;height:44px;padding:7px;border:0;border-radius:0;background:#edf0e8d9;color:#718574;box-shadow:none;opacity:.86}#visitor-tools button:focus-visible{outline:2px solid #567b67}#visitor-tools svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}#visitor-tools>div{display:flex;gap:4px}
+#visitor-tools button{pointer-events:auto;min-width:44px;min-height:44px;width:44px;height:44px;padding:7px;border:0;border-radius:0;background:#edf0e8d9;color:#718574;box-shadow:none;opacity:.86}#visitor-tools button:focus-visible{outline:2px solid #567b67}#visitor-tools svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}#visitor-tools>div{display:flex;gap:4px;margin-left:auto}
 #paper-modal{position:fixed;inset:0;z-index:20;background:#23392fb8;display:flex;align-items:center;justify-content:center;padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overscroll-behavior:contain}#paper-modal[hidden]{display:none!important}#paper-modal:focus{outline:none}
 #paper-wrap{position:relative;width:min(100%,calc((100dvh - 24px)*256/300),520px);aspect-ratio:256/300;flex:none}#paper-art{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}#paper-hotspots{position:absolute;inset:0}.paper-hit{position:absolute;border:0;background:transparent!important;border-radius:0;min-width:0;min-height:0;padding:0;box-shadow:none;cursor:pointer;touch-action:manipulation}.paper-hit:focus{outline:none}.paper-hit:focus-visible{outline:2px dashed #567b67;outline-offset:-2px}.paper-hit:active{background:#567b671a!important}
 @media(max-height:430px){#paper-wrap{width:min(100%,calc((100dvh - 16px)*256/300),520px)}}
@@ -214,6 +214,9 @@ body.document-journey #visitor-tools{visibility:hidden}
 (() => {
 'use strict';
 const hostedTown=location.hostname==='sukimastock.github.io'&&/^\/yumaniwa-town(?:-staging)?\/works\/yumaniwa-tourist-desk\/(?:index\.html)?$/.test(location.pathname);
+// Only the host town owns the exit when this room is inside its player.
+const inTownWindow=window.frameElement?.id==='work-player-frame' &&
+    window.frameElement.closest('#work-player')?.dataset.window==='yumaniwa-tourist-desk';
 const authorMode=!hostedTown||new URLSearchParams(location.search).get('dev')==='1';
 document.documentElement.dataset.touristAuthor=String(authorMode);
 const __modules=Object.create(null);
@@ -4614,7 +4617,8 @@ function currentWorkId(){
 }
 function chooseCard(i){choice=i;shareStatus='';cardGeneration++;renderPaper();}
 function cardButtons(id,back){
- action(39,233,136,38,'紹介を見る',null,{href:workUrl(id),key:'introduction'});
+ const intro=action(39,233,136,38,'紹介を見る',null,{href:workUrl(id),key:'introduction'});
+ if(inTownWindow)intro.target='_top';
  frame(183,235,34,34,'#e4e8da','#81917c');
  // A small native-pixel share glyph; its full hit area is labelled for readers.
  const c='#567b67';R(193,247,3,12,c);R(193,256,16,3,c);R(206,247,3,12,c);
@@ -4798,7 +4802,8 @@ function townUrl(params={}){let base='https://yumaniwa.town/';const m=location.p
 function goTown(params){const dest=townUrl(params);window.trackTouristDeskToTown?.();location.assign(dest);}
 $('visitor-edit').addEventListener('click',()=>setMode('edit'));
 
-$('visitor-exit').addEventListener('click',()=>goTown({place:'station_plaza'}));
+if(inTownWindow)$('visitor-exit').remove();
+else $('visitor-exit').addEventListener('click',()=>goTown({place:'station_plaza'}));
 // A tap that began during the opening belongs to that animation, not to the
 // room behind it or a button that becomes visible before the finger is lifted.
 const openingPointers=new Map();let swallowOpeningClick=false;

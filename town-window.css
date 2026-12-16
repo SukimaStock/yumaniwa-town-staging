@@ -85,14 +85,31 @@ html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
 }
 #work-player[data-window].tw-leaving {background:transparent}
 .tw-leaving #town-window {opacity:0;transition:opacity .17s}
-/* Loading text is not another framed window. The same return button is
-   available even if the child fails to load or never provides an adapter. */
+/* Street actions and area labels should never compete with the open visit. */
+#game-container:has(#work-player.visible[data-window]) :is(#interaction-hint,#area-title,#btn-debug-toggle) {
+    opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+/* Leave the street in view while the frame loads. Announce progress without
+   a caption. A slow visit can be cancelled using the same town sign. */
 #work-player[data-window].tw-pending #work-player-frame {visibility:hidden}
+#work-player[data-window].tw-pending #work-player-content,
+#work-player[data-window] #work-player-loading {background:transparent}
+#work-player[data-window] #work-player-loading-label {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
 #work-player[data-window] #work-player-loading .work-player-loading-card {
     border:0!important;border-image:none!important;background:none!important;
 }
-#work-player[data-window].tw-pending:not(.tw-visible) #tw-close,
-#work-player[data-window].tw-pending #work-player-loading {animation:tw-wait 350ms step-end}
+#work-player[data-window] .work-player-loading-mark {filter:drop-shadow(0 1px 2px #241608)}
+#work-player[data-window].tw-pending:not(.tw-visible) #tw-close {animation:tw-wait .8s step-end}
+#work-player[data-window].tw-pending .work-player-loading-mark {
+    animation:tw-wait .8s step-end, work-player-spin .8s linear infinite;
+}
+@media(prefers-reduced-motion:reduce){
+    /* Keep just the delay so a fast load does not flash the sign. */
+    #work-player[data-window].tw-pending:not(.tw-visible) #tw-close,
+    #work-player[data-window].tw-pending .work-player-loading-mark {animation:tw-wait .8s step-end!important}
+}
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
 body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:none}
 [data-window] #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}
