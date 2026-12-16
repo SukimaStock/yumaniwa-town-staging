@@ -1,0 +1,98 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ae4f70715d8f4fd8d84e5b38e389ab391339618142b6bcaf0fe091f8add83b9a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-return-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Allow a deliberate second rim tap to return to town and automatically hide the rim after five seconds",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3e576065cbd054a9e39fed9f6467e77e9868b3f3",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "main.js"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "index.html",
+      "tests/test-town-window.mjs",
+      ".change-plans/town-return-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Protect repeated taps for 500 ms from last release. Only explicit edge taps arm return. Keep guarded close and continue.",
+      "Shield input during auto dismiss, respect active gestures and dialogs, update asset versions and tests"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Simulate mobile edge taps and timeouts with town works and office"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Adopt the 500 ms gap, 5 second timeout, inner tap to continue and direct return button in staging"
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Exit on rapid double tap",
+      "Permanent controls"
+    ],
+    "boundaryCases": [
+      "Repeated taps, held touch across timeout, cancelled swipes, auto fade, keyboard, exit confirmation, save checks, office"
+    ],
+    "testPlan": [
+      "All open works and dedicated street door, mobile and desktop, single navigation surface, guarded close, slow load, language, scope and impact."
+    ],
+    "problem": "A second deliberate edge tap currently dismisses the rim instead of returning to town.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "No intentional second-tap exit or idle expiry",
+    "design": "Use existing guarded close and one rim with no new labels. Preserve keyboard access, one-second preview and loading behavior.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
