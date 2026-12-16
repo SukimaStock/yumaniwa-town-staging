@@ -325,15 +325,45 @@ const snackArt=(()=>{
  // Knees fold in, shoes stay on the same ground line. Keep the same collision
  // and depth ordering as walking. Never move the traveller towards the animal.
  const crouches=new WeakMap();
- function watch(d,type,t,catStart=3.56){
+ // Bridge poses share the bank timing. Keep boots planted and bring the
+ // jacket, hands and any carried item down together as the knees fold.
+ function bridgePose(lit,dir,level,item){
+   const base=item?held(lit,dir,item):lit;
+   let frames=crouches.get(base);
+   if(!frames){frames=[];crouches.set(base,frames)}
+   if(frames[level])return frames[level];
+   const cell=document.createElement('canvas');cell.width=cell.height=32;
+   const g=cell.getContext('2d');g.imageSmoothingEnabled=false;
+   const dip=[0,1,3,5][level];
+   g.drawImage(lit,0,25,32,5,0,25,32,5);
+   // Include the entire skewer or folded newspaper with the hands. The head
+   // dips a little farther, so sample it from the unladen standing sprite.
+   g.drawImage(base,0,15,32,11,0,15+level,32,11);
+   g.drawImage(lit,0,0,32,19,0,dip,32,19);
+   if(level>1&&dir==='down'){
+     // Bent knees in front of the jacket, behind the folded paper.
+     const y=level===2?26:27;
+     if(item?.id!=='newspaper')g.drawImage(lit,12,26,4,2,12,y,4,2);
+     g.drawImage(lit,16,26,5,2,16,y,5,2);
+   }
+   frames[level]=cell;
+   return cell;
+ }
+ function watch(d,type,t,dir='right',catStart=3.56){
    const cat=type==='cat';
    const start=cat?catStart:1.15, end=cat?11.72:5.38;
    if(t<start||t>=end)return false;
-   const src=playerSprites.stand.right;
+   const src=playerSprites.stand[dir];
    if(!src?.naturalWidth)return false;
    const lit=window.YUMANIWA_TOWN_LIGHTING?.image(currentScene,src,'@player')||src;
    const depth=Math.min(t-start,end-t);
    const level=depth<.16?1:depth<.35?2:3;
+   if(dir==='up'||dir==='down'){
+     const item=window.townStillness?.hand;
+     const cell=bridgePose(lit,dir,level,item);
+     d.drawImage(cell,Math.round(player.x)-8,Math.round(player.y)-16);
+     return true;
+   }
    const blink=cat&&t>=9.08&&t<9.44;
    const index=blink?4:level;
    let frames=crouches.get(lit);
@@ -616,23 +646,16 @@ const townPauses=(()=>{
    if(!hello||hello.t<.94||hello.t>5.36||w!==37||h!==37)return;
    const dir=Math.sign(player.x+8-331);
    d.save();d.translate(x,y);
-   d.fillStyle='#fff';d.fillRect(12,12,13,5);
-   d.fillStyle='#17151b';
-   if(hello.known&&hello.t>=1.99&&hello.t<2.49){
-     for(const eye of [14+dir,22+dir]){
-       d.fillRect(eye,12,1,1);
-       d.fillRect(eye-1,13,1,1);
-       d.fillRect(eye+1,13,1,1);
-     }
-   }else{
-     d.fillRect(14+dir,13,1,1);d.fillRect(22+dir,13,1,1);
+   // Keep the original mouth and dot eyes through the bow. Only the gaze shifts.
+   for(const eye of [14,22]){
+     d.fillStyle='#fcfbfc';d.fillRect(eye,13,1,1);
+     d.fillStyle='#17151b';d.fillRect(eye+dir,13,1,1);
    }
-   d.fillRect(17+dir,15,3,1);
    d.restore();
  }
  return {draw,greet,spiritDip};
 })();
-function paintActor(d,station,rest,fishTime,moment){
+function paintActor(d,station,rest,moment){
   if(station&&rest&&paintRest(d,rest))return;
   var outer=ctx;
   d.save();
@@ -650,8 +673,12 @@ function paintActor(d,station,rest,fishTime,moment){
       const x=player.x+8,y=player.y+16;
       if((player.dir==='right'||(player.dir==='up'&&stop.catAfterTaste))&&
         currentScene==='tomogushi_alley_map'&&x>=268&&x<=295&&y>=245&&y<=267&&
-        snackArt.watch(d,'cat',stop.age('cat'),stop.catAfterTaste))return;
-      if(player.dir==='right'&&currentScene==='recreation_road_map'&&fishTime>=0&&snackArt.watch(d,'fish',fishTime))return;
+        snackArt.watch(d,'cat',stop.age('cat'),'right',stop.catAfterTaste))return;
+      if(currentScene==='recreation_road_map'&&moment?.kind==='koi'&&moment.released==null){
+        // The fish faces the traveller. Turn the pose towards it, never the controls.
+        const face=moment.lookY>0?'up':moment.lookY<0?'down':player.dir==='right'?'right':null;
+        if(face&&snackArt.watch(d,'fish',moment.time,face))return;
+      }
     }
     if(stop?.hand&&paintRest(d,{x:Math.round(player.x)+8,y:Math.round(player.y)+16,dir:player.dir,moving:player.isMoving,walk:getPlayerSpritePose()==='walk'}))return;
     drawPlayerSprite(player.x,player.y)
@@ -2580,11 +2607,8 @@ document.getElementById("artwork").srcdoc=[
 "    }",
 "  }",
 "  const stillTime=parent.townStillness?.age('cat')||0;",
-"  const watching=stillTime>=8 && stillTime<11.6;",
-"  const listening=stillTime>=5 && stillTime<11.8;",
 "  const ear=!opts.still && ((stillTime>=3&&stillTime<3.18)||(stillTime>=3.33&&stillTime<3.48));",
 "  const rise=opts.still?0:round(3*clip((stillTime-7.65)/.4)*clip((12-stillTime)/.4));",
-"  const look=watching?Math.sign(E.player.x-307):0;",
 "  const X=312,Y=250,lift=rise+(opts.still?0:round(k));",
 "  const breath=!opts.still&&sin(t*2.4)>.50?1:0;",
 "  function patch(x,y,rows){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){",
@@ -2625,17 +2649,8 @@ document.getElementById("artwork").srcdoc=[
 "  '....077760....',",
 "  '.....0760.....']);",
 "  if(ear)patch(-14,-11-lift,['.00.','0560','0430','..20']);",
-"  const blink=stillTime>9.4&&stillTime<9.56;",
-"  if(listening&&!blink){",
-"    patch(-10,-3-lift,['.01...10.']);",
-"    for(const u of watching?[-10,-4]:[E.player.x<307?-10:-4]){",
-"      if(!watching){patch(u,-4-lift,['414','010','777']);continue}",
-"      patch(u,-5-lift,['.1.','060','050','.1.']);",
-"      const px=X+u+1+look;",
-"      R(w,px,Y-4-lift,1,2,fur[0]);",
-"      R(w,px,Y-4-lift,1,1,fur[8]);",
-"    }",
-"  }else patch(-10,-3-lift,['.01...10.']);",
+"  // Still dozing. Let the ear flick and head lift answer the traveller.",
+"  patch(-10,-3-lift,['.01...10.']);",
 "  if(!opts.still&&k>.52)patch(-2,-11-lift,['.0.','050','430']);",
 "  patch(-13,-2-lift,['76..........67']);",
 "}",
@@ -2679,10 +2694,7 @@ document.getElementById("artwork").srcdoc=[
 "  if(E.zone==='road'&&x>bank(y)-2&&x<bank(y)+70&&(y<169||y>216))return hit('water',x,y,'橋の下を流れる水路');",
 "  return false;",
 "}",
-"function fishTime(){",
-"  return moment?.kind==='koi'&&moment.lookX===-1&&moment.released==null?moment.time:-1;",
-"}",
-"return {types,on,reset,build,lighting,detail,below,above,touch,paintStoneLanterns,beds,lamps,hanging,fishTime,localMoment:()=>moment};",
+"return {types,on,reset,build,lighting,detail,below,above,touch,paintStoneLanterns,beds,lamps,hanging,localMoment:()=>moment};",
 "};",
 "",
 "</script>",
@@ -3522,7 +3534,7 @@ document.getElementById("artwork").srcdoc=[
 "    if(player.foot>=p.foot||player.foot<p.foot-p.height||abs(player.x-p.cx)>p.radius+16)continue;",
 "    world.clip(p.mask,'evenodd');",
 "  }",
-"  parent.paintActor(world,zone==='station',rest||glanceAtPigeon(),zone==='road'?scenes.fishTime():-1,zone==='street'||zone==='slope'?scenes.localMoment():null);world.restore();",
+"  parent.paintActor(world,zone==='station',rest||glanceAtPigeon(),zone==='road'||zone==='street'||zone==='slope'?scenes.localMoment():null);world.restore();",
 "}",
 "function render(){",
 "  if(dirty||(!opts.play?lastTone!==floor(clock):abs(lastTone-clock)>=5))prepare();",

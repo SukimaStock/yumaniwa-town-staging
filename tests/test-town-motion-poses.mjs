@@ -60,6 +60,30 @@ try {
                 }
             }
         }
+        // Both sides of the bridge. Each knee bend keeps the soles, lowers
+        // the head in whole pixels and unwinds in the reverse order.
+        const original=window.townStillness;
+        try {
+            for(const dir of ['up','down'])for(const id of [null,...items]){
+                const hand=id?{id}:null;
+                window.townStillness={hand};
+                const base=playerSprites.stand[dir];
+                const lit=window.YUMANIWA_TOWN_LIGHTING?.image(currentScene,base,'@player')||base;
+                const stand=sample(d=>{d.drawImage(lit,player.x-8,player.y-16);return true});
+                const draw=t=>sample(d=>snackArt.watch(d,'fish',t,dir));
+                for(const [t,dip] of [[1.2,1],[1.4,3],[2,5]]){
+                    const frame=draw(t),label=dir+' '+id+' '+dip;
+                    check(match(frame,draw(1.15+5.38-t)),'return '+label);
+                    check(match(frame.slice(29*32),stand.slice(29*32)),'soles '+label);
+                    check(match(frame.slice(dip*32,(dip+12)*32),stand.slice(0,12*32)),'head '+label);
+                    if(hand){
+                        window.townStillness={hand:null};
+                        check(!match(frame,draw(t)),'missing carry '+label);
+                        window.townStillness={hand};
+                    }
+                }
+            }
+        } finally {window.townStillness=original}
         // One instant inside each of the ten authored stages for all five dishes.
         const times={
             oden:[.19,.51,1.25,1.98,2.37,2.77,3.16,3.87,4.45,4.85],
@@ -81,5 +105,5 @@ try {
         }
     });
     assert.deepEqual(errors,[]);
-    console.log('PASS mist profiles, carried bows and ten tasting stages on both sides');
+    console.log('PASS bridge poses, mist profiles, carried bows and ten tasting stages on both sides');
 } finally { await browser.close(); }
