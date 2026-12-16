@@ -84,8 +84,10 @@
         const ratio = Number(layer.dataset.playerWidth) / Number(layer.dataset.playerHeight);
         const fw = Math.floor(ratio ? Math.min(width,height*ratio) : width);
         const fh = Math.floor(ratio ? fw/ratio : height);
-        const t = top.offsetTop + top.offsetHeight + 14, b = bottom.offsetTop - 14;
-        const zoom = Math.max(.1, Math.min(.86, (b-t)/fh, (width-20)/fw));
+        const t = top.offsetTop + top.offsetHeight + 14;
+        // Cached children only have the close header. Use the space below it.
+        const b = visit ? bottom.offsetTop - 14 : y + height - 8;
+        const zoom = Math.max(.1, Math.min(visit ? .86 : 1, (b-t)/fh, (width-(visit ? 20 : 0))/fw));
         for (const [key, value] of Object.entries({
             w:fw, h:fh, left:x+(width-fw)/2, top:y+(height-fh)/2,
             dy:(b+t)/2-(y+height/2)
