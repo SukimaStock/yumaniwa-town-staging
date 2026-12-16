@@ -8138,6 +8138,7 @@ function setWorkPlayerLoading(isLoading, label) {
 
     if (playerLayer) {
         playerLayer.classList.toggle("is-loading", !!isLoading);
+        playerLayer.classList.toggle("tw-pending", !!isLoading && !!window.TownRoutes?.destination(currentWorkId));
     }
 
     if (!loading) return;
@@ -8307,7 +8308,8 @@ window.closeWorkPlayer = function() {
     if(layer.inert)return;
     layer.inert=true;
     resumeTownLoop();
-    window.townPixel.dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
+    const done = () => { layer.inert = false; finishWorkClose(); };
+    if (!window.TownWindow?.depart(done)) window.townPixel.dissolve(layer,false,215,done);
 };
 function finishWorkClose(){
     if (!isWorkPlayerOpen) return;

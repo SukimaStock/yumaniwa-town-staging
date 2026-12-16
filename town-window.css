@@ -1,5 +1,5 @@
 /* A transform keeps the work viewport and input coordinates stable. */
-#work-player[data-window] {background:#080a0d}
+#work-player[data-window] {background:#080a0d;transition:background-color .3s ease}
 #work-player[data-window].tw-visible {background:rgba(21,13,5,.21)}
 #work-player[data-window] :is(#work-player-controls,#work-player-peek-tab),
 #town-window[hidden],#town-window [hidden] {display:none!important}
@@ -10,7 +10,7 @@
 #work-player[data-window] #work-player-frame {
     position:absolute!important; inset:var(--tw-top) auto auto var(--tw-left)!important;
     width:var(--tw-w)!important; height:var(--tw-h)!important; border:0;
-    border-radius:0; box-shadow:none!important; transition:transform .28s ease;
+    border-radius:0; box-shadow:none!important; transition:transform .3s cubic-bezier(.2,.76,.29,1),box-shadow .28s ease;
 }
 #work-player[data-window].tw-visible #work-player-frame {
     transform:translateY(var(--tw-dy)) scale(var(--tw-scale));
@@ -61,3 +61,19 @@
 #tw-url {width:95%;font-size:16px}
 @media(max-width:370px){.tw-head span{font-size:12px}.tw-tools{font-size:11px}.tw-tools svg{width:16px}}
 @media(max-height:470px){.tw-head{top:calc(4px + env(safe-area-inset-top));height:44px}.tw-tools{bottom:calc(5px + env(safe-area-inset-bottom))}}
+
+#work-player[data-window].tw-leaving {background:transparent}
+.tw-leaving #town-window {opacity:0;transition:opacity .17s}
+@media(prefers-reduced-motion:reduce) {
+    #work-player[data-window],#work-player[data-window] #work-player-frame,.tw-sign {transition:none}
+}
+/* Keep the street in view on fast loads. A slow load still gets its exit. */
+#work-player.tw-pending:not([data-window]),
+#work-player.tw-pending:not([data-window]) :is(#work-player-content,#work-player-loading) {
+    background:transparent;
+}
+#work-player.tw-pending:not([data-window]) :is(#work-player-controls,#work-player-peek-tab,#work-player-loading) {
+    animation:tw-wait 350ms step-end;
+}
+@keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
+body #work-player[data-window] #work-player-loading {display:none}
