@@ -10,7 +10,7 @@ const {validate, readWorks, readWorkSearchMeta, readWorkGuideMeta, html, redirec
 const {buildPage, buildSitemap} = require('../tools/generate-work-search-pages.cjs');
 const REPO = path.resolve(__dirname, '..');
 const FIX = path.join(__dirname,'fixtures/release');
-const BASE = 'https://sukimastock.github.io/yumaniwa-town/';
+const BASE = 'https://yumaniwa.town/';
 const put = (root,f,s) => { fs.mkdirSync(path.dirname(path.join(root,f)),{recursive:true}); fs.writeFileSync(path.join(root,f),s); };
 function candidate(t,id='dotweather') {
     const root = fs.mkdtempSync(path.join(os.tmpdir(),'yumaniwa-release-'));
@@ -261,7 +261,7 @@ test('Published PUMPOKO retains noindex staging previews and user-approved image
     assert.equal(crypto.createHash('sha256').update(icon).digest('hex'),'c3c752bd0398c5ff6597ba1d3226b0c8ca9dae36b3f2c5ab8ea889cef79a61f8');
     assert.equal(crypto.createHash('sha256').update(ogp).digest('hex'),'8ba233dff9759c47d22fcd65f489bc2937d65e004a6ebbcc536077ca9b96204a');
     const m=JSON.parse(fs.readFileSync(path.join(REPO,'w/pumpoko/manifest.webmanifest'),'utf8'));
-    assert.equal(new URL(m.start_url,'https://sukimastock.github.io/yumaniwa-town/w/pumpoko/').pathname,'/yumaniwa-town/');
+    assert.equal(new URL(m.start_url, BASE+'w/pumpoko/').href, BASE+'?work=pumpoko');
     assert.equal(m.icons.length,1);
     assert.equal(m.icons[0].src,'../../assets/works/pumpoko/icon.png');
     assert.equal(m.icons[0].sizes,'1024x1024');
@@ -277,12 +277,37 @@ test('Published PUMPOKO retains noindex staging previews and user-approved image
 test('staging metadata cannot point at production and staging sitemap must stay absent',t=>{
     const c=candidate(t); regenerateSearch(c,'staging');
     clean(validate({...c.options,env:'staging'}));
-    page(c,s=>s.replaceAll('https://sukimastock.github.io/yumaniwa-town-staging/','https://sukimastock.github.io/yumaniwa-town/'));
+    page(c,s=>s.replaceAll('https://sukimastock.github.io/yumaniwa-town-staging/','https://yumaniwa.town/'));
     const r=validate({...c.options,env:'staging'});
     has(r,'FAIL','search.locale-canonical');has(r,'FAIL','search.localized-metadata');has(r,'FAIL','ogp.url');
     put(c.root,'sitemap.xml',buildSitemap([c.id]));
     has(validate({...c.options,env:'staging'}),'FAIL','sitemap.environment');
 });
+test('root-relative install URLs work only on the live root, never on staging',t=>{
+    const c=candidate(t);
+    mutate(c,'w/dotweather/manifest.webmanifest',s=>{
+        const m=JSON.parse(s);
+        m.id=m.start_url='/?work=dotweather';
+        m.scope='/';
+        m.icons[0].src='/assets/works/dotweather/icon.png';
+        return JSON.stringify(m);
+    });
+    mutate(c,'work-install-meta.js',s=>s.replace('./w/', '/w/'));
+    clean(validate(c.options));
+    regenerateSearch(c,'staging');
+    const r=validate({...c.options,env:'staging'});
+    for(const key of ['install.contract','manifest.id','manifest.start_url','manifest.scope','install.manifest']) has(r,'FAIL',key);
+});
+
+test('production rejects archive metadata and the old mount path',t=>{
+    const c=candidate(t);
+    clean(validate(c.options));
+    page(c,s=>s.replaceAll(BASE,'https://sukimastock.github.io/yumaniwa-town/'));
+    has(validate(c.options),'FAIL','search.canonical');
+    mutate(c,'w/'+c.id+'/manifest.webmanifest',s=>JSON.stringify({...JSON.parse(s),scope:'/yumaniwa-town/'}));
+    has(validate(c.options),'FAIL','manifest.scope');
+});
+
 test('production article selection controls work links, index, sitemap, canonical and OGP',t=>{
     const c=candidate(t);
     const articleTool=require('../tools/shinpo-migrate.cjs');

@@ -4,7 +4,8 @@
 
 - 日常の編集・作品追加・町の調整は `yumaniwa-town-staging`
 - YumaniwaDesk は staging 専用
-- 本番 `yumaniwa-town` は直接編集しない
+- 新本番 `yumaniwa-town-live`（https://yumaniwa.town/）は直接編集しない。PRの宛先は[公開先の照合](RELEASE-WORKFLOW.md#公開先の照合)で確認する。
+- 旧版 `yumaniwa-town`（https://sukimastock.github.io/yumaniwa-town/）は保存用。通常の公開先に使わない。
 - 本番反映は production 用 branch → PR → Production Safety Checks → merge
 - 緊急で本番を直接修正した場合も、同じ修正を必ず staging へ戻す
 
@@ -741,11 +742,11 @@ PR #154の追加レビュー後、再凍結のactive → frozenには、前回�
 
 ### 保存するものと、既存バックアップの範囲
 
-GitHubのstagingとproductionには、それぞれコード・commit履歴・追跡済み画像/音声・生成済みSearchページがある。同じGitHubアカウント内の2 repositoryは、アカウント障害に対する独立バックアップではない。Working Copyのcloneも、端末内の存在・取得済み履歴・保存先が確認できなければバックアップ済みと断定しない。
+GitHubのstaging・新本番・旧版には、それぞれコード・commit履歴・追跡済み画像/音声・生成済みSearchページがある。同じGitHubアカウント内の3 repositoryは、アカウント障害に対する独立バックアップではない。Working Copyのcloneも、端末内の存在・取得済み履歴・保存先が確認できなければバックアップ済みと断定しない。
 
 | 保存対象 | 既存方式 / 最小の追加 |
 | --- | --- |
-| 両repositoryの取得できる全refsと到達可能な履歴 | Workがmirror cloneから完全な`git bundle --all`を作り、GitHub外に日付付きで保存。削除済みrefの回収、未Push/未Commit作業は含まれない |
+| 3 repositoryの取得できる全refsと到達可能な履歴 | Workがmirror cloneから完全な`git bundle --all`を作り、GitHub外に日付付きで保存。削除済みrefの回収、未Push/未Commit作業は含まれない |
 | 本番配信状態 | 成功した**production Pagesのhead SHA**、run URL、公開集合を復旧ファイルに記録。main最新SHAと配信成功SHAを同一視しない |
 | 町のDesk編集前ファイル | 既存Pythonista `Documents/YumaniwaDesk-data/backups/`、最大40世代。対象ファイルだけであり、repository全履歴の代わりではない |
 | Factory部品棚・画像・選択構成・WORK SLOT | 既存の画像入り素材庫ZIP v2を保存。Recipe JSON単独は依存画像を含まない |
@@ -757,34 +758,38 @@ GitHubのstagingとproductionには、それぞれコード・commit履歴・追
 
 ### Workが行う最小バックアップ
 
-月1回または大きな公開後に、作者は「OPERATIONSの月次点検と復旧コピー更新をお願いします」と依頼すればよい。新しいdaemon・監査workflow・常時同期を導入しない。日付・両SHA・checksumを添えた完全コピーを最新＋前回の2世代程度保持し、依存する差分bundleへ複雑化しない。保存成功を確認してから旧世代を整理する。
+月1回または大きな公開後に、作者は「OPERATIONSの月次点検と復旧コピー更新をお願いします」と依頼すればよい。新しいdaemon・監査workflow・常時同期を導入しない。日付・各repositoryのSHA・checksumを添えた完全コピーを最新＋前回の2世代程度保持し、依存する差分bundleへ複雑化しない。保存成功を確認してから旧世代を整理する。
 
 以下はWork/PC側の手順。iPhoneでCLIを入力する必要はない。毎回**新しいrepository外の空ディレクトリ**で行い、既存mirrorを上書きしない。
 
 ```sh
 git clone --mirror https://github.com/SukimaStock/yumaniwa-town-staging.git staging.git
-git clone --mirror https://github.com/SukimaStock/yumaniwa-town.git production.git
+git clone --mirror https://github.com/SukimaStock/yumaniwa-town-live.git production.git
+git clone --mirror https://github.com/SukimaStock/yumaniwa-town.git archive.git
 git --git-dir=staging.git fsck --full
 git --git-dir=production.git fsck --full
+git --git-dir=archive.git fsck --full
 git --git-dir=staging.git bundle create yumaniwa-town-staging.bundle --all
-git --git-dir=production.git bundle create yumaniwa-town.bundle --all
+git --git-dir=production.git bundle create yumaniwa-town-live.bundle --all
+git --git-dir=archive.git bundle create yumaniwa-town.bundle --all
 git --git-dir=staging.git bundle verify yumaniwa-town-staging.bundle
-git --git-dir=production.git bundle verify yumaniwa-town.bundle
+git --git-dir=production.git bundle verify yumaniwa-town-live.bundle
+git --git-dir=archive.git bundle verify yumaniwa-town.bundle
 ```
 
-保存物はbundle、SHA-256 checksum、復旧メモ（両SHA・Pages run・公開集合・既知の設定・復元結果）。GitHub外への**実際の保存成功**まで確認する。一時checkoutやDownload ZIPだけで全履歴保管と報告しない。現時点の両snapshotはLFS/submodule参照なし。将来導入する場合はbundleにLFS実体や別repositoryの内容が入らないため、別取得が必要。
+保存物はbundle、SHA-256 checksum、復旧メモ（各repositoryのSHA・Pages run・公開集合・既知の設定・復元結果）。GitHub外への**実際の保存成功**まで確認する。一時checkoutやDownload ZIPだけで全履歴保管と報告しない。各snapshotでLFS/submoduleの有無を確認する。使用時はbundleにLFS実体や別repositoryの内容が入らないため、別取得が必要。
 
 独立保存はGitHub外のファイル保管先を使う。作者がさらにiCloud Drive/PC/外部媒体にも置く場合は、完成した復旧ZIPを保存するだけでよい。認証token・秘密鍵・パスワード・recovery code、Gitの認証設定を復旧ZIPやrepositoryへ入れない。一般的なローカル秘密ファイル/キャッシュ/復旧コピーは`.gitignore`で除外するが、既存追跡ファイルや強制追加を保護する機能ではない。Push前の差分確認は残す。
 
 ### GitHubなしで復元する
 
-1. コピーのchecksumを確認し、空の隔離フォルダでbundleからcloneする。productionはメモに記録した**配信成功SHA**へcheckoutする。元repositoryや作者のローカル変更を上書きしない。
+1. コピーのchecksumを確認し、空の隔離フォルダでbundleからcloneする。新本番と旧版はそれぞれメモに記録した**配信成功SHA**へcheckoutする。元repositoryや作者のローカル変更を上書きしない。
 2. `fsck`、元と同じrefs/tree/追跡ファイルbytes、Lifecycle/LAB、Search generator `--check`とRelease Validatorを確認する。試験にはGitHub remoteを付けず、ブラウザーの既存保存データも使わない。
-3. production snapshotを静的HTTPで配信する。ローカル再現時は既存の`/yumaniwa-town/`パスを保つ。復元ファイルから配信したHTML/JS/画像/音声が同じbytesで届くか確認する。
+3. 新本番は `/`、旧版は `/yumaniwa-town/`、stagingは `/yumaniwa-town-staging/` で別々に再現する。各版の検査にはその版に含まれるツールを使う。復元ファイルから配信したHTML/JS/画像/音声が同じbytesで届くか確認する。
 4. 新しいGitホストへ移す場合は、作者が選んだ**空の新repository**へbranches/tagsだけを移す。GitHubの`refs/pull/*`や既存productionへ盲目的に`push --mirror`しない。PR運用・必要checks・Pages設定は別途再設定する。
 
 ```sh
-git clone --mirror yumaniwa-town.bundle restored-production.git
+git clone --mirror yumaniwa-town-live.bundle restored-production.git
 git clone restored-production.git restored-production
 git -C restored-production checkout --detach <メモの配信成功SHA>
 git -C restored-production remote remove origin
@@ -838,7 +843,7 @@ Engineの版付きURLは参照先の区別であり、同じファイルを変�
 
 | 誰が | 確認内容 | 頻度・範囲 |
 | --- | --- | --- |
-| Work | 両main/Pages SHA・Actions失敗、Productionとの差分を環境差/未公開作品/有効な本番修正に分ける | 月1回。差分ゼロを目標にせず、意図不明な共通差分だけ追う |
+| Work | 3 repositoryのmain/Pages SHA・Actions失敗、Productionとの差分を環境差/未公開作品/有効な本番修正に分ける | 月1回。差分ゼロを目標にせず、意図不明な共通差分だけ追う |
 | Work | 独立保存済みの日付、完全bundle/checksum、Lifecycle/LAB整合・公開集合/生成物 | 月1回または大きな公開後。復元試験は初回、方式変更、実際の復旧時に実施 |
 | Work | 新しいworkの未登録、欠損入口/参照、継続して失敗する検査、再び繰り返した実装 | 月1回。具体的な増加や摩擦がなければ変更不要 |
 | 作者 | 町を起動 → 代表ゲーム1〜2作を操作して戻る → LABで1研究室へ入る | 月1回、数分。音・傾き・Safari復帰・触感は必要な作品だけ。毎回全作品は不要 |
