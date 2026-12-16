@@ -81,7 +81,7 @@ try {
         YumaniwaMemory.recordWorkOpen('by-the-way');
         return [before,sample(plaza,108,210,'down'),sample(plaza,188,168,'right'),sample(plaza,306,156,'right'),
             sample(road,232,82,'right'),sample(street,98,128,'up'),sample(street,306,128,'up'),
-            sample(slope,216,118,'up'),sample(alley,282,254,'up'),sample(hall,299,327,'up'),
+            sample(slope,216,118,'up'),sample(alley,282,254,'up'),sample(hall,299,306,'down'),
             sample(road,312,192,'up'),sample(road,312,192,'down'),
             sample(road,312,190,'left'),sample(road,312,200,'right'),sample(road,232,82,'left')];
     });

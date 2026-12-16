@@ -1,0 +1,91 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "190a92595984b229b873ba3a12f3f29292c16ddc31d6d07f4515477204beda38",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "alley-shelf-clearance-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "灯串横丁の瓦と鉢植え、履歴連動の小型筐体の足元を修正",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "8275da72b6543b09ae4ac29a81836ff7b49338fa",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-depth-input.mjs",
+      "tests/test-town-reaction-overlap.mjs",
+      "tests/test-town-mini-cabinet.mjs",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-depth-input.mjs",
+      "tests/test-town-reaction-overlap.mjs",
+      "tests/test-town-mini-cabinet.mjs",
+      "TOWN-EXPERIENCE.md",
+      ".change-plans/alley-shelf-clearance-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Restore southern eaves and replace obsolete alley pot placements, align atlas, lighting and depth. Reserve space for the mini cabinet only when visible. Refresh asset URL and test coverage."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect day/night alley eaves and fence by cat. Check directional walking, tap routes, cabinet launch and no-history clearance."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が配置監査の3件を承認。積み箱の撤去と瓦の復元、鉢の柵際への移設、ゲーム機が見える時だけの衝突判定。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Use existing drawing, depth and collision layers and visible work history. Preserve work launch, input, memory and scene contracts."
+    ],
+    "alternativesRejected": [
+      "No changes to other districts or works and no hidden collision for an unseen game."
+    ],
+    "boundaryCases": [
+      "Day/night, lantern sweep, adjacent cat and trees, alley passage and shelf sides, interaction from all viable approaches, launch by tap or proximity, unplayed history."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Alley boxes overlap the eaves, pot touches a lantern cord and the shelf machine hides the traveller.",
+    "currentContract": "Baked floor plus generated art, foot clipping and walk routes; history unlocks the cabinet.",
+    "whyExistingIsInsufficient": "Static details and shelf clearance do not agree with visible objects.",
+    "design": "Restore unobstructed eaves, align pots with the fence, clear stale collision and synchronize cabinet footprint with visibility.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No new storage, URL scheme, controls or work changes.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
