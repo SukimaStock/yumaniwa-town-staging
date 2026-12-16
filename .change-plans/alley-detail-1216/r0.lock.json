@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "63c4c363ada23f8b627120406835743b3741127ff5e9bedb31f90c0438a9b33c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "alley-detail-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "灯串横丁の積み箱と提灯の描き込み",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "2198e2fe7a46e7f157ccb9a1311bdca9c3fb7500",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/alley-detail-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Detail the alley stacked boxes and large lanterns, refresh script revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check day and night at the alley corner."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が横丁の粗いドット絵を指摘。stagingで局所修正。"
+    ],
+    "hqDecisions": [
+      "Keep source artwork and input, editor, placement, work and memory contracts. No new UI or persistence."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Sway, night lighting, overlaps with tree and eaves."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Plain rectangles in alley screenshot.",
+    "currentContract": "Static scenery and animated hanging lights.",
+    "whyExistingIsInsufficient": "Unfinished wood surfaces and lighting detail.",
+    "design": "Keep coordinates and motion, detail wood grain, fittings, ribs and caps.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
