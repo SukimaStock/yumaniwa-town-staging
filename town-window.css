@@ -95,3 +95,11 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
     position:absolute;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);
     width:76px;height:28px;touch-action:none;pointer-events:auto;
 }
+#work-player:not(.tw-ready) #tw-menu {display:none}
+#town-window #tw-menu {
+    position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;
+    transform:translateX(-50%);z-index:4;background:#382615;padding:0 14px;border-radius:6px;
+}
+#town-window #tw-menu:not(:focus-visible) {
+    clip-path:inset(50%);pointer-events:none;
+}

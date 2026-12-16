@@ -15,6 +15,7 @@
     panel.id = 'town-window';
     panel.hidden = true;
     panel.innerHTML = `
+      <button id="tw-menu" type="button"></button>
       <div class="tw-sign tw-head">
         <div><span id="tw-place"></span><strong id="tw-title"></strong></div>
         <button id="tw-close" type="button">×</button>
@@ -268,21 +269,17 @@
             link:TownRoutes.links(id, document.documentElement.lang === 'en').share};
         layer.classList.add('tw-ready');
         fit();
-        // The canvas has no focusable target for a tap on the clock or month.
-        // Tab reveals the toolbar, and normal tab order continues from there.
         const v = visit;
         v.keys = new AbortController();
-        const reveal = event => {
-            if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey ||
-                visit !== v || v.show || dialog.open) return;
-            event.preventDefault();
+        // Leave Tab navigation, including modal focus handling, to the child.
+        const menu = get('tw-menu');
+        menu.textContent = lang('町のメニュー','Town menu');
+        menu.addEventListener('click', () => {
+            if (v.busy || dialog.open || layer.inert) return;
             v.until = performance.now()+REVEAL_MS;
             tick();
-            get(event.shiftKey ? 'tw-open' : 'tw-close').focus({preventScroll:true});
-        };
-        for (const doc of [document,frame.contentDocument]) {
-            doc.addEventListener('keydown',reveal,{capture:true,signal:v.keys.signal});
-        }
+            get('tw-close').focus({preventScroll:true});
+        }, {signal:v.keys.signal});
         const signal = v.keys.signal;
         installPull(v, signal);
         // Never move a pressed target out from under a finger.

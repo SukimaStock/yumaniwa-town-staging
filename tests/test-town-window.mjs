@@ -56,7 +56,7 @@ try {
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
         await frame.evaluate(el=>el.contentWindow.focus());
-        await page.keyboard.press('Tab');
+        await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
         await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
         for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[390,844]]){
             await page.setViewportSize({width,height});
@@ -100,7 +100,7 @@ try {
     await visit('steamclock');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await frame.evaluate(el=>el.contentWindow.focus());
-    await page.keyboard.press('Tab');
+    await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
     await page.waitForTimeout(4400);
     assert(await page.locator('#tw-close').isVisible());
