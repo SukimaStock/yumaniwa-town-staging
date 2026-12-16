@@ -205,11 +205,19 @@ async function checkNoTapThrough(page) {
         const singleWindow = async () => {
             assert.equal(await page.locator('#work-player-controls').isVisible(),false);
             assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
-            if (mode==='ready') {
-                await page.locator('#work-player.tw-ready').waitFor();
+            assert.equal(await page.locator('.tw-head,.tw-tools,#tw-pull').count(),0);
+            assert.equal(await page.locator('#work-player-frame').evaluate(el=>getComputedStyle(el).transform),'none');
+            const button=page.locator('#tw-close');
+            if(await page.locator('#work-player.tw-pending').count()){
+                await page.waitForTimeout(450);
+                assert.equal(await page.locator('.work-player-loading-card').evaluate(el=>getComputedStyle(el).borderImageSource),'none');
+            } else {
+                await button.waitFor({state:'hidden'});
                 await page.touchscreen.tap(Math.floor(page.viewportSize().width/2),4);
             }
-            assert.equal(await page.locator('#tw-close').isVisible(),true);
+            await button.waitFor();
+            assert.equal(await button.textContent(),await page.locator('html').getAttribute('lang')==='en'?'Back to town':'町へ戻る');
+            assert.equal(await button.evaluate(el=>el.offsetHeight),48);
         };
         if (mode !== 'ready') {
             await page.locator('#work-player-loading').waitFor();
@@ -219,6 +227,18 @@ async function checkNoTapThrough(page) {
         if (mode !== 'pending') {
             await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
             await singleWindow();
+        }
+        if(mode==='cached') {
+            // Binding a late adapter must not replace the shell, resize the
+            // work, dismiss an open sign, or restart the intro.
+            const before=await page.locator('#work-player-frame').boundingBox();
+            await page.evaluate(()=>{
+                document.getElementById('work-player-frame').contentWindow.townWindowAdapter={state:()=> 'play'};
+                TownWindow.attach('oden');
+            });
+            await page.locator('.tw-ready.tw-visible').waitFor();
+            assert.equal(await page.locator('.tw-preview').count(),0);
+            assert.deepEqual(await page.locator('#work-player-frame').boundingBox(),before);
         }
         await page.locator('#tw-close').tap();
         // A compatibility click is delivered after pointerup on some touch browsers.

@@ -1,0 +1,102 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "cd51b8a6ddfac2b08efd9ab774d69d53940b0ae4e2a5722559a413faa32e95a1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "single-town-rim-16",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Remove competing town player frames during loading, cached embeds and repeated activation",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "cd04015dd0e2899ae422903f50904b62e7940bd5",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "data/works.js",
+      "main.js"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "index.html",
+      "main.js",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-language.mjs",
+      ".change-plans/single-town-rim-16/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Keep only Lab 15 A for town works, no legacy header, zoom or secondary links toolbar, clean transition to reader",
+      "Test loading, cached and late adapters, re-entry, repeated edge and keyboard, language and revise asset keys"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check mobile frame in local Chromium with 13 works and verify pause and guarded close."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Only the adopted 町へ戻る sign and 8px town rim for works, including fallback and repeat edge taps"
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Permanent touch shield",
+      "Close on first swipe"
+    ],
+    "boundaryCases": [
+      "Pinch, sideways swipe, pause, storage, cached adapter, interrupted drag"
+    ],
+    "testPlan": [
+      "Desktop and mobile routes, timing, interruption, return, regression, scope, gates."
+    ],
+    "problem": "A second tap restores the obsolete brown toolbar. Delayed and old children display the brown × header and a shifted frame.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Prior tests explicitly required the old UI under fallback and sharing paths.",
+    "design": "Initialize one shell before navigation; adapter is optional for geometry and presentation. Keep guards, accessible edge trigger, game controls and reader. Remove the old toolbar, fallback and frame transforms.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
