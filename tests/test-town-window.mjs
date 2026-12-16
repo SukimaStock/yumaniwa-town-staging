@@ -11,7 +11,7 @@ const page=await ctx.newPage();
 await page.addInitScript(()=>{
     if(window!==top)return;
     new MutationObserver(()=>{
-        const visible=document.querySelector('#tw-pull.preview:not([hidden])');
+        const visible=document.querySelector('#work-player.tw-preview');
         if(visible)window.openedAt??=performance.now();
         else if(window.openedAt)window.openDuration??=performance.now()-window.openedAt;
     }).observe(document,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
@@ -27,8 +27,8 @@ const visit=async id=>{
 const child=page.frameLocator('#work-player-frame');
 const closed=()=>page.waitForFunction(()=>!window.isWorkPlayerOpen);
 const menu=async()=>{
-    await page.touchscreen.tap(195,19);
-    await page.locator('#tw-pull:not(.preview)').tap();
+    await page.touchscreen.tap(195,4);
+
     await page.locator('#tw-close').waitFor();
 };
 const frame=page.locator('#work-player-frame');
@@ -48,10 +48,24 @@ try {
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
         assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
-        await page.locator('#tw-pull').waitFor({state:'hidden'});
-        await page.touchscreen.tap(195,19);
-        await page.locator('#tw-pull:not(.preview)').waitFor();
-        assert(await page.locator('#tw-close').isHidden());
+        await page.locator('.tw-preview').waitFor({state:'detached'});
+        await page.waitForTimeout(380);
+        const before=await frame.boundingBox();
+        await menu();
+        await page.waitForTimeout(360);
+        assert.deepEqual(await frame.boundingBox(),before);
+        assert.equal(await page.locator('#tw-close').innerText(),'町へ戻る');
+        assert(await page.locator('.tw-tools').isHidden());
+        assert.equal(await page.locator('#tw-close').evaluate(e=>e.offsetWidth),108);
+        assert(await page.evaluate(async()=> (await document.fonts.load('16px TownMisaki','町へ戻る')).length>0));
+        for (const x of [12,382]){
+            await page.touchscreen.tap(195,420);
+            await page.locator('#tw-close').waitFor({state:'hidden'});
+            await page.touchscreen.tap(x,420);
+            await page.locator('#tw-close').waitFor();
+        }
+        await page.touchscreen.tap(195,420);
+        await page.locator('#tw-close').waitFor({state:'hidden'});
         const duration=await page.evaluate(()=>window.openDuration);
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
@@ -62,9 +76,9 @@ try {
             await page.setViewportSize({width,height});
             await page.waitForTimeout(340);
             assert(await page.locator('.tw-head').isVisible());
-            const f=await frame.boundingBox(), head=await page.locator('.tw-head').boundingBox(), foot=await page.locator('.tw-tools').boundingBox();
-            assert(f.y>=head.y+head.height-1 && f.y+f.height<=foot.y+1 && f.x>=0 && f.x+f.width<=width+1,id+' '+width);
-            assert(head.y>=0 && foot.y+foot.height<=height+1);
+            const f=await frame.boundingBox(),button=await page.locator('#tw-close').boundingBox();
+            assert(f.x>=0 && f.x+f.width<=width+1 && f.y>=0 && f.y+f.height<=height+1,id+' '+width);
+            assert(button.y>=0 && button.y+button.height<=height && button.height>=44);
             const ratio=await page.evaluate(()=>{const w=getWorkById(currentWorkId);return w.playerLayout==='phone'?w.playerWidth/w.playerHeight:null});
             if(ratio)assert(Math.abs(f.width-f.height*ratio)<2);
         }
@@ -73,6 +87,20 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    await page.setViewportSize({width:844,height:390});
+    await visit('dotweather');
+    await page.locator('.tw-preview').waitFor({state:'detached'});
+    const weather=await frame.boundingBox();
+    for (const [x,y] of [[300,43],[60,43],[340,24]]) {
+        await page.touchscreen.tap(weather.x+x*weather.width/360,weather.y+y*weather.height/640);
+        await page.waitForTimeout(500);
+        assert(await page.locator('#tw-close').isHidden());
+    }
+    assert.equal(await frame.evaluate(f=>f.contentWindow.townWindowAdapter.state()),'menu');
+    await page.touchscreen.tap(12,190);
+    await page.locator('#tw-close').tap();
+    await closed();
+    await page.setViewportSize({width:390,height:844});
     await visit('coffee-factory');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await page.waitForTimeout(350);
@@ -80,21 +108,18 @@ try {
     const pull=(type,y)=>touch.send('Input.dispatchTouchEvent',{
         type,touchPoints:y?[{x:195,y}]:[]
     });
-    await page.locator('#tw-pull').waitFor({state:'hidden'});
+    await page.locator('.tw-preview').waitFor({state:'detached'});
     await pull('touchStart',21);
     for(const y of [56,88,115,142])await pull('touchMove',y);
     await pull('touchEnd');
-    assert(await page.locator('#tw-pull').isHidden());
-    assert(await page.evaluate(()=>window.isWorkPlayerOpen));
-    await page.touchscreen.tap(195,19);
-    await page.locator('#tw-pull:not(.preview)').waitFor();
-    await pull('touchStart',21);
-    await pull('touchMove',64);
-    await pull('touchEnd');
-    assert(await page.evaluate(()=>window.isWorkPlayerOpen));
+    assert(await page.locator('#tw-close').isHidden());
+    await menu();
     await pull('touchStart',21);
     await pull('touchMove',145);
     await pull('touchEnd');
+    await page.waitForTimeout(380);
+    assert(await page.evaluate(()=>window.isWorkPlayerOpen));
+    await page.locator('#tw-close').tap();
     await closed();
     console.log('PASS touch exit before brewing');
     await visit('steamclock');
@@ -109,8 +134,10 @@ try {
     await visit('oden');
     await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
     await menu();
+    await page.touchscreen.tap(195,4);
     await page.locator('#tw-share').tap();
     assert.equal(await page.evaluate(()=>window.shared),'https://yumaniwa.town/w/oden/?open=1');
+    await page.touchscreen.tap(195,420);
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await child.locator('#startGame').tap();
     await page.locator('.tw-head').waitFor({state:'hidden'});
