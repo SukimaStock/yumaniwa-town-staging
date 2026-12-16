@@ -8294,6 +8294,7 @@ window.openWorkPlayer = function(work) {
     window.TownVisits?.opened();
     window.TownRoutes?.opened(work, isDirectWorkVisit);
     window.TownWindow?.detach();
+    window.TownWindow?.prepare(currentWorkId);
     visitWorkFrame(frame, source);
 
     playerLayer.classList.add("visible");

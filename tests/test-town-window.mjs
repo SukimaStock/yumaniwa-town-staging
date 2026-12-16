@@ -40,6 +40,9 @@ try {
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
         await page.locator('#tw-close').waitFor({state:'hidden'});
+        assert.equal(await page.locator('#work-player-controls').isVisible(),false);
+        assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
+        assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
         const duration=await page.evaluate(()=>window.openDuration);
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
