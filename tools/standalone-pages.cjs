@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const BASE='https://sukimastock.github.io/yumaniwa-town/';
+const {siteEnvironment}=require('./site-environment.cjs');
+const BASE=siteEnvironment('production').base+'/';
 function readStandalonePages(root){
  const file=path.join(root,'data/standalone-pages.json');if(!fs.existsSync(file))return [];
  const data=JSON.parse(fs.readFileSync(file,'utf8'));

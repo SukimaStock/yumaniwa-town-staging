@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const { validateSceneData } = require('../town-scene-validation.js');
 const { buildPage: buildSearchPage, buildSitemap: buildSearchSitemap } = require('./generate-work-search-pages.cjs');
 const {siteEnvironment}=require('./site-environment.cjs');
-const BASE = 'https://sukimastock.github.io/yumaniwa-town/';
+const BASE = siteEnvironment('production').base+'/';
 const { readRegistry, assertPublication, assertProductionSnapshot } = require('./work-lifecycle.cjs');
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const text = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&(?:nbsp|#160);/g, ' ').trim();
@@ -119,10 +119,12 @@ function imageInfo(b) {
 }
 // Exercise the existing inline redirect pattern, including load/timer callbacks.
 // Unexecutable/external scripts are unresolved, never silently treated as proven safe.
-function redirectProbe(page, search) {
+function redirectProbe(page, search, pageUrl = BASE+'w/test/') {
+    const address = new URL(pageUrl);
+    address.search = search;
     const redirects = [], callbacks = [];
-    const loc = { search, hash: '', pathname: '/w/test/', replace: u => redirects.push(String(u)), assign: u => redirects.push(String(u)) };
-    Object.defineProperty(loc, 'href', { get: () => BASE, set: u => redirects.push(String(u)) });
+    const loc = { search, hash: '', origin: address.origin, pathname: address.pathname, replace: u => redirects.push(String(u)), assign: u => redirects.push(String(u)) };
+    Object.defineProperty(loc, 'href', { get: () => address.href, set: u => redirects.push(String(u)) });
     const c = context({ setTimeout: fn => { callbacks.push(fn); return 1; }, setInterval: fn => { callbacks.push(fn); return 1; },
         clearTimeout() {}, clearInterval() {}, requestAnimationFrame: fn => { callbacks.push(fn); },
         addEventListener: (type, fn) => { if (['load','DOMContentLoaded'].includes(type)) callbacks.push(fn); },
@@ -276,15 +278,15 @@ function validate(options) {
         else for (const url of sitemap) {
             try {
                 const u = new URL(url);
-                const basePath = new URL(BASE).pathname;
+                const basePath = new URL(searchBase).pathname;
                 const rel = u.pathname.startsWith(basePath) ? u.pathname.slice(basePath.length) : '';
                 let m = rel.match(/^w\/([^/]+)\/?$/);
                 let locale = 'ja';
                 if (!m) { m = rel.match(/^en\/w\/([^/]+)\/?$/); locale = 'en'; }
                 if (m) {
-                    const expected = locale === 'ja' ? BASE + 'w/' + m[1] + '/' : BASE + 'en/w/' + m[1] + '/';
+                    const expected = locale === 'ja' ? searchBase + 'w/' + m[1] + '/' : searchBase + 'en/w/' + m[1] + '/';
                     check(published.includes(m[1]) && url === expected, m[1], 'sitemap.membership','sitemap work URL must be canonical and in explicit publication set: ' + url);
-                } else if (url !== BASE && !standalone.some(page=>page.url===url) && !(articles.length && url===BASE+'shinpo/') && !articles.some(article=>url===BASE+article.url.replace(/^\.?\//,''))) add('HQ_REQUIRED','*','sitemap.nonwork','non-work URL outside current root/w and en/w policy: ' + url);
+                } else if (url !== searchBase && !standalone.some(page=>page.url===url) && !(articles.length && url===searchBase+'shinpo/') && !articles.some(article=>url===searchBase+article.url.replace(/^\.?\//,''))) add('HQ_REQUIRED','*','sitemap.nonwork','non-work URL outside current root/w and en/w policy: ' + url);
             } catch { add('FAIL','*','sitemap.url','invalid URL: ' + url); }
         }
         if (published) check(fs.readFileSync(sm,'utf8') === buildSearchSitemap(published,standalone,articles,options.env),'*','sitemap.generated','sitemap.xml must exactly match Search/Share generator output for the explicit publication set');
@@ -350,9 +352,9 @@ function validate(options) {
         try {
             if (w.launch === 'embedded') {
                 check(typeof w.entry === 'string' && /^\.\/works\/[^?#]+/.test(w.entry),id,'launch.entry','embedded entry must be a local ./works/ path');
-                const f = local(root,w.entry || ''); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'launch.file','entry file exists: '+w.entry);
+                const f = local(root,w.entry || '',searchBase,options.env); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'launch.file','entry file exists: '+w.entry);
                 check(fs.existsSync(path.join(root,'works',id)),id,'launch.folder','works/'+id+'/ exists');
-                check(new URL(w.entry || '', BASE).pathname.startsWith(new URL('works/'+id+'/',BASE).pathname),id,'launch.identity','entry belongs to work ID folder');
+                check(new URL(w.entry || '', searchBase).pathname.startsWith(new URL('works/'+id+'/',searchBase).pathname),id,'launch.identity','entry belongs to work ID folder');
             } else if (w.launch === 'itch_embed') {
                 check(/^https:\/\/itch\.io\/embed-upload\/\d+(?:[/?#]|$)/.test(w.embedUrl || ''),id,'launch.embedUrl','expected itch.io/embed-upload/<number>');
                 check(/^https:\/\/[a-z0-9-]+\.itch\.io\/[^?#/]+(?:[/?#]|$)/i.test(w.url || ''),id,'launch.url','normal itch project URL required');
@@ -449,9 +451,9 @@ function validate(options) {
                 check(linksLocalized.includes(locale === 'ja' ? enCanonical : canonical),id,'search.localized-links',locale+' page requires static language-switch link');
 
                 try {
-                    const ordinary = redirectProbe(localized,'');
+                    const ordinary = redirectProbe(localized,'',localeCanonical);
                     check(!ordinary.length,id,'search.localized-redirect',locale+' ordinary visit must not redirect');
-                    const compatibility = redirectProbe(localized,'?open=1');
+                    const compatibility = redirectProbe(localized,'?open=1',localeCanonical);
                     check(compatibility.length === 1 && compatibility.every(value => {
                         const u = new URL(value,localeCanonical);
                         return u.origin + u.pathname === searchBase && u.searchParams.getAll('work').length === 1 && u.searchParams.get('work') === id;
@@ -483,8 +485,8 @@ function validate(options) {
             else check(robots.includes('noindex') || robots.includes('none'),id,'search.robots','staging requires noindex (correct environment policy)');
             check(!page.metas.some(a => (a['http-equiv'] || '').toLowerCase()==='refresh'),id,'search.meta-refresh','no automatic meta refresh');
             try {
-                const normal = redirectProbe(page,''); check(!normal.length,id,'search.redirect','ordinary visit must not redirect'+(normal.length?': '+normal.join(', '):''));
-                const compatibility = redirectProbe(page,'?open=1');
+                const normal = redirectProbe(page,'',canonical); check(!normal.length,id,'search.redirect','ordinary visit must not redirect'+(normal.length?': '+normal.join(', '):''));
+                const compatibility = redirectProbe(page,'?open=1',canonical);
                 if (compatibility.length) check(compatibility.every(value => { const u = new URL(value,canonical); return u.origin + u.pathname === searchBase && u.searchParams.getAll('work').length === 1 && u.searchParams.get('work') === id; }),id,'search.open-shortcut','open=1 shortcut must target this work in town shell');
             } catch(e) { add('HQ_REQUIRED',id,'search.script-review','redirect behavior UNVERIFIED: '+e.message); }
             if (/\bon\w+\s*=/i.test(page.markup)) add('HQ_REQUIRED',id,'search.inline-handler','inline HTML event handler needs redirect review');
@@ -514,17 +516,17 @@ function validate(options) {
             check(sitemap.includes(enCanonical),id,'sitemap.inclusion-en','English canonical URL must be in sitemap: '+enCanonical);
         }
         try {
-            const links = []; const c = context({ location:{search:'?work='+id}, document:{createElement:()=>({}),head:{appendChild:l=>links.push(l)}} });
+            const links = []; const c = context({ location:new URL('?work='+id,searchBase), document:{createElement:()=>({}),head:{appendChild:l=>links.push(l)}} });
             run(fs.readFileSync(path.join(root,'work-install-meta.js'),'utf8'),c,'work-install-meta.js');
             const manifestLinks = links.filter(l=>l.rel==='manifest');
-            check(manifestLinks.length===1 && new URL(manifestLinks[0].href,BASE).href === BASE+'w/'+id+'/manifest.webmanifest',id,'install.contract','existing install script must resolve this work manifest');
+            check(manifestLinks.length===1 && new URL(manifestLinks[0].href,searchBase).href === searchBase+'w/'+id+'/manifest.webmanifest',id,'install.contract','existing install script must resolve this work manifest');
             const mf = path.join(root,'w',id,'manifest.webmanifest'); const m = JSON.parse(fs.readFileSync(mf,'utf8'));
-            for (const key of ['id','start_url']) check(new URL(m[key] || '',BASE+'w/'+id+'/').href === BASE+'?work='+id,id,'manifest.'+key,key+' must resolve to town work URL');
-            check(new URL(m.scope || '',BASE+'w/'+id+'/').href === BASE,id,'manifest.scope','scope must resolve to town root');
+            for (const key of ['id','start_url']) check(new URL(m[key] || '',searchBase+'w/'+id+'/').href === searchBase+'?work='+id,id,'manifest.'+key,key+' must resolve to town work URL');
+            check(new URL(m.scope || '',searchBase+'w/'+id+'/').href === searchBase,id,'manifest.scope','scope must resolve to town root');
             const icons = links.filter(l=>l.rel==='apple-touch-icon');
             if (!icons.length) add('PASS',id,'install.iconless','existing install script applies iconless exception; no PWA requirement added');
-            for (const icon of [...icons.map(l=>({src:l.href,base:BASE})), ...(m.icons || []).map(l=>({...l,base:BASE+'w/'+id+'/'}))]) {
-                const f=local(root,icon.src,icon.base); check(new URL(icon.src,icon.base).pathname.startsWith(new URL('assets/works/'+id+'/',BASE).pathname),id,'install.icon-identity','icon must belong to this work'); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'install.icon','icon exists: '+icon.src);
+            for (const icon of [...icons.map(l=>({src:l.href,base:searchBase})), ...(m.icons || []).map(l=>({...l,base:searchBase+'w/'+id+'/'}))]) {
+                const f=local(root,icon.src,icon.base,options.env); check(new URL(icon.src,icon.base).pathname.startsWith(new URL('assets/works/'+id+'/',searchBase).pathname),id,'install.icon-identity','icon must belong to this work'); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'install.icon','icon exists: '+icon.src);
             }
             if (icons.length) check(Array.isArray(m.icons) && m.icons.length>0,id,'manifest.icons','non-iconless work requires manifest icons');
         } catch(e) { add('FAIL',id,'install.manifest',e.message); }
@@ -542,7 +544,7 @@ function validate(options) {
                     check(props.length>0,id,'scene.prop',sceneId+'/'+trigger.id+' needs linked enabled prop');
                     for (const prop of props) {
                         check(prop.tap !== false && prop.tap?.enabled !== false,id,'scene.tap',prop.id+' tap enabled');
-                        try { const f=local(root,objects[prop.objectId]?.src || ''); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'scene.object',prop.objectId+' image exists'); } catch(e) { add('FAIL',id,'scene.object',e.message); }
+                        try { const f=local(root,objects[prop.objectId]?.src || '',searchBase,options.env); check(fs.existsSync(f) && fs.statSync(f).isFile(),id,'scene.object',prop.objectId+' image exists'); } catch(e) { add('FAIL',id,'scene.object',e.message); }
                     }
                 }
             }
@@ -551,7 +553,7 @@ function validate(options) {
         }
         try {
             const emitted = [], links = [];
-            const c = context({ location:{pathname: options.env==='staging'?'/yumaniwa-town-staging/':'/yumaniwa-town/'},
+            const c = context({ location:new URL(searchBase),
                 getWorkById:x=>works.find(w=>w.id===x), document:{getElementById:()=>null,createElement:()=>({}),head:{appendChild:l=>links.push(l)}},
                 navigator:{}, plausible:(name,payload)=>emitted.push({name,payload}), console:{info:(_prefix,name)=>emitted.push({name})} });
             run(fs.readFileSync(path.join(root,'town-analytics.js'),'utf8'),c,'town-analytics.js');

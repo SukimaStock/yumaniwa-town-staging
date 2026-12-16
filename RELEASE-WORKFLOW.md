@@ -2,11 +2,19 @@
 
 湯間庭町では、staging と本番環境の差分が一方向に流れるよう、以下を基本ルールとする。
 
+## 公開先の照合
+
+通常の公開先は [SukimaStock/yumaniwa-town-live](https://github.com/SukimaStock/yumaniwa-town-live) の https://yumaniwa.town/ 。旧版 `SukimaStock/yumaniwa-town` は保存用。通常の公開、巻き戻し、自動転送の対象から外す。旧版の移転案内や記録の救済は別の変更として扱う。
+
+1. 作業前に候補の取得元とPRの宛先が新本番に一致することを確認する。stagingからの差分は承認された対象だけを選び、新本番固有のCNAME、計測、配信設定、運用文書を保つ。
+2. `tools/site-environment.cjs` の production はドメイン直下、staging は従来のサブパス。生成と検査で同じ公開集合を指定し、新本番側の生成器で日英紹介、新報、独立ページ、sitemapのURLとホーム画面の起動先を照合する。旧版の履歴資料や明示した資料室リンクは一括置換しない。
+3. 公開後は新本番の配信成功SHAと実URLを照合する。問題時は新本番の直前の正常版へ戻す。旧版の保存領域や配信設定は変更しない。
+
 ## 基本フロー
 
 1. 変更・新機能・作品追加は、まず `yumaniwa-town-staging` に反映する。
 2. staging で実機確認・表示確認・導線確認を行う。
-3. 検証成功だけで本番へ移さない。新規移行はcandidate状態と、それとは別のユーザーの明示的なproduction反映指示が揃ったときだけ、確認済みの差分を `yumaniwa-town`（本番）へ反映する。
+3. 検証成功だけで本番へ移さない。新規移行はcandidate状態と、それとは別のユーザーの明示的なproduction反映指示が揃ったときだけ、確認済みの差分を `yumaniwa-town-live`（新本番）へ反映する。
 4. 本番反映後、staging と本番の意図した差分だけが残っていることを確認する。
 
 原則として、**staging → 本番** の順序を崩さない。
