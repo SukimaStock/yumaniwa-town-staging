@@ -138,8 +138,8 @@ test('backnumbers expose every registered local article once, in publication ord
  assert.equal(tool.articleCatalog({env:'production',publishedArticles:all.map(a=>a.id)}).length,all.length);
  const html=tool.render(a,m,'production');
  assert(html.includes('content="index,follow,max-image-preview:large"'));
- assert(html.includes('href="https://sukimastock.github.io/yumaniwa-town/shinpo/orbit-remaking/"'));
- assert(html.includes('content="https://sukimastock.github.io/yumaniwa-town/assets/shinpo/orbit-remaking/cover.png"'));
+ assert(html.includes('href="https://yumaniwa.town/shinpo/orbit-remaking/"'));
+ assert(html.includes('content="https://yumaniwa.town/assets/shinpo/orbit-remaking/cover.png"'));
  assert(!html.includes('yumaniwa-town-staging'));
  const expected=tool.outputs({env:'production','published-articles':id});
  assert.deepEqual([...expected.keys()].sort(),['shinpo/index.html','shinpo/orbit-remaking/index.html']);

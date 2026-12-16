@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const { validateSceneData } = require('../town-scene-validation.js');
 const { buildPage: buildSearchPage, buildSitemap: buildSearchSitemap } = require('./generate-work-search-pages.cjs');
 const {siteEnvironment}=require('./site-environment.cjs');
-const BASE = 'https://sukimastock.github.io/yumaniwa-town/';
+const BASE = siteEnvironment('production').base+'/';
 const { readRegistry, assertPublication, assertProductionSnapshot } = require('./work-lifecycle.cjs');
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const text = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&(?:nbsp|#160);/g, ' ').trim();
@@ -551,7 +551,7 @@ function validate(options) {
         }
         try {
             const emitted = [], links = [];
-            const c = context({ location:{pathname: options.env==='staging'?'/yumaniwa-town-staging/':'/yumaniwa-town/'},
+            const c = context({ location:new URL(searchBase),
                 getWorkById:x=>works.find(w=>w.id===x), document:{getElementById:()=>null,createElement:()=>({}),head:{appendChild:l=>links.push(l)}},
                 navigator:{}, plausible:(name,payload)=>emitted.push({name,payload}), console:{info:(_prefix,name)=>emitted.push({name})} });
             run(fs.readFileSync(path.join(root,'town-analytics.js'),'utf8'),c,'town-analytics.js');
