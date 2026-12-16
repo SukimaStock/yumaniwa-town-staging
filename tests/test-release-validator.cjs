@@ -283,6 +283,22 @@ test('staging metadata cannot point at production and staging sitemap must stay 
     put(c.root,'sitemap.xml',buildSitemap([c.id]));
     has(validate({...c.options,env:'staging'}),'FAIL','sitemap.environment');
 });
+test('root-relative install URLs work only on the live root, never on staging',t=>{
+    const c=candidate(t);
+    mutate(c,'w/dotweather/manifest.webmanifest',s=>{
+        const m=JSON.parse(s);
+        m.id=m.start_url='/?work=dotweather';
+        m.scope='/';
+        m.icons[0].src='/assets/works/dotweather/icon.png';
+        return JSON.stringify(m);
+    });
+    mutate(c,'work-install-meta.js',s=>s.replace('./w/', '/w/'));
+    clean(validate(c.options));
+    regenerateSearch(c,'staging');
+    const r=validate({...c.options,env:'staging'});
+    for(const key of ['install.contract','manifest.id','manifest.start_url','manifest.scope','install.manifest']) has(r,'FAIL',key);
+});
+
 test('production rejects archive metadata and the old mount path',t=>{
     const c=candidate(t);
     clean(validate(c.options));
