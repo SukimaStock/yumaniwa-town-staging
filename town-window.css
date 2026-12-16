@@ -128,3 +128,16 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
 #work-player[data-window="ambertime"].tw-ready #tw-edge i:last-child{
     width:min(24px,calc(var(--tw-left) - env(safe-area-inset-left) + var(--tw-w)*.03))
 }
+/* Phone works can occupy the entire height in landscape. Keep their
+   top-row controls exposed, including the weather city picker. */
+[data-window=dotweather].tw-ready:not(.tw-visible) #tw-edge i:first-child,
+[data-window=oden].tw-ready:not(.tw-visible) #tw-edge i:first-child,
+[data-window=ambertime].tw-ready:not(.tw-visible) #tw-edge i:first-child,
+.tw-ready.tw-compact:not(.tw-visible) #tw-edge i:first-child {
+    height:clamp(6px,calc(var(--tw-top) - env(safe-area-inset-top) + 6px),52px);
+}
+/* Keep touch-target expansion away from the canvas arrows and corner buttons. */
+.tw-ready.tw-compact:not(.tw-visible) #tw-edge i:first-child,
+[data-window=dotweather].tw-ready:not(.tw-visible) #tw-edge i:first-child {
+    max-width:calc(var(--tw-w)*.46);
+}

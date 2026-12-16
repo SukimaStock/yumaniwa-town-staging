@@ -27,7 +27,7 @@ const visit=async id=>{
 const child=page.frameLocator('#work-player-frame');
 const closed=()=>page.waitForFunction(()=>!window.isWorkPlayerOpen);
 const menu=async()=>{
-    await page.touchscreen.tap(195,19);
+    await page.touchscreen.tap(195,4);
 
     await page.locator('#tw-close').waitFor();
 };
@@ -87,6 +87,20 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    await page.setViewportSize({width:844,height:390});
+    await visit('dotweather');
+    await page.locator('.tw-preview').waitFor({state:'detached'});
+    const weather=await frame.boundingBox();
+    for (const [x,y] of [[300,43],[60,43],[340,24]]) {
+        await page.touchscreen.tap(weather.x+x*weather.width/360,weather.y+y*weather.height/640);
+        await page.waitForTimeout(500);
+        assert(await page.locator('#tw-close').isHidden());
+    }
+    assert.equal(await frame.evaluate(f=>f.contentWindow.townWindowAdapter.state()),'menu');
+    await page.touchscreen.tap(12,190);
+    await page.locator('#tw-close').tap();
+    await closed();
+    await page.setViewportSize({width:390,height:844});
     await visit('coffee-factory');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await page.waitForTimeout(350);
@@ -120,7 +134,7 @@ try {
     await visit('oden');
     await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
     await menu();
-    await page.touchscreen.tap(195,19);
+    await page.touchscreen.tap(195,4);
     await page.locator('#tw-share').tap();
     assert.equal(await page.evaluate(()=>window.shared),'https://yumaniwa.town/w/oden/?open=1');
     await page.touchscreen.tap(195,420);

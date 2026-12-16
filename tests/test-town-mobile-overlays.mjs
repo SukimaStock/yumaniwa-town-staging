@@ -207,7 +207,7 @@ async function checkNoTapThrough(page) {
             assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
             if (mode==='ready') {
                 await page.locator('#work-player.tw-ready').waitFor();
-                await page.touchscreen.tap(Math.floor(page.viewportSize().width/2),19);
+                await page.touchscreen.tap(Math.floor(page.viewportSize().width/2),4);
             }
             assert.equal(await page.locator('#tw-close').isVisible(),true);
         };

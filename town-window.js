@@ -86,6 +86,7 @@
         const height = Math.max(1, h-y-parseFloat(cs.paddingBottom));
         const ratio = Number(layer.dataset.playerWidth) / Number(layer.dataset.playerHeight);
         const fw = Math.floor(ratio ? Math.min(width,height*ratio) : width);
+        layer.classList.toggle('tw-compact', fw < 340);
         const fh = Math.floor(ratio ? fw/ratio : height);
         const t = top.offsetTop + top.offsetHeight + 14;
         // Cached children only have the close header. Use the space below it.
@@ -121,7 +122,7 @@
     }
     function detach() {
         panel.hidden = true;
-        layer.classList.remove('tw-ready');
+        layer.classList.remove('tw-ready','tw-compact');
         delete layer.dataset.window;
         if (!visit) return;
         visit.keys.abort();
