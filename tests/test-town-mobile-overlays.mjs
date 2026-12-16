@@ -192,25 +192,35 @@ async function checkNoTapThrough(page) {
         });
         const cardBox = await card.boundingBox();
         assert.ok(cardBox.y < 28 && cardBox.y + cardBox.height > 28, 'a shelf button must be behind Return');
-        // Simulate an old cached child without the town adapter for the knob case.
-        if (legacy) await page.route('**/works/oden/index.html*', route =>
-            route.fulfill({contentType:'text/html',body:'<title>ODEN</title><main>ODEN</main>'}));
+        // Simulate an old cached child without the town adapter and delay its response.
+        let release;
+        const response = new Promise(resolve => { release = resolve; });
+        if (legacy) await page.route('**/works/oden/index.html*', async route => {
+            await response;
+            await route.fulfill({contentType:'text/html',body:'<title>ODEN</title><main>ODEN</main>'});
+        });
         await card.tap();
         await page.locator('#work-player.visible').waitFor();
-        await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
+        const singleWindow = async () => {
+            assert.equal(await page.locator('#work-player-controls').isVisible(),false);
+            assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
+            assert.equal(await page.locator('#tw-close').isVisible(),true);
+        };
         if (legacy) {
-            await page.locator('#work-player-peek-tab').tap();
-            await page.locator('#btn-close-work').tap();
-        } else {
-            await page.locator('#tw-close').tap();
+            await page.locator('#work-player-loading').waitFor();
+            await singleWindow();
+            release();
         }
+        await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
+        await singleWindow();
+        await page.locator('#tw-close').tap();
         // A compatibility click is delivered after pointerup on some touch browsers.
         await page.locator('#work-player.visible').waitFor({state:'hidden'});
         await page.waitForTimeout(400);
         assert.equal(await page.locator('#work-player.visible').count(), 0, 'one return tap must not reopen a work');
         assert.equal(await page.evaluate(() => currentDestinationId), 'tomogushi_game_board');
     }
-    console.log('PASS shelf return via town window and legacy knob');
+    console.log('PASS shelf return with one window during load and cached fallback');
 }
 
 try {

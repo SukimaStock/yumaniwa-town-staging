@@ -40,6 +40,9 @@ try {
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
         await page.locator('#tw-close').waitFor({state:'hidden'});
+        assert.equal(await page.locator('#work-player-controls').isVisible(),false);
+        assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
+        assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
         const duration=await page.evaluate(()=>window.openDuration);
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
@@ -108,7 +111,7 @@ try {
         await route.continue();
     });
     await page.evaluate(()=>launchWork(getWorkById('ambertime')));
-    await page.locator('#tw-close').waitFor();
+    await page.locator('#work-player.tw-ready[data-window=ambertime] #tw-close').waitFor();
     await frame.evaluate(el=>{
         const a=el.contentWindow.townWindowAdapter;
         a.beforeClose=()=>new Promise(resolve=>{window.completeCheck=resolve});
