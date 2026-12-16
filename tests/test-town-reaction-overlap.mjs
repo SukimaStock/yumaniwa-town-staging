@@ -31,10 +31,10 @@ try {
         };
         snackArt.watch=function(...args){
             const drawn=watch(...args);
-            if(drawn)pose.action=args[1];
+            if(drawn){pose.action=args[1];pose.face=args[3]}
             return drawn;
         };
-        window.paintActor=function(d,station,rest,fish,moment){
+        window.paintActor=function(d,station,rest,moment){
             pose={seated:!!rest?.seated,kind:moment?.kind};
             return original(...arguments);
         };
@@ -45,32 +45,67 @@ try {
             stop.reset();
             stop.step(now+=50);
             const row={id:getNearbyTrigger()?.id};
-            for(let i=1;i<=80;i++){
+            for(let i=1;i<=106;i++){
                 stop.step(now+=100);
-                if(![1,40,61,80].includes(i))continue;
+                if(![1,16,22,40,61,80,85,95,106].includes(i))continue;
                 pose=null;
-                art.picture(scene,player,720,now);
+                const img=art.picture(scene,player,720,now);
+                if(scene===alley && [61,85,95].includes(i)){
+                    // Follow the three-pixel head lift. The cat keeps its sleeping eyes.
+                    const y=i===61?245:242;
+                    row['eyes'+i]=Array.from(img.getContext('2d').getImageData(302,y,9,4).data);
+                }
+                if(stop.greeting?.known && (i===16||i===22)){
+                    const face=document.createElement('canvas').getContext('2d');
+                    face.imageSmoothingEnabled=false;
+                    face.drawImage(spirit,0,0,37,37);
+                    townPauses.greet(face,0,0,37,37);
+                    row['face'+i]=Array.from(face.getImageData(12,12,13,5).data);
+                    row['dip'+i]=townPauses.spiritDip();
+                }
                 row[i]={...pose,flock:stop.age('flock'),cat:stop.age('cat'),hello:!!stop.greeting,
                     preview:document.getElementById('interaction-hint').classList.contains('peek'),
                     notice:!document.getElementById('field-note').hidden};
             }
+            if(scene===road){
+                if(player.dir!==dir||player.x!==x-8||player.y!==y-16)throw Error('watch moved player');
+                player.isMoving=true;
+                stop.step(now+=100);
+                if(stop.age('scenery'))throw Error('walk did not interrupt');
+            }
             return row;
         }
+        YumaniwaMemory.recordNpcMeet('ghost');
         const before=sample(road,232,82,'right');
         YumaniwaMemory.recordWorkOpen('orbit');
         YumaniwaMemory.recordWorkOpen('by-the-way');
         return [before,sample(plaza,108,210,'down'),sample(plaza,188,168,'right'),sample(plaza,306,156,'right'),
             sample(road,232,82,'right'),sample(street,98,128,'up'),sample(street,306,128,'up'),
-            sample(slope,216,118,'up'),sample(alley,282,254,'up'),sample(hall,299,327,'up')];
+            sample(slope,216,118,'up'),sample(alley,282,254,'up'),sample(hall,299,327,'up'),
+            sample(road,312,192,'up'),sample(road,312,192,'down'),
+            sample(road,312,190,'left'),sample(road,312,200,'right'),sample(road,232,82,'left')];
     });
-    const [bank,sign,map,bench,globe,desk,still,slope,cart,hall]=results;
-    assert.deepEqual(results.map(r=>r.id),[undefined,'town_update_history_sign','tourist_map',
+    const [bank,sign,map,bench,globe,desk,still,slope,cart,hall,north,south,left,right,away]=results;
+    assert.deepEqual(results.slice(0,10).map(r=>r.id),[undefined,'town_update_history_sign','tourist_map',
         'station_ghost_npc_trigger','mini_orbit','yumado_desk','yumado_still','onsen_notice',
         'alley_oden_work','mini_by-the-way']);
     for(const r of [sign,globe,desk,still,cart,hall])assert(r[40].preview,r.id);
     assert(sign[40].flock>3 && map[40].flock>3);
     assert(bench[40].hello && !bench[40].seated && bench[61].seated);
-    assert.equal(bank[40].action,'fish');
+    assert.equal(bench.dip16,0);
+    assert.equal(bench.dip22,2);
+    assert.deepEqual(bench.face16,bench.face22);
+    assert.deepEqual(cart.eyes61,cart.eyes85);
+    assert.deepEqual(cart.eyes85,cart.eyes95);
+    for(const [r,dir] of [[bank,'right'],[north,'up'],[south,'down'],[left,'up'],[right,'down']]){
+        assert.equal(r[22].action,undefined);
+        for(const i of [40,61]){
+            assert.equal(r[i].action,'fish');
+            assert.equal(r[i].face,dir);
+        }
+        assert.equal(r[80].action,undefined);
+    }
+    assert.equal(away[40].action,undefined);
     assert.equal(globe[40].action,'fish');
     for(const r of [desk,still])assert.equal(r[40].kind,'flower');
     assert(slope[40].notice && slope[40].kind==='mist');
