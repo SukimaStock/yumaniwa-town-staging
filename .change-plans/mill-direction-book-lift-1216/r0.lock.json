@@ -1,0 +1,87 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b941bf972b651fe547c554915f587fc66c4a1927732178dcbf50cf5d84a4b708",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "mill-direction-book-lift-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "ミルを逆回転にし、冊子は変更前の動きを採用",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "521dc0d809df12396d4fb547028c16ab32b3b431",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-moving-parts.mjs",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-moving-parts.mjs",
+      "TOWN-EXPERIENCE.md",
+      ".change-plans/mill-direction-book-lift-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Reverse grinder rotation, restore original shelf animation, update tests, docs and script revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify direction, original lift, other exhibit regressions."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "CoffeeFactoryの回転を逆に、冊子は修正前を採用。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Keep source artwork and input, editor, placement, work and memory contracts. No new UI or persistence."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Retap, auto rest, original 7px travel, reduced motion"
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Owner review of PR 1144",
+    "currentContract": "District sprites and effects in town-pixel.js",
+    "whyExistingIsInsufficient": "Direction and book travel need author adjustments.",
+    "design": "Invert angular phase and restore the exact pre-1144 shelf rendering.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
