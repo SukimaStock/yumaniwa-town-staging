@@ -2214,34 +2214,6 @@ function changeSceneWithTownFade(sceneId, spawnKey) {
 }
 
 
-function getWorkOpeningLabel(work) {
-    if (!work) return "作品を準備しています…";
-
-    if (work.id === "midnight-cola") {
-        return "仕込み場を開けています…";
-    }
-
-    if (work.id === "yakitori-wars") {
-        return "炭火を起こしています…";
-    }
-
-    if (work.id === "rainy-window") {
-        return "窓辺を準備しています…";
-    }
-
-    if (work.kind === "game") {
-        return "店先を開けています…";
-    }
-
-    if (work.kind === "work") {
-        return "筐体を起動しています…";
-    }
-
-    return "作品を準備しています…";
-}
-
-
-
 function appendStationGuideMapLabels(layer) {
     if (!layer) return;
 
@@ -2824,7 +2796,8 @@ function setWorkPlayerLayout(work, playerLayer) {
     if (!playerLayer) return;
 
     var layout = getWorkPlayerLayout(work);
-    if (window.TownWindow && window.TownRoutes?.lookup(work?.id) && TownRoutes.destination(work.id)) {
+    // The street's tourist office is embedded locally, but is not a published work route.
+    if (window.TownWindow && work?.id && work.entry && work.launch !== "itch_embed") {
         // Select one owner before the first layout pass. Phone dimensions
         // still describe the work, but must never start the old peek bar.
         playerLayer.dataset.playerLayout = "window";
@@ -8142,19 +8115,20 @@ window.openNoteReader = function(article) {
     updateControlVisibility();
 };
 
-function setWorkPlayerLoading(isLoading, label) {
+function setWorkPlayerLoading(isLoading, label = "読み込み中…") {
     var playerLayer = document.getElementById("work-player");
     var loading = document.getElementById("work-player-loading");
     var loadingLabel = document.getElementById("work-player-loading-label");
 
     if (playerLayer) {
         playerLayer.classList.toggle("is-loading", !!isLoading);
-        playerLayer.classList.toggle("tw-pending", !!isLoading && !!window.TownRoutes?.destination(currentWorkId));
+        playerLayer.classList.toggle("tw-pending", !!isLoading && playerLayer.hasAttribute("data-window"));
+        document.getElementById("work-player-frame")?.setAttribute("aria-busy", String(!!isLoading));
     }
 
     if (!loading) return;
 
-    if (loadingLabel && label) {
+    if (isLoading && loadingLabel && label) {
         loadingLabel.innerText = label;
         window.TownLanguage?.render(loadingLabel);
     }
@@ -8298,12 +8272,12 @@ window.openWorkPlayer = function(work) {
         );
     }
 
-    setWorkPlayerLoading(true, getWorkOpeningLabel(work));
     window.TownLanguage?.render(playerLayer);
     window.TownVisits?.opened();
     window.TownRoutes?.opened(work, isDirectWorkVisit);
     window.TownWindow?.detach();
-    window.TownWindow?.prepare(currentWorkId);
+    if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId);
+    setWorkPlayerLoading(true);
     visitWorkFrame(frame, source);
 
     playerLayer.classList.add("visible");

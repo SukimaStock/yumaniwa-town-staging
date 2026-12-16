@@ -209,7 +209,14 @@ async function checkNoTapThrough(page) {
             assert.equal(await page.locator('#work-player-frame').evaluate(el=>getComputedStyle(el).transform),'none');
             const button=page.locator('#tw-close');
             if(await page.locator('#work-player.tw-pending').count()){
-                await page.waitForTimeout(450);
+                const status=page.locator('#work-player-loading [role="status"]');
+                const english=await page.locator('html').getAttribute('lang')==='en';
+                assert.equal((await status.textContent()).trim(),english?'Loading…':'読み込み中…');
+                assert.equal(await page.locator('#work-player-frame').getAttribute('aria-busy'),'true');
+                assert.equal(await page.locator('#work-player-loading-label').evaluate(el=>getComputedStyle(el).clipPath),'inset(50%)');
+                for(const selector of ['#work-player-content','#work-player-loading']){
+                    assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+                }
                 assert.equal(await page.locator('.work-player-loading-card').evaluate(el=>getComputedStyle(el).borderImageSource),'none');
             } else {
                 await button.waitFor({state:'hidden'});

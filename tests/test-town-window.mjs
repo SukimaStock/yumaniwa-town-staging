@@ -191,6 +191,42 @@ try {
     await frame.evaluate(el=>{el.contentWindow.townWindowAdapter.beforeClose=async()=>true});
     await page.locator('#tw-close').tap();
     await closed();
+    // The tourist office is a street facility, so the WORKS loop cannot cover it.
+    await page.goto(new URL('?place=yumado_street_map&lang=ja',base).href,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && currentScene==='yumado_street_map');
+    await page.locator('#town-loading-layer.visible').waitFor({state:'detached'});
+    if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
+    await page.waitForFunction(()=>canControlTownPlayer());
+    const door=await page.evaluate(()=>{
+        const cam=getCamera(),r=document.getElementById('game-canvas').getBoundingClientRect();
+        return {x:(104-cam.cameraX)*r.width/cam.viewW,y:(101-cam.cameraY)*r.height/cam.viewH};
+    });
+    await page.locator('#game-canvas').tap({position:door});
+    await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].visible').waitFor();
+    const position=()=>page.evaluate(()=>[currentScene,player.x,player.y,player.dir,getNearbyTrigger()?.id]);
+    const origin=await position();
+    assert.equal(origin.at(-1),'yumado_desk');
+    await page.waitForFunction(()=>window.displayedWork==='yumaniwa-tourist-desk' && window.openDuration>0);
+    assert.equal(await child.locator('#visitor-exit').count(),0);
+    assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
+    await singleRim();
+    const room=await frame.boundingBox();
+    await page.touchscreen.tap(12,420);
+    await page.locator('#tw-close').waitFor();
+    await singleRim();
+    assert.deepEqual(await frame.boundingBox(),room);
+    await page.touchscreen.tap(195,470);
+    await page.locator('#tw-close').waitFor({state:'hidden'});
+    await menu();
+    await page.locator('#tw-close').tap();
+    await closed();
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await position(),origin);
+    assert.equal(await page.locator('#interaction-hint.peek').count(),0);
+    assert.equal(await page.locator('#work-player[data-window]').count(),0);
+    await page.goto(new URL('works/yumaniwa-tourist-desk/index.html',base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('#visitor-exit:visible').waitFor();
+    console.log('PASS tourist office street visit, return and standalone exit');
     assert.deepEqual(errors,[]);
     console.log('PASS single rim, resume, close confirmation, history reversal and save gate');
 } finally {await browser.close()}

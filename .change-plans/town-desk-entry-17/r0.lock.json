@@ -1,0 +1,106 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "61cfd7dd3f2eb14bfb3ce66eb9c5f526be860cd0728c9ff9dab40346565f1345",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-desk-entry-17",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Use the adopted town rim for the tourist desk and remove redundant opening captions for embedded works",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5c4679c7565b09cff992c2f821b78348e589835e",
+    "canonicalSources": [
+      "town-window.js",
+      "main.js",
+      "town-pixel.js",
+      "works/yumaniwa-tourist-desk/index.html"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-window.js",
+      "town-window.css",
+      "town-english.js",
+      "work-ready.js",
+      "town-pixel.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/town-desk-entry-17/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Share shell eligibility for existing work routes and the tourist desk, restore its street entrance and prevent a town inside the desk",
+      "Remove transitional shop messages and backgrounds, keep a localized accessible status and a delayed way back",
+      "Cover street entry, slow load, office return and existing works with tests. Update changed asset references."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Test a delayed visit from Yumado Street in Japanese and English, room, standalone, and mobile works."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Organize the remaining opening messages and the overlooked tourist office. Keep the adopted minimalist 町へ戻る and town rim."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Treating the desk as a published work",
+      "Extra header or visible shop sign while loading"
+    ],
+    "boundaryCases": [
+      "Standalone desk, iframe exit, poster and map, delayed or failed loads, English localization, pause, save checks and repeated entry"
+    ],
+    "testPlan": [
+      "All open works and dedicated street door, mobile and desktop, single navigation surface, guarded close, slow load, language, scope and impact."
+    ],
+    "problem": "The tourist desk uses a separate town entrance, still falls through to the old header and can load another town inside the iframe. Per-work opening captions compete with the new rim.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "The desk is a facility outside the 13-work registry, which the prior eligibility and tests used.",
+    "design": "Select one shell for works and the desk. Use the same tap targets, accessible status, and exit. Suppress the extra door in the embedded room only. Keep the reader separate. No additional permanent UI or explanatory cards.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}

@@ -36,7 +36,7 @@
         let x = 0, y = 0;
         const door = window.isTownScene?.(window.currentScene) && window.getNearbyTrigger?.();
         const area = door?.area;
-        if (area && (door.workId === visit.id || (visit.id === 'ambertime' && door.id === 'yumado_still'))) {
+        if (area && (door.windowId || door.workId) === visit.id) {
             const cam = window.getCamera(), map = get('game-canvas').getBoundingClientRect();
             const box = layer.getBoundingClientRect();
             const px = ((area.x + area.w / 2) * TILE_SIZE - cam.cameraX) / cam.viewW;
@@ -121,7 +121,7 @@
         frame.inert = false;
     }
     function prepare(id) {
-        if (!window.TownRoutes?.lookup(id) || !TownRoutes.destination(id)) return;
+        if (!id) return;
         if (visit) detach();
         const v = visit = {id, keys:new AbortController(), href:location.href, history:history.state};
         layer.dataset.window = id;

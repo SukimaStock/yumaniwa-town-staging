@@ -16,8 +16,6 @@
     var playerLayer = document.getElementById("work-player");
     var controls = document.getElementById("work-player-controls");
     var frame = document.getElementById("work-player-frame");
-    var loading = document.getElementById("work-player-loading");
-    var loadingLabel = document.getElementById("work-player-loading-label");
     var sourceButton = document.getElementById("btn-open-frame-source");
 
     if (!playerLayer || !controls || !frame) return;
@@ -118,19 +116,6 @@
         }
     }
 
-    function showTownLoading(label) {
-        if (!loading) return;
-
-        if (label && loadingLabel) {
-            loadingLabel.textContent = label;
-            window.TownLanguage?.render(loadingLabel);
-        }
-
-        playerLayer.classList.add("is-loading");
-        loading.classList.add("visible");
-        loading.setAttribute("aria-hidden", "false");
-    }
-
     function scheduleButtonEnable() {
         clearEnableTimer();
 
@@ -177,7 +162,8 @@
         retryButton.setAttribute("aria-label", "ゲームを再読み込みしています");
         window.TownLanguage?.render(retryButton);
 
-        showTownLoading("仕込み場を開けています…");
+        // A retry must still work when the host has no loading overlay.
+        window.setWorkPlayerLoading?.(true);
         frame.src = "about:blank";
 
         window.setTimeout(function () {
