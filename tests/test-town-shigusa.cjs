@@ -145,6 +145,47 @@ stand(312,160);
 wait(3000);
 assert(!stop.hand && !stop.greeting);
 
+// A work appearing at an existing stop must not restart the scenery.
+motion.matches=false;
+ctx.currentScene='recreation_road_map';
+stand(232,82);
+wait(2600);
+const token=stop.token;
+target={id:'mini_orbit',workId:'orbit'};
+wait(1600);
+assert.equal(stop.token,token);
+assert(stop.age('scenery')>4 && stop.age('preview')<2);
+motion.matches=true;
+wait(1800);
+assert(!stop.age('scenery') && stop.age('preview')>1.5);
+motion.matches=false;
+ctx.currentScene='tomogushi_alley_map';
+stand(282,254,'up');
+target={id:'alley_oden_work',workId:'oden',area:{x:16,w:3}};
+stop.returnFromWork('oden');
+wait(4100);
+assert(stop.taste.fromHand && stop.age('cat')>4);
+ctx.dpad.up=true;
+wait(100);
+assert(!stop.taste && !stop.age('cat') && !stop.age('preview'));
+assert.equal(stop.hand.id,'oden');
+ctx.dpad.up=false;
+stand(282,254,'up');
+wait(4000);
+assert(stop.taste && !stop.age('cat'),'cat cooldown is independent of tasting');
+
+ctx.currentScene='station_plaza';
+target={id:'station_ghost_npc_trigger'};
+stand(306,156);
+wait(3100);
+assert(stop.greeting && stop.age('bench')<1);
+wait(3000);
+stop.markSeated();
+wait(300);
+assert(stop.hand,'greeting time must not consume a serving');
+wait(2300);
+assert(!stop.hand);
+
 const map = {};
 map.window=map;
 vm.runInNewContext(read('data/station-plaza.js'),map);
