@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1ea25a94aaa7d750d398344ddbff44fb4e972d8f83311dc12ea411f113b1de85",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "slope-cedar-sign-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯けむり坂の通行止めに比較Lab A案の朱丸の木札を採用",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5b1e2451926e2613c07da00cf45a50eb8b67c421",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-slope-sign.mjs"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-slope-sign.mjs",
+      ".change-plans/slope-cedar-sign-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Use the chosen cedar sign art for the slope barrier, touch mask and hanging motion. Retain placement, light, tap notice and approach.",
+      "Revise script cache key and test the new barrier in Chromium."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Day, evening and night parity with Lab, visible edges and tap reaction, motion preference, adjacent sign notice, mobile and desktop regressions."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "通行止めはAを採用。子猫は別の比較用試作。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Keep the existing 64px slot, ground, notice and movement constraints. No UI or saved data change."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Both posts, red disc, tap motion, adjacent ground, preview, movement and reduced motion."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Replace the old diamond rope marker with the selected A artwork.",
+    "currentContract": "onsen_no_entry_barrier and onsen_notice on the existing slope.",
+    "whyExistingIsInsufficient": "The old small diamond is less recognizable than the approved no-entry disc.",
+    "design": "Install native pixel frames during slope decode. Use the same stop symbol, tied posts, leaf-free red disk and subtle rope response selected in the Lab.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
