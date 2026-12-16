@@ -162,7 +162,8 @@
         retryButton.setAttribute("aria-label", "ゲームを再読み込みしています");
         window.TownLanguage?.render(retryButton);
 
-        window.setWorkPlayerLoading(true);
+        // A retry must still work when the host has no loading overlay.
+        window.setWorkPlayerLoading?.(true);
         frame.src = "about:blank";
 
         window.setTimeout(function () {
