@@ -27,6 +27,7 @@
     const status = get('tw-status');
     const buttons = [get('tw-cancel'), get('tw-ok')];
     const OPEN_MS = 1000;
+    const EDGE_GAP_MS = 500, RIM_MS = 5000, FADE_MS = 360;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const backdrop = get('tw-backdrop');
 
@@ -108,6 +109,7 @@
         const v = visit;
         visit = null;
         panel.hidden = true;
+        panel.classList.remove('tw-fading');
         layer.classList.remove('tw-ready','tw-compact','tw-preview','tw-visible','tw-leaving');
         delete layer.dataset.window;
         if (!v) return;
@@ -115,6 +117,7 @@
         clearInterval(v.timer);
         clearTimeout(v.fade);
         clearTimeout(v.notice);
+        clearTimeout(v.shield);
         v.motion?.cancel();
         if (dialog.open) dialog.close();
         backdrop.hidden = status.hidden = rest.hidden = pause.hidden = true;
@@ -123,7 +126,7 @@
     function prepare(id) {
         if (!id) return;
         if (visit) detach();
-        const v = visit = {id, keys:new AbortController(), href:location.href, history:history.state};
+        const v = visit = {id, lastEdge:null, keys:new AbortController(), href:location.href, history:history.state};
         layer.dataset.window = id;
         panel.hidden = false;
         pause.ariaLabel = lang('一時停止','Pause');
@@ -135,6 +138,7 @@
     function rim(v, show) {
         if (visit !== v || v.busy || dialog.open || layer.inert) return;
         clearTimeout(v.fade);
+        v.lastEdge = null;
         v.show = show;
         layer.classList.remove('tw-preview');
         layer.classList.toggle('tw-visible', show);
@@ -164,6 +168,37 @@
             }
         },{signal});
         const pads = get('tw-edge');
+        // Only a rim opened by a real edge tap has a deadline. Keyboard focus
+        // and the automatic opening preview must never arm a return.
+        const held = new Set();
+        function expire() {
+            if (visit !== v || v.lastEdge === null || v.busy || dialog.open || layer.inert) return;
+            if (held.size) return; // Recheck after the last finger lifts.
+            rim(v,false);
+            // The fading sign still looks tappable. Catch the entire tap here
+            // instead of passing its first pointerdown to the work underneath.
+            panel.classList.add('tw-fading');
+            v.shield = setTimeout(()=>panel.classList.remove('tw-fading'),FADE_MS);
+        }
+        v.arm = function(released) {
+            v.lastEdge = released;
+            v.edgeEnd = released + RIM_MS;
+            v.deadline = performance.now() + RIM_MS;
+            clearTimeout(v.fade);
+            v.fade = setTimeout(expire,RIM_MS);
+        };
+        panel.addEventListener('pointerdown',e=>held.add(e.pointerId),{capture:true,signal});
+        function release(e) {
+            if (!held.delete(e.pointerId) || held.size || v.lastEdge === null) return;
+            if (performance.now() >= v.deadline) {
+                // Let the close button receive its native click first.
+                clearTimeout(v.fade);
+                v.fade = setTimeout(expire,100);
+            }
+        }
+        for (const type of ['pointerup','pointercancel']) {
+            document.addEventListener(type,release,{capture:true,signal});
+        }
         // Suppress native flings from a rejected edge swipe, which can eat the next tap.
         pads.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false,signal});
         let start;
@@ -191,13 +226,26 @@
             cancel();
             if (!from || from.pointerId!==e.pointerId || e.timeStamp-from.timeStamp>550 ||
                 Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY)>13) return;
-            if (!v.show) rim(v,true);
-            else resume();
+            if (v.busy || dialog.open || layer.inert || visit !== v) return;
+            if (v.lastEdge === null) {
+                rim(v,true);
+                v.arm(e.timeStamp);
+                return;
+            }
+            // Measure the quiet interval, excluding the duration of this tap.
+            // Every ignored tap starts the gap again without extending the rim.
+            const gap = from.timeStamp - v.lastEdge;
+            v.lastEdge = e.timeStamp;
+            if (gap >= EDGE_GAP_MS && from.timeStamp < v.edgeEnd) window.closeWorkPlayer();
         },{signal});
         for (const el of [pads,backdrop,close]) {
             el.addEventListener('mousedown',e=>e.preventDefault(),{signal});
         }
-        document.addEventListener('visibilitychange',cancel,{signal});
+        document.addEventListener('visibilitychange',()=>{
+            cancel();
+            held.clear();
+            if (document.hidden && v.lastEdge !== null) rim(v,false);
+        },{signal});
         window.addEventListener('resize',cancel,{signal});
     }
     // The work adapter supplies pause and save hooks only. Its absence,
@@ -291,6 +339,12 @@
             return true;
         }
         if (!warn && !a.beforeClose) return false;
+        // A cancelled or failed close must not leave a previously armed exit.
+        const timed = v.lastEdge !== null;
+        if (timed) {
+            clearTimeout(v.fade);
+            v.lastEdge = null;
+        }
         v.busy = true;
         (async () => {
             let ok = false;
@@ -328,6 +382,8 @@
                         if (v.dismissAfterCancel) {
                             v.dismissAfterCancel=false;
                             rim(v,false);
+                        } else if (timed && v.show) {
+                            v.arm(performance.now());
                         }
                         a.cancelClose?.();
                         frame.inert = !v.stateFailed && a.state()==='pause' && !!a.resume;

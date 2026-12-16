@@ -118,6 +118,9 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
 [data-window] #tw-edge i:last-child{left:auto;right:env(safe-area-inset-right)}
 #town-window #tw-backdrop{position:absolute;inset:0;width:100%;height:100%;opacity:1;touch-action:none}
 .tw-visible #tw-rest{visibility:hidden}
+#town-window.tw-fading::after {
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:auto;touch-action:none;
+}
 @media(prefers-reduced-motion:reduce){
     #work-player[data-window] #work-player-content,#work-player[data-window] #work-player-content::after,#town-window #tw-close{transition:none!important}
 }

@@ -59,17 +59,15 @@ try {
         await page.waitForTimeout(380);
         const before=await frame.boundingBox();
         await menu();
+        // A rapid repeat is ignored, including across different edges.
+        await page.touchscreen.tap(12,420);
+        assert(await page.locator('#work-player.tw-visible:not(.tw-leaving)').count());
         await page.waitForTimeout(360);
         assert.deepEqual(await frame.boundingBox(),before);
         assert.equal(await page.locator('#tw-close').innerText(),'町へ戻る');
         await singleRim();
         assert.equal(await page.locator('#tw-close').evaluate(e=>e.offsetWidth),108);
         assert(await page.evaluate(async()=> (await document.fonts.load('16px TownMisaki','町へ戻る')).length>0));
-        // A second top tap must dismiss the same sign, never open another bar.
-        await page.touchscreen.tap(195,4);
-        await page.locator('#tw-close').waitFor({state:'hidden'});
-        await singleRim();
-        await menu();
         for (const x of [12,382]){
             await page.touchscreen.tap(195,420);
             await page.locator('#tw-close').waitFor({state:'hidden'});
@@ -140,7 +138,7 @@ try {
     await frame.evaluate(el=>el.contentWindow.focus());
     await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
-    await page.waitForTimeout(4400);
+    await page.waitForTimeout(5400);
     assert(await page.locator('#tw-close').isVisible());
     await page.keyboard.press('Enter');
     await closed();
@@ -152,8 +150,8 @@ try {
     await page.waitForTimeout(250);
     assert(await page.locator('#tw-close').isHidden());
     await menu();
-    await page.waitForTimeout(1300);
-    await page.locator('#tw-close').tap();
+    await page.waitForTimeout(650);
+    await page.touchscreen.tap(195,4);
     await page.locator('#tw-dialog[open]').waitFor();
     assert(await page.locator('#tw-close').isHidden());
     await page.locator('#tw-cancel').tap();
@@ -215,10 +213,26 @@ try {
     await page.locator('#tw-close').waitFor();
     await singleRim();
     assert.deepEqual(await frame.boundingBox(),room);
+    await page.waitForTimeout(4100);
+    assert(await page.locator('#tw-close').isVisible());
+    await page.locator('#town-window.tw-fading').waitFor({state:'attached',timeout:2000});
+    assert.equal(await page.evaluate(()=>document.elementFromPoint(195,798).id),'town-window');
+    await page.locator('#town-window.tw-fading').waitFor({state:'detached'});
+    assert(await page.evaluate(()=>isWorkPlayerOpen));
+    assert.deepEqual(await frame.boundingBox(),room);
+    await menu();
     await page.touchscreen.tap(195,470);
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await menu();
-    await page.locator('#tw-close').tap();
+    // The first gap is too short. A burst lasting over 500 ms must
+    // still not exit until there is a quiet interval between taps.
+    for (let i=0;i<4;i++){
+        await page.waitForTimeout(155);
+        await page.touchscreen.tap(195,4);
+    }
+    assert(await page.locator('#work-player.tw-visible:not(.tw-leaving)').count());
+    await page.waitForTimeout(650);
+    await page.touchscreen.tap(195,4);
     await closed();
     await page.waitForTimeout(2000);
     assert.deepEqual(await position(),origin);
