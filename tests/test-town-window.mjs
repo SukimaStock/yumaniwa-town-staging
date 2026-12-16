@@ -11,21 +11,26 @@ const page=await ctx.newPage();
 await page.addInitScript(()=>{
     if(window!==top)return;
     new MutationObserver(()=>{
-        const visible=document.querySelector('#work-player.tw-visible');
+        const visible=document.querySelector('#tw-pull.preview:not([hidden])');
         if(visible)window.openedAt??=performance.now();
         else if(window.openedAt)window.openDuration??=performance.now()-window.openedAt;
-    }).observe(document,{subtree:true,attributes:true,attributeFilter:['class']});
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
 });
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.setDefaultTimeout(15000);
 const visit=async id=>{
     await page.goto(new URL('?work='+id,base).href,{waitUntil:'domcontentloaded'});
-    await page.locator('#work-player[data-window="'+id+'"].tw-visible').waitFor();
+    await page.locator('#work-player[data-window="'+id+'"].tw-ready').waitFor();
     await page.waitForTimeout(360);
 };
 const child=page.frameLocator('#work-player-frame');
 const closed=()=>page.waitForFunction(()=>!window.isWorkPlayerOpen);
+const menu=async()=>{
+    await page.touchscreen.tap(195,19);
+    await page.locator('#tw-pull:not(.preview)').tap();
+    await page.locator('#tw-close').waitFor();
+};
 const frame=page.locator('#work-player-frame');
 try {
     await page.goto(base.href,{waitUntil:'domcontentloaded'});
@@ -43,11 +48,15 @@ try {
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
         assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
+        await page.locator('#tw-pull').waitFor({state:'hidden'});
+        await page.touchscreen.tap(195,19);
+        await page.locator('#tw-pull:not(.preview)').waitFor();
+        assert(await page.locator('#tw-close').isHidden());
         const duration=await page.evaluate(()=>window.openDuration);
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
         await frame.evaluate(el=>el.contentWindow.focus());
-        await page.keyboard.press('Tab');
+        await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
         await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
         for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[390,844]]){
             await page.setViewportSize({width,height});
@@ -71,18 +80,27 @@ try {
     const pull=(type,y)=>touch.send('Input.dispatchTouchEvent',{
         type,touchPoints:y?[{x:195,y}]:[]
     });
-    await pull('touchStart',35);
+    await page.locator('#tw-pull').waitFor({state:'hidden'});
+    await pull('touchStart',21);
     for(const y of [56,88,115,142])await pull('touchMove',y);
     await pull('touchEnd');
-    await page.locator('#tw-close').waitFor();
-    assert.equal(await frame.evaluate(el=>el.contentWindow.townWindowAdapter.state()),'title');
-    await page.locator('#tw-close').tap();
+    assert(await page.locator('#tw-pull').isHidden());
+    assert(await page.evaluate(()=>window.isWorkPlayerOpen));
+    await page.touchscreen.tap(195,19);
+    await page.locator('#tw-pull:not(.preview)').waitFor();
+    await pull('touchStart',21);
+    await pull('touchMove',64);
+    await pull('touchEnd');
+    assert(await page.evaluate(()=>window.isWorkPlayerOpen));
+    await pull('touchStart',21);
+    await pull('touchMove',145);
+    await pull('touchEnd');
     await closed();
     console.log('PASS touch exit before brewing');
     await visit('steamclock');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await frame.evaluate(el=>el.contentWindow.focus());
-    await page.keyboard.press('Tab');
+    await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
     await page.waitForTimeout(4400);
     assert(await page.locator('#tw-close').isVisible());
@@ -90,18 +108,26 @@ try {
     await closed();
     await visit('oden');
     await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
+    await menu();
     await page.locator('#tw-share').tap();
     assert.equal(await page.evaluate(()=>window.shared),'https://yumaniwa.town/w/oden/?open=1');
+    await page.locator('#tw-close').waitFor({state:'hidden'});
     await child.locator('#startGame').tap();
     await page.locator('.tw-head').waitFor({state:'hidden'});
     await page.waitForTimeout(1600);
     await child.locator('#pause').tap();
+    await page.waitForTimeout(250);
+    assert(await page.locator('#tw-close').isHidden());
+    await menu();
     await page.waitForTimeout(1300);
     await page.locator('#tw-close').tap();
     await page.locator('#tw-cancel').tap();
     await child.locator('#resume').tap();
     await page.locator('.tw-head').waitFor({state:'hidden'});
     await child.locator('#pause').tap();
+    await page.waitForTimeout(250);
+    assert(await page.locator('#tw-close').isHidden());
+    await menu();
     await page.locator('#tw-close').tap();
     await page.locator('#tw-ok').tap();
     await closed();
@@ -111,7 +137,8 @@ try {
         await route.continue();
     });
     await page.evaluate(()=>launchWork(getWorkById('ambertime')));
-    await page.locator('#work-player.tw-ready[data-window=ambertime] #tw-close').waitFor();
+    await page.locator('#work-player.tw-ready[data-window=ambertime]').waitFor();
+    await menu();
     await frame.evaluate(el=>{
         const a=el.contentWindow.townWindowAdapter;
         a.beforeClose=()=>new Promise(resolve=>{window.completeCheck=resolve});
