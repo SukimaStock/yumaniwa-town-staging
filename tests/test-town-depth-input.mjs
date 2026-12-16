@@ -36,7 +36,7 @@ try {
     // same pixel under both lighting states, with scenery alone, behind and
     // in front. The front pose at a boundary tests rendering in isolation.
     for (const [id,samples] of [
-        [alley,[[286,320,344,286,318],[152,320,null,152,314]]],
+        [alley,[[78,293,308,78,290],[311,293,308,311,290],[286,320,344,286,318],[152,320,null,152,314]]],
         [street,[[104,272,294,104,269],[104,290,298,104,284],[210,84,104,210,80],
             [74,276,294,74,270],[74,306,324,74,300],[292,118,134,292,112],
             [210,272,294,210,268],[318,274,294,318,268]]],
@@ -80,6 +80,7 @@ try {
     // updates. The route must finish without stepping into a collision.
     for (const [id,columns,rows,goal] of [
         [alley,[288,290,292,294,296,298],[320],[14,15]],
+        [alley,[70,78,88,90,102,108],[304,312,320],[14,15]],
         [street,[80,192,288].flatMap(x=>Array.from({length:24},(_,i)=>x+2*i)),[54,56,58],[10,10]],
         [hall,[60,62,282,284,286,346,348,350],[324,326,328],[7,12]]
     ]) {
@@ -99,9 +100,21 @@ try {
         },{columns,rows,goal});
         assert.equal(result,'ok',id+' '+JSON.stringify(result));
     }
-    console.log('PASS all 246 starts reach open ground');
+    console.log('PASS all 264 starts reach open ground');
     await enter(page,alley);
     assert.equal(await page.evaluate(()=>[13,14,15].every(x=>[16,17,18].every(y=>isWalkableTile(x,y)))),true);
+    // The old boxes must not leave an invisible wall. Keep the stop at
+    // the edge of the lane, just before the first row of tiles (y=323).
+    const clearance=await page.evaluate(()=>{
+        const free=(x,y)=>!checkCollision(x-8,y-16);
+        Object.assign(player,{x:90-8,y:266-16,dir:'down',isMoving:false});
+        dpad.down=true;
+        for(let step=0;step<40;step++)update();
+        dpad.down=false;
+        update();
+        return [player.y+16,free(291,313),free(78,295),free(90,322)];
+    });
+    assert.deepEqual(clearance,[320,true,false,false],'alley eaves and relocated planters');
     await enter(page,slope);
     for(const x of [8,15]) {
         const path=await page.evaluate(x=>{
