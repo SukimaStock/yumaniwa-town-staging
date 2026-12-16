@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "923cdc7679aa9f7ea723f38946f32744812ab62abc408d74ac3196291e78ce3c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "hero-h1-f0-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "主人公の正面をH1 F0に変更",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3012a68eaec891b129bf6606eb00463bda202de2",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/hero-h1-f0-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Replace front hair pixels in embedded standing and walking cells and refresh script revision."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare H1 F0 against Lab and check other directions."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者がH1 F0を採用。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Keep source artwork and input, editor, placement, work and memory contracts. No new UI or persistence."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Head dip on alternating frames, lighting, idle and fallback walk."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Owner selected H1 F0 in Face Lab.",
+    "currentContract": "32px player sprites with four walking frames.",
+    "whyExistingIsInsufficient": "Front hair still uses H0.",
+    "design": "Apply H1 rows at original head offset and preserve F0 and body.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
