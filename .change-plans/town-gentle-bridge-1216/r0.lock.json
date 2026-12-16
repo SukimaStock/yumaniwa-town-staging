@@ -1,0 +1,88 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "967f58a6d551de749d5016ee9c47e61fb959760d2ce64e3a43166f903bdfabdd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-gentle-bridge-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "横丁の猫と駅前のおばけの表情を穏やかにし、橋の両側で鯉を見るしゃがみ動作を追加",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "853d7009b307056f31091181df02ae99907e1b25",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-reaction-overlap.mjs",
+      "tests/test-town-motion-poses.mjs"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-reaction-overlap.mjs",
+      "tests/test-town-motion-poses.mjs",
+      ".change-plans/town-gentle-bridge-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Keep the resting cat and ghost faces quiet throughout their reactions. Draw the traveller watching bridge koi in the direction of the water.",
+      "Refresh pixel script revision and extend gesture tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check before, during and after the two reactions. Inspect both bridge directions, bank regression and carried-item poses."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "猫の目、おばけの笑顔、橋でしゃがまない件をstagingで修正。"
+    ],
+    "hqDecisions": [
+      "Retain ears, head lift, nod, speech, player control and carry state. No new UI or stored data."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Bridge north and south, horizontal approach, riverbank, held paper and snacks, interruption, reduced motion, spirit and sleeping cat."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "The cat opens bright eyes, the ghost grins and the traveller ignores bridge koi.",
+    "currentContract": "Shared 32px traveller sprites and townStillness timing.",
+    "whyExistingIsInsufficient": "Side-only watch and bank-only time exclude bridge encounters. High-contrast eye changes are unsettling.",
+    "design": "Keep calm expressions and body cues. Use the approaching koi’s side for grounded front and back crouch frames.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
