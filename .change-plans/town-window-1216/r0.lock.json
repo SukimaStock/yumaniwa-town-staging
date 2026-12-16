@@ -1,0 +1,116 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3531389a4d65fd0add9921996c514cab46c752b4e71f23700e850946dba52982",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-window-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Phase 3 町の窓 13作品の状態連動と共有",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5fa174fbd5dd977a89a18063bf9bbdd94d8fa229",
+    "canonicalSources": [
+      "data/works.js",
+      "main.js",
+      "work-routes.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "work-routes.js",
+      "town-window.js",
+      "town-window.css",
+      "town-analytics.js",
+      "town-language.js",
+      "phone-layout.js",
+      "tests/test-town-window.mjs",
+      "tests/test-mobile-work-frame.mjs",
+      "tests/test-work-routes.mjs",
+      "works/oden/**",
+      "works/dotweather/**",
+      "works/steamclock/**",
+      "works/pumpoko/**",
+      "works/ambertime/**",
+      "works/coffee-factory/**",
+      "works/diorama-calendar/**",
+      "works/by-the-way/**",
+      "works/orbit/**",
+      "works/yakitori-wars/**",
+      "works/junkissa-dive/**",
+      "works/midnight-cola/**",
+      "works/rojiura-masala/**",
+      ".change-plans/town-window-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Parent window controls and scoped work adapters, regression tests. No decorative copy."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Mobile, desktop, play, pause, close and return, save gates, standalone and direct entry"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "C approved for staging with existing controls, intentional pauses and interaction only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "No forced redirects of standalone works or custom favorite store"
+    ],
+    "boundaryCases": [
+      "rapid navigation, inactive works, same scene, missing targets, language, UTM, back/forward"
+    ],
+    "testPlan": [
+      "Local browser flows, independent review, scope/risk/impact and PR CI."
+    ],
+    "problem": "Permanent frame takes space. Need return, share and standalone at breaks.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Frame cannot see safe game breaks.",
+    "design": "Town parent controls and state adapters per work. No permanent global handle.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Fall back to existing frame if unsupported.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
