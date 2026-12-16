@@ -1,0 +1,86 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8c3dea45e71454651755a6d5cc664708c13117f77b8d82f3df86adc6cb7e2fd3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-local-clock-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭駅の文字盤を端末の現地時刻に同期する",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "4a2611014afe66c76d6427e950125482b68f7f6f",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-station-clock.mjs"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-station-clock.mjs",
+      ".change-plans/station-local-clock-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Render both station clock hands using the existing local minute. Keep ticks, lighting, station doors, position and art source.",
+      "Revise script cache key and test the clock in Chromium."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Day and night visual review, several hour and minute combinations, local time change and mobile/desktop regression."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "湯間庭駅の時計を実際の端末時計と合わせる。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Use native pixel resolution with existing minute updates. No timer, navigation, UI, stored data or other work changes."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Midnight, noon, hour rollover, quarter and half hours, timezone and reduced motion."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "The station clock hands are baked into the facade.",
+    "currentContract": "Station prop in town-pixel.js and local minute passed to the district renderer.",
+    "whyExistingIsInsufficient": "Fixed hands cannot follow the visitor’s local time.",
+    "design": "Use the existing local time sampled for every town draw and paint the hands on the lit face. Keep source atlas unchanged.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
