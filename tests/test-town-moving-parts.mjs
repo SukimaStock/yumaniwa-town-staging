@@ -57,7 +57,7 @@ try {
             }
             for(const time of [720,1260]){
                 const seen=new Set();
-                let last=null,high=0,flakes=0;
+                let last=null,high=0,flakes=0,rotation=0;
                 check(art.inspectPainting(40,225)?.kind==='coffee','grip tap');
                 art.wakeDisplay('shelf');art.wakeDisplay('calendar');
                 for(let n=0;n<95;n++){
@@ -69,6 +69,8 @@ try {
                     const rest=width===8;
                     check(!reduced||rest,'grinder moves with reduced motion');
                     if(last)check(Math.hypot(last[0]-x,last[1]-y)<3.5,'crank jumped');
+                    // Positive cross product is clockwise on a screen (y grows down).
+                    if(last)rotation+=(last[0]-45)*(y-224)-(last[1]-224)*(x-45);
                     last=[x,y];seen.add(x+','+y);
                     if(!rest&&y===221&&x===45){
                         check(art.inspectPainting(47,223)?.kind==='coffee','tap at far arc');
@@ -79,15 +81,16 @@ try {
                         check(near(pixel(x+1,y+2),grip),'missing grip');
                     }
                     const book=draws.find(([s,x,y])=>s.width===84&&x===31&&y===56);
-                    check(book&&book[6]>=52&&book[6]<=56,'upper row overlap');
-                    high=Math.max(high,56-book[6]);
+                    check(!book||(book[6]>=49&&book[6]<56),'book bounds');
+                    if(book)high=Math.max(high,56-book[6]);
                     for(const [x,y] of snow){
                         check(x>=301&&x<=331&&y>=244&&y<=258,'snow on frame');
                         flakes++;
                     }
                 }
                 check(reduced?seen.size===1:seen.size>=18,'rotation coverage '+seen.size);
-                check(high===(reduced?0:4),'book travel '+high);
+                check(reduced?rotation===0:rotation>0,'clockwise crank');
+                check(high===(reduced?0:7),'book travel '+high);
                 check(reduced?!flakes:flakes>0,'snow setting');
             }
             // Wait out the last manual run. Step zero also looks like rest
