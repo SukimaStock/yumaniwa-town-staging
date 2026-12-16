@@ -77,3 +77,4 @@
 }
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
 body #work-player[data-window] #work-player-loading {display:none}
+#work-player.tw-pending:not([data-window]) #work-player-frame {visibility:hidden}

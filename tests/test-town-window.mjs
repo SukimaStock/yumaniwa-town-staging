@@ -61,6 +61,21 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    await visit('coffee-factory');
+    await page.locator('#tw-close').waitFor({state:'hidden'});
+    await page.waitForTimeout(350);
+    const touch=await ctx.newCDPSession(page);
+    const pull=(type,y)=>touch.send('Input.dispatchTouchEvent',{
+        type,touchPoints:y?[{x:195,y}]:[]
+    });
+    await pull('touchStart',35);
+    for(const y of [56,88,115,142])await pull('touchMove',y);
+    await pull('touchEnd');
+    await page.locator('#tw-close').waitFor();
+    assert.equal(await frame.evaluate(el=>el.contentWindow.townWindowAdapter.state()),'title');
+    await page.locator('#tw-close').tap();
+    await closed();
+    console.log('PASS touch exit before brewing');
     await visit('steamclock');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await frame.evaluate(el=>el.contentWindow.focus());

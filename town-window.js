@@ -197,6 +197,27 @@
             doc.addEventListener('keydown',reveal,{capture:true,signal:v.keys.signal});
         }
         const signal = v.keys.signal;
+        // A title or setup screen may have no pause action. Let a single
+        // pull from its top edge recall the frame without capturing taps.
+        let start;
+        for (const doc of [document,frame.contentDocument]) {
+            const options = {capture:true,passive:true,signal};
+            doc.addEventListener('touchstart', event => {
+                const t = event.touches[0];
+                start = v.opening && !v.show && event.touches.length === 1 && t.clientY <= 60
+                    ? t : null;
+            },options);
+            doc.addEventListener('touchcancel', () => { start = null; },options);
+            doc.addEventListener('touchend', event => {
+                const from = start, to = event.changedTouches[0];
+                start = null;
+                if (!from || !to || to.identifier !== from.identifier || !v.opening ||
+                    v.show || dialog.open || to.clientY-from.clientY < 68 ||
+                    Math.abs(to.clientX-from.clientX) > 38) return;
+                v.until = performance.now() + REVEAL_MS;
+                tick();
+            },options);
+        }
         // Never move a pressed target out from under a finger.
         panel.addEventListener('pointerdown', () => { v.holding = true; }, {signal});
         const release = () => {
