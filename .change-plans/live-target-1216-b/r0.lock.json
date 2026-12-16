@@ -1,0 +1,92 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d9bafd8b44289ce9bb797aa54db920c15409b938f2a2a571a5dfb5b9d3d1d19b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "live-target-1216-b",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "新本番の生成・検査と復旧先を統一",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "70d1f374b988845028cbe9ef95ace8c8170cbd51",
+    "canonicalSources": [
+      "tools/site-environment.cjs",
+      "OPERATIONS.md",
+      "RELEASE-WORKFLOW.md"
+    ],
+    "allowedPaths": [
+      "OPERATIONS.md",
+      "RELEASE-WORKFLOW.md",
+      "tools/site-environment.cjs",
+      "tools/standalone-pages.cjs",
+      "tools/release-validator.cjs",
+      "tests/test-release-validator.cjs",
+      "tests/test-standalone-pages.cjs",
+      "tests/test-shinpo-migrate.cjs",
+      ".change-plans/live-target-1216-b/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      ".github/**",
+      "main.js",
+      "index.html",
+      "w/**",
+      "en/**"
+    ],
+    "expectedChanges": [
+      "Use yumaniwa.town for production metadata, validators, fixtures and document release and recovery targets."
+    ],
+    "staticChecks": [
+      "node-syntax",
+      "change-operations-regression"
+    ],
+    "manualChecks": [
+      "Compare live domain, staging isolation and archive recovery instructions."
+    ],
+    "impactChecks": [
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Phase 1 staging only, preserve old town as archive."
+    ],
+    "hqDecisions": [
+      "Retain trusted gate, historical evidence and live-only changes."
+    ],
+    "alternativesRejected": [
+      "Do not overwrite deployed files or change old domain redirects."
+    ],
+    "boundaryCases": [
+      "Root vs subpath, historical URLs, wrong production host."
+    ],
+    "testPlan": [
+      "Lock, scope/risk/impact, syntax, generator and validator tests, PR checks."
+    ],
+    "problem": "Staging deployment instructions and checks still reference the old host.",
+    "currentContract": "Staging is the source of verified releases.",
+    "whyExistingIsInsufficient": "Publishing with former defaults could send users back to the archive.",
+    "design": "Use one production base and independent literal regression assertions.",
+    "migration": "No live changes. Retain both backup targets.",
+    "compatibility": "Keep staging noindex and legacy links.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
