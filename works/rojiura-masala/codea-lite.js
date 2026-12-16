@@ -748,6 +748,7 @@ function withClip(
   }
 
   function emitTouch(e, state) {
+    if (townPaused) return;
     if (typeof window.touched !== "function") return;
 
     const pos = pointerPos(e);
@@ -828,7 +829,38 @@ function withClip(
     }
   }
 
+  // Only the town window can stop this clock. Standalone and third-party
+  // embeds retain the original frame, tween and pointer handling.
+  let townPaused = false;
+  function installTownPause() {
+    try {
+      if (window.parent === window || !window.parent.TownWindow) return;
+    } catch (_) { return; }
+    const { scene, playable, release } = C.townScenes;
+    window.townWindowAdapter = {
+      state: () => townPaused ? "pause" : scene(),
+      canPause: () => !townPaused && playable(),
+      pause() {
+        if (townPaused || !playable()) return;
+        release();
+        C.pointers.clear();
+        townPaused = true;
+      },
+      resume() {
+        if (!townPaused) return;
+        // Rebase ElapsedTime as well as DeltaTime, including background time.
+        C.startTime = performance.now() / 1000 - C.elapsedTime;
+        C.lastTime = 0;
+        townPaused = false;
+      }
+    };
+  }
+
   function frame(now) {
+    if (townPaused) {
+        requestAnimationFrame(frame);
+        return;
+    }
     if (!C.started) {
         return;
     }
@@ -928,6 +960,7 @@ function withClip(
     C.startTime = performance.now() / 1000;
     C.lastTime = 0;
     C.started = true;
+    installTownPause();
 
     if (typeof window.setup === "function") {
       window.setup();

@@ -1,0 +1,87 @@
+// node tests/test-town-window.mjs http://127.0.0.1:8000/yumaniwa-town-staging/
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const base=new URL(process.argv[2]);
+assert(['localhost','127.0.0.1','[::1]'].includes(base.hostname));
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const ctx=await browser.newContext({viewport:{width:390,height:844},locale:'ja-JP',hasTouch:true,isMobile:true});
+await ctx.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
+const page=await ctx.newPage();
+const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.setDefaultTimeout(15000);
+const visit=async id=>{
+    await page.goto(new URL('?work='+id,base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('#work-player[data-window="'+id+'"].tw-visible').waitFor();
+    await page.waitForTimeout(360);
+};
+const child=page.frameLocator('#work-player-frame');
+const closed=()=>page.waitForFunction(()=>!window.isWorkPlayerOpen);
+const frame=page.locator('#work-player-frame');
+try {
+    await page.goto(base.href,{waitUntil:'domcontentloaded'});
+    const ids=await page.evaluate(()=>WORKS.filter(w=>w.status==='open' && TownRoutes.destination(w.id)).map(w=>w.id));
+    assert.ok(ids.length>=13);
+    for(const id of ids){
+        await visit(id);
+        assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
+        assert.equal(await page.locator('#work-player-controls').isVisible(),false);
+        assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
+        for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[390,844]]){
+            await page.setViewportSize({width,height});
+            await page.waitForTimeout(340);
+            if(!await page.locator('.tw-head').isVisible()){
+                assert(['steamclock','diorama-calendar','dotweather'].includes(id));
+                break;
+            }
+            const f=await frame.boundingBox(), head=await page.locator('.tw-head').boundingBox(), foot=await page.locator('.tw-tools').boundingBox();
+            assert(f.y>=head.y+head.height-1 && f.y+f.height<=foot.y+1 && f.x>=0 && f.x+f.width<=width+1,id+' '+width);
+            assert(head.y>=0 && foot.y+foot.height<=height+1);
+            const ratio=await page.evaluate(()=>{const w=getWorkById(currentWorkId);return w.playerLayout==='phone'?w.playerWidth/w.playerHeight:null});
+            if(ratio)assert(Math.abs(f.width-f.height*ratio)<2);
+        }
+        if(!await page.locator('#tw-close').isVisible())await visit(id);
+        await page.locator('#tw-close').tap();
+        await closed();
+        assert.equal(await page.locator('#town-window').isVisible(),false);
+        console.log('PASS',id);
+    }
+    await visit('oden');
+    await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
+    await page.locator('#tw-share').tap();
+    assert.equal(await page.evaluate(()=>window.shared),'https://yumaniwa.town/w/oden/?open=1');
+    await child.locator('#startGame').tap();
+    await page.locator('.tw-head').waitFor({state:'hidden'});
+    await page.waitForTimeout(1600);
+    await child.locator('#pause').tap();
+    await page.locator('#tw-close').tap();
+    await page.locator('#tw-cancel').tap();
+    await child.locator('#resume').tap();
+    await page.locator('.tw-head').waitFor({state:'hidden'});
+    await child.locator('#pause').tap();
+    await page.locator('#tw-close').tap();
+    await page.locator('#tw-ok').tap();
+    await closed();
+    await page.evaluate(()=>launchWork(getWorkById('ambertime')));
+    await page.locator('#tw-close').waitFor();
+    await frame.evaluate(el=>{
+        const a=el.contentWindow.townWindowAdapter;
+        a.beforeClose=()=>new Promise(resolve=>{window.completeCheck=resolve});
+    });
+    await page.evaluate(()=>history.back());
+    await page.waitForFunction(()=>window.completeCheck!==undefined);
+    await page.evaluate(()=>history.forward());
+    await page.waitForFunction(()=>TownRoutes.requested()==='ambertime');
+    await page.evaluate(()=>window.completeCheck(true));
+    await page.waitForFunction(()=>!document.querySelector('#work-player-frame').inert);
+    await frame.evaluate(el=>{el.contentWindow.townWindowAdapter.beforeClose=async()=>false});
+    await page.locator('#tw-close').tap();
+    await page.waitForFunction(()=>document.querySelector('#tw-status').textContent.includes('できません'));
+    assert(await frame.isVisible());
+    await frame.evaluate(el=>{el.contentWindow.townWindowAdapter.beforeClose=async()=>true});
+    await page.locator('#tw-close').tap();
+    await closed();
+    assert.deepEqual(errors,[]);
+    console.log('PASS share, resume, close confirmation, history reversal and save gate');
+} finally {await browser.close()}

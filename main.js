@@ -8183,6 +8183,7 @@ function setupWorkPlayerEvents() {
         frame.addEventListener("load", function() {
             if (!isWorkPlayerOpen) return;
             rememberWorkFrame(frame);
+            if (displayedWork && displayedWork === currentWorkId) window.TownWindow?.attach(currentWorkId);
 
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
             const requested = frame.src;
@@ -8284,6 +8285,7 @@ window.openWorkPlayer = function(work) {
     window.TownLanguage?.render(playerLayer);
     window.TownVisits?.opened();
     window.TownRoutes?.opened(work, isDirectWorkVisit);
+    window.TownWindow?.detach();
     visitWorkFrame(frame, source);
 
     playerLayer.classList.add("visible");
@@ -8298,6 +8300,7 @@ window.openWorkPlayer = function(work) {
 
 window.closeWorkPlayer = function() {
     if(!isWorkPlayerOpen)return;
+    if (window.TownWindow?.guard(window.closeWorkPlayer)) return;
     if (window.TownRoutes?.requestBack(currentWorkId)) return;
     if (!window.townPixel) return finishWorkClose();
     const layer=document.getElementById('work-player');
@@ -8309,6 +8312,7 @@ window.closeWorkPlayer = function() {
 function finishWorkClose(){
     if (!isWorkPlayerOpen) return;
 
+    window.TownWindow?.detach();
     var closedWorkId = currentWorkId;
     if (closedWorkId && displayedWork === closedWorkId) {
         window.townStillness?.returnFromWork(closedWorkId);

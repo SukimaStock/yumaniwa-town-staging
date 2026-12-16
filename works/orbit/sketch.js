@@ -7543,6 +7543,8 @@
   // Scenes
   // ------------------------------------------------------------
   let pendingStartMode = "new";
+  let townScene = null;
+  let townPaused = false;
 
   const titleScene = {
     opaque: true,
@@ -7596,6 +7598,7 @@
     },
 
     enter() {
+      townScene = this;
       this.refresh();
       this.time = 0;
       this.meteors = [];
@@ -7910,6 +7913,7 @@
     handoffMapDelay: 0.08,
 
     enter() {
+      townScene = this;
       const startMode = pendingStartMode;
       if (startMode !== "continue") {
         world.reset();
@@ -7953,6 +7957,7 @@
     },
 
     update(dt) {
+      if (townPaused) return;
       if (this.prologueActive) {
         this.prologueTimer += Math.min(Math.max(Number(dt || 0), 0), 0.1);
         this.updatePrologueCamera();
@@ -8185,10 +8190,66 @@
     },
 
     touch(touch) {
-      if (this.prologueActive) return true;
+      if (townPaused || this.prologueActive) return true;
       return world.touch(touch);
     },
   };
+
+  function installTownWindow() {
+    try {
+      if (window.parent === window || !window.parent.TownWindow) return;
+    } catch { return; }
+    function interactive() {
+      const { incident, finale, credits, homeTerminalBoot, homeTerminal } = world;
+      return SSE.app.current() === "drift" && !SSE.app.inputLocked() &&
+        !townScene.prologueActive && townScene.handoffTimer <= 0 &&
+        !world.pressing && !world.restoreRitualActive && !world.homeRestoreLink?.active &&
+        !(world.restoreReveal?.timer > 0) && !homeTerminalBoot?.pending && !homeTerminalBoot?.active &&
+        !homeTerminal?.opening && !homeTerminal?.pressed && !(world.repairInputLock > 0) &&
+        !finale?.active && !finale?.resumePending && !(finale?.homeTerminalDelay > 0) &&
+        !credits?.active && !credits?.pending && !incident?.trueEndingActive &&
+        !(incident?.activeLogTimer > 0 || incident?.pendingLogTimer > 0) &&
+        !(incident?.completionStage > 0 && incident.completionStage < 3) &&
+        !incident?.completionReadPending && !(world.rescue?.postFadeTimer > 0);
+    }
+    function atBase() {
+      return world.mode === "landed" && world.landPlanet?.kind === "base";
+    }
+    function canPause() {
+      return !townPaused && interactive() && (world.mode === "flight" ||
+        (world.mode === "landed" && !atBase()));
+    }
+    window.townWindowAdapter = {
+      state() {
+        if (SSE.app.current() !== "drift") return ["erase", "recover"].includes(townScene?.prompt) ? "play" : "title";
+        if (townPaused) return "pause";
+        if (!atBase() || !interactive() || world.eve.timer > 0 || world.rescue?.pendingReturnLine ||
+            world.resources.fuel < world.resources.fuelMax ||
+            (world.homeTerminal?.visible && world.homeTerminal.mode !== "browse")) return "play";
+        if (world.storageSaveFailed || world.pendingHomeSave) return "menu";
+        return world.homeCheckpoint ? "saved" : "play";
+      },
+      canPause,
+      pause() {
+        if (!canPause()) return false;
+        townPaused = true;
+        stopOrbitAmbient(0.12);
+        return true;
+      },
+      resume() { townPaused = false; },
+      async beforeClose() {
+        // A failed departure must retry only the HOME checkpoint, never
+        // persist physical cargo from the live expedition.
+        if (world.storageSaveFailed || world.pendingHomeSave) {
+          return atBase() ? world.saveGame("base-return") : world.saveKnowledge("knowledge");
+        }
+        return true;
+      }
+    };
+  }
+  installTownWindow();
+  // The language pack can finish after the iframe load event.
+  if (window.townWindowAdapter) window.parent.TownWindow.attach?.('orbit');
 
   SSE.createApp({
     id: "orbit-web-v24",

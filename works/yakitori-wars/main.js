@@ -502,7 +502,53 @@ function getCancelButtonBounds() {
     const startX = (LAYOUT.CANVAS_WIDTH - btnW) / 2, y = LAYOUT.CANVAS_HEIGHT - btnH - Math.max(10, LAYOUT.CANVAS_HEIGHT * 0.02);
     return { x: startX, y, w: btnW, h: btnH };
 }
-const getTime = () => performance.now();
+// Keep deferred actions (including AI moves) on the same clock as the board.
+let townPausedAt = null, townPausedDuration = 0;
+const getTime = () => (townPausedAt ?? performance.now()) - townPausedDuration;
+const pendingActions = new Set();
+function armAction(task) {
+    task.timer = setTimeout(() => {
+        pendingActions.delete(task);
+        task.run();
+    }, Math.max(0, task.due - getTime()));
+}
+function gameDelay(run, delay) {
+    const task = { run, due: getTime() + delay };
+    pendingActions.add(task);
+    if (townPausedAt === null) armAction(task);
+}
+  let inTown = false;
+  try { inTown = window.parent !== window && !!window.parent.TownWindow; } catch {}
+  if (inTown) {
+    const adapter = window.townWindowAdapter = {
+      state() {
+        if (townPausedAt !== null) return 'pause';
+        if (state.transition?.active) return 'play';
+        if (state.screen === 'title') return 'title';
+        if (state.screen === 'gameover' && state.resultScreenTimer >= 55) return 'end';
+        if (state.screen === 'clear' && state.resultScreenTimer >= 300) return 'end';
+        return 'play';
+      },
+      canPause: () => state.screen === 'game' && !state.transition?.active,
+      pause() {
+        if (townPausedAt !== null || !adapter.canPause()) return;
+        townPausedAt = performance.now();
+        for (const task of pendingActions) clearTimeout(task.timer);
+      },
+      resume() {
+        if (townPausedAt === null) return;
+        townPausedDuration += performance.now() - townPausedAt;
+        townPausedAt = null;
+        for (const task of pendingActions) armAction(task);
+      }
+    };
+    window.addEventListener('keydown', event => {
+      if (event.code !== 'KeyP' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (adapter.state() === 'pause') adapter.resume();
+      else if (adapter.canPause()) adapter.pause();
+    });
+  }
+
 
 // ==========================================
 // 3. game/flow.js - ゲーム進行とスコア
@@ -812,8 +858,8 @@ function spawnJuwaSmoke(laneIndex, amount, status) {
     };
 
     spawnBurst(0);
-    setTimeout(function() { spawnBurst(1); }, 100);
-    setTimeout(function() { spawnBurst(2); }, 200);
+    gameDelay(function() { spawnBurst(1); }, 100);
+    gameDelay(function() { spawnBurst(2); }, 200);
 }
 
 function spawnPerfectPopEffect(laneIndex) {
@@ -886,7 +932,7 @@ function updateCookPreview() {
             if (event.prevStatus !== "perfect" && event.newStatus === "perfect") {
                 SoundManager.play("perfect");
                 spawnPerfectPopEffect(event.laneIndex);
-                state.visuals.peakFlashes[state.lanes[event.laneIndex].id] = performance.now();
+                state.visuals.peakFlashes[state.lanes[event.laneIndex].id] = getTime();
                 state.visuals.perfectFlash = { timer: 15 };
             } else if (event.prevStatus !== "burnt" && event.newStatus === "burnt") {
                 SoundManager.play("burnt");
@@ -950,7 +996,7 @@ function consumeWorker() {
 }
 function switchTurn() {
     state.isBusy = true;
-    setTimeout(() => {
+    gameDelay(() => {
         const nextP = 3 - state.currentPlayer;
         if (state.players[nextP - 1].workersRemaining > 0) {
             state.pendingPlayer = nextP; state.pendingTurnSplash = true; 
@@ -996,7 +1042,7 @@ function updateRoulette() {
 }
 
 function hasActiveImportantMessage() {
-    const now = performance.now();
+    const now = getTime();
     return state.visuals.statusMessages.some(m =>
         (m.type === "score" || m.isPerfect || m.isBonus || m.type === "result") && (now - m.startTime < (m.duration || 1000) - 200)
     );
@@ -1116,14 +1162,14 @@ function placeWorker(boxId) {
         const px = state.currentPlayer === 1 ?
         10 + panelW / 2 : LAYOUT.CANVAS_WIDTH - panelW - 10 + panelW / 2;
         const py = 15 + 95 + 10;
-        state.visuals.statusMessages.push({ type: "meat", amount: 1, player: state.currentPlayer, x: px, y: py, startTime: performance.now(), duration: 800 });
+        state.visuals.statusMessages.push({ type: "meat", amount: 1, player: state.currentPlayer, x: px, y: py, startTime: getTime(), duration: 800 });
         consumeWorker();
     } else {
         state.isBusy = true;
-        setTimeout(function() {
-            if (boxId === 2 && p.resources >= 1) { state.buildMode = "sapling"; state.pendingBox = boxId; state.buildModeStartTime = performance.now(); }
-            else if (boxId === 3) { state.buildMode = "harvest"; state.pendingBox = boxId; state.buildModeStartTime = performance.now(); }
-            else if (boxId === 4) { state.buildMode = "uchiwa"; state.pendingBox = boxId; state.buildModeStartTime = performance.now(); }
+        gameDelay(function() {
+            if (boxId === 2 && p.resources >= 1) { state.buildMode = "sapling"; state.pendingBox = boxId; state.buildModeStartTime = getTime(); }
+            else if (boxId === 3) { state.buildMode = "harvest"; state.pendingBox = boxId; state.buildModeStartTime = getTime(); }
+            else if (boxId === 4) { state.buildMode = "uchiwa"; state.pendingBox = boxId; state.buildModeStartTime = getTime(); }
             state.isBusy = false;
         }, 80);
     }
@@ -1135,11 +1181,11 @@ function tryBuildNode(node) {
     if (p.resources >= 1 && !node.built) {
         p.resources -= 1;
         const b = getLaneBounds(state.lanes.indexOf(node));
-        state.visuals.statusMessages.push({ type: "meat", amount: -1, player: state.currentPlayer, x: b.x + b.w / 2, y: b.y + b.h / 2, startTime: performance.now(), duration: 800 });
+        state.visuals.statusMessages.push({ type: "meat", amount: -1, player: state.currentPlayer, x: b.x + b.w / 2, y: b.y + b.h / 2, startTime: getTime(), duration: 800 });
         node.built = true; node.owner = state.currentPlayer;
         SoundManager.play("place");
         node.cookState = 0; node.justPlaced = true;
-        state.visuals.placedAt[node.id] = performance.now(); consumeWorker();
+        state.visuals.placedAt[node.id] = getTime(); consumeWorker();
     }
 }
 
@@ -1157,12 +1203,12 @@ function tryHarvestNode(node) {
         if (status !== "burnt") {
             if (p.resources < 1) return;
             p.resources -= 1;
-            state.visuals.statusMessages.push({ type: "meat", amount: -1, player: state.currentPlayer, x: msgX, y: meatMsgY, startTime: performance.now(), duration: 800, isSteal: true });
+            state.visuals.statusMessages.push({ type: "meat", amount: -1, player: state.currentPlayer, x: msgX, y: meatMsgY, startTime: getTime(), duration: 800, isSteal: true });
             if (stolenFrom !== null && state.players[stolenFrom - 1]) {
                 state.players[stolenFrom - 1].resources += 1;
                 const panelW = Math.min(100, LAYOUT.CANVAS_WIDTH * 0.25);
                 const stolenPx = stolenFrom === 1 ? 10 + panelW / 2 : LAYOUT.CANVAS_WIDTH - panelW - 10 + panelW / 2;
-                state.visuals.statusMessages.push({ type: "meat", amount: 1, player: stolenFrom, x: stolenPx, y: 15 + 95 + 10, startTime: performance.now() + 150, duration: 800, isSteal: true });
+                state.visuals.statusMessages.push({ type: "meat", amount: 1, player: stolenFrom, x: stolenPx, y: 15 + 95 + 10, startTime: getTime() + 150, duration: 800, isSteal: true });
             }
             state.hitStopTimer = 4;
         }
@@ -1193,7 +1239,7 @@ bonusText = "ORDER!"; }
         else if (isBonus) duration = 1300;
         state.visuals.statusMessages.push({ 
             type: "score", amount: scoreGained, player: state.currentPlayer, 
-            startTime: performance.now(), duration: duration, isPerfect: status === "perfect",
+            startTime: getTime(), duration: duration, isPerfect: status === "perfect",
             status: status,
             isBonus: isBonus, bonusText: bonusText, x: msgX, y: scoreMsgY
         });
@@ -1202,15 +1248,15 @@ bonusText = "ORDER!"; }
     if (status === "perfect") { 
         spawnPerfectHarvestEffect(laneIndex);
         state.hitStopTimer = 8;
-        state.visuals.traces.push({ laneIndex: laneIndex, type: "perfect", time: performance.now() });
+        state.visuals.traces.push({ laneIndex: laneIndex, type: "perfect", time: getTime() });
     } else if (status === "burnt") {
         spawnSmokeEffect(laneIndex, 2, "burnt");
-        state.visuals.traces.push({ laneIndex: laneIndex, type: "burnt", time: performance.now() });
+        state.visuals.traces.push({ laneIndex: laneIndex, type: "burnt", time: getTime() });
     } else if (status === "okay") {
-        state.visuals.traces.push({ laneIndex: laneIndex, type: "okay", time: performance.now() });
+        state.visuals.traces.push({ laneIndex: laneIndex, type: "okay", time: getTime() });
     }
     
-    state.visuals.ghosts.push({ laneIndex: laneIndex, status: status.toUpperCase(), startTime: performance.now(), cookState: node.cookState, owner: node.owner });
+    state.visuals.ghosts.push({ laneIndex: laneIndex, status: status.toUpperCase(), startTime: getTime(), cookState: node.cookState, owner: node.owner });
     node.built = false; node.owner = null; node.cookState = 0; node.justPlaced = false; consumeWorker();
 }
 
@@ -1224,8 +1270,8 @@ function tryUchiwaNode(node) {
 
         const laneIndex = state.lanes.indexOf(node);
         const b = getLaneBounds(laneIndex);
-        state.visuals.statusMessages.push({ type: 'fire', amount: 1, player: state.currentPlayer, startTime: performance.now(), duration: 800, x: b.x + b.w/2, y: b.y + b.h*0.2 });
-        state.visuals.uchiwaGusts[node.id] = performance.now();
+        state.visuals.statusMessages.push({ type: 'fire', amount: 1, player: state.currentPlayer, startTime: getTime(), duration: 800, x: b.x + b.w/2, y: b.y + b.h*0.2 });
+        state.visuals.uchiwaGusts[node.id] = getTime();
         consumeWorker();
     }
 }
@@ -1250,6 +1296,7 @@ function isInputLocked() {
         state.turnSplashTimer > 0 || state.aiBreathTimer > 0 || state.gameOver || state.players[cp - 1].workersRemaining <= 0 || isAIPlayer(cp);
 }
 function handleCanvasClick(event, canvas) {
+    if (townPausedAt !== null) return;
     const rect = canvas.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
     if (state.screen === "title") {
         if (state.isBusy || (state.transition && state.transition.active)) return;
@@ -1292,10 +1339,10 @@ function handleCanvasClick(event, canvas) {
     if (state.buildMode) {
         const cb = getCancelButtonBounds();
         if (x >= cb.x && x <= cb.x + cb.w && y >= cb.y && y <= cb.y + cb.h) {
-            state.visuals.cancelClick = performance.now();
+            state.visuals.cancelClick = getTime();
             SynthSfx.play("tap");
             state.isBusy = true;
-            setTimeout(function() { state.buildMode = null; state.pendingBox = null; state.isBusy = false; }, 150); return;
+            gameDelay(function() { state.buildMode = null; state.pendingBox = null; state.isBusy = false; }, 150); return;
         }
         for (let i = 0; i < state.lanes.length; i++) {
             const l = getLaneBounds(i), padding = 15, node = state.lanes[i];
@@ -1317,7 +1364,7 @@ function handleCanvasClick(event, canvas) {
             if (boxId === 1) canUse = canUseMeat(state.currentPlayer); if (boxId === 2) canUse = canUseSkewer(state.currentPlayer);
             if (boxId === 3) canUse = canUseServe(state.currentPlayer); if (boxId === 4) canUse = canUseUchiwa(state.currentPlayer);
             if (canUse) { 
-                state.visuals.buttonClicks[i] = performance.now();
+                state.visuals.buttonClicks[i] = getTime();
                 if (boxId !== 1) {
                     SynthSfx.play("tap");
                 }
@@ -1325,12 +1372,12 @@ function handleCanvasClick(event, canvas) {
                 state.visuals.pendingButtonAction = {
                     index: i,
                     boxId: boxId,
-                    startTime: performance.now(),
+                    startTime: getTime(),
                     duration: 140
                 };
                 state.isBusy = true;
                 
-                setTimeout(function() {
+                gameDelay(function() {
                     if (state.visuals) state.visuals.pendingButtonAction = null;
                     placeWorker(boxId);
                 }, 140);
@@ -1341,8 +1388,8 @@ function handleCanvasClick(event, canvas) {
                 if (boxId === 2) reason = state.players[state.currentPlayer - 1].resources < 1 ? "NO MEAT" : "FULL";
                 if (boxId === 3) reason = "NO TARGET"; if (boxId === 4) reason = "NO TARGET";
                 if (reason) { 
-                    state.visuals.statusMessages.push({ type: "hint", text: reason, startTime: performance.now(), duration: 800, x: b.x + b.w/2, y: b.y - 15 });
-                    state.visuals.buttonErrors[i] = performance.now(); 
+                    state.visuals.statusMessages.push({ type: "hint", text: reason, startTime: getTime(), duration: 800, x: b.x + b.w/2, y: b.y - 15 });
+                    state.visuals.buttonErrors[i] = getTime();
                 }
             }
             return;
@@ -1471,17 +1518,17 @@ function playAITurn() {
     if (best.nodeId) {
         state.visuals.aiTargetLane = {
             laneId: best.nodeId,
-            startTime: performance.now(),
+            startTime: getTime(),
             duration: Math.min(delay, 500)
         };
     }
 
-    setTimeout(() => {
+    gameDelay(() => {
         try {
             if (best.type === "meat") placeWorker(1);
-            else if (best.type === "put") { state.buildMode="sapling"; state.buildModeStartTime=performance.now(); tryBuildNode(state.lanes.find(l=>l.id===best.nodeId)); }
-            else if (best.type === "serve") { state.buildMode="harvest"; state.buildModeStartTime=performance.now(); tryHarvestNode(state.lanes.find(l=>l.id===best.nodeId)); }
-            else if (best.type === "uchiwa") { state.buildMode="uchiwa"; state.buildModeStartTime=performance.now(); tryUchiwaNode(state.lanes.find(l=>l.id===best.nodeId)); }
+            else if (best.type === "put") { state.buildMode="sapling"; state.buildModeStartTime=getTime(); tryBuildNode(state.lanes.find(l=>l.id===best.nodeId)); }
+            else if (best.type === "serve") { state.buildMode="harvest"; state.buildModeStartTime=getTime(); tryHarvestNode(state.lanes.find(l=>l.id===best.nodeId)); }
+            else if (best.type === "uchiwa") { state.buildMode="uchiwa"; state.buildModeStartTime=getTime(); tryUchiwaNode(state.lanes.find(l=>l.id===best.nodeId)); }
         } finally { state.isAIThinking = false; }
     }, delay);
 }
@@ -1962,7 +2009,7 @@ function drawQuietCharcoal(ctx, cx, cy) {
     
     ctx.fillStyle = "rgba(12, 8, 6, 0.45)";
     ctx.fillRect(startX - 8, startY - 6, w + 16, h + 12);
-    const now = performance.now();
+    const now = getTime();
 
     for (let i = 0; i < 14; i++) {
         const pr1 = Math.abs(Math.sin(i * 13));
@@ -3957,6 +4004,7 @@ window.addEventListener("DOMContentLoaded", () => {
     canvas.addEventListener("touchstart", (e) => { e.preventDefault(); lastTouchTime = Date.now(); handleCanvasClick({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }, canvas); }, { passive: false });
     canvas.addEventListener("click", (e) => { if (Date.now() - lastTouchTime < 500) return; handleCanvasClick(e, canvas); });
     function loop() {
+        if (townPausedAt !== null) { requestAnimationFrame(loop); return; }
         try {
             if (state && state.hitStopTimer > 0) { state.hitStopTimer--;
             }

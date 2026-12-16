@@ -1798,6 +1798,25 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.Kobi
     }
     return true;
   }
+  try {
+    if (window.parent !== window && window.parent.TownWindow) {
+      window.townWindowAdapter = {
+        mustConfirmClose: () => SSE.app.current() === "brew" && !state.finishing,
+        prepareClose() {
+          if (!state.brewStarting && !state.clock?.paused) pauseResume();
+        },
+        state() {
+          const scene = SSE.app.current();
+          if (SSE.app.inputLocked()) return "play";
+          if (scene === "setup") return "title";
+          if (scene === "finish") return "end";
+          return scene === "brew" && !state.brewStarting && !state.finishing &&
+            state.clock?.paused ? "pause" : "play";
+        }
+      };
+    }
+  } catch (_) { /* Independent embed. */ }
+
   const setupScene = {
     opaque:true,
     enter() { resetGesture(); state.clock=null; state.prepClock=null; factoryView?.reset("setup"); bgm.setScene("setup"); },

@@ -3324,6 +3324,38 @@ document.addEventListener('visibilitychange', () => {
   else{lastFrame=null;if(phase!=='paused')sounds.resumeVisible();requestFrame();}
 });
 window.addEventListener('blur', pause);
+  let inTown = false;
+  try { inTown = window.parent !== window && !!window.parent.TownWindow; } catch {}
+  if (inTown) {
+    let manualPause = false;
+    const adapter = window.townWindowAdapter = {
+      state() {
+        if (phase !== 'paused') manualPause = false;
+        if (manualPause) return 'pause';
+        if (phase === 'title') return 'title';
+        return phase === 'still' ? 'end' : 'play';
+      },
+      canPause: () => ['playing', 'choose', 'beat', 'loss', 'cut', 'paused'].includes(phase),
+      pause() {
+        // A click in the parent may already have triggered the blur handler.
+        if (!adapter.canPause()) return;
+        pause();
+        manualPause = true;
+      },
+      resume() {
+        if (!manualPause || phase !== 'paused') return;
+        manualPause = false;
+        activation();
+        press();
+      }
+    };
+    window.addEventListener('keydown', event => {
+      if (event.code !== 'KeyP' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (adapter.state() === 'pause') adapter.resume();
+      else if (adapter.canPause()) adapter.pause();
+    });
+  }
+
 window.addEventListener('resize', measureField);
 function requestFrame() {
   if (framePending || document.hidden || (['title','still'].includes(phase)||(phase==='paused'&&!resumeRequested&&reducedMotion()))) return;

@@ -83,6 +83,7 @@
         try {
             if (window.isWorkPlayerOpen) {
                 if (currentWorkId && currentWorkId !== work?.id) {
+                    if (window.TownWindow?.guard(replay)) return;
                     closing = true;
                     window.closeWorkPlayer();
                 }
