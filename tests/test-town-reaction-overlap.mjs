@@ -51,9 +51,9 @@ try {
                 pose=null;
                 const img=art.picture(scene,player,720,now);
                 if(scene===alley && [61,85,95].includes(i)){
-                    // Follow the three-pixel head lift. The cat keeps its sleeping eyes.
-                    const y=i===61?245:242;
-                    row['eyes'+i]=Array.from(img.getContext('2d').getImageData(302,y,9,4).data);
+                    // Follow the two-pixel head lift. The cat keeps its sleeping eyes.
+                    const y=i===61?252:250;
+                    row['eyes'+i]=Array.from(img.getContext('2d').getImageData(311,y,9,2).data);
                 }
                 if(stop.greeting?.known && (i===16||i===22)){
                     const face=document.createElement('canvas').getContext('2d');
@@ -95,6 +95,7 @@ try {
     assert.equal(bench.dip16,0);
     assert.equal(bench.dip22,2);
     assert.deepEqual(bench.face16,bench.face22);
+    assert(new Set(cart.eyes61).size>5);
     assert.deepEqual(cart.eyes61,cart.eyes85);
     assert.deepEqual(cart.eyes85,cart.eyes95);
     for(const [r,dir] of [[bank,'right'],[north,'up'],[south,'down'],[left,'up'],[right,'down']]){
