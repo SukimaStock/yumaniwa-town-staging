@@ -8,6 +8,14 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const ctx=await browser.newContext({viewport:{width:390,height:844},locale:'ja-JP',hasTouch:true,isMobile:true});
 await ctx.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
 const page=await ctx.newPage();
+await page.addInitScript(()=>{
+    if(window!==top)return;
+    new MutationObserver(()=>{
+        const visible=document.querySelector('#work-player.tw-visible');
+        if(visible)window.openedAt??=performance.now();
+        else if(window.openedAt)window.openDuration??=performance.now()-window.openedAt;
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['class']});
+});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.setDefaultTimeout(15000);
@@ -27,28 +35,47 @@ try {
         new URL('w/by-the-way/?open=1',base).href);
     for(const id of ids){
         await visit(id);
+        assert.equal(await page.locator("#work-player.is-loading, #town-loading-layer.visible").count(),0);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
+        await page.locator('#tw-close').waitFor({state:'hidden'});
+        const duration=await page.evaluate(()=>window.openDuration);
+        console.log(id,Math.round(duration),'ms');
+        assert(duration>=900 && duration<1500,id+' '+duration);
+        await frame.evaluate(el=>el.contentWindow.focus());
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
         for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[390,844]]){
             await page.setViewportSize({width,height});
             await page.waitForTimeout(340);
-            if(!await page.locator('.tw-head').isVisible()){
-                assert(['steamclock','diorama-calendar','dotweather'].includes(id));
-                break;
-            }
+            assert(await page.locator('.tw-head').isVisible());
             const f=await frame.boundingBox(), head=await page.locator('.tw-head').boundingBox(), foot=await page.locator('.tw-tools').boundingBox();
             assert(f.y>=head.y+head.height-1 && f.y+f.height<=foot.y+1 && f.x>=0 && f.x+f.width<=width+1,id+' '+width);
             assert(head.y>=0 && foot.y+foot.height<=height+1);
             const ratio=await page.evaluate(()=>{const w=getWorkById(currentWorkId);return w.playerLayout==='phone'?w.playerWidth/w.playerHeight:null});
             if(ratio)assert(Math.abs(f.width-f.height*ratio)<2);
         }
-        if(!await page.locator('#tw-close').isVisible())await visit(id);
         await page.locator('#tw-close').tap();
         await closed();
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    await visit('coffee-factory');
+    await page.locator('#tw-close').waitFor({state:'hidden'});
+    await page.waitForTimeout(350);
+    const touch=await ctx.newCDPSession(page);
+    const pull=(type,y)=>touch.send('Input.dispatchTouchEvent',{
+        type,touchPoints:y?[{x:195,y}]:[]
+    });
+    await pull('touchStart',35);
+    for(const y of [56,88,115,142])await pull('touchMove',y);
+    await pull('touchEnd');
+    await page.locator('#tw-close').waitFor();
+    assert.equal(await frame.evaluate(el=>el.contentWindow.townWindowAdapter.state()),'title');
+    await page.locator('#tw-close').tap();
+    await closed();
+    console.log('PASS touch exit before brewing');
     await visit('steamclock');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await frame.evaluate(el=>el.contentWindow.focus());
@@ -66,6 +93,7 @@ try {
     await page.locator('.tw-head').waitFor({state:'hidden'});
     await page.waitForTimeout(1600);
     await child.locator('#pause').tap();
+    await page.waitForTimeout(1300);
     await page.locator('#tw-close').tap();
     await page.locator('#tw-cancel').tap();
     await child.locator('#resume').tap();

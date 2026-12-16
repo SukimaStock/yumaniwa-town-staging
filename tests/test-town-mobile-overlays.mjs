@@ -205,6 +205,7 @@ async function checkNoTapThrough(page) {
             await page.locator('#tw-close').tap();
         }
         // A compatibility click is delivered after pointerup on some touch browsers.
+        await page.locator('#work-player.visible').waitFor({state:'hidden'});
         await page.waitForTimeout(400);
         assert.equal(await page.locator('#work-player.visible').count(), 0, 'one return tap must not reopen a work');
         assert.equal(await page.evaluate(() => currentDestinationId), 'tomogushi_game_board');

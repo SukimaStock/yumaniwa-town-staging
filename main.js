@@ -1995,7 +1995,9 @@ function hideTownLoading() {
     if (!layer) return;
 
     var elapsed = Date.now() - townArrivalLoadingStartedAt;
-    var wait = Math.max(0, townArrivalLoadingMinMs - elapsed);
+    // Direct visits already have a work loader. Do not cover the first second.
+    var direct = isDirectWorkVisit || window.TownRoutes?.destination(window.TownRoutes.requested());
+    var wait = direct ? 0 : Math.max(0, townArrivalLoadingMinMs - elapsed);
 
     if (townArrivalLoadingHideTimer) {
         window.clearTimeout(townArrivalLoadingHideTimer);
@@ -8138,6 +8140,7 @@ function setWorkPlayerLoading(isLoading, label) {
 
     if (playerLayer) {
         playerLayer.classList.toggle("is-loading", !!isLoading);
+        playerLayer.classList.toggle("tw-pending", !!isLoading && !!window.TownRoutes?.destination(currentWorkId));
     }
 
     if (!loading) return;
@@ -8185,6 +8188,11 @@ function setupWorkPlayerEvents() {
             rememberWorkFrame(frame);
             if (displayedWork && displayedWork === currentWorkId) window.TownWindow?.attach(currentWorkId);
 
+            // A successfully attached town window handles its own entrance.
+            if (displayedWork && document.getElementById("work-player").dataset.window === displayedWork) {
+                setWorkPlayerLoading(false);
+                return;
+            }
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
             const requested = frame.src;
             if (requested && requested !== "about:blank" && frame.contentDocument?.URL !== 'about:blank') {
@@ -8307,7 +8315,8 @@ window.closeWorkPlayer = function() {
     if(layer.inert)return;
     layer.inert=true;
     resumeTownLoop();
-    window.townPixel.dissolve(layer,false,215,()=>{layer.inert=false;finishWorkClose()});
+    const done = () => { layer.inert = false; finishWorkClose(); };
+    if (!window.TownWindow?.depart(done)) window.townPixel.dissolve(layer,false,215,done);
 };
 function finishWorkClose(){
     if (!isWorkPlayerOpen) return;

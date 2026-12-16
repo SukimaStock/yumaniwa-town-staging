@@ -36,7 +36,40 @@
     const pause = get('tw-pause'), rest = get('tw-rest'), dialog = get('tw-dialog');
     const status = get('tw-status'), url = get('tw-url');
     const buttons = [get('tw-cancel'), get('tw-ok')];
-    const temporary = state => state === 'intro' || state === 'clock';
+    const OPEN_MS = 1000, REVEAL_MS = 4200;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const temporary = v => v.opening || v.state === 'clock' || v.state === 'intro';
+
+    // Use the nearby exhibit when walking. A shelf or an off-screen
+    // destination has no physical point in the current view.
+    function folded() {
+        let x = 0, y = 0;
+        const door = window.isTownScene?.(window.currentScene) && window.getNearbyTrigger?.();
+        const area = door?.area;
+        if (area && (door.workId === visit.id || (visit.id === 'ambertime' && door.id === 'yumado_still'))) {
+            const cam = window.getCamera(), map = get('game-canvas').getBoundingClientRect();
+            const box = layer.getBoundingClientRect();
+            const px = ((area.x + area.w / 2) * TILE_SIZE - cam.cameraX) / cam.viewW;
+            const py = ((area.y + area.h / 2) * TILE_SIZE - cam.cameraY) / cam.viewH;
+            if (px >= 0 && px <= 1 && py >= 0 && py <= 1) {
+                x = map.left + map.width * px - box.left - box.width / 2;
+                y = map.top + map.height * py - box.top - box.height / 2;
+            }
+        }
+        return 'translate(' + x + 'px,' + y + 'px) scale(.06)';
+    }
+
+    function depart(done) {
+        if (!visit || reduced.matches || !frame.animate || !visit.show) return false;
+        visit.motion?.cancel();
+        const from = getComputedStyle(frame).transform;
+        layer.classList.add('tw-leaving');
+        const motion = frame.animate([{transform:from,opacity:1},
+            {transform:folded(),opacity:0}], {duration:430,easing:'cubic-bezier(.42,.03,.42,1)',fill:'forwards'});
+        visit.motion = motion;
+        motion.finished.then(done, done);
+        return true;
+    }
 
     // Change the visual scale only. Reflowing the canvas on pause cancels
     // gestures, resets some clocks and can discard an in-progress drag.
@@ -68,17 +101,35 @@
         try {
             const a = v.adapter;
             const state = a.state();
-            if (state !== v.state || a.revealAt !== v.revealAt) {
-                v.state = state;
-                v.revealAt = a.revealAt;
-                v.until = performance.now() + 4200;
+            const now = performance.now();
+            const first = !v.started && (state === 'title' || state === 'intro');
+            // Some works report play during bootstrap. Wait for the first
+            // actual title. Never time out end screens or a returning title.
+            if (first) {
+                v.started = true;
+                v.opening = true;
+                v.until = now + OPEN_MS;
+                v.deadline = setTimeout(tick, OPEN_MS);
+            } else if (state !== v.state || a.revealAt !== v.revealAt) {
+                v.opening = false;
+                if (state !== 'play') v.started = true;
+                v.until = now + REVEAL_MS;
             }
+            v.state = state;
+            v.revealAt = a.revealAt;
             const focused = panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
-            const show = temporary(state) ? focused || performance.now() < v.until : state !== 'play';
+            const show = temporary(v) ? focused || v.holding || now < v.until : state !== 'play';
             const paused = state === 'pause' && !!a.resume;
             if (v.show !== show) {
                 layer.classList.toggle('tw-visible', show);
                 v.show = show;
+                if (first && !reduced.matches && frame.animate) {
+                    v.motion = frame.animate([
+                        {transform:folded(),opacity:0},
+                        {transform:'translateY(var(--tw-dy)) scale(var(--tw-scale))',opacity:1}
+                    ],{duration:320,easing:'cubic-bezier(.2,.76,.29,1)'});
+                }
+                if (!show) v.motion?.cancel();
             }
             pause.hidden = show || !a.pause || !a.canPause();
             if (rest.hidden === paused) {
@@ -95,6 +146,9 @@
         if (!visit) return;
         visit.keys.abort();
         clearInterval(visit.timer);
+        clearTimeout(visit.deadline);
+        visit.motion?.cancel();
+        layer.classList.remove('tw-leaving');
         clearTimeout(visit.notice);
         visit = null;
         if (dialog.open) dialog.close();
@@ -105,6 +159,7 @@
     }
     function attach(id) {
         if (window.displayedWork !== id || !window.isWorkPlayerOpen) return;
+        if (visit && visit.adapter === frame.contentWindow.townWindowAdapter) return;
         detach();
         const work = TownRoutes.lookup(id);
         const area = place[TownRoutes.destination(id)];
@@ -132,14 +187,54 @@
         v.keys = new AbortController();
         const reveal = event => {
             if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey ||
-                visit !== v || v.show || !temporary(v.state) || dialog.open) return;
+                visit !== v || v.show || !temporary(v) || dialog.open) return;
             event.preventDefault();
-            v.until = performance.now()+4200;
+            v.until = performance.now()+REVEAL_MS;
             tick();
             get(event.shiftKey ? 'tw-open' : 'tw-close').focus({preventScroll:true});
         };
         for (const doc of [document,frame.contentDocument]) {
             doc.addEventListener('keydown',reveal,{capture:true,signal:v.keys.signal});
+        }
+        const signal = v.keys.signal;
+        // A title or setup screen may have no pause action. Let a single
+        // pull from its top edge recall the frame without capturing taps.
+        let start;
+        for (const doc of [document,frame.contentDocument]) {
+            const options = {capture:true,passive:true,signal};
+            doc.addEventListener('touchstart', event => {
+                const t = event.touches[0];
+                start = v.opening && !v.show && event.touches.length === 1 && t.clientY <= 60
+                    ? t : null;
+            },options);
+            doc.addEventListener('touchcancel', () => { start = null; },options);
+            doc.addEventListener('touchend', event => {
+                const from = start, to = event.changedTouches[0];
+                start = null;
+                if (!from || !to || to.identifier !== from.identifier || !v.opening ||
+                    v.show || dialog.open || to.clientY-from.clientY < 68 ||
+                    Math.abs(to.clientX-from.clientX) > 38) return;
+                v.until = performance.now() + REVEAL_MS;
+                tick();
+            },options);
+        }
+        // Never move a pressed target out from under a finger.
+        panel.addEventListener('pointerdown', () => { v.holding = true; }, {signal});
+        const release = () => {
+            if (!v.holding) return;
+            v.holding = false;
+            v.until = performance.now() + REVEAL_MS;
+        };
+        for (const key of ['pointerup','pointercancel','blur']) {
+            window.addEventListener(key,release,{signal});
+        }
+        const entered = event => {
+            if (!v.opening || event.key === 'Tab') return;
+            v.until = 0;
+            tick();
+        };
+        for (const key of ['click','keydown']) {
+            frame.contentDocument.addEventListener(key,entered,{capture:true,signal});
         }
         visit.timer = setInterval(tick,100);
         tick();
@@ -164,7 +259,7 @@
         if (link) { url.focus(); url.select(); }
         else buttons[0].focus();
         return new Promise(resolve => dialog.addEventListener('close',()=>{
-            v.until = performance.now()+4200;
+            v.until = performance.now()+REVEAL_MS;
             resolve(dialog.returnValue === 'ok');
         },{once:true}));
     }
@@ -260,5 +355,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({attach,detach,guard});
+    window.TownWindow = Object.freeze({attach,detach,guard,depart});
 })();
