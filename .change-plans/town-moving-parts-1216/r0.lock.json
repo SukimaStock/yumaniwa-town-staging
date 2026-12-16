@@ -1,0 +1,88 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e369e04aaa27b5eeacad4bbfdfbacd1405a744a391c871eea184eec1ca98d401",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-moving-parts-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "展示物と横丁の可動部分の二重描画、雪と冊子のはみ出しを修正",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b309906cc5e50a583c5a1739ab9ab0b6f4928a54",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-moving-parts.mjs",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-moving-parts.mjs",
+      "TOWN-EXPERIENCE.md",
+      ".change-plans/town-moving-parts-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      ".github/**",
+      "tools/**",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Render a single crank, one pair of clock hands, four intact curtains, inset snow and shorter book lift.",
+      "Update revision, motion guidelines and regression tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Day/night and reduced motion, activation and idle, before/after frame sampling on mobile and desktop."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "監査で挙げた8件の修正を進める。stagingのみ。"
+    ],
+    "hqDecisions": [
+      "Keep source artwork and input, editor, placement, work and memory contracts. No new UI or persistence."
+    ],
+    "alternativesRejected": [
+      "No new game instrumentation, unlock labels or modifiers to the original art atlas."
+    ],
+    "boundaryCases": [
+      "Activation near loop end and repeated taps, clock overlap, curtain motifs and light, shelf and calendar limits."
+    ],
+    "testPlan": [
+      "Plan Lock, Scope/Risk/Impact, syntax, town tests, mobile/desktop Chromium interaction and visual checks, PR gates and staging Pages."
+    ],
+    "problem": "Baked parts and animated overlays coexist. Snow and shelf motion extend too far.",
+    "currentContract": "District sprites and effects in town-pixel.js",
+    "whyExistingIsInsufficient": "Drawing directly on top of the old part leaves duplicates.",
+    "design": "Separate resting art from moving parts, constrain motion to native coordinates and draw once per frame.",
+    "migration": "Existing scene format; update changed URLs.",
+    "compatibility": "No layout, storage or gameplay change.",
+    "rollback": "Revert this staging PR including the town-pixel revision.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
