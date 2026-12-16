@@ -49,6 +49,15 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    await visit('steamclock');
+    await page.locator('#tw-close').waitFor({state:'hidden'});
+    await frame.evaluate(el=>el.contentWindow.focus());
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
+    await page.waitForTimeout(4400);
+    assert(await page.locator('#tw-close').isVisible());
+    await page.keyboard.press('Enter');
+    await closed();
     await visit('oden');
     await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
     await page.locator('#tw-share').tap();

@@ -1798,12 +1798,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.Kobi
     }
     return true;
   }
+  let holdCountdown = false;
   try {
     if (window.parent !== window && window.parent.TownWindow) {
       window.townWindowAdapter = {
+        cancelClose() { holdCountdown = false; },
         mustConfirmClose: () => SSE.app.current() === "brew" && !state.finishing,
         prepareClose() {
-          if (!state.brewStarting && !state.clock?.paused) pauseResume();
+          if (state.brewStarting) holdCountdown = true;
+          else if (!state.clock?.paused) pauseResume();
         },
         state() {
           const scene = SSE.app.current();
@@ -1887,6 +1890,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.Kobi
     update(dt,context) {
       bgm.update(dt);
       if(state.brewStarting){
+        if (holdCountdown) return;
         // The factory is already visible, but workers and RecipeClock remain still.
         factoryView?.update("brew",dt);
         if(state.brewCountdownDelay>0){
