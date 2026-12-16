@@ -1,21 +1,32 @@
-/* A transform keeps the work viewport and input coordinates stable. */
-#work-player[data-window] {background:#080a0d;transition:background-color .3s ease}
-#work-player[data-window].tw-visible {background:rgba(21,13,5,.21)}
+/* Clip the host only, preserving the work viewport and input coordinates. */
+@font-face{font-family:TownMisaki;src:url("./works/ambertime/fonts/misaki_gothic_2nd.ttf") format("truetype");font-display:swap}
+#work-player[data-window]{background:transparent}
 #work-player[data-window] :is(#work-player-controls,#work-player-peek-tab),
 #town-window[hidden],#town-window [hidden] {display:none!important}
 #work-player[data-window] #work-player-content {
     display:block; position:absolute; inset:0; margin:0!important; padding:0;
-    overflow:visible; background:transparent;
+    overflow:visible; background:#080a0d;clip-path:inset(0);transition:clip-path .36s cubic-bezier(.4,0,.2,1);
 }
 #work-player[data-window] #work-player-frame {
     position:absolute!important; inset:var(--tw-top) auto auto var(--tw-left)!important;
     width:var(--tw-w)!important; height:var(--tw-h)!important; border:0;
     border-radius:0; box-shadow:none!important; transition:transform .3s cubic-bezier(.2,.76,.29,1),box-shadow .28s ease;
 }
-#work-player[data-window].tw-visible #work-player-frame {
-    transform:translateY(var(--tw-dy)) scale(var(--tw-scale));
-    box-shadow:0 0 0 2px #281a11,0 0 0 5px #edca85,0 0 0 8px #4d3021,0 14px 30px #140d09ad!important;
+#work-player[data-window]:is(.tw-preview,.tw-visible) #work-player-content {
+    clip-path:inset(8px);transition-duration:.26s;
 }
+#work-player[data-window] #work-player-content::after {
+    content:"";position:absolute;pointer-events:none;inset:0;
+    box-shadow:inset 0 0 0 1px #37261b,inset 0 0 0 2px #eed4a4;
+    transition:inset .36s cubic-bezier(.4,0,.2,1),opacity .2s;opacity:0;
+}
+#work-player[data-window]:is(.tw-preview,.tw-visible) #work-player-content::after {
+    inset:8px;opacity:1;transition-duration:.26s;
+}
+#work-player[data-window].tw-leaving #work-player-content {
+    background:transparent;clip-path:none;
+}
+.tw-leaving #work-player-content::after{display:none}
 #town-window {
     position:absolute;inset:0;z-index:6;pointer-events:none;box-sizing:border-box;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -81,20 +92,6 @@ body #work-player[data-window].tw-pending #work-player-loading {background:trans
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
 body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:none}
 
-#town-window #tw-pull {
-    position:absolute;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);
-    width:76px;height:44px;touch-action:none;user-select:none;z-index:2;
-}
-#town-window #tw-pull.preview {pointer-events:none;opacity:.85}
-#tw-pull::after {
-    content:"";width:46px;height:5px;border:1px solid #30261dad;border-radius:4px;
-    background:#fff3d5;box-shadow:0 1px 4px #0006;
-}
-#work-player[data-window].tw-drag {background:#150d0536}
-#work-player:not(.tw-visible) #tw-edge {
-    position:absolute;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);
-    width:76px;height:28px;touch-action:none;pointer-events:auto;
-}
 #work-player:not(.tw-ready) #tw-menu {display:none}
 #town-window #tw-menu {
     position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;
@@ -102,4 +99,32 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
 }
 #town-window #tw-menu:not(:focus-visible) {
     clip-path:inset(50%);pointer-events:none;
+}
+
+.tw-ready #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}
+.tw-ready #tw-edge i:first-child{top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:clamp(148px,48%,234px);height:52px}
+.tw-ready #tw-edge i:not(:first-child){top:28%;height:44%;width:24px;left:env(safe-area-inset-left)}
+.tw-ready #tw-edge i:last-child{left:auto;right:env(safe-area-inset-right)}
+#town-window #tw-backdrop{position:absolute;inset:0;width:100%;height:100%;opacity:1;touch-action:none}
+.tw-ready .tw-head{inset:auto auto calc(22px + env(safe-area-inset-bottom)) 50%;width:auto;height:auto;
+    border:0;outline:none;background:none;box-shadow:none;transform:translate(-50%,14px);
+    transition:opacity .155s,transform .155s,visibility .155s;pointer-events:none}
+.tw-ready.tw-visible .tw-head{transform:translate(-50%,0);transition:opacity .215s,transform .215s}
+.tw-ready .tw-head div{display:none}
+.tw-ready #town-window #tw-close{
+    font:400 16px/1 TownMisaki,monospace;font-synthesis:none;letter-spacing:0;
+    width:108px;height:48px;box-sizing:border-box;white-space:nowrap;color:#fff3d6;
+    border:8px solid transparent;border-image:var(--frame) 12 fill / 8px;filter:drop-shadow(0 2px 0 #08191f48);
+}
+.tw-ready:not(.tw-visible) #town-window #tw-close{pointer-events:none}
+:lang(en) .tw-ready #town-window #tw-close{width:144px}
+.tw-ready .tw-tools{top:calc(58px + env(safe-area-inset-top));bottom:auto;visibility:hidden;opacity:0}
+.tw-ready.tw-links .tw-tools{visibility:visible;opacity:1}
+.tw-visible #tw-rest{visibility:hidden}
+@media(prefers-reduced-motion:reduce){
+    #work-player[data-window] #work-player-content,#work-player[data-window] #work-player-content::after,.tw-ready .tw-head{transition:none!important}
+}
+/* The distilling lever extends to within 4% of the right edge. */
+#work-player[data-window="ambertime"].tw-ready #tw-edge i:last-child{
+    width:min(24px,calc(var(--tw-left) - env(safe-area-inset-left) + var(--tw-w)*.03))
 }

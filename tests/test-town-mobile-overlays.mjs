@@ -208,7 +208,6 @@ async function checkNoTapThrough(page) {
             if (mode==='ready') {
                 await page.locator('#work-player.tw-ready').waitFor();
                 await page.touchscreen.tap(Math.floor(page.viewportSize().width/2),19);
-                await page.locator('#tw-pull:not(.preview)').tap();
             }
             assert.equal(await page.locator('#tw-close').isVisible(),true);
         };
