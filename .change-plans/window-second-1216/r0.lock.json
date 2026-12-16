@@ -1,0 +1,98 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "62fdb24827087bcace07b546f15f8b06ffb4c5b40e4afc17c4c331eb8c72e35c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "window-second-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の窓 初回1秒と開閉の動き",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "c1a45ae0b75c3c506dff5329ac10335693f8481e",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "main.js"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/window-second-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Initial timer, reversible window motion, timing and interaction regression. No new copy or decoration."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Mobile, desktop, play, pause, close and return, save gates, standalone and direct entry"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Lab 08 one second, then full screen. Keep controls at breaks. Staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "No forced redirects of standalone works or custom favorite store"
+    ],
+    "boundaryCases": [
+      "rapid navigation, inactive works, same scene, missing targets, language, UTM, back/forward"
+    ],
+    "testPlan": [
+      "Desktop and mobile routes, timing, interruption, return, regression, scope, gates."
+    ],
+    "problem": "Intro too long and title controls never hide.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Title, later breaks and initial reveal need distinct lifetimes.",
+    "design": "Single visit timer, keep later pause, end and intentional reveal, support reduced motion.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Fall back to existing frame if unsupported.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
