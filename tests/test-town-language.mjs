@@ -192,10 +192,10 @@ async function walk() {
     await page.evaluate(() => openWorkPlayer({...getWorkById('rojiura-masala'), launch:'embedded', entry:'about:blank'}));
     const closeWork = page.locator('#tw-close');
     await closeWork.waitFor();
-    assert.equal(await closeWork.getAttribute('aria-label'), 'Close work');
-    assert.equal(await page.locator('#tw-title').innerText(), 'ROJIURA MASALA');
-    assert.match(await page.locator('#tw-place').innerText(), /Tomogushi Alley/);
-    assert.ok(await page.locator('.tw-head').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+    assert.equal(await closeWork.getAttribute('aria-label'), 'Back to town');
+    assert.equal(await closeWork.innerText(), 'Back to town');
+    assert.equal(await page.locator('.tw-head,.tw-tools,#tw-title,#tw-place').count(),0);
+    assert.ok(await closeWork.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
     assert.equal(await page.locator('#work-player-controls').isVisible(), false);
     assert.equal(await page.locator('#town-language').isVisible(), false);
     await closeWork.tap();

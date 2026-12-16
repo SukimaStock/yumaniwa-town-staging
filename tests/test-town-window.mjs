@@ -31,6 +31,13 @@ const menu=async()=>{
 
     await page.locator('#tw-close').waitFor();
 };
+const singleRim=async()=>{
+    assert.equal(await page.locator('#town-window').count(),1);
+    assert.equal(await page.locator('#tw-close').count(),1);
+    assert.equal(await page.locator('.tw-head,.tw-tools,#tw-pull,#tw-share,#tw-open,#tw-copy').count(),0);
+    assert.equal(await page.locator('#work-player-controls:visible,#work-player-peek-tab:visible').count(),0);
+    assert.equal(await page.locator('#work-player-frame').evaluate(el=>getComputedStyle(el).transform),'none');
+};
 const frame=page.locator('#work-player-frame');
 try {
     await page.goto(base.href,{waitUntil:'domcontentloaded'});
@@ -43,7 +50,7 @@ try {
         assert.equal(await page.locator("#work-player.is-loading, #town-loading-layer.visible").count(),0);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
-        assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
+        await singleRim();
         await page.locator('#tw-close').waitFor({state:'hidden'});
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
@@ -55,9 +62,14 @@ try {
         await page.waitForTimeout(360);
         assert.deepEqual(await frame.boundingBox(),before);
         assert.equal(await page.locator('#tw-close').innerText(),'町へ戻る');
-        assert(await page.locator('.tw-tools').isHidden());
+        await singleRim();
         assert.equal(await page.locator('#tw-close').evaluate(e=>e.offsetWidth),108);
         assert(await page.evaluate(async()=> (await document.fonts.load('16px TownMisaki','町へ戻る')).length>0));
+        // A second top tap must dismiss the same sign, never open another bar.
+        await page.touchscreen.tap(195,4);
+        await page.locator('#tw-close').waitFor({state:'hidden'});
+        await singleRim();
+        await menu();
         for (const x of [12,382]){
             await page.touchscreen.tap(195,420);
             await page.locator('#tw-close').waitFor({state:'hidden'});
@@ -75,7 +87,8 @@ try {
         for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[390,844]]){
             await page.setViewportSize({width,height});
             await page.waitForTimeout(340);
-            assert(await page.locator('.tw-head').isVisible());
+            assert(await page.locator('#tw-close').isVisible());
+            await singleRim();
             const f=await frame.boundingBox(),button=await page.locator('#tw-close').boundingBox();
             assert(f.x>=0 && f.x+f.width<=width+1 && f.y>=0 && f.y+f.height<=height+1,id+' '+width);
             assert(button.y>=0 && button.y+button.height<=height && button.height>=44);
@@ -132,15 +145,8 @@ try {
     await page.keyboard.press('Enter');
     await closed();
     await visit('oden');
-    await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d.url}}));
-    await menu();
-    await page.touchscreen.tap(195,4);
-    await page.locator('#tw-share').tap();
-    assert.equal(await page.evaluate(()=>window.shared),'https://yumaniwa.town/w/oden/?open=1');
-    await page.touchscreen.tap(195,420);
-    await page.locator('#tw-close').waitFor({state:'hidden'});
     await child.locator('#startGame').tap();
-    await page.locator('.tw-head').waitFor({state:'hidden'});
+    await page.locator('#tw-close').waitFor({state:'hidden'});
     await page.waitForTimeout(1600);
     await child.locator('#pause').tap();
     await page.waitForTimeout(250);
@@ -148,9 +154,11 @@ try {
     await menu();
     await page.waitForTimeout(1300);
     await page.locator('#tw-close').tap();
+    await page.locator('#tw-dialog[open]').waitFor();
+    assert(await page.locator('#tw-close').isHidden());
     await page.locator('#tw-cancel').tap();
     await child.locator('#resume').tap();
-    await page.locator('.tw-head').waitFor({state:'hidden'});
+    await page.locator('#tw-close').waitFor({state:'hidden'});
     await child.locator('#pause').tap();
     await page.waitForTimeout(250);
     assert(await page.locator('#tw-close').isHidden());
@@ -184,5 +192,5 @@ try {
     await page.locator('#tw-close').tap();
     await closed();
     assert.deepEqual(errors,[]);
-    console.log('PASS share, resume, close confirmation, history reversal and save gate');
+    console.log('PASS single rim, resume, close confirmation, history reversal and save gate');
 } finally {await browser.close()}

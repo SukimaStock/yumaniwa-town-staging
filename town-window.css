@@ -10,7 +10,7 @@
 #work-player[data-window] #work-player-frame {
     position:absolute!important; inset:var(--tw-top) auto auto var(--tw-left)!important;
     width:var(--tw-w)!important; height:var(--tw-h)!important; border:0;
-    border-radius:0; box-shadow:none!important; transition:transform .3s cubic-bezier(.2,.76,.29,1),box-shadow .28s ease;
+    border-radius:0; box-shadow:none!important;
 }
 #work-player[data-window]:is(.tw-preview,.tw-visible) #work-player-content {
     clip-path:inset(8px);transition-duration:.26s;
@@ -39,22 +39,26 @@
 }
 #town-window :is(button,a):focus-visible {outline:2px solid #ffd788;outline-offset:-3px}
 #town-window :is(button,a):active {opacity:.7}
-.tw-sign {
-    position:absolute;left:50%;transform:translateX(-50%);width:min(90%,410px);
-    background:#432d20;border:2px solid #dbb472;outline:2px solid #281d16;
-    box-shadow:0 4px #24170d;display:flex;align-items:center;
-    visibility:hidden;opacity:0;transition:opacity .18s;
+/* The only navigation surface, including during slow or cached loads. */
+#town-window :is(#tw-close,#tw-menu) {
+    position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+    font:400 16px/1 TownMisaki,monospace;font-synthesis:none;letter-spacing:0;
+    width:108px;height:48px;box-sizing:border-box;white-space:nowrap;color:#fff3d6;
+    border:8px solid transparent;border-image:var(--frame) 12 fill / 8px;
+    filter:drop-shadow(0 2px 0 #08191f48);transform:translateX(-50%);
 }
-.tw-visible .tw-sign {visibility:visible;opacity:1}
-.tw-head {top:calc(10px + env(safe-area-inset-top));height:52px;text-align:center}
-.tw-head div {flex:1;min-width:0}
-.tw-head :is(strong,span) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tw-head span {font:14px/1.35 monospace}
-.tw-head strong {color:#fff8e2}
-#town-window #tw-close {font-size:24px}
-.tw-tools {bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px}
-.tw-tools > * {flex:1;white-space:nowrap}
-.tw-tools svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
+.tw-pending #town-window #tw-menu{display:none}
+#town-window #tw-menu:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
+#town-window #tw-close {
+    visibility:hidden;opacity:0;pointer-events:none;transform:translate(-50%,14px);
+    transition:opacity .155s,transform .155s,visibility .155s;
+}
+.tw-visible #town-window #tw-close,
+.tw-pending #town-window #tw-close {
+    visibility:visible;opacity:1;pointer-events:auto;transform:translateX(-50%);
+    transition:opacity .215s,transform .215s;
+}
 #town-window #tw-pause {
     position:absolute;top:calc(var(--tw-top) + 6px);left:calc(var(--tw-left) + var(--tw-w) - 54px);
     width:48px;height:48px;font:bold 16px system-ui;
@@ -64,80 +68,56 @@
 :is([data-window=by-the-way],[data-window=midnight-cola],[data-window=rojiura-masala]) #town-window #tw-pause {left:calc(var(--tw-left) + 6px)}
 [data-window=yakitori-wars] #town-window #tw-pause {left:calc(var(--tw-left) + 5px);top:calc(var(--tw-top) + var(--tw-h)*.16)}
 #tw-rest {position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;z-index:-1;background:#2d1e113d}
-#tw-rest div,#tw-dialog,#tw-status {background:#fff4d8;color:#563922;border:2px solid #704a27;border-radius:10px;text-align:center;padding:16px}
-#town-window :is(#tw-rest,#tw-dialog) button {background:#714723;color:#fff4d8;padding:0 18px;border-radius:6px;margin:10px auto 0}
+#tw-rest div,#tw-dialog,#tw-status {
+    background:none;color:var(--ink);border:12px solid transparent;
+    border-image:var(--frame) 12 fill / 12px;text-align:center;padding:10px;
+    font:16px/1.5 TownMisaki,system-ui;
+}
+#town-window :is(#tw-rest,#tw-dialog) button {
+    color:var(--accent);font:inherit;padding:0 12px;margin:4px auto 0;
+}
+#town-window :is(#tw-rest,#tw-dialog) button:is(:active,:focus-visible){background:var(--select)}
 #tw-status {position:absolute;bottom:24%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #tw-dialog {width:min(80vw,300px);max-height:80dvh;touch-action:pan-y}
 #tw-dialog::backdrop {background:#130d07a6}
-#tw-url {width:95%;font-size:16px}
-@media(max-width:370px){.tw-head span{font-size:12px}.tw-tools{font-size:11px}.tw-tools svg{width:16px}}
-@media(max-height:470px){.tw-head{top:calc(4px + env(safe-area-inset-top));height:44px}.tw-tools{bottom:calc(5px + env(safe-area-inset-bottom))}}
-
+#town-window:has(#tw-dialog[open], #tw-status:not([hidden])) :is(#tw-close,#tw-rest,#tw-pause,#tw-menu) {
+    display:none;
+}
 #work-player[data-window].tw-leaving {background:transparent}
 .tw-leaving #town-window {opacity:0;transition:opacity .17s}
-@media(prefers-reduced-motion:reduce) {
-    #work-player[data-window],#work-player[data-window] #work-player-frame,.tw-sign {transition:none}
-}
-/* The same close control covers slow navigation and unsupported children. */
-#work-player[data-window]:not(.tw-ready) .tw-head {visibility:visible;opacity:1}
-#work-player[data-window]:not(.tw-ready) #work-player-frame {
-    transform:translateY(var(--tw-dy)) scale(var(--tw-scale));
-}
-#work-player[data-window].tw-pending,
-body #work-player[data-window].tw-pending #work-player-loading {background:transparent}
+/* Loading text is not another framed window. The same return button is
+   available even if the child fails to load or never provides an adapter. */
 #work-player[data-window].tw-pending #work-player-frame {visibility:hidden}
-#work-player[data-window].tw-pending :is(.tw-head,#work-player-loading) {
-    animation:tw-wait 350ms step-end;
+#work-player[data-window] #work-player-loading .work-player-loading-card {
+    border:0!important;border-image:none!important;background:none!important;
 }
+#work-player[data-window].tw-pending:not(.tw-visible) #tw-close,
+#work-player[data-window].tw-pending #work-player-loading {animation:tw-wait 350ms step-end}
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
 body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:none}
-
-#work-player:not(.tw-ready) #tw-menu {display:none}
-#town-window #tw-menu {
-    position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;
-    transform:translateX(-50%);z-index:4;background:#382615;padding:0 14px;border-radius:6px;
-}
-#town-window #tw-menu:not(:focus-visible) {
-    clip-path:inset(50%);pointer-events:none;
-}
-
-.tw-ready #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}
-.tw-ready #tw-edge i:first-child{top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:clamp(148px,48%,234px);height:52px}
-.tw-ready #tw-edge i:not(:first-child){top:28%;height:44%;width:24px;left:env(safe-area-inset-left)}
-.tw-ready #tw-edge i:last-child{left:auto;right:env(safe-area-inset-right)}
+[data-window] #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}
+[data-window] #tw-edge i:first-child{top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:clamp(148px,48%,234px);height:52px}
+[data-window] #tw-edge i:not(:first-child){top:28%;height:44%;width:24px;left:env(safe-area-inset-left)}
+[data-window] #tw-edge i:last-child{left:auto;right:env(safe-area-inset-right)}
 #town-window #tw-backdrop{position:absolute;inset:0;width:100%;height:100%;opacity:1;touch-action:none}
-.tw-ready .tw-head{inset:auto auto calc(22px + env(safe-area-inset-bottom)) 50%;width:auto;height:auto;
-    border:0;outline:none;background:none;box-shadow:none;transform:translate(-50%,14px);
-    transition:opacity .155s,transform .155s,visibility .155s;pointer-events:none}
-.tw-ready.tw-visible .tw-head{transform:translate(-50%,0);transition:opacity .215s,transform .215s}
-.tw-ready .tw-head div{display:none}
-.tw-ready #town-window #tw-close{
-    font:400 16px/1 TownMisaki,monospace;font-synthesis:none;letter-spacing:0;
-    width:108px;height:48px;box-sizing:border-box;white-space:nowrap;color:#fff3d6;
-    border:8px solid transparent;border-image:var(--frame) 12 fill / 8px;filter:drop-shadow(0 2px 0 #08191f48);
-}
-.tw-ready:not(.tw-visible) #town-window #tw-close{pointer-events:none}
-:lang(en) .tw-ready #town-window #tw-close{width:144px}
-.tw-ready .tw-tools{top:calc(58px + env(safe-area-inset-top));bottom:auto;visibility:hidden;opacity:0}
-.tw-ready.tw-links .tw-tools{visibility:visible;opacity:1}
 .tw-visible #tw-rest{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
-    #work-player[data-window] #work-player-content,#work-player[data-window] #work-player-content::after,.tw-ready .tw-head{transition:none!important}
+    #work-player[data-window] #work-player-content,#work-player[data-window] #work-player-content::after,#town-window #tw-close{transition:none!important}
 }
 /* The distilling lever extends to within 4% of the right edge. */
-#work-player[data-window="ambertime"].tw-ready #tw-edge i:last-child{
+#work-player[data-window="ambertime"] #tw-edge i:last-child{
     width:min(24px,calc(var(--tw-left) - env(safe-area-inset-left) + var(--tw-w)*.03))
 }
 /* Phone works can occupy the entire height in landscape. Keep their
    top-row controls exposed, including the weather city picker. */
-[data-window=dotweather].tw-ready:not(.tw-visible) #tw-edge i:first-child,
-[data-window=oden].tw-ready:not(.tw-visible) #tw-edge i:first-child,
-[data-window=ambertime].tw-ready:not(.tw-visible) #tw-edge i:first-child,
-.tw-ready.tw-compact:not(.tw-visible) #tw-edge i:first-child {
+[data-window=dotweather]:not(.tw-visible) #tw-edge i:first-child,
+[data-window=oden]:not(.tw-visible) #tw-edge i:first-child,
+[data-window=ambertime]:not(.tw-visible) #tw-edge i:first-child,
+.tw-compact:not(.tw-visible) #tw-edge i:first-child {
     height:clamp(6px,calc(var(--tw-top) - env(safe-area-inset-top) + 6px),52px);
 }
 /* Keep touch-target expansion away from the canvas arrows and corner buttons. */
-.tw-ready.tw-compact:not(.tw-visible) #tw-edge i:first-child,
-[data-window=dotweather].tw-ready:not(.tw-visible) #tw-edge i:first-child {
+.tw-compact:not(.tw-visible) #tw-edge i:first-child,
+[data-window=dotweather]:not(.tw-visible) #tw-edge i:first-child {
     max-width:calc(var(--tw-w)*.46);
 }

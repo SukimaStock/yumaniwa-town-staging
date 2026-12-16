@@ -2824,8 +2824,15 @@ function setWorkPlayerLayout(work, playerLayer) {
     if (!playerLayer) return;
 
     var layout = getWorkPlayerLayout(work);
-    playerLayer.dataset.playerLayout = layout;
-    playerLayer.dataset.mobileFrame = work && work.mobileFrame === "immersive" ? "immersive" : "knob";
+    if (window.TownWindow && window.TownRoutes?.lookup(work?.id) && TownRoutes.destination(work.id)) {
+        // Select one owner before the first layout pass. Phone dimensions
+        // still describe the work, but must never start the old peek bar.
+        playerLayer.dataset.playerLayout = "window";
+        delete playerLayer.dataset.mobileFrame;
+    } else {
+        playerLayer.dataset.playerLayout = layout;
+        playerLayer.dataset.mobileFrame = work && work.mobileFrame === "immersive" ? "immersive" : "knob";
+    }
 
     // いったん前の作品の表示器設定を消す。
     playerLayer.style.removeProperty("--town-player-render-width");
@@ -8095,6 +8102,8 @@ window.openNoteReader = function(article) {
 
     window.YUMANIWA_TOWN_INTERACTION.cancel();
 
+    window.TownWindow?.detach();
+    playerLayer.dataset.playerLayout = "responsive";
     displayedWork = null;
     currentWorkId = null;
     currentFrameSourceUrl = article.url || "";
