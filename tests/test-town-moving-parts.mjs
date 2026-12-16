@@ -90,18 +90,29 @@ try {
                 check(high===(reduced?0:4),'book travel '+high);
                 check(reduced?!flakes:flakes>0,'snow setting');
             }
-            // Let taps expire. A complete unattended cycle must run, settle
-            // back to the cut-out left pose and leave no old handle behind.
-            let idle=false,moving=false,settled=false;
-            for(let n=0;n<220;n++){
-                step(720,75);
+            // Wait out the last manual run. Step zero also looks like rest
+            // once per turn, so require a full second of stillness on BOTH
+            // sides of an unattended run (one turn takes 825 ms).
+            for(let n=0;n<70;n++)step(720,50);
+            let still=0,ready=false,started=-1,settled=false;
+            for(let n=0;n<400;n++){
+                step(720,50);
                 const strip=draws.find(([s,x,y])=>s.width===64&&x===6&&y===20);
-                if(strip[3]===8){
-                    if(moving)settled=true;
-                    idle=true;
-                }else if(idle)moving=true;
+                const resting=strip[3]===8;
+                check(!reduced||resting,'automatic motion with reduced setting');
+                if(!resting){
+                    if(ready&&started<0)started=n;
+                    still=0;
+                    continue;
+                }
+                if(++still<20)continue;
+                if(started<0){ready=true;continue}
+                const duration=(n-still+1-started)*50;
+                check(duration>=3150&&duration<=3400,'automatic duration '+duration);
+                settled=true;
+                break;
             }
-            check(reduced?!moving:settled,'automatic cycle');
+            check(reduced?still===400:settled,'automatic cycle must come to rest');
             enter(alley);
             for(const time of [720,1260]){
                 const shops=[['curry',-1,38,16,52],['cafe',82,38,15,53],
