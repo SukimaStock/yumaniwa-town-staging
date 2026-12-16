@@ -26416,6 +26416,52 @@ function syncDistillTools(tools) {
   setAttributeWhenChanged(glass2, "aria-label", tools.glassMode === "start" ? "\u30B0\u30E9\u30B9\u3067\u53D7\u3051\u308B" : tools.glassMode === "stop" ? "グラスを戻す" : "\u30B0\u30E9\u30B9");
   setTextWhenChanged(guide, tools.hint ?? "");
 }
+// The town must not discard this document while IndexedDB is committing.
+// Use the existing suspend checkpoint and conflict check, including their
+// normal recovery UI. A successful close stays parked until the frame unloads.
+function installTownWindow() {
+  try {
+    if (window.parent === window || !window.parent.TownWindow) return;
+  } catch { return; }
+  let closing = false;
+  window.townWindowAdapter = {
+    state() {
+      if (!sessionActive) return !sessionEntry.busy && ["title", "error"].includes(entryView) ? "title" : "play";
+      return modal?.kind === "aux-panel" && $2("action-dialog").open ? "menu" : "play";
+    },
+    async beforeClose() {
+      if (closing || sessionEntry.busy) return false;
+      if (!sessionActive) return !versionedStorage.pending;
+      if (preview) return true;
+      closing = true;
+      let safe = false;
+      try {
+        suspend();
+        const epoch = lifecycleEpoch;
+        await lifecycleWork;
+        const current = () => lifecycleParked && lifecycleEpoch === epoch && !lifecycleRestored &&
+          sessionActive && canSave && game && committedSession && lastSavedText !== null &&
+          !versionedStorage.pending && game === committedSession.game &&
+          elapsed === committedSession.elapsed && userPaused === committedSession.userPaused &&
+          pendingRecall === committedSession.recallRecord;
+        if (!current()) return false;
+        await versionedStorage.verify(lastSavedText);
+        safe = Boolean(current());
+        return safe;
+      } catch (error) {
+        saveFailure(error, "終了前の保存確認");
+        return false;
+      } finally {
+        closing = false;
+        if (!safe) resume();
+      }
+    },
+    cancelClose: resume
+  };
+  // The asynchronous storage import may finish after the iframe load event.
+  window.parent.TownWindow.attach?.('ambertime');
+}
+installTownWindow();
 boot();
 if (debugEnabled && query.get("recall-preview") === "1") queueMicrotask(() => {
   if (game && !modal) openModal("settings");

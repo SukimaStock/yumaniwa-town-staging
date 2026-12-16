@@ -1798,6 +1798,28 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.Kobi
     }
     return true;
   }
+  let holdCountdown = false;
+  try {
+    if (window.parent !== window && window.parent.TownWindow) {
+      window.townWindowAdapter = {
+        cancelClose() { holdCountdown = false; },
+        mustConfirmClose: () => SSE.app.current() === "brew" && !state.finishing,
+        prepareClose() {
+          if (state.brewStarting) holdCountdown = true;
+          else if (!state.clock?.paused) pauseResume();
+        },
+        state() {
+          const scene = SSE.app.current();
+          if (SSE.app.inputLocked()) return "play";
+          if (scene === "setup") return "title";
+          if (scene === "finish") return "end";
+          return scene === "brew" && !state.brewStarting && !state.finishing &&
+            state.clock?.paused ? "pause" : "play";
+        }
+      };
+    }
+  } catch (_) { /* Independent embed. */ }
+
   const setupScene = {
     opaque:true,
     enter() { resetGesture(); state.clock=null; state.prepClock=null; factoryView?.reset("setup"); bgm.setScene("setup"); },
@@ -1868,6 +1890,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.Kobi
     update(dt,context) {
       bgm.update(dt);
       if(state.brewStarting){
+        if (holdCountdown) return;
         // The factory is already visible, but workers and RecipeClock remain still.
         factoryView?.update("brew",dt);
         if(state.brewCountdownDelay>0){

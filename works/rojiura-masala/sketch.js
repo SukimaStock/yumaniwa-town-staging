@@ -2426,6 +2426,7 @@
   }
 
   function onGameplayKeyDown(event) {
+    if (typeof window !== "undefined" && window.townWindowAdapter?.state() === "pause") return;
     if (keyboardTargetIsEditable(event.target)) return;
 
     const confirmCode = keyboardConfirmCode(event);
@@ -12073,5 +12074,27 @@
     },
   });
 
+  // Keep scene knowledge here, next to the real input and export guards.
+  if (typeof window !== "undefined" && window.parent !== window && window.CodeaLite?.state) {
+    window.CodeaLite.state.townScenes = {
+      scene() {
+        if (SSE.app.inputLocked()) return "play";
+        const name = SSE.app.current();
+        if (name === "title") return "title";
+        // SSE clones scene definitions when the app is created.
+        const result = SSE.runtime.config.scenes.result;
+        if (name === "result" && !result.exportBusy && result.age >= RESULT_MIN_TAP_TIME) return "end";
+        return "play";
+      },
+      playable: () => !SSE.app.inputLocked() && SSE.app.current() === "play" && !model.nightOver,
+      release() {
+        SSE.input.reset();
+        if (model.deliveryOrderIntro) model.deliveryOrderIntro.armed = false;
+        model.touchActive = false;
+        model.touchId = null;
+        clearKeyboardControlState({ stopSpeed: true });
+      }
+    };
+  }
   installKeyboardControls();
 })();

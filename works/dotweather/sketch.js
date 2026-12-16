@@ -100,6 +100,20 @@
     enter(context) {
       if (!this.ui) this.ui = new DotWeatherUI();
       this.ui.enter(context);
+      try {
+        if (window.parent !== window && window.parent.TownWindow) {
+          const ui = this.ui;
+          let opening = true;
+          window.addEventListener("pointerup", () => { opening = false; }, { once: true });
+          window.townWindowAdapter = {
+            state() {
+              if (ui.preview) return "play";
+              if (ui.menuOpen) return ui.panelMode === "menu" ? "menu" : "play";
+              return opening ? "intro" : "play";
+            }
+          };
+        }
+      } catch (_) { /* Independent embed. */ }
     },
 
     leave(context) {

@@ -15,7 +15,8 @@
         return {
             play: new URL('?work=' + id, root).href,
             introduction: new URL(intro, root).href,
-            share: new URL(intro + '?open=1', publicRoot).href,
+            // A staging-only candidate has no public discovery page yet.
+            share: new URL(intro + '?open=1', id === 'by-the-way' ? root : publicRoot).href,
             publicIntroduction: new URL(intro, publicRoot).href
         };
     }
@@ -83,6 +84,7 @@
         try {
             if (window.isWorkPlayerOpen) {
                 if (currentWorkId && currentWorkId !== work?.id) {
+                    if (window.TownWindow?.guard(replay)) return;
                     closing = true;
                     window.closeWorkPlayer();
                 }
