@@ -1409,9 +1409,13 @@ function newGameSeed(previous){
 }
 const fixedTestSeed=test?(test.seed===undefined?808:test.seed):undefined;
 const model=new OdenModel({seed:fixedTestSeed===undefined?newGameSeed():fixedTestSeed,mode:test&&test.mode||'simmer'});
-const productionURL='https://yumaniwa.town/works/oden/';
+// Retain the existing storage namespace of each deployed edition.
+const productionURL=location.origin==='https://yumaniwa.town'
+ ? 'https://yumaniwa.town/works/oden/'
+ : 'https://sukimastock.github.io/yumaniwa-town/works/oden/';
 const production=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')===productionURL;
-// Keep save keys independent from the public result link.
+// Phase 2 author-approved exception to the normal introduction-page share policy:
+ // result recipients start ODEN immediately. Catalogue links still open the introduction.
 function publicResultURL(){
  try{
   const links=window.parent.TownRoutes?.links('oden',window.parent.document.documentElement.lang==='en');

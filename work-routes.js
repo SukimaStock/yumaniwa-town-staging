@@ -43,7 +43,7 @@
         }
     }
     function scene() {
-        if (window.isWorkPlayerOpen || !window.isTownScene?.(currentScene)) return;
+        if (replaying || window.isWorkPlayerOpen || !window.isTownScene?.(currentScene)) return;
         const url = address('place', currentScene);
         if (url.href !== location.href || history.state?.townVisit) setAddress(url, null);
         window.TownInstall?.show(null);
@@ -55,7 +55,8 @@
             if (!direct) {
                 const place = window.isTownScene(currentScene) ? currentScene : currentDestinationId;
                 setAddress(address('place', place), null);
-                const point = {place, x:player.x, y:player.y, dir:player.dir, label:work.returnLabel};
+                const point = {place, x:player.x, y:player.y, dir:player.dir, label:work.returnLabel,
+                    street:isTownScene(place) ? null : townWindowReturnPoint};
                 setAddress(target, work.id, true, point);
             } else {
                 setAddress(target, null);
@@ -70,6 +71,10 @@
         try { history.back(); return true; }
         catch (_) { pending = false; return false; }
     }
+    function sceneAfterReplay() {
+        const place = isTownScene(currentScene) ? currentScene : currentDestinationId;
+        setAddress(address('place',place), null);
+    }
     function replay() {
         pending = false;
         const work = lookup(requested());
@@ -82,7 +87,7 @@
                     window.closeWorkPlayer();
                 }
             } else if (work) {
-                window.launchWork({...work,returnLabel:history.state?.townOrigin?.label || work.returnLabel});
+                if (!resume(work.id)) sceneAfterReplay();
             }
         } finally { replaying = false; }
     }
@@ -92,26 +97,34 @@
         if (closing) {
             closing = false;
             // The user may have pressed Forward while the fade was running.
-            if (lookup(requested())) queueMicrotask(replay);
-        } else {
-            const place = window.isTownScene(currentScene) ? currentScene : currentDestinationId;
-            setAddress(address('place', place), null);
+            if (lookup(requested())) {
+                queueMicrotask(replay);
+                return;
+            }
         }
+        sceneAfterReplay();
     }
     // A refresh keeps this tab's origin. A copied URL has no history state.
     function resume(id) {
         const work = lookup(id);
         const point = history.state?.townOrigin;
-        if (!work || !point || history.state.townVisit !== id || !openTownPlaceFromRoute(point.place)) return false;
-        if (isTownScene(point.place) && Number.isFinite(point.x) && Number.isFinite(point.y) &&
-            point.x >= 0 && point.y >= 0 && point.x + player.w <= MAP_WIDTH*TILE_SIZE &&
-            point.y + player.h <= MAP_HEIGHT*TILE_SIZE && !checkCollision(point.x,point.y)) {
-            Object.assign(player,{x:point.x,y:point.y,dir:point.dir,isMoving:false});
-        }
+        if (!work || !point || history.state.townVisit !== id) return false;
+        const previous = replaying;
         replaying = true;
-        try { window.launchWork({...work,returnLabel:point.label}); }
-        finally { replaying = false; }
-        return true;
+        try {
+            if (currentScene !== point.place && !openTownPlaceFromRoute(point.place)) return false;
+            const street = !isTownScene(point.place) && point.street;
+            const pos = street || point;
+            if ((street ? street.sceneId === activeTownSceneDef?.id : isTownScene(point.place)) &&
+                Number.isFinite(pos.x) && Number.isFinite(pos.y) &&
+                pos.x >= 0 && pos.y >= 0 && pos.x + player.w <= MAP_WIDTH*TILE_SIZE &&
+                pos.y + player.h <= MAP_HEIGHT*TILE_SIZE && !checkCollision(pos.x,pos.y)) {
+                if (street) townWindowReturnPoint = {...street};
+                else Object.assign(player,{x:pos.x,y:pos.y,dir:pos.dir,isMoving:false});
+            }
+            window.launchWork({...work,returnLabel:point.label});
+            return true;
+        } finally { replaying = previous; }
     }
     function boot() {
         window.addEventListener('popstate', replay);
