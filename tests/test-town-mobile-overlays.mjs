@@ -185,32 +185,49 @@ async function checkRackWithDeveloper(page) {
 async function checkNoTapThrough(page) {
     await town(page, 'tomogushi_game_board');
     const card = page.locator('#scene-container .rpg-work-shelf-item').filter({ hasText: 'ODEN' });
-    for (const legacy of [false, true]) {
+    for (const mode of ['ready', 'cached', 'pending']) {
         await card.evaluate(button => {
             const list = document.getElementById('scene-container');
             list.scrollTop += button.getBoundingClientRect().top - 18;
         });
         const cardBox = await card.boundingBox();
         assert.ok(cardBox.y < 28 && cardBox.y + cardBox.height > 28, 'a shelf button must be behind Return');
-        // Simulate an old cached child without the town adapter for the knob case.
-        if (legacy) await page.route('**/works/oden/index.html*', route =>
-            route.fulfill({contentType:'text/html',body:'<title>ODEN</title><main>ODEN</main>'}));
+        // Simulate an old cached child without the town adapter and delay its response.
+        let release;
+        const response = new Promise(resolve => { release = resolve; });
+        if (mode !== 'ready') await page.route('**/works/oden/index.html*', async route => {
+            await response;
+            if (mode === 'pending') return route.abort();
+            await route.fulfill({contentType:'text/html',body:'<title>ODEN</title><main>ODEN</main>'});
+        }, {times:1});
         await card.tap();
         await page.locator('#work-player.visible').waitFor();
-        await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
-        if (legacy) {
-            await page.locator('#work-player-peek-tab').tap();
-            await page.locator('#btn-close-work').tap();
-        } else {
-            await page.locator('#tw-close').tap();
+        const singleWindow = async () => {
+            assert.equal(await page.locator('#work-player-controls').isVisible(),false);
+            assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
+            assert.equal(await page.locator('#tw-close').isVisible(),true);
+        };
+        if (mode !== 'ready') {
+            await page.locator('#work-player-loading').waitFor();
+            await singleWindow();
+            if (mode === 'cached') release();
         }
+        if (mode !== 'pending') {
+            await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
+            await singleWindow();
+        }
+        await page.locator('#tw-close').tap();
         // A compatibility click is delivered after pointerup on some touch browsers.
         await page.locator('#work-player.visible').waitFor({state:'hidden'});
+        if (mode === 'pending') {
+            await card.waitFor({state:'visible'});
+            release();
+        }
         await page.waitForTimeout(400);
         assert.equal(await page.locator('#work-player.visible').count(), 0, 'one return tap must not reopen a work');
         assert.equal(await page.evaluate(() => currentDestinationId), 'tomogushi_game_board');
     }
-    console.log('PASS shelf return via town window and legacy knob');
+    console.log('PASS shelf return with one window during load and cached fallback');
 }
 
 try {

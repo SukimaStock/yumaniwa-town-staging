@@ -67,14 +67,16 @@
 @media(prefers-reduced-motion:reduce) {
     #work-player[data-window],#work-player[data-window] #work-player-frame,.tw-sign {transition:none}
 }
-/* Keep the street in view on fast loads. A slow load still gets its exit. */
-#work-player.tw-pending:not([data-window]),
-#work-player.tw-pending:not([data-window]) :is(#work-player-content,#work-player-loading) {
-    background:transparent;
+/* The same close control covers slow navigation and unsupported children. */
+#work-player[data-window]:not(.tw-ready) .tw-head {visibility:visible;opacity:1}
+#work-player[data-window]:not(.tw-ready) #work-player-frame {
+    transform:translateY(var(--tw-dy)) scale(var(--tw-scale));
 }
-#work-player.tw-pending:not([data-window]) :is(#work-player-controls,#work-player-peek-tab,#work-player-loading) {
+#work-player[data-window].tw-pending,
+body #work-player[data-window].tw-pending #work-player-loading {background:transparent}
+#work-player[data-window].tw-pending #work-player-frame {visibility:hidden}
+#work-player[data-window].tw-pending :is(.tw-head,#work-player-loading) {
     animation:tw-wait 350ms step-end;
 }
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
-body #work-player[data-window] #work-player-loading {display:none}
-#work-player.tw-pending:not([data-window]) #work-player-frame {visibility:hidden}
+body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:none}

@@ -74,7 +74,7 @@
     // Change the visual scale only. Reflowing the canvas on pause cancels
     // gestures, resets some clocks and can discard an in-progress drag.
     function fit() {
-        if (!visit || !layer.hasAttribute('data-window')) return;
+        if (!layer.hasAttribute('data-window')) return;
         const w = panel.clientWidth, h = panel.clientHeight;
         if (!w || !h) return;
         const cs = getComputedStyle(panel);
@@ -84,8 +84,10 @@
         const ratio = Number(layer.dataset.playerWidth) / Number(layer.dataset.playerHeight);
         const fw = Math.floor(ratio ? Math.min(width,height*ratio) : width);
         const fh = Math.floor(ratio ? fw/ratio : height);
-        const t = top.offsetTop + top.offsetHeight + 14, b = bottom.offsetTop - 14;
-        const zoom = Math.max(.1, Math.min(.86, (b-t)/fh, (width-20)/fw));
+        const t = top.offsetTop + top.offsetHeight + 14;
+        // Cached children only have the close header. Use the space below it.
+        const b = visit ? bottom.offsetTop - 14 : y + height - 8;
+        const zoom = Math.max(.1, Math.min(visit ? .86 : 1, (b-t)/fh, (width-(visit ? 20 : 0))/fw));
         for (const [key, value] of Object.entries({
             w:fw, h:fh, left:x+(width-fw)/2, top:y+(height-fh)/2,
             dy:(b+t)/2-(y+height/2)
@@ -140,9 +142,13 @@
         } catch (error) {
             console.warn('Town window unavailable',error);
             detach();
+            prepare(v.id);
         }
     }
     function detach() {
+        panel.hidden = true;
+        layer.classList.remove('tw-ready');
+        delete layer.dataset.window;
         if (!visit) return;
         visit.keys.abort();
         clearInterval(visit.timer);
@@ -155,19 +161,14 @@
         panel.hidden = status.hidden = rest.hidden = pause.hidden = true;
         frame.inert = false;
         layer.classList.remove('tw-visible');
-        delete layer.dataset.window;
     }
-    function attach(id) {
-        if (window.displayedWork !== id || !window.isWorkPlayerOpen) return;
-        if (visit && visit.adapter === frame.contentWindow.townWindowAdapter) return;
-        detach();
-        const work = TownRoutes.lookup(id);
-        const area = place[TownRoutes.destination(id)];
-        const adapter = frame.contentWindow.townWindowAdapter;
-        // Readers, old cached files, external pages and errors retain legacy controls.
-        if (!work || !area || typeof adapter?.state !== 'function') return;
-        visit = {id, adapter, href:location.href, history:history.state,
-            link:TownRoutes.links(id, document.documentElement.lang === 'en').share};
+    // Select the shell before iframe navigation, even on a slow first visit.
+    function prepare(id) {
+        const work = window.TownRoutes?.lookup(id);
+        const area = work && place[TownRoutes.destination(id)];
+        if (!area) return;
+        delete layer.dataset.mobileFrame;
+        layer.dataset.playerLayout = 'window';
         get('tw-place').textContent = lang('湯間庭町','Yumaniwa Town') + '  ›  ' + lang(...area);
         get('tw-title').textContent = get('work-player-title').textContent;
         get('tw-close').ariaLabel = lang('作品を閉じる','Close work');
@@ -180,6 +181,19 @@
         get('tw-open').href = work.entry;
         layer.dataset.window = id;
         panel.hidden = false;
+        fit();
+    }
+    function attach(id) {
+        if (window.displayedWork !== id || !window.isWorkPlayerOpen) return;
+        const adapter = frame.contentWindow.townWindowAdapter;
+        if (visit && visit.adapter === adapter) return;
+        if (visit) detach();
+        if (layer.dataset.window !== id) prepare(id);
+        // A cached child without lifecycle events keeps this same window open.
+        if (layer.dataset.window !== id || typeof adapter?.state !== 'function') return;
+        visit = {id, adapter, href:location.href, history:history.state,
+            link:TownRoutes.links(id, document.documentElement.lang === 'en').share};
+        layer.classList.add('tw-ready');
         fit();
         // The canvas has no focusable target for a tap on the clock or month.
         // Tab reveals the toolbar, and normal tab order continues from there.
@@ -355,5 +369,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({attach,detach,guard,depart});
+    window.TownWindow = Object.freeze({prepare,attach,detach,guard,depart});
 })();
