@@ -1,42 +1,36 @@
-/* ==========================================
-   湯間庭町 / 作品別ホーム画面メタデータ
-
-   ?work=<id> で開かれたとき、作品ごとの
-   apple-touch-icon と Web App Manifest を head に追加する。
-
-   画像は後から以下へ置くだけでよい:
-   ./assets/works/<id>/icon.png
-   ========================================== */
+// Defer until data/works.js has registered the town catalogue. Only manage our own links.
 (function () {
-    "use strict";
-
-    var params = new URLSearchParams(window.location.search);
-    var workId = String(params.get("work") || "").trim();
-
-    if (!/^[a-z0-9-]+$/.test(workId)) return;
-
-    var iconlessWorkIds = {
-        "coffee-factory": true
-    };
-
-    var installRevision = workId === "steamclock" ? "?v=20261003-steamclock-icon" : "";
-
-    function addLink(rel, href) {
-        var link = document.createElement("link");
-        link.rel = rel;
-        link.href = href;
-        document.head.appendChild(link);
+    'use strict';
+    const params = new URLSearchParams(window.location.search);
+    const id = String(params.get('work') || params.get('spot') || '').trim();
+    const app = document.querySelector?.('meta[name="apple-mobile-web-app-title"]');
+    const owned = [];
+    let current;
+    function link(rel, href) {
+        const el = document.createElement('link');
+        el.rel = rel;
+        el.href = href;
+        document.head.appendChild(el);
+        owned.push(el);
     }
-
-    if (!iconlessWorkIds[workId]) {
-        addLink(
-            "apple-touch-icon",
-            "./assets/works/" + workId + "/icon.png" + installRevision
-        );
+    function show(work) {
+        const key = work?.id || '';
+        const english = document.documentElement?.lang === 'en';
+        const town = english ? 'Yumaniwa Town' : '湯間庭町';
+        if (app) app.content = work?.title || town;
+        const district = !key && window.currentScene !== 'station_plaza' && window.activeTownSceneDef?.title;
+        const prefix = work?.title || (district && (window.TownLanguage?.text(district) || district));
+        document.title = prefix ? prefix + (english ? ' | ' : '｜') + town : town + (english ? ' | ' : '｜') + 'SukimaStock';
+        if (current === key) return;
+        current = key;
+        while (owned.length) owned.pop().remove();
+        if (!key) return;
+        const rev = key === 'steamclock' ? '?v=20261003-steamclock-icon' : '';
+        link('apple-touch-icon', './assets/works/' + key + '/icon.png' + rev);
+        link('manifest', './w/' + key + '/manifest.webmanifest');
     }
-
-    addLink(
-        "manifest",
-        "./w/" + workId + "/manifest.webmanifest"
-    );
+    window.TownInstall = Object.freeze({show});
+    const initial = window.TownRoutes ? window.TownRoutes.lookup(id)
+        : (/^[a-z0-9-]+$/.test(id) ? {id} : null);
+    show(initial);
 })();

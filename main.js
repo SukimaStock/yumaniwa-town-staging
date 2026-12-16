@@ -529,14 +529,23 @@ var currentWorkId = null;
 // Local works can leave an item only once their own document has loaded.
 // Ignore a cancelled request, a previous document, and the reader's iframe.
 var displayedWork = null;
+// Give each visit a fresh browsing context. Keep the DOM node and its listeners.
+function visitWorkFrame(frame, source) {
+    const parent = frame.parentNode, next = frame.nextSibling;
+    frame.remove();
+    frame.src = source;
+    parent.insertBefore(frame, next);
+}
 function rememberWorkFrame(frame) {
     const layer = document.getElementById('work-player');
     if (!currentWorkId || !layer || layer.inert || !layer.classList.contains('visible')) return;
     const doc = frame.contentDocument;
     if (!doc || doc.URL === 'about:blank' || doc.readyState !== 'complete' ||
-        !doc.body?.childElementCount || /^404\b/.test(doc.title)) return;
+        !doc.body?.childElementCount || /^(404\b|Page not found\b)/i.test(doc.title) ||
+        doc.defaultView?.performance?.getEntriesByType?.('navigation')[0]?.responseStatus >= 400) return;
     if (doc.URL.split('#')[0] !== frame.src.split('#')[0]) return;
     displayedWork = currentWorkId;
+    window.TownVisits?.loaded(currentWorkId);
 }
 var workPlayerReturnDestinationId = null;
 
@@ -2763,9 +2772,11 @@ function openTownWorkFromRoute(workId) {
     if (!workId) return false;
 
     var work = getWorkById(workId);
-    if (!work) return false;
+    if (!work || work.status !== "open") return false;
 
-    var destinationId = getWorkVenueDestinationId(work);
+    var destinationId = window.TownRoutes?.destination(workId) || getWorkVenueDestinationId(work);
+    if (destinationId === 'yumado_street_map') work = {...work,returnLabel:'湯窓通り'};
+    if (destinationId === 'recreation_road_map') work = {...work,returnLabel:'レクリエーションロード'};
 
     // 外部リンクから直接作品へ来たことを記録する。
     isDirectWorkVisit = true;
@@ -2773,7 +2784,7 @@ function openTownWorkFromRoute(workId) {
     lastClosedWorkId = null;
 
     if (destinationId && (DESTINATIONS[destinationId] || isTownScene(destinationId))) {
-        changeScene(destinationId);
+        if (!changeScene(destinationId)) { isDirectWorkVisit = false; return false; }
 
         if (!isTownScene(destinationId)) {
             destinationViewMode = getDestinationListViewMode(destinationId);
@@ -2787,8 +2798,8 @@ function openTownWorkFromRoute(workId) {
 
 
 function openInitialTownRouteFromUrl() {
-    var workId = getRouteParam(["work", "spot"]);
-    if (workId && openTownWorkFromRoute(workId)) {
+    var workId = window.TownRoutes?.requested() || getRouteParam(["work", "spot"]);
+    if (workId && (window.TownRoutes?.resume(workId) || openTownWorkFromRoute(workId))) {
         return;
     }
 
@@ -2985,6 +2996,7 @@ window.onload = function() {
     // ?work=midnight-cola / ?place=tomogushi_alley_map などの直リンクを処理する。
     // setupWorkPlayerEvents の後に呼ぶことで、戻るボタンや iframe の準備完了後に開ける。
     openInitialTownRouteFromUrl();
+    window.TownRoutes?.boot();
 
     startTownLoop();
 
@@ -6810,6 +6822,7 @@ function update() {
         }
     }
 
+    if (movedDistance > 0.01 && window.TownVisits) window.TownVisits.moved(currentScene);
     updatePlayerWalkAnimation(movedDistance);
 
     if (tapMarkerTimer > 0) {
@@ -7296,6 +7309,7 @@ function changeTownScene(sceneId, spawnKey, transitionToken) {
 
     clearDpadInput();
     updateControlVisibility();
+    if (window.YUMANIWA_ARRIVAL_READY && !isDirectWorkVisit) window.TownRoutes?.scene();
     return true;
 }
 
@@ -8052,7 +8066,13 @@ window.renderNoteCardRack = function(dest) {
 };
 
 
+// The reader shares the work layer. Never let a previous fade tear down a new reader.
+let readerAfterClose = null;
 window.openNoteReader = function(article) {
+    if (isWorkPlayerOpen && document.getElementById('work-player')?.inert) {
+        readerAfterClose = article;
+        return;
+    }
     var embedUrl = getNoteEmbedUrl(article);
 
     if (!article || !embedUrl) {
@@ -8102,7 +8122,7 @@ window.openNoteReader = function(article) {
 
     setWorkPlayerLoading(true, "今日の紙面を開いています…");
     window.TownLanguage?.render(playerLayer);
-    frame.src = embedUrl;
+    visitWorkFrame(frame, embedUrl);
 
     playerLayer.classList.add("visible");
     playerLayer.setAttribute("aria-hidden", "false");
@@ -8165,9 +8185,10 @@ function setupWorkPlayerEvents() {
             rememberWorkFrame(frame);
 
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
-            if (frame.src && frame.src !== "about:blank") {
+            const requested = frame.src;
+            if (requested && requested !== "about:blank" && frame.contentDocument?.URL !== 'about:blank') {
                 window.setTimeout(function() {
-                    if (isWorkPlayerOpen) {
+                    if (isWorkPlayerOpen && requested === frame.src) {
                         setWorkPlayerLoading(false);
                     }
                 }, 120);
@@ -8261,7 +8282,9 @@ window.openWorkPlayer = function(work) {
 
     setWorkPlayerLoading(true, getWorkOpeningLabel(work));
     window.TownLanguage?.render(playerLayer);
-    frame.src = source;
+    window.TownVisits?.opened();
+    window.TownRoutes?.opened(work, isDirectWorkVisit);
+    visitWorkFrame(frame, source);
 
     playerLayer.classList.add("visible");
     playerLayer.setAttribute("aria-hidden", "false");
@@ -8275,6 +8298,7 @@ window.openWorkPlayer = function(work) {
 
 window.closeWorkPlayer = function() {
     if(!isWorkPlayerOpen)return;
+    if (window.TownRoutes?.requestBack(currentWorkId)) return;
     if (!window.townPixel) return finishWorkClose();
     const layer=document.getElementById('work-player');
     if(layer.inert)return;
@@ -8289,6 +8313,8 @@ function finishWorkClose(){
     if (closedWorkId && displayedWork === closedWorkId) {
         window.townStillness?.returnFromWork(closedWorkId);
     }
+    if (closedWorkId && isDirectWorkVisit) window.TownRoutes?.arrival(closedWorkId);
+    if (closedWorkId) window.townStillness?.suppressReturnPreview?.(closedWorkId);
     displayedWork = null;
     if (closedWorkId && currentScene==='leisure_center_map') {
         const exhibit=triggers.find(t=>t.workId===closedWorkId);
@@ -8301,7 +8327,7 @@ function finishWorkClose(){
     setWorkPlayerLoading(false);
 
     if (frame) {
-        frame.src = "about:blank";
+        visitWorkFrame(frame, "about:blank");
     }
 
     var closeButton = document.getElementById("btn-close-work");
@@ -8366,11 +8392,18 @@ function finishWorkClose(){
     }
 
     // 直リンク専用案内は、最初の作品を閉じた時だけ。
+    window.TownVisits?.closed(closedWorkId, isDirectWorkVisit);
+    window.TownRoutes?.closed(closedWorkId);
     isDirectWorkVisit = false;
     workPlayerReturnDestinationId = null;
 
     clearDpadInput();
     updateControlVisibility();
+    if (readerAfterClose) {
+        const article = readerAfterClose;
+        readerAfterClose = null;
+        queueMicrotask(() => { if (!isWorkPlayerOpen) window.openNoteReader(article); });
+    }
 };
 
 

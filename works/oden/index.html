@@ -1409,8 +1409,27 @@ function newGameSeed(previous){
 }
 const fixedTestSeed=test?(test.seed===undefined?808:test.seed):undefined;
 const model=new OdenModel({seed:fixedTestSeed===undefined?newGameSeed():fixedTestSeed,mode:test&&test.mode||'simmer'});
-const productionURL='https://sukimastock.github.io/yumaniwa-town/works/oden/';
+// Retain the existing storage namespace of each deployed edition.
+const productionURL=location.origin==='https://yumaniwa.town'
+ ? 'https://yumaniwa.town/works/oden/'
+ : 'https://sukimastock.github.io/yumaniwa-town/works/oden/';
 const production=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')===productionURL;
+// Phase 2 author-approved exception to the normal introduction-page share policy:
+ // result recipients start ODEN immediately. Catalogue links still open the introduction.
+function publicResultURL(){
+ try{
+  const links=window.parent.TownRoutes?.links('oden',window.parent.document.documentElement.lang==='en');
+  if(links)return links.share;
+ }catch(_){ /* Independent embeds do not share a parent document. */ }
+ return 'https://yumaniwa.town/w/oden/?open=1';
+}
+if(window.top===window && (location.origin==='https://yumaniwa.town'||location.hostname==='sukimastock.github.io') && /\/works\/oden\//.test(location.pathname)){
+ const town=document.createElement('a');
+ town.href='../../?place=tomogushi_alley_map';
+ town.textContent='湯間庭町へ';
+ town.style.cssText='position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));padding:8px;color:inherit;font:12px sans-serif;text-underline-offset:3px';
+ document.getElementById('titleScreen').appendChild(town);
+}
 const testSession=!!(test||manual);
 const shareFoods=['daikon','tamago','konnyaku','chikuwa','kombu','ganmo'];
 const records=new Map();
@@ -1487,7 +1506,17 @@ $('titleLogo').addEventListener('animationend',event=>{
 });
 function finishSoak(){if(!soak.running)return;soak.running=false;titleOpen=false;hasStarted=true;const title=$('titleScreen'),app=$('app');title.hidden=true;title.classList.remove('soaking');title.style.removeProperty('visibility');title.style.opacity='';app.style.opacity='';syncTitle();$('soakVeil').hidden=true;realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});}
 function tickSoak(now){if(!soak.running)return;const raw=Math.max(0,Math.min(1,(now-soak.started)/soak.duration));const title=$('titleScreen'),app=$('app');if(raw<soak.blankAt){const p=ease(raw/soak.blankAt);title.style.opacity=String(1-p);app.style.opacity='0';app.classList.remove('ready');}else if(raw<soak.revealAt){title.style.opacity='0';app.style.opacity='0';app.classList.remove('ready');}else{title.style.visibility='hidden';title.style.opacity='0';if(!app.classList.contains('ready'))app.classList.add('ready');const p=ease((raw-soak.revealAt)/(1-soak.revealAt));app.style.opacity=String(p);}if(raw>=1){finishSoak();return;}requestAnimationFrame(tickSoak);}
-function startGame(){if(soak.running||!titleOpen)return;startMusicFromGesture();if(reduced.matches){lastSteamRenderAt=-Infinity;hasStarted=true;titleOpen=false;syncTitle();realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});return;}soak.running=true;soak.started=performance.now();$('titleScreen').classList.add('soaking');requestAnimationFrame(tickSoak);}
+let startReported=false;
+function reportStart(){
+ if(testSession||startReported)return;
+ startReported=true;
+ try{
+  if(typeof window.trackOdenStart==='function')window.trackOdenStart();
+  else if(window.parent!==window)window.parent.trackYumaniwaEvent?.('Game Start: oden',{work:'oden'});
+  else if(production)window.trackYumaniwaEvent?.('Game Start: oden',{work:'oden'});
+ }catch(_){}
+}
+function startGame(){if(soak.running||!titleOpen)return;reportStart();startMusicFromGesture();if(reduced.matches){lastSteamRenderAt=-Infinity;hasStarted=true;titleOpen=false;syncTitle();realAt=performance.now();showIdleStatus();board.focus({preventScroll:true});return;}soak.running=true;soak.started=performance.now();$('titleScreen').classList.add('soaking');requestAnimationFrame(tickSoak);}
 function copyPiece(p){return p?{...p,cells:p.cells.map(v=>({...v}))}:null}
 function canMove(){return !soak.running&&!paused&&!phase&&!model.over&&!!model.active&&$('helpModal').hidden&&$('titleScreen').hidden;}
 function beginInput(){if(!engaged){engaged=true;fallAcc=0;showIdleStatus();}}
@@ -1644,7 +1673,7 @@ function drawRecordCard(canvas,score,updated){
 }
 function prepareShareResult(score,updated){
  const result={
-  text:'今日のおでん 🍢 '+score+'列'+(updated?'\n自己ベスト更新':'')+'\n\n'+productionURL,
+  text:'今日のおでん 🍢 '+score+'列'+(updated?'\n自己ベスト更新':'')+'\n\n'+publicResultURL(),
   nativePayload:null,url:null
  };
  shareResult=result;

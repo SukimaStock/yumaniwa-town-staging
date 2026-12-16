@@ -94,6 +94,7 @@
         hint.setAttribute('aria-label', text('近くを調べる'));
         window.updateInteractionHint?.();
         window.townPixel?.fitSpeech();
+        window.TownInstall?.show(window.TownRoutes?.lookup(window.currentWorkId));
     }
 
     // The share bridge updates these notices asynchronously after the frame opens.

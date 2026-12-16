@@ -20,7 +20,7 @@
     if (window.__YUMANIWA_ANALYTICS_READY__) return;
     window.__YUMANIWA_ANALYTICS_READY__ = true;
 
-    var IS_STAGING = /\/yumaniwa-town-staging(?:\/|$)/.test(window.location.pathname || "");
+    var IS_STAGING = window.location.origin !== "https://yumaniwa.town" || /\/yumaniwa-town-staging(?:\/|$)/.test(window.location.pathname || "");
     var PLAUSIBLE_SCRIPT = "https://plausible.io/js/pa-sYe-y0PqpZapFe6FJVlK2.js";
     var workOpenSource = "";
     var previousWorkId = "";
@@ -207,32 +207,37 @@
         window.handleDestinationMenuItem = wrappedHandleDestinationMenuItem;
     }
 
-    function wrapWorkClose() {
-        var baseClose = window.closeWorkPlayer;
-        if (typeof baseClose !== "function" || baseClose.__yumaniwaAnalyticsWrapped) return;
-
-        function wrappedCloseWorkPlayer() {
-            var wasOpen = !!window.isWorkPlayerOpen;
-            var workId = String(window.currentWorkId || "");
-            var wasDirect = !!window.isDirectWorkVisit;
-            var work = getWork(workId);
-            var result = baseClose.apply(this, arguments);
-
-            if (wasOpen && workId && !window.isWorkPlayerOpen) {
-                track("Work Close", {
-                    work: workId,
-                    venue: (work && work.venue) || "unknown",
-                    source: currentWorkSource || (wasDirect ? "direct" : "town")
-                });
-                currentWorkSource = "";
+    // A close is committed after the fade, not when the close button is tapped.
+    let exploringFrom = '', readyId = '', lastReady = '';
+    window.TownVisits = Object.freeze({
+        opened() { readyId = ''; exploringFrom = ''; },
+        loaded(id) {
+            if (!getWork(id) || readyId === id) return;
+            readyId = id;
+            track('Work Ready: ' + id, { work:id, source:currentWorkSource }, { interactive:false });
+            if (lastReady && lastReady !== id) {
+                track('Work Transition', { from_work:lastReady, work:id }, { interactive:false });
             }
-
-            return result;
+            lastReady = id;
+        },
+        closed(id, direct) {
+            if (!id) return;
+            const work = getWork(id);
+            track('Work Close', {
+                work:id, venue:work?.venue || 'unknown',
+                source:currentWorkSource || (direct ? 'direct' : 'town')
+            });
+            exploringFrom = readyId === id ? id : '';
+            readyId = '';
+            currentWorkSource = '';
+        },
+        moved(scene) {
+            if (!exploringFrom) return;
+            const work = exploringFrom;
+            exploringFrom = '';
+            track('Town Explore', { from_work:work, scene });
         }
-
-        wrappedCloseWorkPlayer.__yumaniwaAnalyticsWrapped = true;
-        window.closeWorkPlayer = wrappedCloseWorkPlayer;
-    }
+    });
 
     // share-bridge.js は navigator.share() を呼ぶため、成功Promiseだけを後付けで計測する。
     // 共有キャンセルや失敗は Share に数えない。
@@ -275,7 +280,7 @@
     loadPlausible();
     wrapStationGuideMap();
     wrapDestinationMenuSelection();
-    wrapWorkClose();
+
     wrapNativeShare();
 
     // main.js の初期ルート処理が先に走った環境では、既に開いている直リンク作品を補足する。

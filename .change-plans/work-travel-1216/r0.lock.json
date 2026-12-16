@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "42c288151b1b6447d27570fbe688e135f91e789c1723fe07f12064978658d4f2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-travel-1216",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Phase 2 作品の入口・履歴・帰着・再訪と解析",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "a5279698eeab5ea7e7fd619c82b1bb63a30653f6",
+    "canonicalSources": [
+      "data/works.js",
+      "main.js",
+      "tools/generate-work-search-pages.cjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "work-routes.js",
+      "work-install-meta.js",
+      "main.js",
+      "town-pixel.js",
+      "town-language.js",
+      "town-analytics.js",
+      "works/oden/index.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/junkissa-dive/index.html",
+      "works/midnight-cola/index.html",
+      "w/coffee-factory/manifest.webmanifest",
+      "tools/generate-work-search-pages.cjs",
+      "tests/test-work-search-campaigns.cjs",
+      "tests/test-work-install-meta.cjs",
+      "tests/test-work-routes.mjs",
+      "w/*/index.html",
+      "en/w/*/index.html",
+      ".change-plans/work-travel-1216/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "A URLs, B history, C landings, D install, E share, F telemetry, G tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Phone and desktop back, forward, reload, install metadata, direct entry and return"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "B. Preserve independent works; return to actual exhibits; browser bookmarks; no promotions."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "No forced redirects of standalone works or custom favorite store"
+    ],
+    "boundaryCases": [
+      "rapid navigation, inactive works, same scene, missing targets, language, UTM, back/forward"
+    ],
+    "testPlan": [
+      "Check scope/risk/impact, generated metadata, routes, browser back and forward, all 13 works and PR CI."
+    ],
+    "problem": "Work URL survives close and iframe adds history entries; close event lost.",
+    "currentContract": "Existing /works/, /w/, work and spot links must continue working.",
+    "whyExistingIsInsufficient": "Parent does not own work transitions.",
+    "design": "Shared work routing and install state, completion-based measurement, existing icon.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Keep existing frame and staging isolation.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}

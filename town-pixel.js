@@ -4445,6 +4445,10 @@ function placeNotice(cam){
 // Only opening a work or an article leaves something in hand. No inventory or saved items.
 let hand=null;
 const portable=new Set(['newspaper','midnight-cola','junkissa-dive','oden','yakitori-wars']);
+let returnedAt=null;
+function suppressReturnPreview(id){
+ returnedAt={id,scene:currentScene,x:player.x,y:player.y};
+}
 function returnFromWork(id){
  if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map')refreshMiniatures();
  if(currentScene==='leisure_center_map'){
@@ -4584,6 +4588,7 @@ function step(now){
  if(document.hidden||!window.YUMANIWA_ARRIVAL_READY||!canControlTownPlayer()||player.isMoving||
     YUMANIWA_TOWN_INTERACTION.isMoving()||dpad.up||dpad.down||dpad.left||dpad.right||
     directions.some(k=>keys[k])||!pixelDistrictReady(scene))return clearStop();
+ if(returnedAt&&(scene!==returnedAt.scene||player.x!==returnedAt.x||player.y!==returnedAt.y))returnedAt=null;
  const t=explicit?.t||getNearbyTrigger();
  let guide='';
  if(passive(t))guide='notice';
@@ -4612,7 +4617,7 @@ function step(now){
  if(before-idle.guideStart<previewDelay&&guideAge>=previewDelay){
    if(idle.guide==='map'){openStationGuideMap();return}
    if(idle.guide==='preview'){
-     showEntry(t);
+     if(explicit||!returnedAt||returnedAt.id!==workKey(t))showEntry(t);
      if(!idle.taste&&!motion.matches&&scene===alley&&snackArt.serves(t.workId)){
        const mid=(t.area.x+t.area.w/2)*TILE_SIZE;
        // Only the visible gesture changes. Walking away restores the carried item.
@@ -4635,7 +4640,7 @@ function step(now){
 }
 window.townStillness={mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
   age:ageOf,
-  returnFromWork,
+  returnFromWork, suppressReturnPreview,
   markSeated(){if(idle.reactions.has('bench'))idle.seated=true},
   get hand(){return !motion.matches?hand:null},
   get canReact(){return !motion.matches&&idle.reactions.size>0},
