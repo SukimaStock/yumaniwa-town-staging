@@ -24,6 +24,8 @@
         <button type="button" id="tw-copy"><svg viewBox="0 0 24 24"><path d="M8 8H21V21H8ZM4 16H3V3H16V4"/></svg><span></span></button>
         <a id="tw-open" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 5H4V20H19V14M11 13L21 3M14 3H21V10"/></svg><span></span></a>
       </div>
+      <div id="tw-edge" hidden></div>
+      <button type="button" id="tw-pull" hidden></button>
       <button type="button" id="tw-pause" hidden><span aria-hidden="true">Ⅱ</span></button>
       <div id="tw-rest" hidden><div><span></span><button type="button" id="tw-resume"></button></div></div>
       <div role="status" id="tw-status" hidden></div>
@@ -38,7 +40,7 @@
     const buttons = [get('tw-cancel'), get('tw-ok')];
     const OPEN_MS = 1000, REVEAL_MS = 4200;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const temporary = v => v.opening || v.state === 'clock' || v.state === 'intro';
+    const pull = get('tw-pull');
 
     // Use the nearby exhibit when walking. A shelf or an off-screen
     // destination has no physical point in the current view.
@@ -60,7 +62,7 @@
     }
 
     function depart(done) {
-        if (!visit || reduced.matches || !frame.animate || !visit.show) return false;
+        if (!visit || reduced.matches || !frame.animate) return false;
         visit.motion?.cancel();
         const from = getComputedStyle(frame).transform;
         layer.classList.add('tw-leaving');
@@ -104,35 +106,12 @@
             const a = v.adapter;
             const state = a.state();
             const now = performance.now();
-            const first = !v.started && (state === 'title' || state === 'intro');
-            // Some works report play during bootstrap. Wait for the first
-            // actual title. Never time out end screens or a returning title.
-            if (first) {
-                v.started = true;
-                v.opening = true;
-                v.until = now + OPEN_MS;
-                v.deadline = setTimeout(tick, OPEN_MS);
-            } else if (state !== v.state || a.revealAt !== v.revealAt) {
-                v.opening = false;
-                if (state !== 'play') v.started = true;
-                v.until = now + REVEAL_MS;
-            }
-            v.state = state;
-            v.revealAt = a.revealAt;
-            const focused = panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
-            const show = temporary(v) ? focused || v.holding || now < v.until : state !== 'play';
+            const focused = panel.querySelector('.tw-sign :focus-visible');
+            const show = !!(focused || v.holding || now < v.until);
             const paused = state === 'pause' && !!a.resume;
-            if (v.show !== show) {
-                layer.classList.toggle('tw-visible', show);
-                v.show = show;
-                if (first && !reduced.matches && frame.animate) {
-                    v.motion = frame.animate([
-                        {transform:folded(),opacity:0},
-                        {transform:'translateY(var(--tw-dy)) scale(var(--tw-scale))',opacity:1}
-                    ],{duration:320,easing:'cubic-bezier(.2,.76,.29,1)'});
-                }
-                if (!show) v.motion?.cancel();
-            }
+            layer.classList.toggle('tw-visible', show);
+            v.show = show;
+            if (show) pull.hidden = true;
             pause.hidden = show || !a.pause || !a.canPause();
             if (rest.hidden === paused) {
                 rest.hidden = !paused;
@@ -151,8 +130,9 @@
         delete layer.dataset.window;
         if (!visit) return;
         visit.keys.abort();
+        pull.hidden = true;
         clearInterval(visit.timer);
-        clearTimeout(visit.deadline);
+        clearTimeout(visit.fade);
         visit.motion?.cancel();
         layer.classList.remove('tw-leaving');
         clearTimeout(visit.notice);
@@ -183,6 +163,99 @@
         panel.hidden = false;
         fit();
     }
+    function installPull(v, signal) {
+        let tap, drag;
+        // These two works act on every tap, including the top center.
+        const edgePad = get('tw-edge');
+        edgePad.hidden = !['by-the-way','steamclock'].includes(v.id);
+        signal.addEventListener('abort',()=>{edgePad.hidden=true;},{once:true});
+        const active = () => visit === v && !v.busy && !dialog.open && !layer.inert &&
+            !document.hidden && !layer.classList.contains('tw-leaving');
+        const edge = () => parseFloat(getComputedStyle(panel).paddingTop);
+        const hide = () => {
+            clearTimeout(v.fade);
+            pull.hidden = true;
+            pull.classList.remove('preview');
+        };
+        const arm = (preview = false) => {
+            hide();
+            pull.hidden = false;
+            pull.classList.toggle('preview',preview);
+            v.fade = setTimeout(hide,preview ? OPEN_MS : 2600);
+        };
+        pull.ariaLabel = lang('下に引いて閉じる・タップでメニュー','Pull down to close or tap for menu');
+        // Observe both documents without intercepting the work's original stream.
+        // Coordinates in a letterboxed iframe start below the viewport edge.
+        const observe = {capture:true,passive:true,signal};
+        function reset() {
+            tap = drag = null;
+            frame.style.removeProperty('transform');
+            frame.style.removeProperty('transition');
+            layer.classList.remove('tw-drag');
+            hide();
+        }
+        for (const doc of [document,frame.contentDocument]) {
+            doc.addEventListener('pointerdown', e => {
+                tap = null;
+                if (!e.isPrimary || e.button !== 0) { if (drag) reset(); return; }
+                if (!active() || v.show || e.target === pull || e.target.closest?.('button,a,input,select,textarea,[contenteditable]')) return;
+                const r = (doc === document ? panel : frame).getBoundingClientRect();
+                const box = panel.getBoundingClientRect();
+                const y = e.clientY + r.top - box.top;
+                if (!edgePad.hidden && e.target !== edgePad) return;
+                if (Math.abs(e.clientX+r.left-box.left-box.width/2) <= 48 && y <= edge()+36)
+                    tap = e;
+            },observe);
+            doc.addEventListener('pointermove', e => {
+                if (tap && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>9) tap=null;
+            },observe);
+            doc.addEventListener('pointercancel', () => {tap=null;},observe);
+            doc.addEventListener('pointerup', e => {
+                const start = tap;
+                tap = null;
+                if (start && active() && !v.show && e.pointerId === start.pointerId &&
+                    e.timeStamp-start.timeStamp < 380 && Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<=9) arm();
+            },observe);
+            doc.addEventListener('touchstart', e => { if (e.touches.length>1) reset(); },observe);
+        }
+        pull.addEventListener('pointerdown', e => {
+            if (!active() || !e.isPrimary || e.button !== 0 || drag) return;
+            clearTimeout(v.fade);
+            drag = e;
+            pull.setPointerCapture(e.pointerId);
+        },{signal});
+        pull.addEventListener('pointermove', e => {
+            if (drag?.pointerId !== e.pointerId) return;
+            const y = e.clientY-drag.clientY;
+            if (Math.abs(e.clientX-drag.clientX)>36 || y < -10) return reset();
+            if (y<9 && !layer.classList.contains('tw-drag')) return;
+            layer.classList.add('tw-drag');
+            if (!reduced.matches) {
+                const d = Math.max(0,y);
+                frame.style.transition='none';
+                frame.style.transform='translateY('+d+'px) scale('+Math.max(.72,1-d/700)+')';
+            }
+        },{signal});
+        pull.addEventListener('pointerup', e => {
+            if (drag?.pointerId !== e.pointerId) return;
+            const y = e.clientY-drag.clientY, x = Math.abs(e.clientX-drag.clientX);
+            const menu = !layer.classList.contains('tw-drag') && Math.hypot(x,y)<9;
+            reset();
+            if (!active()) return;
+            if (y >= Math.min(105,panel.clientHeight*.16) && x <= 36) window.closeWorkPlayer();
+            else if (menu) { v.until=performance.now()+REVEAL_MS; tick(); }
+            else arm();
+        },{signal});
+        for (const name of ['lostpointercapture','pointercancel'])
+            pull.addEventListener(name, () => { if (drag) reset(); }, {signal});
+        pull.addEventListener('click', e => {
+            if (!e.detail && !pull.hidden && active()) { v.until=performance.now()+REVEAL_MS; tick(); }
+        },{signal});
+        document.addEventListener('visibilitychange',reset,{signal});
+        window.addEventListener('resize',reset,{signal});
+        signal.addEventListener('abort',reset,{once:true});
+        arm(true);
+    }
     function attach(id) {
         if (window.displayedWork !== id || !window.isWorkPlayerOpen) return;
         const adapter = frame.contentWindow.townWindowAdapter;
@@ -191,7 +264,7 @@
         if (layer.dataset.window !== id) prepare(id);
         // A cached child without lifecycle events keeps this same window open.
         if (layer.dataset.window !== id || typeof adapter?.state !== 'function') return;
-        visit = {id, adapter, href:location.href, history:history.state,
+        visit = {id, adapter, until:0, href:location.href, history:history.state,
             link:TownRoutes.links(id, document.documentElement.lang === 'en').share};
         layer.classList.add('tw-ready');
         fit();
@@ -201,7 +274,7 @@
         v.keys = new AbortController();
         const reveal = event => {
             if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey ||
-                visit !== v || v.show || !temporary(v) || dialog.open) return;
+                visit !== v || v.show || dialog.open) return;
             event.preventDefault();
             v.until = performance.now()+REVEAL_MS;
             tick();
@@ -211,29 +284,9 @@
             doc.addEventListener('keydown',reveal,{capture:true,signal:v.keys.signal});
         }
         const signal = v.keys.signal;
-        // A title or setup screen may have no pause action. Let a single
-        // pull from its top edge recall the frame without capturing taps.
-        let start;
-        for (const doc of [document,frame.contentDocument]) {
-            const options = {capture:true,passive:true,signal};
-            doc.addEventListener('touchstart', event => {
-                const t = event.touches[0];
-                start = v.opening && !v.show && event.touches.length === 1 && t.clientY <= 60
-                    ? t : null;
-            },options);
-            doc.addEventListener('touchcancel', () => { start = null; },options);
-            doc.addEventListener('touchend', event => {
-                const from = start, to = event.changedTouches[0];
-                start = null;
-                if (!from || !to || to.identifier !== from.identifier || !v.opening ||
-                    v.show || dialog.open || to.clientY-from.clientY < 68 ||
-                    Math.abs(to.clientX-from.clientX) > 38) return;
-                v.until = performance.now() + REVEAL_MS;
-                tick();
-            },options);
-        }
+        installPull(v, signal);
         // Never move a pressed target out from under a finger.
-        panel.addEventListener('pointerdown', () => { v.holding = true; }, {signal});
+        panel.addEventListener('pointerdown', e => { v.holding = !!e.target.closest('.tw-sign'); }, {signal});
         const release = () => {
             if (!v.holding) return;
             v.holding = false;
@@ -241,14 +294,6 @@
         };
         for (const key of ['pointerup','pointercancel','blur']) {
             window.addEventListener(key,release,{signal});
-        }
-        const entered = event => {
-            if (!v.opening || event.key === 'Tab') return;
-            v.until = 0;
-            tick();
-        };
-        for (const key of ['click','keydown']) {
-            frame.contentDocument.addEventListener(key,entered,{capture:true,signal});
         }
         visit.timer = setInterval(tick,100);
         tick();
@@ -273,7 +318,7 @@
         if (link) { url.focus(); url.select(); }
         else buttons[0].focus();
         return new Promise(resolve => dialog.addEventListener('close',()=>{
-            v.until = performance.now()+REVEAL_MS;
+            if (v.show) v.until = performance.now()+REVEAL_MS;
             resolve(dialog.returnValue === 'ok');
         },{once:true}));
     }
