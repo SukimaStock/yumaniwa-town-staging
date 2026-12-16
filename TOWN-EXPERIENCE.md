@@ -76,6 +76,7 @@
 
 | 触った箇所 | 関連テスト |
 |---|---|
+| 履歴で現れる小型ゲーム機、棚の前の通行と起動 | `test-town-mini-cabinet.mjs` |
 | 展示物の可動部、横丁ののれん | `test-town-moving-parts.mjs` |
 | 看板、立ち止まり紹介、仕草と手荷物 | `test-town-glimpse.cjs`、`test-town-shigusa.cjs` |
 | 歩行、通行不可、重なり、地区間の移動 | `test-town-interaction.cjs`、`test-town-pixel-viewport.mjs`、`test-town-depth-input.mjs`、`test-town-transition.cjs` |
