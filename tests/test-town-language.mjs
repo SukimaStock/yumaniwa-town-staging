@@ -190,10 +190,15 @@ async function walk() {
         await page.locator('[data-guide-action=next]').click();
     }
     await page.evaluate(() => openWorkPlayer({...getWorkById('rojiura-masala'), launch:'embedded', entry:'about:blank'}));
-    assert.ok(await page.locator('#work-player-title').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
-    assert.equal(await page.locator('#work-player-return-label').innerText(), 'Back');
+    const closeWork = page.locator('#tw-close');
+    await closeWork.waitFor();
+    assert.equal(await closeWork.getAttribute('aria-label'), 'Close work');
+    assert.equal(await page.locator('#tw-title').innerText(), 'ROJIURA MASALA');
+    assert.match(await page.locator('#tw-place').innerText(), /Tomogushi Alley/);
+    assert.ok(await page.locator('.tw-head').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+    assert.equal(await page.locator('#work-player-controls').isVisible(), false);
     assert.equal(await page.locator('#town-language').isVisible(), false);
-    await page.locator('#btn-close-work').tap();
+    await closeWork.tap();
     await page.locator('#work-player.visible').waitFor({state:'hidden'});
     await page.evaluate(() => changeScene('shinpo_board'));
     assert.match(await page.locator('.shinpo-rack-lead').innerText(), /in Japanese/);

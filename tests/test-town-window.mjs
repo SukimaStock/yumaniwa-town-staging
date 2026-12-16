@@ -111,7 +111,7 @@ try {
         await route.continue();
     });
     await page.evaluate(()=>launchWork(getWorkById('ambertime')));
-    await page.locator('#tw-close').waitFor();
+    await page.locator('#work-player.tw-ready[data-window=ambertime] #tw-close').waitFor();
     await frame.evaluate(el=>{
         const a=el.contentWindow.townWindowAdapter;
         a.beforeClose=()=>new Promise(resolve=>{window.completeCheck=resolve});
