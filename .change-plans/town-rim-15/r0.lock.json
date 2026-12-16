@@ -1,0 +1,99 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "99da296d153167bec7d4d1b2a3b999e3448949d0fdf50de0f424503440fee9aa",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-rim-15",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Lab 15 A edge-only return to town for 13 embedded works",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "16a56a4df5b2f6c52a072d77af1011f013309f9f",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "data/works.js"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/town-rim-15/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "8px town rim, Misaki single return button and tap to resume, remove pull-to-close; preserve pause, links and guarded exit",
+      "Frame behavior tests and shell cache refresh"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check mobile frame in local Chromium with 13 works and verify pause and guarded close."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Lab 15 A, 16px Misaki, top and side taps, one second preview, smooth dismissal."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Permanent touch shield",
+      "Close on first swipe"
+    ],
+    "boundaryCases": [
+      "Pinch, sideways swipe, pause, storage, cached adapter, interrupted drag"
+    ],
+    "testPlan": [
+      "Desktop and mobile routes, timing, interruption, return, regression, scope, gates."
+    ],
+    "problem": "Pull handle obscures how to exit, drag competes with play.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Dragging ends play; frame changes work size.",
+    "design": "Clip the surrounding layer without resizing. Tap edges to open, backdrop to resume, return button to request safe exit. Keep secondary links accessible.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
