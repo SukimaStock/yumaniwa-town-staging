@@ -35,6 +35,7 @@ try {
         new URL('w/by-the-way/?open=1',base).href);
     for(const id of ids){
         await visit(id);
+        assert.equal(await page.locator("#work-player.is-loading, #town-loading-layer.visible").count(),0);
         assert.equal(await page.locator('#work-player-peek-tab').isVisible(),false);
         assert.equal(await page.locator('#work-player-controls').isVisible(),false);
         assert.equal(await page.locator('#tw-open').getAttribute('href'),await page.evaluate(()=>getWorkById(currentWorkId).entry));
