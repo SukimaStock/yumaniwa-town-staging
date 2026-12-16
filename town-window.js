@@ -168,6 +168,13 @@
         let tap, drag;
         // These two works act on every tap, including the top center.
         const edgePad = get('tw-edge');
+        // Leaving the iframe can pause a game even on a cancelled pull.
+        // Keep focus in the work for pointer gestures, not keyboard activation.
+        for (const target of [edgePad,pull]) {
+            for (const name of ['pointerdown','mousedown']) {
+                target.addEventListener(name, e => e.preventDefault(), {signal});
+            }
+        }
         edgePad.hidden = !['by-the-way','steamclock'].includes(v.id);
         signal.addEventListener('abort',()=>{edgePad.hidden=true;},{once:true});
         const active = () => visit === v && !v.busy && !dialog.open && !layer.inert &&
