@@ -32,17 +32,25 @@ for (const work of readWorks(root).filter(w=>metadata[w.id])) for(const locale o
       assert.equal(result.links[i].hash,'');
     }
   });
-  test(`${work.id} ${locale}: no campaign and JavaScript-free fallback stay unchanged`,()=>{
-    assert.deepEqual(probe(markup,href+'?utm_source=&work=evil').raw,probe(markup,href,false).raw);
+  test(`${work.id} ${locale}: language follows the introduction and static fallback retains its destination`,()=>{
+    const links=probe(markup,href+'?utm_source=&work=evil').links;
+    const fallback=probe(markup,href,false).links;
+    for(let i=0;i<3;i++){
+      assert.equal(links[i].searchParams.get('lang'),i<2?locale:null);
+      links[i].searchParams.delete('lang');
+      assert.equal(links[i].href,fallback[i].href);
+    }
   });
   test(`${work.id} ${locale}: open shortcut preserves existing fixed work behavior`,()=>{
-    const result=probe(markup,href+'?open=1&work=evil&work=other&utm_source=note#chapter',false);
+    const result=probe(markup,href+'?open=1&work=evil&work=other&utm_source=note&lang=bad&dev=1&spot=orbit#chapter',false);
     assert.equal(result.redirected.length,1);
     const target=result.redirected[0];
     assert.deepEqual(target.searchParams.getAll('work'),[work.id]);
     assert.equal(target.searchParams.has('open'),false);
     assert.equal(target.searchParams.get('utm_source'),'note');
     assert.equal(target.hash,'#chapter');
+    assert.equal(target.searchParams.get('lang'),locale);
+    assert.deepEqual([...target.searchParams.keys()].sort(),['lang','utm_source','work']);
   });
 }
 

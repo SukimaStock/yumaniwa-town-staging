@@ -4511,7 +4511,17 @@ const brochures=[
 ];
 let brochurePage=0;
 let exhibitId=null,shareStatus='',cardGeneration=0,workHero=null,workFrame=0;
-function workUrl(id,canonical=false){if(!Object.hasOwn(WORK_CARDS,id))throw Error('Unknown work');return new URL('w/'+id+'/',canonical?'https://sukimastock.github.io/yumaniwa-town/':townUrl()).href;}
+function workUrl(id,canonical=false){
+ if(!Object.hasOwn(WORK_CARDS,id))throw Error('Unknown work');
+ try{
+  const routes=window.parent.TownRoutes;
+  if(routes){
+   const links=routes.links(id,window.parent.document.documentElement.lang==='en');
+   return canonical?links.publicIntroduction:links.introduction;
+  }
+ }catch(_){ /* A standalone visit can use its own town root. */ }
+ return new URL('w/'+id+'/',canonical?'https://yumaniwa.town/':townUrl()).href;
+}
 // Both the visitor and the recipient land on the introduction page; no open=1.
 async function copyWork(id){const url=workUrl(id,true);try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');await navigator.clipboard.writeText(url);return true;}catch{const previous=document.activeElement,t=document.createElement('textarea');t.value=url;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.append(t);try{t.focus();t.select();t.setSelectionRange(0,url.length);return document.execCommand('copy');}catch{return false;}finally{t.remove();if(previous?.isConnected)previous.focus({preventScroll:true});}}}
 async function shareWork(id,preferShare){const generation=cardGeneration;let result='';if(preferShare&&navigator.share){try{await navigator.share({title:(WORK_CARDS[id].fullTitle||WORK_CARDS[id].title)+'｜湯間庭町',url:workUrl(id,true)});result='';}catch(e){if(e?.name==='AbortError')return;result=(await copyWork(id))?'コピーしました':'共有できません';}}else result=(await copyWork(id))?'コピーしました':'コピーできません';if(panel&&generation===cardGeneration&&journey?.phase==='open'){shareStatus=result;renderPaper();}}
@@ -4784,7 +4794,7 @@ function finishPaper(restoreFocus=true){
   if(restoreFocus&&!document.hidden&&windowFocused&&priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
   priorFocus=null;
 }
-function townUrl(params={}){let base='https://sukimastock.github.io/yumaniwa-town/';const m=location.pathname.match(/^\/(yumaniwa-town(?:-staging)?)\/works\//);if(location.hostname==='sukimastock.github.io'&&m)base=`${location.origin}/${m[1]}/`;const u=new URL(base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);return u.href;}
+function townUrl(params={}){let base='https://yumaniwa.town/';const m=location.pathname.match(/^\/(yumaniwa-town(?:-staging)?)\/works\//);if(location.hostname==='sukimastock.github.io'&&m)base=`${location.origin}/${m[1]}/`;const u=new URL(base);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);return u.href;}
 function goTown(params){const dest=townUrl(params);window.trackTouristDeskToTown?.();location.assign(dest);}
 $('visitor-edit').addEventListener('click',()=>setMode('edit'));
 

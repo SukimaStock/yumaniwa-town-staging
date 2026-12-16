@@ -6,5 +6,13 @@
   "scope": "../../",
   "display": "standalone",
   "background_color": "#F2E9DA",
-  "theme_color": "#F2E9DA"
+  "theme_color": "#F2E9DA",
+  "icons": [
+    {
+      "src": "../../assets/works/coffee-factory/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

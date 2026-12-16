@@ -6,21 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>真夜中コーラ / MIDNIGHT COLA</title>
 
-  <script async src="https://plausible.io/js/pa-sYe-y0PqpZapFe6FJVlK2.js"></script>
   <script>
-    window.plausible =
-      window.plausible ||
-      function () {
-        (plausible.q = plausible.q || []).push(arguments);
+    // Use the town tracker for embedded visits. Never inject a second pageview.
+    if (window.parent !== window) {
+      window.plausible = (name, options) => {
+        try { window.parent.trackYumaniwaEvent?.(name, options?.props); } catch (_) {}
       };
-
-    plausible.init =
-      plausible.init ||
-      function (options) {
-        plausible.o = options || {};
+    } else if (location.origin === 'https://yumaniwa.town') {
+      window.plausible = window.plausible || function () {
+        (window.plausible.q = window.plausible.q || []).push(arguments);
       };
-
-    plausible.init();
+      window.plausible.init = options => { window.plausible.o = options || {}; };
+      window.plausible.init();
+      const analytics = document.createElement('script');
+      analytics.src = 'https://plausible.io/js/pa-sYe-y0PqpZapFe6FJVlK2.js';
+      document.head.appendChild(analytics);
+    }
   </script>
 
   <style>

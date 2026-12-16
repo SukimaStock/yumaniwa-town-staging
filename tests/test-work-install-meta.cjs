@@ -28,8 +28,10 @@ test('Diorama direct route adds its existing canonical home-screen icon', () => 
     assert.equal(icon.readUInt32BE(20), 1024);
 });
 
-test('CoffeeFactory keeps its existing iconless exception', () => {
-    assert.deepEqual(links('?work=coffee-factory'), [{ rel: 'manifest', href: './w/coffee-factory/manifest.webmanifest' }]);
+test('CoffeeFactory uses its existing icon on both work and spot links', () => {
+    const icon = { rel:'apple-touch-icon', href:'./assets/works/coffee-factory/icon.png' };
+    assert.deepEqual(links('?spot=coffee-factory')[0],icon);
+    assert.deepEqual(links('?work=coffee-factory'), [icon, { rel: 'manifest', href: './w/coffee-factory/manifest.webmanifest' }]);
 });
 
 test('other work icons and invalid-route rejection remain unchanged', () => {
