@@ -142,6 +142,16 @@ try {
     assert(await page.locator('#tw-close').isVisible());
     await page.keyboard.press('Enter');
     await closed();
+    // Switch from touch to keyboard without losing the focused return sign.
+    await visit('steamclock');
+    await menu();
+    await page.locator('#tw-backdrop').focus();
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
+    await page.waitForTimeout(5400);
+    assert(await page.locator('#tw-close').isVisible());
+    await page.keyboard.press('Enter');
+    await closed();
     await visit('oden');
     await child.locator('#startGame').tap();
     await page.locator('#tw-close').waitFor({state:'hidden'});

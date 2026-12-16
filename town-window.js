@@ -161,7 +161,17 @@
             else if (!rest.hidden) get('tw-resume').focus({preventScroll:true});
         };
         backdrop.addEventListener('click',resume,{signal});
+        // Keyboard users may take over a rim opened with a pointer.
+        function keepFocusedRim() {
+            if (!v.show || v.lastEdge === null) return;
+            clearTimeout(v.fade);
+            v.lastEdge = null;
+        }
+        panel.addEventListener('focusin',e=>{
+            if (e.target.matches(':focus-visible')) keepFocusedRim();
+        },{signal});
         panel.addEventListener('keydown', e => {
+            if (e.key === 'Tab') keepFocusedRim();
             if (e.key === 'Escape' && v.show && !dialog.open) {
                 e.stopPropagation();
                 resume();
