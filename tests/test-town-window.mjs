@@ -74,6 +74,11 @@ try {
     await page.locator('#tw-close').tap();
     await page.locator('#tw-ok').tap();
     await closed();
+    // A late save module must still install the exit guard after iframe load.
+    await page.route('**/works/ambertime/v69/formal-storage.mjs*',async route=>{
+        await new Promise(resolve=>setTimeout(resolve,900));
+        await route.continue();
+    });
     await page.evaluate(()=>launchWork(getWorkById('ambertime')));
     await page.locator('#tw-close').waitFor();
     await frame.evaluate(el=>{

@@ -26458,6 +26458,8 @@ function installTownWindow() {
     },
     cancelClose: resume
   };
+  // The asynchronous storage import may finish after the iframe load event.
+  window.parent.TownWindow.attach?.('ambertime');
 }
 installTownWindow();
 boot();
