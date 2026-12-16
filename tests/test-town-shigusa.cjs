@@ -10,8 +10,9 @@ const motion = {matches:false};
 let target, time = 0, metDays = 0, opened = 0;
 const el = {hidden:true, classList:{add(){}, remove(){}, toggle(){}, contains:()=>true},
     querySelector(){return el}, setAttribute(){}, removeAttribute(){}};
+const speech={hidden:true};
 const ctx = {
-    document:{getElementById:()=>el, documentElement:{lang:'ja'}, addEventListener(){}},
+    document:{getElementById:id=>id==='aside-ghost'?speech:el, documentElement:{lang:'ja'}, addEventListener(){}},
     matchMedia:()=>motion, addEventListener(){}, TownLanguage:{text:s=>s},
     YUMANIWA_TOWN_INTERACTION:{isMoving:()=>false}, YUMANIWA_ARRIVAL_READY:true,
     currentScene:'station_plaza', TILE_SIZE:16, player:{}, keys:{}, dpad:{}, triggers:[],
@@ -56,6 +57,22 @@ metDays=1;
 stop.reset();
 wait(2000);
 assert.equal(stop.greeting.known,true);
+
+// Leave the radius to rearm. Sample the entire 5–8 second start window.
+stand(200,210);
+wait(100);
+motion.matches=true;
+stand(312,160);
+let sawText=false;
+for(let i=0;i<82;i++){
+    wait(100);
+    assert(!stop.greeting && !stop.canReact);
+    if(!speech.hidden && speech.textContent)sawText=true;
+}
+assert(sawText,'reduced motion preserves the text-only aside');
+wait(3000);
+assert(speech.hidden);
+motion.matches=false;
 
 ctx.currentScene='tomogushi_alley_map';
 stand(200,144,'up');

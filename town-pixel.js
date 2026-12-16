@@ -4355,24 +4355,26 @@ function mapOpened(){
 // A guide owns the hint, never the whole stop. Collect local reactions once
 // per position and direction, including when a nearby work has been unlocked.
 function collectReactions(scene,x,y,catRange,spiritRange,t,now){
- if(motion.matches)return;
  const active=idle.reactions;
+ const bench=scene===plaza&&!motion.matches&&(
+   (x>=282&&x<=308&&y>=147&&y<=163)||(x>=299&&x<=325&&y>=205&&y<=223));
+ // Returning visitors can still read the ghost's aside with motion reduced.
+ if(scene===plaza&&spiritRange<=44&&(!bench||t?.id===ghost)){
+   active.add('spirit');
+   // Finish the greeting before the first step towards the seat at 2.45s.
+   if(bench)idle.benchDelay=5.1-2.45;
+   const met=window.YumaniwaMemory?.getNpcSnapshot('ghost')?.metDays>0;
+   idle.known=met;idle.whisperAt=Infinity;
+   if(met&&idle.spiritArmed&&now>=idle.nextSpirit){
+     idle.spiritArmed=false;
+     if(idle.whisperIndex<0||Math.random()<.55)idle.whisperAt=5+Math.random()*3;
+   }
+ }
+ if(motion.matches)return;
  if(scene===plaza){
-   const bench=(x>=282&&x<=308&&y>=147&&y<=163)||(x>=299&&x<=325&&y>=205&&y<=223);
    if(bench)active.add('bench');
    if(x>=277&&x<=281&&y>=310&&y<=318&&player.dir!=='left')active.add('basin');
    if(x>=85&&x<=269&&y>=168&&y<=225)active.add('flock');
-   if(spiritRange<=44&&(!bench||t?.id===ghost)){
-     active.add('spirit');
-     // Finish the greeting before the first step towards the seat at 2.45s.
-     if(bench)idle.benchDelay=5.1-2.45;
-     const met=window.YumaniwaMemory?.getNpcSnapshot('ghost')?.metDays>0;
-     idle.known=met;idle.whisperAt=Infinity;
-     if(met&&idle.spiritArmed&&now>=idle.nextSpirit){
-       idle.spiritArmed=false;
-       if(idle.whisperIndex<0||Math.random()<.55)idle.whisperAt=5+Math.random()*3;
-     }
-   }
  }
  if(scene===alley){
    if(catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
