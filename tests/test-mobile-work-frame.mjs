@@ -10,7 +10,10 @@ const tabSelector = '#work-player-peek-tab';
 const collapsedSelector = '#work-player.visible.phone-controls-hidden';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
+// Keep the legacy suite for cached works that have no adapter. The normal
+// path is covered separately in test-town-window.mjs.
 async function openWork(page, work) {
+    await page.route('**/town-window.js*', r=>r.fulfill({contentType:'application/javascript',body:''}));
     const url = new URL(base);
     url.searchParams.set('work', work.id);
     await page.goto(url.href, { waitUntil: 'domcontentloaded' });

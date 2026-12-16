@@ -61,6 +61,7 @@
     function isCompactWork() {
         return (
             playerLayer.classList.contains("visible") &&
+            !playerLayer.dataset.window &&
             !!playerLayer.dataset.mobileFrame &&
             isSmallTouchScreen()
         );
@@ -129,6 +130,7 @@
     }
 
     function applyPhoneLayout() {
+        if (playerLayer.dataset.window) return;
         var layout = getLayout();
 
         var collapsed = playerLayer.classList.contains("phone-controls-hidden") && isCompactWork();
@@ -257,7 +259,7 @@
 
     playerObserver.observe(playerLayer, {
         attributes: true,
-        attributeFilter: ["class", "data-frame-mode", "data-player-layout"]
+        attributeFilter: ["class", "data-frame-mode", "data-player-layout", "data-window"]
     });
 
     // iframeの読み込みが完了してローディングが消えた瞬間から、最初の表示時間を数える。

@@ -100,6 +100,34 @@
       root.addEventListener('resize',release);root.addEventListener('blur',release);sync();
     }
   });
+  let inTown = false;
+  try { inTown = window.parent !== window && !!window.parent.TownWindow; } catch {}
+  if (inTown) {
+    const reason = 'town-window';
+    const adapter = root.townWindowAdapter = {
+      state: () => root.SSE.lifecycle.reasons.has(reason) ? 'pause' : state.phase === 'title' ? 'title' : 'play',
+      canPause: () => ['opening', 'playing', 'retrying'].includes(state.phase) && !state.world.finished,
+      pause() {
+        if (!adapter.canPause()) return;
+        root.SSE.lifecycle.pause(reason);
+        release();
+        freshInput = true;
+      },
+      resume() {
+        if (adapter.state() !== 'pause') return;
+        release();
+        root.SSE.lifecycle.resume(reason);
+      }
+    };
+    const volume = root.document.getElementById('sound');
+    volume.style.right = 'auto';
+    volume.style.left = 'max(12px,env(safe-area-inset-left))';
+    window.addEventListener('keydown', event => {
+      if (event.code !== 'KeyP' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (adapter.state() === 'pause') adapter.resume();
+      else if (adapter.canPause()) adapter.pause();
+    });
+  }
   if(new URLSearchParams(root.location.search).get('dev')==='1'){
     root.PumpokoProbe=()=>({phase:state.phase,elapsed:state.elapsed,finished:state.world.finished,target:state.world.target,returnTitle:state.returnTitle,view:{...state.view},model:P.snapshot(state.world),pointer,axis:touchAxis,prologue:{time:state.prologue.time,loose:state.prologue.seeds.filter(p=>!p.attached).length,held:state.prologue.held},stages:state.world.stages,freshInput,opening:state.opening?.transition.progress,openingFrame:S.openingFrame(state),nursery:S.nurseryPoses(state)});
   }
