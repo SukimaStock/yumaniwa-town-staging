@@ -1776,10 +1776,10 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 #message-window:after{content:"";display:block;width:10px;height:6px;float:right;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 67%,60% 67%,60% 100%,40% 100%,40% 67%,20% 67%,20% 33%,0 33%)}
 :is(#scene-container,.menu-afterimage),:is(#scene-container,.menu-afterimage).newspaper-rack{background:#071a1cd9}
 .rpg-window{padding:12px}
-.rpg-title,.shinpo-rack-title,.work-guide-machine-label,.station-guide-map-confirm-title{color:var(--accent);letter-spacing:.07em}
+.rpg-title,.shinpo-rack-title,.work-guide-machine-label,.station-guide-map-confirm-title{color:var(--emphasis);letter-spacing:.07em}
 .rpg-flavor,.rpg-subtitle,.shinpo-rack-lead,.shinpo-rack-subtitle{color:var(--muted);font-style:normal}
 .rpg-window-header{border-color:var(--rule)}
-.rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-close,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:#0c2c2a;border:1px solid var(--rule);font-family:inherit;min-height:42px}
+.rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-close,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:rgb(var(--town-panel));border:1px solid var(--rule);font-family:inherit;min-height:42px}
 .rpg-window .rpg-menu-selected,.rpg-window .rpg-menu-item:active,#station-guide-map-layer button[data-action=confirm]{border-color:var(--line);background:var(--select);color:var(--accent)}
 .shinpo-rack-header{padding:6px;align-items:center;gap:4px}
 .shinpo-rack-title{font-size:19px}.shinpo-rack-back{padding:5px 9px;font-size:13px;min-height:44px}.shinpo-rack-subtitle{font-size:11px}
@@ -1853,12 +1853,12 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .rpg-menu-item{background:transparent;border:1px solid transparent;min-height:46px;padding-left:28px;font-weight:500;font-size:16px;line-height:1.5;font-family:inherit}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item:is(.rpg-menu-selected,:focus-visible,:active){background:var(--select);border-color:var(--line);color:var(--accent)}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-back{margin-top:8px;border-top:1px solid #537666;color:var(--muted)}
-:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-menu-selected:before{color:#ffd383;left:9px}
+:is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-menu-selected:before{color:var(--accent);left:9px}
 :is(#scene-container,.menu-afterimage) .work-guide-arrow,:is(#scene-container,.menu-afterimage) .work-guide-thumb-frame,:is(#scene-container,.menu-afterimage) .note-rack-card,:is(#scene-container,.menu-afterimage) .work-guide-thumb,:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{border-radius:0}
-:is(#scene-container,.menu-afterimage) .work-guide-intro,:is(#scene-container,.menu-afterimage) .work-guide-position{font-size:14px;color:#e3ebcf}
+:is(#scene-container,.menu-afterimage) .work-guide-intro,:is(#scene-container,.menu-afterimage) .work-guide-position{font-size:14px;color:var(--muted)}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 20px/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
-:is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:#204439}
-:is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:#e6e8cf}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:rgb(var(--town-panel))}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:var(--muted)}
 #town-loading-layer .town-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
 #work-player #work-player-controls{background:#10332f;color:var(--ink);border-bottom:2px solid var(--line)}
 #work-player-controls #btn-open-frame-source{border-radius:0;background:var(--select);border:1px solid var(--line);color:var(--ink)}
@@ -1866,18 +1866,18 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 @media(max-width:350px){:is(#scene-container,.menu-afterimage) #area-title{grid-template-columns:40px auto;column-gap:7px;padding-right:6px}#area-title #seal{width:40px;height:42px}#seal canvas{width:34px;height:32px}#area-title #area-title-sub{font-size:12px}}
 :is(#scene-container,.menu-afterimage) .rpg-window{max-width:min(94vw,430px);padding:14px 10px}
 :is(#scene-container,.menu-afterimage) .rpg-window-header{margin:0 0 11px}
-:is(#scene-container,.menu-afterimage) .rpg-menu-title{margin:10px 0 14px;color:#fff1cf}
+:is(#scene-container,.menu-afterimage) .rpg-menu-title{margin:10px 0 14px;color:var(--ink)}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item{font-family:inherit;box-sizing:border-box;padding-right:9px}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-work-shelf-item{display:grid;grid-template-columns:1fr;gap:3px;padding-block:9px}
 :is(#scene-container,.menu-afterimage) .rpg-work-shelf-category { margin-bottom: 0; }
 :is(#scene-container,.menu-afterimage) .rpg-work-shelf-description { margin-top: 0; }
 .rpg-work-shelf-title{font-weight:bold}
-.rpg-work-shelf-category,.rpg-work-shelf-played{color:#fbca80;font-size:13px}
-.rpg-work-shelf-description,.rpg-work-shelf-return-guide{font-size:14px;color:#c5dccc;line-height:1.6}
+.rpg-work-shelf-category,.rpg-work-shelf-played{color:var(--emphasis);font-size:13px}
+.rpg-work-shelf-description,.rpg-work-shelf-return-guide{font-size:14px;color:var(--muted);line-height:1.6}
 :is(#scene-container,.menu-afterimage) .work-guide-arrow{color:var(--accent);background:var(--select);border:1px solid var(--rule)}
 :is(#scene-container,.menu-afterimage) .work-guide-thumb-frame{border:2px solid var(--line)}
-:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{background:#21453c;color:#f5e6cb}
-:is(#scene-container,.menu-afterimage) .shinpo-rack-back{border:1px solid var(--line);color:var(--ink)}
+:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{background:rgb(var(--town-panel));color:var(--ink)}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back{border:1px solid var(--line)}
 :is(#scene-container,.menu-afterimage) .note-rack-card{border:0;outline:1px solid #c49c62;box-shadow:0 3px 0 #191825}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item:active{transform:translateY(1px)}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item:focus-visible{outline:2px solid var(--accent)}
@@ -1889,16 +1889,26 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .work-guide-thumb[hidden]{display:none!important}
 :is(#scene-container,.menu-afterimage) .work-guide-line{font-size:14px;line-height:1.55;text-wrap:balance}
 :is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-item:not(.town-update-nav-arrow){display:block;text-align:left;font-size:14px;padding:6px 5px 6px 28px}
-:is(#scene-container,.menu-afterimage).town-update-history .town-update-nav-arrow{border-radius:0!important;background:#21453c;color:#ffdb94}
+:is(#scene-container,.menu-afterimage).town-update-history .town-update-nav-arrow{border-radius:0!important;background:rgb(var(--town-panel));color:var(--accent)}
 :is(#scene-container,.menu-afterimage).town-update-history .town-update-nav-arrow::before{display:none}
-.town-update-history time{display:block;color:#e6bc77;font:600 12px/1.5 system-ui;letter-spacing:.075em}
+.town-update-history time{display:block;color:var(--muted);font:600 12px/1.5 system-ui;letter-spacing:.075em}
 @media(max-height:680px){:is(#scene-container,.menu-afterimage).town-update-history{padding-top:max(6px,env(safe-area-inset-top))}:is(#scene-container,.menu-afterimage).town-update-history .rpg-window{margin:0 auto;padding:7px}:is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-title{display:none}:is(#scene-container,.menu-afterimage).town-update-history .rpg-menu-item:not(.town-update-nav-arrow){padding-block:3px}}
-body[data-mode=C]{--lab-bg:#172728ec;--lab-line:#cad0ae99;--ink:#fff9e7;--accent:#efe2b4;--line:#d7cc9f;--muted:#c6d1c8;--rule:#afc4ae45;--select:#f7f0ce10}
+/* Shared town UI. Keep the opacity of each surface independent of its hue. */
+body[data-mode=C] {
+ --town-panel:20 37 38; /* #142526 */
+ --ink-rgb:255 249 231; /* #fff9e7 */
+ --ink:rgb(var(--ink-rgb));
+ --muted:#c6d1c8;
+ --accent:#f5dfa3;
+ --emphasis:#ffd284;
+ --lab-bg:rgb(var(--town-panel) / 90%);
+ --lab-line:transparent;--line:#d7cc9f;--rule:#afc4ae45;--select:#f7f0ce10;
+}
 body[data-mode=C] #town-screen #message-window,
 body[data-mode=C] :is(#scene-container,.menu-afterimage) :is(.rpg-window,.shinpo-rack-header),
 body[data-mode=C] #station-guide-map-layer :is(.station-guide-map-window,.station-guide-map-confirm-card),
 body[data-mode=C] #town-screen :is(#interaction-hint,#scene-name,#response,#area-title){
- background:var(--lab-bg);border-image:none;border:1px solid var(--lab-line);outline:0;filter:none;box-shadow:0 2px 0 #0a17184d;text-shadow:none;color:#fff9e7;border-radius:2px
+ background:var(--lab-bg);border-image:none;border:1px solid var(--lab-line);outline:0;filter:none;box-shadow:0 2px 0 #0a17184d;text-shadow:none;color:var(--ink);border-radius:2px
 }
 body[data-mode=C] #town-screen #area-title{top:7%;padding:8px 14px;column-gap:9px;grid-template-columns:28px auto}
 body[data-mode=C] #area-title #seal{background:none;box-shadow:none;clip-path:none;width:28px;height:28px}
@@ -1908,22 +1918,21 @@ body[data-mode=C] #area-title #area-title-main{color:var(--ink);font-size:17px;l
 body[data-mode=C] #town-screen #scene-name{border:0;font-size:13px;background:#142221ac;padding:4px 8px;letter-spacing:.03em;line-height:1.45;box-shadow:none}
 body[data-mode=C] #scene-name canvas{width:19px;height:18px}
 body[data-mode=C] #town-screen #response{font-size:14px;padding:4px 9px;font-weight:500}
-body[data-mode=C] #town-screen #interaction-hint{background:#172626de;font-weight:500;min-height:40px;padding:5px 10px}
-body[data-mode=C] #interaction-action{background:none;color:#f5dfa3;font-size:13px;border-left:1px solid var(--rule);padding:2px 0 2px 10px}
+body[data-mode=C] #town-screen #interaction-hint{background:rgb(var(--town-panel) / 87%);font-weight:500;min-height:40px;padding:5px 10px}
+body[data-mode=C] #interaction-action{background:none;color:var(--accent);font-size:13px;border-left:1px solid var(--rule);padding:2px 0 2px 10px}
 body[data-mode=C] #town-screen #message-window{padding:14px 18px}
-body[data-mode=C] #dpad .dpad-btn{background:transparent;opacity:.8;border:0;outline:0;box-shadow:none;color:#fffbe7;filter:drop-shadow(0 1px 2px #191416);-webkit-tap-highlight-color:transparent;transition:opacity .12s ease}
+body[data-mode=C] #dpad .dpad-btn{background:transparent;opacity:.8;border:0;outline:0;box-shadow:none;color:var(--ink);filter:drop-shadow(0 1px 2px #191416);-webkit-tap-highlight-color:transparent;transition:opacity .12s ease}
 body[data-mode=C] #dpad .dpad-btn:after{width:13px;height:8px}
-body[data-mode=C] #dpad .dpad-btn:is(:active,.pressed){background:transparent;box-shadow:none;opacity:1;color:#fffbe7}
+body[data-mode=C] #dpad .dpad-btn:is(:active,.pressed){background:transparent;box-shadow:none;opacity:1;color:var(--ink)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage){background:#0812184f}
-body[data-mode=C] :is(#scene-container,.menu-afterimage).newspaper-rack{background:#0e1d1dd9}
+body[data-mode=C] :is(#scene-container,.menu-afterimage).newspaper-rack{background:rgb(var(--town-panel) / 85%)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window{padding:16px 18px;margin:6vh auto 0;max-width:370px}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-title{font-size:18px;color:var(--ink)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-title{font-weight:400;color:var(--muted);font-size:14px}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-selected{border-color:transparent;background:#fdf7e30d}
 body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar{background:transparent;padding:6px 10px}
-body[data-mode=C] #station-guide-map-layer .station-guide-map-label{border:none;box-shadow:none;outline:none;background:#192728ed}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-label{border:none;box-shadow:none;outline:none;background:rgb(var(--town-panel) / 93%)}
 body[data-mode=C] #station-guide-map-layer .station-guide-map-backdrop{background:#0d191c62}
-body[data-mode=C]{--lab-bg:#111b20e6;--lab-line:transparent;--accent:#fff6da}
 body[data-mode=C] #scene-name,body[data-mode=C] #area-title #seal{display:none}
 body[data-mode=C] #town-screen :is(#area-title,#response){display:block;box-shadow:none;border:0;background:none;text-shadow:0 1px 2px #15191b,0 0 4px #171410,0 1px 8px #111}
 body[data-mode=C] #town-screen #response[hidden]{display:none}
@@ -1931,7 +1940,7 @@ body[data-mode=C] #town-screen #area-title{text-align:center;top:9%}
 body[data-mode=C] #area-title #area-title-main{font-size:20px;letter-spacing:.1em;font-weight:600}
 body[data-mode=C] #area-title:is([data-symbol=road],[data-symbol=hall]) #area-title-main{font-size:17px}
 body[data-mode=C] #town-screen #response{font-weight:600}
-body[data-mode=C] #dpad .dpad-btn:after{background:#fffbe7;filter:drop-shadow(0 0 1px #1b1b1b)}
+body[data-mode=C] #dpad .dpad-btn:after{background:var(--ink);filter:drop-shadow(0 0 1px #1b1b1b)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack){background:#10171a22;flex-direction:column}
 body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack)[style*="block"]{display:flex!important}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window{margin:auto auto 10px;flex:none;border:0;box-shadow:none}
@@ -1948,7 +1957,7 @@ body[data-mode=C] #town-screen #message-window{
 #speech{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #town-screen #message-window::after{content:none}
 #next-page{display:block;position:absolute;right:14px;bottom:10px;width:12px;height:8px;pointer-events:none;
- background:#ffedb5;clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,58% 75%,58% 100%,42% 100%,42% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%)}
+ background:var(--accent);clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,58% 75%,58% 100%,42% 100%,42% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%)}
 #town-screen #message-backdrop{display:block!important}
 #town-screen #message-window,#town-screen #message-backdrop,
 body #station-guide-map-layer,body #station-guide-map-layer .station-guide-map-confirm{
@@ -2106,7 +2115,7 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader
     height:44px;
     border:0;
     background:none;
-    color:#e4e2d1;
+    color:var(--muted);
     font:600 12px/1.2 system-ui,sans-serif;
     letter-spacing:.05em;
     cursor:pointer;
@@ -2118,12 +2127,12 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader
     position:absolute;
     z-index:-1;
     inset:10px 2px;
-    background:#111b20c9;
+    background:rgb(var(--town-panel) / 79%);
     border-radius:3px;
 }
-#town-language:focus-visible { outline:2px solid #ffedb5 }
+#town-language:focus-visible { outline:2px solid var(--accent) }
 html[lang=ja] #town-language span:first-child,
-html[lang=en] #town-language span:last-child { color:#ffedb5; text-decoration:underline; text-underline-offset:3px }
+html[lang=en] #town-language span:last-child { color:var(--accent); text-decoration:underline; text-underline-offset:3px }
 #game-container:has(#scene-container[style*="block"], #work-player.visible, #editor-panel[style*="block"]) #town-language,
 body:has(#station-guide-map-layer.visible) #town-language { display:none }
 html[lang=en] #town-screen #area-title-main { letter-spacing:.025em; white-space:pre-line }
@@ -2161,7 +2170,7 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
 }
 #field-note{
  position:absolute;z-index:58;left:50%;transform:translateX(-50%);box-sizing:border-box;
- background:#132426f2;color:#fff5df;padding:9px 14px;
+ background:rgb(var(--town-panel) / 95%);color:var(--ink);padding:9px 14px;
  width:max-content;max-width:min(304px,calc(100% - 28px));
  border-radius:3px;box-shadow:0 3px 11px #06121533;
  font:500 14px/1.55 system-ui,"Hiragino Sans",sans-serif;
@@ -2185,7 +2194,7 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
 .wayfinder .west{grid-area:2/1}
 .wayfinder .east{grid-area:2/3}
 .wayfinder .south{grid-area:3/1/4/4}
-.wayfinder b{color:#ffda8e;font:700 16px/1 system-ui}
+.wayfinder b{color:var(--accent);font:700 16px/1 system-ui}
 #town-screen:has(#field-note:not([hidden])) #area-title{opacity:0}
 @media(prefers-reduced-motion:no-preference){#field-note:not([hidden]){animation:sign-appear .21s ease-out}}
 @keyframes sign-appear{from{opacity:0}to{opacity:1}}
@@ -2195,14 +2204,14 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
 body[data-mode=C] #town-screen #interaction-hint.peek{
 display:grid;grid-template-columns:30% minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 9px;
 width:min(348px,calc(100% - 24px));max-width:calc(100% - 24px);padding:9px 11px 10px 9px;
-text-align:left;align-items:center;background:#142526f7;border-radius:4px;box-shadow:0 3px 9px #0a171838,inset 0 0 0 1px #eaca883d;isolation:isolate}
+text-align:left;align-items:center;background:rgb(var(--town-panel) / 97%);border-radius:4px;box-shadow:0 3px 9px #0a171838,inset 0 0 0 1px #eaca883d;isolation:isolate}
 #interaction-hint.peek>*{pointer-events:none}
 #interaction-hint.peek #peek-art{display:block;grid-area:1/1/3/2;width:100%;height:auto;aspect-ratio:1.905;object-fit:contain;border-radius:2px}
 #interaction-hint.peek #interaction-label{grid-area:1/2;font-size:clamp(12px,3.7vw,15px);font-weight:700;line-height:1.3;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
-body[data-mode=C] #interaction-hint.peek #interaction-action{grid-area:1/3;font-size:12px;line-height:1.3;color:#ffda8e;padding:0;border:0}
+body[data-mode=C] #interaction-hint.peek #interaction-action{grid-area:1/3;font-size:12px;line-height:1.3;color:var(--accent);padding:0;border:0}
 #interaction-hint.peek #interaction-action:after{content:' ›'}
-#interaction-hint.peek #peek-note{display:block;grid-area:2/2/3/4;font:500 12px/1.55 system-ui,sans-serif;white-space:normal;color:#e3e7dc;letter-spacing:.01em;text-wrap:pretty;line-break:strict}
-body[data-mode=C] #town-screen #interaction-hint.peek:active{background:#294644}
+#interaction-hint.peek #peek-note{display:block;grid-area:2/2/3/4;font:500 12px/1.55 system-ui,sans-serif;white-space:normal;color:var(--muted);letter-spacing:.01em;text-wrap:pretty;line-break:strict}
+body[data-mode=C] #town-screen #interaction-hint.peek:active{background:#294644;background:color-mix(in srgb,rgb(var(--town-panel)) 86%,var(--muted))}
 @media(prefers-reduced-motion:no-preference){
 #interaction-hint.peek{animation:unfold .22s ease-out}
 @keyframes unfold{from{clip-path:inset(25% 20% 0 round 3px)}to{clip-path:inset(0 round 3px)}}}
