@@ -8,19 +8,14 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const ctx=await browser.newContext({viewport:{width:390,height:844},locale:'ja-JP',hasTouch:true,isMobile:true});
 await ctx.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
 const page=await ctx.newPage();
-const touch=await ctx.newCDPSession(page);
-const pull=(type,y,x=195)=>touch.send('Input.dispatchTouchEvent',{
-    type,touchPoints:y?[{x,y}]:[]
+await page.addInitScript(()=>{
+    if(window!==top)return;
+    new MutationObserver(()=>{
+        const visible=document.querySelector('#work-player.tw-preview');
+        if(visible)window.openedAt??=performance.now();
+        else if(window.openedAt)window.openDuration??=performance.now()-window.openedAt;
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
 });
-const exitBar=async()=>{
-    const bar=page.locator('#tw-close');
-    await bar.waitFor();
-    const {x,y,width,height}=await bar.boundingBox();
-    const cx=x+width/2,cy=y+height/2;
-    await pull('touchStart',cy,cx);
-    for(const d of [28,60,105])await pull('touchMove',cy+d,cx);
-    await pull('touchEnd');
-};
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.setDefaultTimeout(15000);
@@ -150,7 +145,9 @@ try {
         }
         await page.touchscreen.tap(195,420);
         await page.locator('#tw-close').waitFor({state:'hidden'});
-        assert.equal(await page.locator('.tw-preview').count(),0);
+        const duration=await page.evaluate(()=>window.openDuration);
+        console.log(id,Math.round(duration),'ms');
+        assert(duration>=900 && duration<1500,id+' '+duration);
         await frame.evaluate(el=>el.contentWindow.focus());
         await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
         await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
@@ -165,7 +162,7 @@ try {
             const ratio=await page.evaluate(()=>{const w=getWorkById(currentWorkId);return w.playerLayout==='phone'?w.playerWidth/w.playerHeight:null});
             if(ratio)assert(Math.abs(f.width-f.height*ratio)<2);
         }
-        await exitBar();
+        await page.locator('#tw-close').tap();
         await closed();
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
@@ -212,8 +209,6 @@ try {
     await menu();
     await page.waitForTimeout(650);
     await page.touchscreen.tap(195,4);
-    assert(await page.evaluate(()=>isWorkPlayerOpen && !document.querySelector('#tw-dialog[open],.tw-leaving')));
-    await exitBar();
     await page.locator('#work-player.tw-leaving').waitFor();
     assert.deepEqual(await townView(),view);
     await closed();
@@ -229,7 +224,7 @@ try {
     await page.locator('#work-player.tw-ready').waitFor();
     await menu();
     assert.deepEqual(await townView(),walked);
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await closed();
     assert.deepEqual(await townView(),walked);
     await page.goForward();
@@ -251,12 +246,16 @@ try {
     }
     assert.equal(await frame.evaluate(f=>f.contentWindow.townWindowAdapter.state()),'menu');
     await page.touchscreen.tap(12,190);
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await closed();
     await page.setViewportSize({width:390,height:844});
     await visit('coffee-factory');
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await page.waitForTimeout(350);
+    const touch=await ctx.newCDPSession(page);
+    const pull=(type,y)=>touch.send('Input.dispatchTouchEvent',{
+        type,touchPoints:y?[{x:195,y}]:[]
+    });
     await page.locator('.tw-preview').waitFor({state:'detached'});
     await pull('touchStart',21);
     for(const y of [56,88,115,142])await pull('touchMove',y);
@@ -264,12 +263,11 @@ try {
     assert(await page.locator('#tw-close').isHidden());
     await menu();
     await pull('touchStart',21);
-    await pull('touchMove',55);
+    await pull('touchMove',145);
     await pull('touchEnd');
-    await page.locator('#tw-close').tap();
     await page.waitForTimeout(380);
     assert(await page.evaluate(()=>window.isWorkPlayerOpen));
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await closed();
     console.log('PASS touch exit before brewing');
     await visit('steamclock');
@@ -301,8 +299,6 @@ try {
     await menu();
     await page.waitForTimeout(650);
     await page.touchscreen.tap(195,4);
-    assert(await page.evaluate(()=>isWorkPlayerOpen && !document.querySelector('#tw-dialog[open],.tw-leaving')));
-    await exitBar();
     await page.locator('#tw-dialog[open]').waitFor();
     assert(await page.locator('#tw-close').isHidden());
     await page.locator('#tw-cancel').tap();
@@ -312,7 +308,7 @@ try {
     await page.waitForTimeout(250);
     assert(await page.locator('#tw-close').isHidden());
     await menu();
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await page.locator('#tw-ok').tap();
     await closed();
     // A late save module must still install the exit guard after iframe load.
@@ -334,11 +330,11 @@ try {
     await page.evaluate(()=>window.completeCheck(true));
     await page.waitForFunction(()=>!document.querySelector('#work-player-frame').inert);
     await frame.evaluate(el=>{el.contentWindow.townWindowAdapter.beforeClose=async()=>false});
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await page.waitForFunction(()=>document.querySelector('#tw-status').textContent.includes('できません'));
     assert(await frame.isVisible());
     await frame.evaluate(el=>{el.contentWindow.townWindowAdapter.beforeClose=async()=>true});
-    await exitBar();
+    await page.locator('#tw-close').tap();
     await closed();
     // The tourist office is a street facility, so the WORKS loop cannot cover it.
     await page.goto(new URL('?place=yumado_street_map&lang=ja',base).href,{waitUntil:'domcontentloaded'});
@@ -368,7 +364,7 @@ try {
     const position=()=>page.evaluate(()=>[currentScene,player.x,player.y,player.dir,getNearbyTrigger()?.id]);
     const origin=await position();
     assert.equal(origin.at(-1),'yumado_desk');
-    await page.waitForFunction(()=>window.displayedWork==='yumaniwa-tourist-desk');
+    await page.waitForFunction(()=>window.displayedWork==='yumaniwa-tourist-desk' && window.openDuration>0);
     assert.equal(await child.locator('#visitor-exit').count(),0);
     assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
     await singleRim();
@@ -388,7 +384,8 @@ try {
     await page.touchscreen.tap(195,470);
     await page.locator('#tw-close').waitFor({state:'hidden'});
     await menu();
-    // Neither repeated taps nor an isolated tap may exit.
+    // The first gap is too short. A burst lasting over 500 ms must
+    // still not exit until there is a quiet interval between taps.
     for (let i=0;i<4;i++){
         await page.waitForTimeout(155);
         await page.touchscreen.tap(195,4);
@@ -396,8 +393,6 @@ try {
     assert(await page.locator('#work-player.tw-visible:not(.tw-leaving)').count());
     await page.waitForTimeout(650);
     await page.touchscreen.tap(195,4);
-    assert(await page.evaluate(()=>isWorkPlayerOpen && !document.querySelector('#tw-dialog[open],.tw-leaving')));
-    await exitBar();
     await closed();
     await page.waitForTimeout(2000);
     assert.deepEqual(await position(),origin);

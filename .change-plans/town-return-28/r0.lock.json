@@ -1,0 +1,102 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a5e6b873e0c80fd4964afba3ed0bf402e657835f17ab4b05a88f552f8515c385",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-return-28",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restore the adopted town return behavior from immediately before PR 1167",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "d29294a05336742d38eac41dd44e9582114cbd76",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-language.mjs",
+      ".change-plans/town-return-28/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Restore the four runtime files from cf0f65d4 including the return sign, edge tap protection and idle fade.",
+      "Restore prior gesture tests and preserve the independent loading sign checks."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check mobile ODEN, town return, pause, map and calendar position"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Author clarified that pull to close was rejected. Undo the mistaken gesture change on staging."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Require a pull to close",
+      "Undo map and loading changes"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Compare runtime to cf0f65d4, mobile work and map regression, fast repeat and deliberate second tap, save guards, syntax and CI"
+    ],
+    "problem": "PR 1167 reintroduced a rejected pull gesture.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "The current handle requires a drag to return.",
+    "design": "Restore the exact behavior before PR 1167, preserving map changes in PR 1166 and test updates in PR 1169.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
