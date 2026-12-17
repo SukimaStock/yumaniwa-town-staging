@@ -1,0 +1,101 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8709c1ae738dd64dbe8395aae2da538bcef0ad3d9391fb620d1502e002117a1d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-pull-25",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restore explicit top bar pull to exit on Staging",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "cf0f65d439c39477fc41b00535437f256f8fc9c1",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-language.mjs",
+      ".change-plans/town-pull-25/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Only a separate downward pull on the revealed return bar can request pointer exit. Keep keyboard activation, save guards, direct links and camera.",
+      "Remove timed rim preview, refresh assets and exercise real gestures."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Play ODEN, pause, tap, pull and verify storefront return; map and direct routes"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Current handoff requests top tap then separate pull, no tap exit; staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Exit by spaced taps"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Mobile Chromium real touch, keyboard, route, map, exit confirmation, failed save, camera, syntax and trusted checks"
+    ],
+    "problem": "Tap exit conflicts with requested gesture and can interrupt play.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Spaced edge taps or one button tap exit the work.",
+    "design": "Reuse existing return control as the top pull handle. Require separate captured pointer and downward motion before invoking the existing close guard.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}

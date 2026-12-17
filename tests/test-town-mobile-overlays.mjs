@@ -211,13 +211,13 @@ async function checkNoTapThrough(page) {
             if(await page.locator('#work-player.tw-pending').count()){
                 const status=page.locator('#work-player-loading [role="status"]');
                 const english=await page.locator('html').getAttribute('lang')==='en';
-                assert.equal((await status.textContent()).trim(),english?'Loading…':'読み込み中…');
+                assert.equal((await status.innerText()).trim(),english?'ODEN\nLoading':'ODEN\n読み込み中');
                 assert.equal(await page.locator('#work-player-frame').getAttribute('aria-busy'),'true');
-                assert.equal(await page.locator('#work-player-loading-label').evaluate(el=>getComputedStyle(el).clipPath),'inset(50%)');
+                assert.equal(await page.locator('#work-player-loading-label').evaluate(el=>getComputedStyle(el,'::after').width),'4px');
                 for(const selector of ['#work-player-content','#work-player-loading']){
                     assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
                 }
-                assert.equal(await page.locator('.work-player-loading-card').evaluate(el=>getComputedStyle(el).borderImageSource),'none');
+                assert.notEqual(await page.locator('.work-player-loading-card').evaluate(el=>getComputedStyle(el).borderImageSource),'none');
             } else {
                 await button.waitFor({state:'hidden'});
                 await page.touchscreen.tap(Math.floor(page.viewportSize().width/2),4);
@@ -247,7 +247,7 @@ async function checkNoTapThrough(page) {
             assert.equal(await page.locator('.tw-preview').count(),0);
             assert.deepEqual(await page.locator('#work-player-frame').boundingBox(),before);
         }
-        await page.locator('#tw-close').tap();
+        await page.locator('#tw-close').press('Enter');
         // A compatibility click is delivered after pointerup on some touch browsers.
         await page.locator('#work-player.visible').waitFor({state:'hidden'});
         if (mode === 'pending') {
