@@ -1,0 +1,105 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "bfb7946145d5f5cb3c415a93b75c5e27d653b5d86502ee12533b5a064900a88b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-guide-ready-25",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Unify remaining map and reader loading with the work entrance sign and data-driven reveal",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f5fc1e0a8cf7cd5cfc3c63112031e0ce00e39e8e",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "town-window.css",
+      "style.css",
+      "town-english.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-window.css",
+      "town-english.js",
+      "style.css",
+      "tests/test-town-window.mjs",
+      "tests/test-town-transition.cjs",
+      ".change-plans/town-guide-ready-25/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Replace injected map spinner and reader loading delays with the established small sign and animated dots, preserve map navigation, language and error paths.",
+      "Retry failed map on reopen, allow cancellation, use district readiness on map journeys, cover regressions and refresh assets.",
+      "Replace old 420ms guide test assumptions with shared lifecycle, explicit pending delivery and reduced motion regression. Supersedes #1166 on unchanged base after scope expansion."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect slow map and reader, cached reopen, cancel, failures and map destination in mobile browser"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Audit older waiting UI including the map and bring it in line with the current staging experience."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Use a fixed minimum load time",
+      "Add another overlay"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Mobile delayed map, retry, cancel, normal reveal, locale, reduced motion, reader fixture, arrival and work regression, syntax, scope, impact, trusted gates",
+      "Run node tests/test-town-transition.cjs and frame budget."
+    ],
+    "problem": "The station map and paper viewer have old indicators and artificial delays. Map errors persist across later visits.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Map readiness is delayed 160 ms; failed images are not retried. The shared reader waits 120 ms after load.",
+    "design": "Reuse the sign style for the map and the shared loader, retain retryable errors and close controls, use the existing map readiness contract in the guide transition.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
