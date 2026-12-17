@@ -36,7 +36,10 @@
     }
 
     function text(source) {
-        if (language !== 'en' || !source) return source;
+        if (!source) return source;
+        // Older town signs store kana and their voicing marks separately.
+        // Misaki has the precomposed glyphs, but no combining dakuten.
+        if (language !== 'en') return /[\u3099\u309a]/u.test(source) ? source.normalize('NFC') : source;
         return source.split('\n').map(line).join('\n');
     }
 

@@ -1329,7 +1329,7 @@ body,
     position: absolute;
     border: 0;
     background: rgba(255, 255, 255, 0);
-    border-radius: 10px;
+    border-radius: 0;
     padding: 0;
     margin: 0;
     cursor: pointer;
@@ -1360,6 +1360,7 @@ body,
 }
 
 .station-guide-map-labels {
+    container-type: inline-size;
     position: absolute;
     inset: 0;
     z-index: 2;
@@ -2149,13 +2150,11 @@ html[lang=en] :is(#speech,.rpg-window,.station-guide-map-confirm-card,.work-guid
 html[lang=en] #station-guide-map-layer .station-guide-map-label {
     padding: 2px 1px;
     width:max-content;
-    left:var(--target-x) !important;
-    top:var(--target-y) !important;
     max-width:var(--target-width);
     white-space:normal;
     text-wrap:balance;
 }
-html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.2;font-size:var(--town-meta) }
+html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.05;font-weight:600;font-size:var(--town-meta) }
 @media (max-width:390px) {
     html[lang=en] #work-player:not([data-frame-mode="reader"]) #work-player-controls {
         grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
@@ -2254,6 +2253,16 @@ body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2
     font: 400 var(--town-caption)/1.6 var(--town-text);
 }
 #station-guide-map-layer .station-guide-map-label-main {line-height:1.25}
+/* Hall roof and name form a T. In the upper 30 of 48 map pixels,
+   leave the western part of the button clear for the station. */
+.station-guide-map-hotspot[data-hotspot-id="leisure_center"] {
+    outline-offset:-3px;
+    clip-path:polygon(28% 0,72% 0,72% 62.5%,100% 62.5%,100% 100%,0 100%,0 62.5%,28% 62.5%);
+}
+@container (max-width: 342px) {
+    #station-guide-map-layer .station-guide-map-label {padding:1px 4px}
+    html[lang=en] #station-guide-map-layer .station-guide-map-label {padding:0 1px}
+}
 .work-guide-terminal :is(.work-guide-meta-row,.work-guide-machine-label) {font-size:var(--town-meta)}
 .work-guide-terminal :is(.work-guide-browse-title,.work-guide-empty) {font-size:var(--town-caption)}
 .work-guide-terminal :is(.work-guide-work-title,.work-guide-thumb-fallback) {font-size:var(--town-body)}
