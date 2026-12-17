@@ -71,7 +71,7 @@ html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
 #tw-rest div,#tw-dialog,#tw-status {
     background:none;color:var(--ink);border:12px solid transparent;
     border-image:var(--frame) 12 fill / 12px;text-align:center;padding:10px;
-    font:16px/1.5 TownMisaki,system-ui;
+    font:var(--town-body)/1.5 var(--town-sign);
 }
 #town-window :is(#tw-rest,#tw-dialog) button {
     color:var(--accent);font:inherit;padding:0 12px;margin:4px auto 0;
@@ -79,6 +79,12 @@ html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
 #town-window :is(#tw-rest,#tw-dialog) button:is(:active,:focus-visible){background:var(--select)}
 #tw-status {position:absolute;bottom:24%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #tw-dialog {width:min(80vw,300px);max-height:80dvh;touch-action:pan-y}
+#tw-note, #work-player .town-loading-caption.tw-error,
+#town-loading-layer.failed .town-loading-card,
+#station-guide-map-layer.map-error .town-loading-caption {
+    font:400 var(--town-body)/1.6 var(--town-text);
+    letter-spacing:normal;
+}
 #tw-dialog::backdrop {background:#130d07a6}
 #town-window:has(#tw-dialog[open], #tw-status:not([hidden])) :is(#tw-close,#tw-rest,#tw-pause,#tw-menu) {
     display:none;
@@ -142,7 +148,7 @@ body #work-player #work-player-loading.visible {transition:none}
     border:8px solid transparent!important;border-image:var(--frame) 12 fill / 8px!important;
     filter:drop-shadow(0 3px 0 #06141776);
 }
-.town-loading-name {color:var(--emphasis);font-size:18px;overflow-wrap:anywhere}
+.town-loading-name {color:var(--emphasis);font-size:var(--town-body);overflow-wrap:anywhere}
 #town-loading-layer:not(.failed) #town-loading-label::after,
 #station-guide-map-layer.visible.map-loading .town-loading-caption::after,
 #work-player.is-loading .town-loading-caption:not(.tw-error)::after {

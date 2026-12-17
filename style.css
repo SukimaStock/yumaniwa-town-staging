@@ -1,3 +1,12 @@
+/* Town signs and reading text share one scale across the map, menus and player. */
+:root {
+    --town-sign: TownMisaki, system-ui, sans-serif;
+    --town-text: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --town-meta: 12px;
+    --town-caption: 14px;
+    --town-body: 16px;
+    --town-headline: 20px;
+}
 /* 全体のリセットと背景設定 */
 html, body {
     margin: 0;
@@ -6,7 +15,7 @@ html, body {
     height: 100%;
     background-color: #0a0a0a;
     color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-family: var(--town-text);
     overflow: hidden;
     touch-action: none;
     overscroll-behavior: none;
@@ -1678,7 +1687,7 @@ body,
     word-break: keep-all;
 }
 
-/* 長い施設名だけ、実測結果に応じて一段ずつ小さくする。 */
+/* 長い施設名は余白を詰めて折り返す。 */
 #interaction-hint.hint-compact {
     gap: 8px;
     padding-left: 12px;
@@ -1686,12 +1695,10 @@ body,
 }
 
 #interaction-hint.hint-compact #interaction-label {
-    font-size: 13px;
     letter-spacing: 0;
 }
 
 #interaction-hint.hint-compact #interaction-action {
-    font-size: 11px;
     padding-left: 7px;
     padding-right: 7px;
 }
@@ -1703,11 +1710,11 @@ body,
 }
 
 #interaction-hint.hint-tight #interaction-label {
-    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 #interaction-hint.hint-tight #interaction-action {
-    font-size: 10px;
     padding-left: 6px;
     padding-right: 6px;
 }
@@ -1749,16 +1756,16 @@ body,
 }
 .shinpo-archive-mast {
     color: #6b6255;
-    font-size: 11px;
+    font-size: var(--town-meta);
     line-height: 1.5;
 }
 .shinpo-archive-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
-.shinpo-archive-date { color: #6b6255; font-size: 11px; line-height: 1.5; }
+.shinpo-archive-date { color: #6b6255; font-size: var(--town-meta); line-height: 1.5; }
 .shinpo-archive-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .shinpo-archive-content.has-thumbnail { grid-template-columns: minmax(0, 1fr) 28%; }
 .shinpo-archive-thumbnail { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 670; object-fit: contain; }
 .shinpo-archive-headline {
-    font-size: 19px;
+    font-size: var(--town-headline);
     font-weight: 700;
     line-height: 1.45;
     overflow-wrap: anywhere;
@@ -1770,7 +1777,7 @@ body,
 /* Town RPG 07 */
 body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;--accent:#ffd284;--select:#295145;--muted:#bfd6bd;--rule:#557361}
 #town-screen #message-window,.rpg-window,#station-guide-map-layer .station-guide-map-window,#station-guide-map-layer .station-guide-map-confirm-card,.shinpo-rack-header{
- border:12px solid transparent;border-image:var(--frame) 12 fill / 12px;background:none;box-shadow:none;filter:drop-shadow(0 4px 0 #08191f85);color:var(--ink);border-radius:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif
+ border:12px solid transparent;border-image:var(--frame) 12 fill / 12px;background:none;box-shadow:none;filter:drop-shadow(0 4px 0 #08191f85);color:var(--ink);border-radius:0;font-family:var(--town-text)
 }
 #town-screen #message-window{padding:7px 10px 9px;line-height:1.65;font-size:16px;letter-spacing:.015em}
 #message-window:after{content:"";display:block;width:10px;height:6px;float:right;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 67%,60% 67%,60% 100%,40% 100%,40% 67%,20% 67%,20% 33%,0 33%)}
@@ -1789,7 +1796,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 #station-guide-map-layer .station-guide-map-hint{color:var(--ink);font-size:14px}#station-guide-map-layer .station-guide-map-close{padding:0 15px;font-size:14px}
 .station-guide-map-image{image-rendering:pixelated}
 #station-guide-map-layer .station-guide-map-label{border:1px solid var(--line);outline:2px solid var(--edge);background:#10332ff5;border-radius:0;color:var(--ink);padding:4px;min-width:0;box-shadow:0 3px #08191f77}
-#station-guide-map-layer .station-guide-map-label-main{font-size:clamp(11px,3.25vw,15px);color:inherit;letter-spacing:0}
+#station-guide-map-layer .station-guide-map-label-main{font-size:var(--town-caption);color:inherit;letter-spacing:0}
 .station-guide-map-label-sub,.station-guide-current-marker{display:none}
 .station-guide-map-hotspots button:active{background:#ffe9a03b}
 #station-guide-map-layer .station-guide-map-confirm-card{padding:10px;line-height:1.55}
@@ -1816,12 +1823,12 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
     image-rendering: crisp-edges;
 }
 /* Small brass signs and translucent lacquer. Hit targets keep their native size. */
-#town-screen{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+#town-screen{font-family:var(--town-text)}
 #scene-name,#response,#town-screen #interaction-hint{
  color:#fff2d4;background:#0c302df2;box-shadow:0 0 0 2px #0b1b20,0 3px 0 2px #1a131975,inset 0 0 0 2px #285146;
  border:1px solid #dfb678;border-radius:0;text-shadow:0 2px #132021
 }
-#scene-name{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;font:600 14px/1.25 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em;transition:opacity .22s}
+#scene-name{display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;font:400 var(--town-body)/1.4 var(--town-sign);letter-spacing:.06em;transition:opacity .22s}
 #scene-name canvas{width:25px;height:24px;image-rendering:pixelated}
 #town-screen:has(#area-title.visible) #scene-name,#game-container:has(:is(#scene-container,.menu-afterimage)[style*="block"]) #ui-layer{opacity:0}
 #town-screen #area-title{
@@ -1832,9 +1839,9 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 }
 #area-title #seal{grid-row:1 / 3;display:grid;place-items:center;position:relative;width:52px;height:52px;background:#082725;box-shadow:inset 0 0 0 2px #457362;clip-path:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),0 calc(100% - 3px),0 3px,6px 3px)}
 #seal canvas{width:42px;height:40px;image-rendering:pixelated}
-#area-title #area-title-main{font:700 clamp(19px,5.6vw,24px)/1.3 "Hiragino Mincho ProN","Yu Mincho",serif;color:#ffdf9b;letter-spacing:.11em;margin:0;align-self:end;width:auto;word-break:keep-all}
-#area-title #area-title-sub{align-self:start;margin-top:5px;letter-spacing:.02em;line-height:1.45;font-size:13px;color:#ecedd2;text-wrap:balance}
-#area-title:is([data-symbol=hall],[data-symbol=road]) #area-title-main{font-size:clamp(15px,4.5vw,20px);letter-spacing:.02em}
+#area-title #area-title-main{font:400 var(--town-body)/1.4 var(--town-sign);color:#ffdf9b;letter-spacing:.11em;margin:0;align-self:end;width:auto;word-break:keep-all}
+#area-title #area-title-sub{align-self:start;margin-top:5px;letter-spacing:.02em;line-height:1.45;font-size:var(--town-caption);color:#ecedd2;text-wrap:balance}
+#area-title:is([data-symbol=hall],[data-symbol=road]) #area-title-main{letter-spacing:.02em}
 #response{position:absolute;transform:translate(-50%,-50%);max-width:calc(100% - 32px);padding:6px 10px;pointer-events:none;font-size:14px;font-weight:600;line-height:1.4;white-space:nowrap;z-index:75}
 #response[data-kind=stop]{background:#512f32;border-color:#e99973}
 #response[data-kind=look]:before{content:'◆';color:#ffd27b;padding-right:7px;font-size:10px}
@@ -1848,7 +1855,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .rpg-subtitle,.work-guide-machine-label,.shinpo-rack-subtitle{display:none}
 :is(#scene-container,.menu-afterimage) .rpg-window-header{padding:2px 0 12px;border-bottom:2px solid var(--rule)}
 .rpg-title:before,.rpg-title:after{content:'◆';display:inline-block;color:var(--line);font-size:11px;margin:0 11px;vertical-align:middle}
-:is(#scene-container,.menu-afterimage) .rpg-title{font:700 21px/1.4 "Hiragino Mincho ProN","Yu Mincho",serif}
+:is(#scene-container,.menu-afterimage) .rpg-title{font:400 var(--town-body)/1.4 var(--town-sign)}
 :is(#scene-container,.menu-afterimage) .rpg-menu-list{gap:2px}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item{background:transparent;border:1px solid transparent;min-height:46px;padding-left:28px;font-weight:500;font-size:16px;line-height:1.5;font-family:inherit}
 :is(#scene-container,.menu-afterimage) .rpg-menu-item:is(.rpg-menu-selected,:focus-visible,:active){background:var(--select);border-color:var(--line);color:var(--accent)}
@@ -1856,7 +1863,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .rpg-menu-item.rpg-menu-selected:before{color:var(--accent);left:9px}
 :is(#scene-container,.menu-afterimage) .work-guide-arrow,:is(#scene-container,.menu-afterimage) .work-guide-thumb-frame,:is(#scene-container,.menu-afterimage) .note-rack-card,:is(#scene-container,.menu-afterimage) .work-guide-thumb,:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{border-radius:0}
 :is(#scene-container,.menu-afterimage) .work-guide-intro,:is(#scene-container,.menu-afterimage) .work-guide-position{font-size:14px;color:var(--muted)}
-:is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 20px/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 var(--town-headline)/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:rgb(var(--town-panel))}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:var(--muted)}
 #town-loading-layer .town-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
@@ -1872,7 +1879,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .rpg-work-shelf-category { margin-bottom: 0; }
 :is(#scene-container,.menu-afterimage) .rpg-work-shelf-description { margin-top: 0; }
 .rpg-work-shelf-title{font-weight:bold}
-.rpg-work-shelf-category,.rpg-work-shelf-played{color:var(--emphasis);font-size:13px}
+.rpg-work-shelf-category,.rpg-work-shelf-played{color:var(--emphasis);font-size:var(--town-caption)}
 .rpg-work-shelf-description,.rpg-work-shelf-return-guide{font-size:14px;color:var(--muted);line-height:1.6}
 :is(#scene-container,.menu-afterimage) .work-guide-arrow{color:var(--accent);background:var(--select);border:1px solid var(--rule)}
 :is(#scene-container,.menu-afterimage) .work-guide-thumb-frame{border:2px solid var(--line)}
@@ -1914,12 +1921,12 @@ body[data-mode=C] #town-screen #area-title{top:7%;padding:8px 14px;column-gap:9p
 body[data-mode=C] #area-title #seal{background:none;box-shadow:none;clip-path:none;width:28px;height:28px}
 body[data-mode=C] #seal canvas{width:27px;height:26px}
 body[data-mode=C] #area-title #area-title-sub,body[data-mode=C] .rpg-title:before,body[data-mode=C] .rpg-title:after,body[data-mode=C] #response:before{display:none}
-body[data-mode=C] #area-title #area-title-main{color:var(--ink);font-size:17px;letter-spacing:.08em;align-self:center}
-body[data-mode=C] #town-screen #scene-name{border:0;font-size:13px;background:#142221ac;padding:4px 8px;letter-spacing:.03em;line-height:1.45;box-shadow:none}
+body[data-mode=C] #area-title #area-title-main{color:var(--ink);align-self:center}
+body[data-mode=C] #town-screen #scene-name{border:0;background:#142221ac;padding:4px 8px;letter-spacing:.03em;line-height:1.45;box-shadow:none}
 body[data-mode=C] #scene-name canvas{width:19px;height:18px}
 body[data-mode=C] #town-screen #response{font-size:14px;padding:4px 9px;font-weight:500}
 body[data-mode=C] #town-screen #interaction-hint{background:rgb(var(--town-panel) / 87%);font-weight:500;min-height:40px;padding:5px 10px}
-body[data-mode=C] #interaction-action{background:none;color:var(--accent);font-size:13px;border-left:1px solid var(--rule);padding:2px 0 2px 10px}
+body[data-mode=C] #interaction-action{background:none;color:var(--accent);border-left:1px solid var(--rule);padding:2px 0 2px 10px}
 body[data-mode=C] #town-screen #message-window{padding:14px 18px}
 body[data-mode=C] #dpad .dpad-btn{background:transparent;opacity:.8;border:0;outline:0;box-shadow:none;color:var(--ink);filter:drop-shadow(0 1px 2px #191416);-webkit-tap-highlight-color:transparent;transition:opacity .12s ease}
 body[data-mode=C] #dpad .dpad-btn:after{width:13px;height:8px}
@@ -1927,7 +1934,7 @@ body[data-mode=C] #dpad .dpad-btn:is(:active,.pressed){background:transparent;bo
 body[data-mode=C] :is(#scene-container,.menu-afterimage){background:#0812184f}
 body[data-mode=C] :is(#scene-container,.menu-afterimage).newspaper-rack{background:rgb(var(--town-panel) / 85%)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window{padding:16px 18px;margin:6vh auto 0;max-width:370px}
-body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-title{font-size:18px;color:var(--ink)}
+body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-title{color:var(--ink)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-title{font-weight:400;color:var(--muted);font-size:14px}
 body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-menu-selected{border-color:transparent;background:#fdf7e30d}
 body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar{background:transparent;padding:6px 10px}
@@ -1937,8 +1944,6 @@ body[data-mode=C] #scene-name,body[data-mode=C] #area-title #seal{display:none}
 body[data-mode=C] #town-screen :is(#area-title,#response){display:block;box-shadow:none;border:0;background:none;text-shadow:0 1px 2px #15191b,0 0 4px #171410,0 1px 8px #111}
 body[data-mode=C] #town-screen #response[hidden]{display:none}
 body[data-mode=C] #town-screen #area-title{text-align:center;top:9%}
-body[data-mode=C] #area-title #area-title-main{font-size:20px;letter-spacing:.1em;font-weight:600}
-body[data-mode=C] #area-title:is([data-symbol=road],[data-symbol=hall]) #area-title-main{font-size:17px}
 body[data-mode=C] #town-screen #response{font-weight:600}
 body[data-mode=C] #dpad .dpad-btn:after{background:var(--ink);filter:drop-shadow(0 0 1px #1b1b1b)}
 body[data-mode=C] :is(#scene-container,.menu-afterimage):not(.newspaper-rack){background:#10171a22;flex-direction:column}
@@ -2142,6 +2147,7 @@ html[lang=en] :is(#speech,.rpg-window,.station-guide-map-confirm-card,.work-guid
     letter-spacing:normal;
 }
 html[lang=en] #station-guide-map-layer .station-guide-map-label {
+    padding: 2px 1px;
     width:max-content;
     left:var(--target-x) !important;
     top:var(--target-y) !important;
@@ -2149,7 +2155,7 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label {
     white-space:normal;
     text-wrap:balance;
 }
-html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.2;font-size:clamp(11px,min(3.25vw,3.45vh),15px) }
+html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.2;font-size:var(--town-meta) }
 @media (max-width:390px) {
     html[lang=en] #work-player:not([data-frame-mode="reader"]) #work-player-controls {
         grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
@@ -2185,9 +2191,9 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
 #field-note .wayfinder{
  display:grid;grid-template-columns:minmax(0,1fr) 21px minmax(0,1fr);
  grid-template-rows:auto auto auto;gap:4px 6px;align-items:center;
- font-size:clamp(12px,3.6vw,14px);line-height:1.32;text-align:center;letter-spacing:.04em
+ font-size:var(--town-caption);line-height:1.32;text-align:center;letter-spacing:.04em
 }
-#field-note[lang=en] .wayfinder{font-size:clamp(11px,3.25vw,13px);letter-spacing:0}
+#field-note[lang=en] .wayfinder{font-size:var(--town-meta);letter-spacing:0}
 .wayfinder canvas{grid-area:2/2;image-rendering:pixelated}
 .wayfinder span{display:flex;gap:5px;align-items:center;justify-content:center}
 .wayfinder .north{grid-area:1/1/2/4}
@@ -2207,19 +2213,49 @@ width:min(348px,calc(100% - 24px));max-width:calc(100% - 24px);padding:9px 11px 
 text-align:left;align-items:center;background:rgb(var(--town-panel) / 97%);border-radius:4px;box-shadow:0 3px 9px #0a171838,inset 0 0 0 1px #eaca883d;isolation:isolate}
 #interaction-hint.peek>*{pointer-events:none}
 #interaction-hint.peek #peek-art{display:block;grid-area:1/1/3/2;width:100%;height:auto;aspect-ratio:1.905;object-fit:contain;border-radius:2px}
-#interaction-hint.peek #interaction-label{grid-area:1/2;font-size:clamp(12px,3.7vw,15px);font-weight:700;line-height:1.3;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
-body[data-mode=C] #interaction-hint.peek #interaction-action{grid-area:1/3;font-size:12px;line-height:1.3;color:var(--accent);padding:0;border:0}
+#interaction-hint.peek #interaction-label{grid-area:1/2;line-height:1.3;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+body[data-mode=C] #interaction-hint.peek #interaction-action{grid-area:1/3;line-height:1.3;color:var(--accent);padding:0;border:0}
 #interaction-hint.peek #interaction-action:after{content:' ›'}
-#interaction-hint.peek #peek-note{display:block;grid-area:2/2/3/4;font:500 12px/1.55 system-ui,sans-serif;white-space:normal;color:var(--muted);letter-spacing:.01em;text-wrap:pretty;line-break:strict}
+#interaction-hint.peek #peek-note{display:block;grid-area:2/2/3/4;font:400 var(--town-caption)/1.55 var(--town-text);white-space:normal;color:var(--muted);letter-spacing:.01em;text-wrap:pretty;line-break:strict}
 body[data-mode=C] #town-screen #interaction-hint.peek:active{background:#294644;background:color-mix(in srgb,rgb(var(--town-panel)) 86%,var(--muted))}
 @media(prefers-reduced-motion:no-preference){
 #interaction-hint.peek{animation:unfold .22s ease-out}
 @keyframes unfold{from{clip-path:inset(25% 20% 0 round 3px)}to{clip-path:inset(0 round 3px)}}}
-@media(max-height:480px) and (orientation:landscape){
-body[data-mode=C] #town-screen #interaction-hint.peek{bottom:12px;max-width:calc(100% - 155px);left:42%;padding:6px;column-gap:6px}
-#interaction-hint.peek #peek-note{font-size:11px}}
-body[data-mode=C] #town-screen #interaction-hint.peek.words{grid-template-columns:1fr auto;width:max-content;padding:9px 14px}
+body[data-mode=C] #town-screen #interaction-hint.peek.words{width:max-content;padding:9px 14px}
+/* In landscape the town can be just half the viewport height in width. */
+@media (max-height: 480px) and (orientation: landscape) {
+    body[data-mode=C] #town-screen #interaction-hint.peek {
+        grid-template-columns:minmax(0,1fr) auto;
+        bottom:12px;left:50%;width:min(348px,calc(100% - 10px));max-width:calc(100% - 10px);
+        padding:6px;column-gap:6px;
+    }
+    #interaction-hint.peek #peek-art {display:none}
+    #interaction-hint.peek #interaction-label {grid-area:1/1}
+    body[data-mode=C] #interaction-hint.peek #interaction-action {grid-area:1/2}
+    #interaction-hint.peek #peek-note {grid-area:2/1/3/3}
+}
+body[data-mode=C] #town-screen #interaction-hint.peek.words{grid-template-columns:minmax(0,1fr) auto}
 #interaction-hint.peek.words #peek-art{display:none}
 #interaction-hint.peek.words #interaction-label{grid-area:1/1}
 body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2}
 #interaction-hint.peek.words #peek-note{grid-area:2/1/3/3}
+
+/* Keep the same face when a sign expands. Only the description is reading text. */
+#town-screen #interaction-hint :is(#interaction-label, #interaction-action),
+#station-guide-map-layer .station-guide-map-close,
+#station-guide-map-layer .station-guide-map-confirm-actions button,
+#station-guide-map-layer .station-guide-map-confirm-title,
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back {
+    font: 400 var(--town-body)/1.35 var(--town-sign);
+    letter-spacing: 0;
+    font-synthesis: none;
+}
+#station-guide-map-layer .station-guide-map-confirm-body {
+    font: 400 var(--town-caption)/1.6 var(--town-text);
+}
+#station-guide-map-layer .station-guide-map-label-main {line-height:1.25}
+.work-guide-terminal :is(.work-guide-meta-row,.work-guide-machine-label) {font-size:var(--town-meta)}
+.work-guide-terminal :is(.work-guide-browse-title,.work-guide-empty) {font-size:var(--town-caption)}
+.work-guide-terminal :is(.work-guide-work-title,.work-guide-thumb-fallback) {font-size:var(--town-body)}
+/* The archive link is generated with an inline font shorthand. */
+.shinpo-rack a[href="./shinpo/"] {font:var(--town-caption)/1.6 var(--town-text) !important}
