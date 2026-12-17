@@ -1,0 +1,98 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3b6f87d39f5433915d87a28371d4970aa2d9d1f03df49c1df8bfbd5f2d310b8a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-palette-30",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Organize the approved five colors for shared town UI on Staging",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "679f80850b341954d652f3b9c3be5e5df64192d3",
+    "canonicalSources": [
+      "style.css",
+      "town-window.css",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "town-window.css",
+      "index.html",
+      "tests/test-town-palette.mjs",
+      ".change-plans/town-palette-30/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Use shared panel, text, secondary, action and emphasis colors for town prompts, map controls, navigation and loading. Keep panel opacity differences, artwork and frame decorations.",
+      "Refresh style references and verify computed colors and existing interactions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare mobile station, map, confirmation, short/expanded shop prompts, loading, return, guide and newspaper."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Apply the five proposed colors to shared town UI, preserving scenery, individual works and frame artwork. Staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Recolor the town or artwork",
+      "Change controls or timing"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Inspect mobile UI, check computed palette, navigation and prior loading and map regression, syntax, scope and CI"
+    ],
+    "problem": "Near-duplicate colors change between appearances of the same action.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Separate literals cause drift across common UI surfaces.",
+    "design": "Share colors in CSS and preserve local transparency and artwork. No behavior or save changes.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
