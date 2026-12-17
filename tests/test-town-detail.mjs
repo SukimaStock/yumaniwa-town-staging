@@ -27,16 +27,21 @@ try {
         const pixels=(img,y,h)=>{g.clearRect(0,0,40,40);g.drawImage(img,0,0);return g.getImageData(0,y,32,h).data};
         for(const dir of ['up','down']){
             const hair=pixels(playerSprites.stand[dir],4,10);
-            for(let i=0;i<4;i++){
-                const step=pixels(townMotionCells(dir,i),i%2?4:5,10);
-                if(!hair.every((v,j)=>step[j]===v))throw Error('hair changed on step '+dir+i);
-            }
+            // Both the fallback step and even phases lower the head by one pixel.
+            const checkHair=(frame,y,pose)=>{
+                const step=pixels(frame,y,10);
+                if(!hair.every((v,j)=>step[j]===v))throw Error('hair changed on '+dir+' '+pose);
+            };
+            checkHair(playerSprites.walk[dir],5,'walk');
+            for(let i=0;i<4;i++)checkHair(townMotionCells(dir,i),i%2?4:5,'phase '+i);
         }
         await spirit.decode();
         if(spirit.naturalWidth!==37)throw Error('spirit is resampled');
         const ghost=pixels(spirit,28,2);
-        for(let x=13;x<=24;x++){
-            if(![x,x+32].some(i=>ghost[4*i+3]===255 && ghost[4*i]<65))throw Error('broken spirit outline '+x);
+        // The redrawn lower curve turns at x=13 and runs along row 29 from x=14.
+        for(let x=12;x<=24;x++){
+            const i=4*(x<14?x:x+32);
+            if(ghost[i+3]!==255 || ghost[i]>=65)throw Error('broken spirit outline '+x);
         }
         const art=document.querySelector('#artwork').contentWindow;
         for(const minute of [720,1260]){
