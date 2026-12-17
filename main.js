@@ -688,12 +688,7 @@ function getWorkPlayerFrameTitle(work) {
 
 var STATION_GUIDE_MAP_IMAGE = "assets/station-guide-map.jpg?v=20261001-jpeg01";
 var isStationGuideMapOpen = false;
-var stationGuideMapStylesReady = false;
 var stationGuideMapEventsReady = false;
-
-var stationGuideMapImageReady = false;
-var stationGuideMapImageError = false;
-var stationGuideMapRevealTimer = null;
 
 var townArrivalPending = false;
 
@@ -1683,232 +1678,54 @@ function setupStationGuideMapEvents() {
     });
 }
 
-function ensureStationGuideMapStyles() {
-    // 駅前案内図のベースCSSは style.css に移動。
-    // DOM生成側からは、二重注入を避けるため ready フラグだけ立てる。
-    stationGuideMapStylesReady = true;
-}
-
-
-
-function ensureStationGuideMapLoadingStyles() {
-    if (document.getElementById("station-guide-map-loading-style")) return;
-
-    var style = document.createElement("style");
-    style.id = "station-guide-map-loading-style";
-    style.textContent =
-        "#station-guide-map-layer .station-guide-map-window{" +
-        "opacity:0;transform:translateY(10px) scale(.985);" +
-        "pointer-events:none;" +
-        "transition:opacity 360ms ease, transform 420ms cubic-bezier(.22,.8,.28,1);" +
-        "}" +
-        "#station-guide-map-layer.map-ready .station-guide-map-window{" +
-        "opacity:1;transform:translateY(0) scale(1);" +
-        "pointer-events:auto;" +
-        "}" +
-        ".station-guide-map-loading{" +
-        "position:absolute;inset:0;z-index:4;" +
-        "display:flex;align-items:center;justify-content:center;" +
-        "box-sizing:border-box;padding:18px;" +
-        "opacity:0;pointer-events:none;" +
-        "transition:opacity 260ms ease;" +
-        "}" +
-        "#station-guide-map-layer.map-loading .station-guide-map-loading," +
-        "#station-guide-map-layer.map-error .station-guide-map-loading{" +
-        "opacity:1;pointer-events:auto;" +
-        "}" +
-        ".station-guide-map-loading-card{" +
-        "min-width:min(82vw,330px);box-sizing:border-box;" +
-        "border:3px solid rgba(255,239,200,.68);" +
-        "border-radius:18px;" +
-        "background:rgba(37,27,20,.95);" +
-        "color:#fff4df;" +
-        "box-shadow:0 18px 44px rgba(0,0,0,.48);" +
-        "padding:22px 18px 18px;" +
-        "text-align:center;" +
-        "}" +
-        ".station-guide-map-loading-mark{" +
-        "width:34px;height:34px;margin:0 auto 12px;" +
-        "border-radius:50%;" +
-        "background:radial-gradient(circle at 50% 45%, #fff0c8 0 22%, #b89153 23% 48%, rgba(255,240,200,.14) 49% 100%);" +
-        "box-shadow:0 0 18px rgba(255,224,160,.28);" +
-        "animation:stationGuideMapLamp 1.4s ease-in-out infinite;" +
-        "}" +
-        ".station-guide-map-loading-label{" +
-        "font-weight:800;font-size:17px;letter-spacing:.06em;line-height:1.6;" +
-        "white-space:pre-line;" +
-        "}" +
-        ".station-guide-map-loading-dots{" +
-        "margin-top:8px;font-weight:900;letter-spacing:.22em;color:#f4dec0;" +
-        "}" +
-        ".station-guide-map-loading-dots span{" +
-        "animation:stationGuideMapDots 1.2s ease-in-out infinite;" +
-        "}" +
-        ".station-guide-map-loading-dots span:nth-child(2){animation-delay:.18s;}" +
-        ".station-guide-map-loading-dots span:nth-child(3){animation-delay:.36s;}" +
-        ".station-guide-map-loading-close{" +
-        "display:none;margin:14px auto 0;" +
-        "appearance:none;-webkit-appearance:none;" +
-        "border:2px solid rgba(255,239,200,.56);" +
-        "border-radius:999px;" +
-        "background:rgba(255,244,223,.12);" +
-        "color:#fff4df;" +
-        "font-weight:800;font-size:14px;" +
-        "padding:9px 14px;" +
-        "}" +
-        "#station-guide-map-layer.map-error .station-guide-map-loading-close{" +
-        "display:block;" +
-        "}" +
-        "@keyframes stationGuideMapLamp{" +
-        "0%,100%{opacity:.72;transform:scale(.96);}" +
-        "50%{opacity:1;transform:scale(1.04);}" +
-        "}" +
-        "@keyframes stationGuideMapDots{" +
-        "0%,100%{opacity:.28;}" +
-        "50%{opacity:1;}" +
-        "}" +
-        "@media (max-width:720px){" +
-        ".station-guide-map-loading-card{min-width:min(86vw,300px);padding:20px 15px 16px;}" +
-        ".station-guide-map-loading-label{font-size:15px;}" +
-        ".station-guide-map-loading-mark{width:30px;height:30px;}" +
-        "}";
-
-    document.head.appendChild(style);
-}
-
-function setupStationGuideMapLoadingLayer(layer) {
-    if (!layer || document.getElementById("station-guide-map-loading")) return;
-
-    var loading = document.createElement("div");
-    loading.id = "station-guide-map-loading";
-    loading.className = "station-guide-map-loading";
-    loading.setAttribute("aria-hidden", "false");
-
-    loading.innerHTML =
-        '<div class="station-guide-map-loading-card" role="status" aria-live="polite">' +
-        '<div class="station-guide-map-loading-mark" aria-hidden="true"></div>' +
-        '<div id="station-guide-map-loading-label" class="station-guide-map-loading-label">地図を広げています…</div>' +
-        '<div class="station-guide-map-loading-dots" aria-hidden="true"><span>・</span><span>・</span><span>・</span></div>' +
-        '<button class="station-guide-map-loading-close" type="button">地図を閉じる</button>' +
-        '</div>';
-
-    var closeButton = loading.querySelector(".station-guide-map-loading-close");
-    if (closeButton) {
-        closeButton.addEventListener("click", function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            closeStationGuideMap();
-        });
+// The image belongs to the map, not to one opening. A pending request
+// can finish offscreen; only a visible map is allowed to move focus.
+function setGuideMapState(layer, state) {
+    const ready = state === 'ready';
+    const loading = layer.querySelector('.station-guide-map-loading');
+    const map = layer.querySelector('.station-guide-map-window');
+    const label = layer.querySelector('#station-guide-map-loading-label');
+    const moveFocus = loading.contains(document.activeElement);
+    for (const name of ['loading', 'ready', 'error']) {
+        layer.classList.toggle('map-' + name, state === name);
     }
-
-    layer.appendChild(loading);
-    window.TownLanguage?.render(loading);
-}
-
-function setStationGuideMapLoadingLabel(text) {
-    var label = document.getElementById("station-guide-map-loading-label");
-    if (label) {
-        label.textContent = text || "地図を広げています…";
+    map.inert = !ready;
+    map.setAttribute('aria-busy', String(state === 'loading'));
+    loading.hidden = ready;
+    if (!ready) {
+        label.textContent = state === 'error'
+            ? '地図の紙が少し湿っているようです。\nもう一度開いてみてください。'
+            : '読み込み中';
         window.TownLanguage?.render(label);
     }
-}
-
-function markStationGuideMapReady() {
-    stationGuideMapImageReady = true;
-    stationGuideMapImageError = false;
-
-    var layer = document.getElementById("station-guide-map-layer");
-    if (!layer) return;
-
-    if (stationGuideMapRevealTimer) {
-        window.clearTimeout(stationGuideMapRevealTimer);
-    }
-
-    stationGuideMapRevealTimer = window.setTimeout(function() {
-        layer.classList.remove("map-loading");
-        layer.classList.remove("map-error");
-        layer.classList.add("map-ready");
-        stationGuideMapRevealTimer = null;
-    }, isStationGuideMapOpen ? 160 : 0);
-}
-
-function markStationGuideMapError() {
-    stationGuideMapImageReady = false;
-    stationGuideMapImageError = true;
-
-    var layer = document.getElementById("station-guide-map-layer");
-    if (!layer) return;
-
-    if (stationGuideMapRevealTimer) {
-        window.clearTimeout(stationGuideMapRevealTimer);
-        stationGuideMapRevealTimer = null;
-    }
-
-    setStationGuideMapLoadingLabel("地図の紙が少し湿っているようです。\nもう一度開いてみてください。");
-
-    layer.classList.remove("map-ready");
-    layer.classList.remove("map-loading");
-    layer.classList.add("map-error");
-}
-
-function setupStationGuideMapImageLoading(layer) {
-    if (!layer || layer.dataset.imageLoadingReady === "true") return;
-    layer.dataset.imageLoadingReady = "true";
-
-    var image = layer.querySelector(".station-guide-map-image");
-    if (!image) return;
-
-    image.addEventListener("load", function() {
-        markStationGuideMapReady();
-    });
-
-    image.addEventListener("error", function() {
-        markStationGuideMapError();
-    });
-
-    if (image.complete) {
-        if (image.naturalWidth && image.naturalWidth > 0) {
-            markStationGuideMapReady();
-        } else {
-            markStationGuideMapError();
-        }
+    if (ready && moveFocus && isStationGuideMapOpen && layer.classList.contains('visible')) {
+        map.querySelector('.station-guide-map-close').focus({preventScroll:true});
     }
 }
 
 function prepareStationGuideMapOpening(layer) {
-    if (!layer) return;
-
     hideStationGuideMapConfirm();
+    if (layer.classList.contains('map-ready') || layer.classList.contains('map-loading')) return;
 
-    if (stationGuideMapRevealTimer) {
-        window.clearTimeout(stationGuideMapRevealTimer);
-        stationGuideMapRevealTimer = null;
-    }
-
-    if (stationGuideMapImageReady) {
-        layer.classList.remove("map-loading");
-        layer.classList.remove("map-error");
-        layer.classList.add("map-ready");
-        return;
-    }
-
-    if (stationGuideMapImageError) {
-        setStationGuideMapLoadingLabel("地図の紙が少し湿っているようです。\nもう一度開いてみてください。");
-        layer.classList.remove("map-ready");
-        layer.classList.remove("map-loading");
-        layer.classList.add("map-error");
-        return;
-    }
-
-    setStationGuideMapLoadingLabel("地図を広げています…");
-    layer.classList.remove("map-ready");
-    layer.classList.remove("map-error");
-    layer.classList.add("map-loading");
-
-    var image = layer.querySelector(".station-guide-map-image");
-    if (image && image.complete && image.naturalWidth && image.naturalWidth > 0) {
-        markStationGuideMapReady();
-    }
+    // A fresh image also retries a failed request when the map is reopened.
+    const old = layer.querySelector('.station-guide-map-image');
+    const image = new Image();
+    image.className = old.className;
+    image.alt = old.alt;
+    old.replaceWith(image);
+    setGuideMapState(layer, 'loading');
+    image.onload = async function() {
+        try {
+            if (image.decode) await image.decode();
+        } catch (_) {
+            // Some browsers reject decode() even for a displayable JPEG.
+        }
+        if (layer.contains(image)) setGuideMapState(layer, image.naturalWidth ? 'ready' : 'error');
+    };
+    image.onerror = function() {
+        if (layer.contains(image)) setGuideMapState(layer, 'error');
+    };
+    image.src = STATION_GUIDE_MAP_IMAGE;
 }
 
 // The first painted district owns the reveal. Old background requests
@@ -2025,6 +1842,7 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
     }
     function request(commit, timing, waitForReady) {
         if (active) return false;
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         var fade = document.createElement("div");
         var state = active = {
             generation: ++generation, phase: "fadeOut", fadeElement: fade,
@@ -2037,23 +1855,26 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
         fade.id = "town-rpg-fade-transition";
         Object.assign(fade.style, {
             position: "fixed", left: "0", top: "0", right: "0", bottom: "0",
-            zIndex: "12000", background: "#050403", opacity: "0",
+            zIndex: "12000", background: "#101b1d", opacity: reduced ? "1" : "0",
             pointerEvents: "auto", willChange: "opacity",
-            transition: "opacity " + timing.out + "ms cubic-bezier(.22,.8,.28,1)"
+            transition: reduced ? "none" : "opacity " + timing.out + "ms cubic-bezier(.22,.8,.28,1)"
         });
         document.body.appendChild(fade);
-        frame(state, function() { frame(state, function() { fade.style.opacity = "1"; }); });
+        if (!reduced) frame(state, function() { frame(state, function() { fade.style.opacity = "1"; }); });
 
         function reveal() {
             if (!current(state.generation) || state.phase !== "waiting") return;
             state.phase = "hold";
             if (state.stopWaiting) state.stopWaiting();
-            schedule(state, function() {
+            // Present the destination on its next frame, with no extra timed hold.
+            townClock.forceDraw = true;
+            frame(state, function() {
+                if (reduced) { cancel(); return; }
                 state.phase = "fadeIn";
                 fade.style.transition = "opacity " + timing.in + "ms cubic-bezier(.22,.8,.28,1)";
                 fade.style.opacity = "0";
                 schedule(state, cancel, timing.in + 80);
-            }, 70);
+            });
         }
         schedule(state, function() {
             state.phase = "commit";
@@ -2080,7 +1901,7 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
                 if (current(state.generation)) cancel();
                 throw error;
             }
-        }, timing.out + 40);
+        }, reduced ? 0 : timing.out + 40);
         return true;
     }
     return {
@@ -2178,22 +1999,24 @@ function getOrCreateStationGuideMapLayer() {
     var existing = document.getElementById("station-guide-map-layer");
     if (existing) return existing;
 
-    ensureStationGuideMapStyles();
-    ensureStationGuideMapLoadingStyles();
-
     var layer = document.createElement("div");
     layer.id = "station-guide-map-layer";
     layer.setAttribute("aria-hidden", "true");
 
     layer.innerHTML =
         '<div class="station-guide-map-backdrop" aria-hidden="true"></div>' +
-        '<div class="station-guide-map-window" role="dialog" aria-modal="true" aria-label="駅前案内図">' +
+        '<div id="station-guide-map-loading" class="station-guide-map-loading" hidden>' +
+        '<div class="station-guide-map-loading-card town-loading-sign" role="status" aria-live="polite">' +
+        '<div class="town-loading-name">駅前案内図</div>' +
+        '<div id="station-guide-map-loading-label" class="town-loading-caption"></div></div>' +
+        '<button class="station-guide-map-loading-close" type="button">地図を閉じる</button></div>' +
+        '<div class="station-guide-map-window" role="dialog" aria-modal="true" aria-label="駅前案内図" inert>' +
         '<div class="station-guide-map-toolbar">' +
         '<div class="station-guide-map-hint" role="status" aria-live="polite">行き先をタップ</div>' +
         '<button class="station-guide-map-close" type="button" aria-label="地図を閉じる">閉じる</button>' +
         '</div>' +
         '<div class="station-guide-map-image-wrap">' +
-        '<img class="station-guide-map-image" src="' + STATION_GUIDE_MAP_IMAGE + '" alt="湯間庭町 駅前案内図">' +
+        '<img class="station-guide-map-image" alt="湯間庭町 駅前案内図">' +
         '<div class="station-guide-map-hotspots" aria-label="行き先"></div>' +
         '<div class="station-guide-map-labels" aria-hidden="true"></div>' +
         '</div>' +
@@ -2202,8 +2025,7 @@ function getOrCreateStationGuideMapLayer() {
     var container = document.getElementById("game-container") || document.body;
     container.appendChild(layer);
 
-    setupStationGuideMapLoadingLayer(layer);
-    setupStationGuideMapImageLoading(layer);
+    layer.querySelector('.station-guide-map-loading-close').addEventListener('click', closeStationGuideMap);
 
     var closeButton = layer.querySelector(".station-guide-map-close");
     if (closeButton) {
@@ -2280,12 +2102,9 @@ function openStationGuideMap() {
     clearDpadInput();
     updateControlVisibility();
 
-    var closeButton = layer.querySelector(".station-guide-map-close");
-    if (closeButton) {
-        window.setTimeout(function() {
-            closeButton.focus();
-        }, 0);
-    }
+    const target = layer.classList.contains('map-ready')
+        ? '.station-guide-map-close' : '.station-guide-map-loading-close';
+    layer.querySelector(target).focus({preventScroll:true});
 }
 
 function closeStationGuideMap() {
@@ -2298,11 +2117,6 @@ function closeStationGuideMap() {
     if (layer) {
         layer.classList.remove("visible");
         layer.setAttribute("aria-hidden", "true");
-
-        // 次回開く時に、読み込み中・エラー中の見え方が残らないようにする。
-        if (!stationGuideMapImageReady) {
-            layer.classList.remove("map-ready");
-        }
     }
 
     clearDpadInput();
@@ -2536,12 +2350,6 @@ function hideStationGuideMapConfirm() {
     }
 }
 
-function playStationGuideMapDarkTransition(callback) {
-    return window.YUMANIWA_TOWN_TRANSITION.request(callback, {out:380, in:430});
-}
-
-
-
 function confirmStationGuideMapMove() {
     if (window.YUMANIWA_TOWN_TRANSITION.isActive()) return false;
     var spot = window.pendingStationGuideMapSpot;
@@ -2568,7 +2376,7 @@ function confirmStationGuideMapMove() {
         }
 
         if (targetIsTownScene && usesPixelMap()) window.townPixel.prepareDistrict?.(spot.target);
-        playStationGuideMapDarkTransition(function(token) {
+        playTownRpgFadeTransition(function(token) {
             closeStationGuideMap();
 
             if (targetIsTownScene) {
@@ -2583,7 +2391,7 @@ function confirmStationGuideMapMove() {
                 destinationViewMode = getDestinationListViewMode(spot.target);
                 renderDestination();
             }
-        });
+        }, targetIsTownScene ? reveal => waitForTownSceneBackground(spot.target, reveal) : null);
     }
 }
 
@@ -8020,7 +7828,7 @@ window.openNoteReader = function(article) {
         sourceButton.setAttribute("aria-label", "noteで全文を開く");
     }
 
-    setWorkPlayerLoading(true, "今日の紙面を開いています…");
+    setWorkPlayerLoading(true);
     window.TownLanguage?.render(playerLayer);
     visitWorkFrame(frame, embedUrl);
 
@@ -8031,7 +7839,7 @@ window.openNoteReader = function(article) {
     updateControlVisibility();
 };
 
-function setWorkPlayerLoading(isLoading, label = "読み込み中…") {
+function setWorkPlayerLoading(isLoading) {
     var playerLayer = document.getElementById("work-player");
     var loading = document.getElementById("work-player-loading");
     var loadingLabel = document.getElementById("work-player-loading-label");
@@ -8044,15 +7852,16 @@ function setWorkPlayerLoading(isLoading, label = "読み込み中…") {
 
     if (!loading) return;
 
-    if (isLoading && loadingLabel && label) {
-        if (playerLayer?.hasAttribute("data-window")) {
-            const en = document.documentElement.lang === "en";
-            loadingLabel.textContent = en ? "Loading" : "読み込み中";
-            loadingLabel.classList.remove("tw-error");
-        } else {
-            loadingLabel.innerText = label;
-            window.TownLanguage?.render(loadingLabel);
+    if (isLoading && loadingLabel) {
+        if (!playerLayer?.hasAttribute('data-window')) {
+            const name = document.getElementById('tw-work-name');
+            name.textContent = playerLayer?.dataset.frameMode === 'reader'
+                ? '湯間庭新報' : document.getElementById('work-player-title').textContent;
+            window.TownLanguage?.render(name);
         }
+        loadingLabel.classList.remove('tw-error');
+        loadingLabel.textContent = '読み込み中';
+        window.TownLanguage?.render(loadingLabel);
     }
 
     loading.classList.toggle("visible", !!isLoading);
@@ -8103,11 +7912,7 @@ function setupWorkPlayerEvents() {
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
             const requested = frame.src;
             if (requested && requested !== "about:blank" && frame.contentDocument?.URL !== 'about:blank') {
-                window.setTimeout(function() {
-                    if (isWorkPlayerOpen && requested === frame.src) {
-                        setWorkPlayerLoading(false);
-                    }
-                }, 120);
+                setWorkPlayerLoading(false);
             }
         });
     }

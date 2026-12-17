@@ -804,35 +804,6 @@ textarea {
     display: flex;
 }
 
-.work-player-loading-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: rgba(255, 255, 255, 0.86);
-    font-size: 14px;
-    letter-spacing: 0.04em;
-    padding: 12px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    background: rgba(17, 23, 31, 0.88);
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
-}
-
-.work-player-loading-mark {
-    width: 12px;
-    height: 12px;
-    border: 2px solid rgba(255, 255, 255, 0.22);
-    border-top-color: rgba(255, 255, 255, 0.92);
-    border-radius: 50%;
-    animation: work-player-spin 0.8s linear infinite;
-}
-
-@keyframes work-player-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 #btn-close-work {
     justify-self: start;
     min-width: 0;
@@ -1888,7 +1859,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 20px/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:#204439}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:#e6e8cf}
-#town-loading-layer .town-loading-card,#station-guide-map-layer .station-guide-map-loading-card,#work-player .work-player-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
+#town-loading-layer .town-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
 #work-player #work-player-controls{background:#10332f;color:var(--ink);border-bottom:2px solid var(--line)}
 #work-player-controls #btn-open-frame-source{border-radius:0;background:var(--select);border:1px solid var(--line);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){:is(#scene-container,.menu-afterimage) #area-title,#scene-name,#response{transition:none}}
@@ -1993,7 +1964,6 @@ body #station-guide-map-layer,body #station-guide-map-layer .station-guide-map-c
 body #station-guide-map-layer:not(.visible) *,body #station-guide-map-layer .station-guide-map-confirm:not(.visible) *{pointer-events:none!important}
 body #station-guide-map-layer:not(.visible) *{visibility:inherit}
 body #station-guide-map-layer .station-guide-map-window{transform:none;transition:opacity 230ms ease}
-body #station-guide-map-layer .station-guide-map-loading{transition:opacity 195ms ease}
 body #town-screen #area-title{transform:translateX(-50%);transition:opacity 440ms ease-in-out}
 body #town-screen #area-title.visible{transform:translateX(-50%);transition:opacity 330ms ease-out}
 body #town-screen #interaction-hint{transform:translateX(-50%);transition:opacity 205ms ease}
