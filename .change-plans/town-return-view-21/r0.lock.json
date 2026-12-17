@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8ed3610c805b920e2c33640af091afad638157ea63bcf4ba0325b1e77c00d4e0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-return-view-21",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Prepare town and settle direct visit positions before showing the rim or exit animation",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5864c324db44b56e3a5470e2018b7eac56e8b438",
+    "canonicalSources": [
+      "work-routes.js",
+      "main.js",
+      "town-window.js",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "town-window.js",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "work-routes.js",
+      ".change-plans/town-return-view-21/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Resolve direct doorstep with existing route checks before the town is exposed, preserve walk-in and history origin",
+      "Prepare district and repaint as the rim opens, sleep again while covered. Test continuity through close and update cache keys."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Trace actual player and camera through rim, cancel and departure in mobile Chromium"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Prepare the town on first rim tap and prevent jumping to DioramaCalendar after returning. Staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Delay the animation",
+      "Teleport all visitors to a fixed exit"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Mobile direct and ordinary exhibit entry, compare camera through preview, manual rim, departure and return. Check other routes, syntax, scope, risk, impact and CI."
+    ],
+    "problem": "DioramaCalendar shows the hall spawn during the entire departure, then jumps to the exhibit.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Arrival is called in finishWorkClose and the town loop sleeps behind the rim.",
+    "design": "Reuse route and district preparation. Render the correct background before revealing it. Preserve visits, guard, timers, reader, and original coordinates. No new UI.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
