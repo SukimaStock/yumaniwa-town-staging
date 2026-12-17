@@ -29,7 +29,7 @@ function reset(){
 }
 let checks=0;
 function check(name,fn){reset();fn();assert.equal(JSON.stringify(canonical),original);checks++;console.log('PASS '+name);}
-function finishTown(){tick(440);assert(transition.isActive());ready.at(-1)();tick(70+460+80);assert(!transition.isActive());assert.equal(fade(),null);}
+function finishTown(){tick(440);assert(transition.isActive());ready.at(-1)();tick(16+460+80);assert(!transition.isActive());assert.equal(fade(),null);}
 check('held edge key queues one commit; fade blocks manual and new requests',()=>{
     at(22,10);c.keys.ArrowRight=true;for(let i=0;i<10;i++)c.update();
     assert(transition.isActive());assert.equal(pending(440).length,1);
@@ -53,20 +53,23 @@ check('cancel prevents commit and removes fade',()=>{
     assert.equal(c.currentScene,'station_plaza');assert.equal(fade(),null);
 });
 check('cancel A then request B: only B commits, old cleanup cannot remove B',()=>{
-    c.changeSceneWithTownFade('tomogushi_alley_map');tick(440);ready.at(-1)();tick(70);
+    c.changeSceneWithTownFade('tomogushi_alley_map');tick(440);ready.at(-1)();tick(16);
     const old=jobs.slice();transition.cancel();c.changeSceneWithTownFade('leisure_center_map');const fresh=fade();
     old.forEach(j=>j.fn());assert.equal(fade(),fresh);assert(transition.isActive());finishTown();assert.equal(c.currentScene,'leisure_center_map');
 });
 function guide(target){c.isStationGuideMapOpen=true;c.pendingStationGuideMapSpot={kind:'place',target};c.confirmStationGuideMapMove();}
 check('guide remains open until black; commits once and finishes shared lifecycle',()=>{
     guide('tomogushi_alley_map');assert(transition.isActive());assert(c.isStationGuideMapOpen);assert(!c.changeSceneWithTownFade('leisure_center_map'));
-    tick(419);assert.equal(c.currentScene,'station_plaza');tick(1);assert.equal(c.currentScene,'tomogushi_alley_map');assert(!c.isStationGuideMapOpen);
-    const callbacks=jobs.slice();tick(70+430+80);assert(!transition.isActive());assert.equal(fade(),null);
+    tick(439);assert.equal(c.currentScene,'station_plaza');tick(1);assert.equal(c.currentScene,'tomogushi_alley_map');assert(!c.isStationGuideMapOpen);
+    const callbacks=jobs.slice();
+    tick(700);assert(transition.isActive());assert.equal(fade().style.opacity,'1');
+    ready.at(-1)();tick(16);assert.equal(fade().style.opacity,'0');
+    tick(460+80);assert(!transition.isActive());assert.equal(fade(),null);
     c.changeTownScene('leisure_center_map');callbacks.forEach(j=>j.fn());assert.equal(c.currentScene,'leisure_center_map');
 });
 check('guide destination path uses same lifecycle and keeps direct menu behavior',()=>{
     guide('tomogushi_game_board');
-    assert(transition.isActive());tick(420);assert(!c.isStationGuideMapOpen);assert.equal(c.currentScene,'tomogushi_game_board');assert.equal(c.destinationViewMode,'menu');tick(580);assert(!transition.isActive());
+    assert(transition.isActive());tick(440);assert(!c.isStationGuideMapOpen);assert.equal(c.currentScene,'tomogushi_game_board');assert.equal(c.destinationViewMode,'menu');tick(580);assert(!transition.isActive());
 });
 check('direct change invalidates old guide callback',()=>{
     guide('tomogushi_alley_map');const old=jobs.slice();c.changeTownScene('leisure_center_map');old.forEach(j=>j.fn());assert.equal(c.currentScene,'leisure_center_map');assert.equal(fade(),null);
@@ -78,11 +81,11 @@ check('old background completion/timeout cannot reveal a new generation',()=>{
 });
 check('background timeout reveals once; late ready has no effect',()=>{
     c.changeSceneWithTownFade('tomogushi_alley_map');tick(440);const callback=ready.at(-1);tick(2199);assert(transition.isActive());
-    tick(1+70+540);assert(!transition.isActive());callback();tick(5000);assert.equal(fade(),null);
+    tick(1+16+540);assert(!transition.isActive());callback();tick(5000);assert.equal(fade(),null);
 });
 check('synchronous background ready completes normally',()=>{
     const loader=c.preloadTownSceneBackgroundAsset;c.preloadTownSceneBackgroundAsset=(path,done)=>{if(done)done();return {loaded:true};};
-    try {c.changeSceneWithTownFade('tomogushi_alley_map');tick(440+70+540);assert(!transition.isActive());assert.equal(c.currentScene,'tomogushi_alley_map');}
+    try {c.changeSceneWithTownFade('tomogushi_alley_map');tick(440+16+540);assert(!transition.isActive());assert.equal(c.currentScene,'tomogushi_alley_map');}
     finally {c.preloadTownSceneBackgroundAsset=loader;}
 });
 for(const field of ['isWorkPlayerOpen','isStationGuideMapOpen','isMessageOpen','isEditMode'])check(field+' blocks both manual and tap movement',()=>{

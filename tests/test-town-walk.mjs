@@ -49,7 +49,9 @@ try {
     await enter('leisure_center_map');
     const point=await page.evaluate(()=>{
         const r=canvas.getBoundingClientRect(),cam=getCamera();
-        return [r.left+(192-cam.cameraX)*r.width/cam.viewW,r.top+(255-cam.cameraY)*r.height/cam.viewH];
+        const terminal=activeTownSceneDef.props.find(p=>p.id==='leisure_catalog_terminal');
+        const x=(terminal.x+terminal.w/2)*TILE_SIZE,y=(terminal.y+terminal.h/2)*TILE_SIZE;
+        return [r.left+(x-cam.cameraX)*r.width/cam.viewW,r.top+(y-cam.cameraY)*r.height/cam.viewH];
     });
     await page.touchscreen.tap(...point);
     await page.locator('[data-guide-action="featured"]').waitFor();
