@@ -44,9 +44,14 @@
             if (px >= 0 && px <= 1 && py >= 0 && py <= 1) {
                 const x = map.left + map.width * px - box.left - box.width / 2;
                 const y = map.top + map.height * py - box.top - box.height / 2;
-                // The two street houses use a one-tile trigger at the door.
-                const roof = door.door && !door.door.scene ? 3 * TILE_SIZE : 0;
-                const top = map.top + (area.y*TILE_SIZE-roof-cam.cameraY)/cam.viewH*map.height-box.top;
+                // A trigger can be at the foot of a building or below the visitor.
+                // Keep both the miniature and the visitor visible under the sign.
+                let anchor = area.y * TILE_SIZE;
+                if (door.door?.scene) anchor = door.door.y - 1.5 * TILE_SIZE;
+                else if (door.door) anchor -= 3 * TILE_SIZE;
+                else if (door.workId === 'oden') anchor -= 1.5 * TILE_SIZE;
+                const top = map.top + (Math.min(anchor, player.y - TILE_SIZE) - cam.cameraY)
+                    / cam.viewH * map.height - box.top;
                 return {x,y,top};
             }
         }
