@@ -244,7 +244,7 @@ try {
     const expanded=await hint.boundingBox();
     let releaseEntry;
     const entryGate=new Promise(resolve=>{releaseEntry=resolve});
-    await page.route('**/diorama-calendar/assets/frame.png*',async route=>{
+    await page.route('**/diorama-calendar/index.html*',async route=>{
         await entryGate;
         await route.continue();
     },{times:1});
