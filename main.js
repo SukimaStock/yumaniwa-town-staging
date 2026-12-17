@@ -6403,7 +6403,7 @@ function gameLoop(now) {
 
     // Both work fades need a live town. The opaque work sleeps until close.
     const layer = isWorkPlayerOpen && document.getElementById('work-player');
-    const rimVisible = layer && !layer.inert && layer.matches?.('.tw-pending,.tw-preview,.tw-visible');
+    const rimVisible = layer && !layer.inert && layer.matches?.('.tw-pending,.tw-visible');
     if (layer && !layer.inert && !rimVisible && layer.classList.contains('visible') &&
         layer.getAnimations && !layer.getAnimations().length) {
         player.isMoving = false;
