@@ -695,10 +695,7 @@ var stationGuideMapImageReady = false;
 var stationGuideMapImageError = false;
 var stationGuideMapRevealTimer = null;
 
-var TOWN_ARRIVAL_TEXT = "まもなく、湯間庭町です。";
-var townArrivalLoadingStartedAt = 0;
-var townArrivalLoadingMinMs = 720;
-var townArrivalLoadingHideTimer = null;
+var townArrivalPending = false;
 
 var activeTownSceneDef = null;
 
@@ -1323,7 +1320,7 @@ function loadTownSceneBackground(def) {
             bgImage = doneEntry.image;
         }
 
-        finishTownArrivalLoading();
+        if (townArrivalPending) townClock.forceDraw = true;
     }, {
         priority: "high",
         retryOnError: true,
@@ -1341,7 +1338,7 @@ function loadTownSceneBackground(def) {
             path: bgPath,
             status: 'cached'
         }, true);
-        finishTownArrivalLoading();
+        if (townArrivalPending) townClock.forceDraw = true;
         return;
     }
 
@@ -1352,7 +1349,7 @@ function loadTownSceneBackground(def) {
             path: bgPath,
             status: 'error'
         }, true);
-        finishTownArrivalLoading();
+        if (townArrivalPending) townClock.forceDraw = true;
     }
 }
 
@@ -1914,127 +1911,23 @@ function prepareStationGuideMapOpening(layer) {
     }
 }
 
-function ensureTownLoadingStyles() {
-    if (document.getElementById("town-loading-style")) return;
-
-    var style = document.createElement("style");
-    style.id = "town-loading-style";
-    style.textContent =
-        "#town-loading-layer{" +
-        "position:fixed;inset:0;z-index:11500;" +
-        "display:flex;align-items:center;justify-content:center;" +
-        "box-sizing:border-box;padding:24px;" +
-        "background:linear-gradient(180deg,#120c09 0%,#1f1711 100%);" +
-        "color:#fff4df;opacity:0;pointer-events:none;" +
-        "transition:opacity 420ms ease;" +
-        "}" +
-        "#town-loading-layer.visible{opacity:1;pointer-events:auto;}" +
-        ".town-loading-card{" +
-        "width:min(82vw,360px);box-sizing:border-box;" +
-        "border:3px solid rgba(255,239,200,.68);border-radius:20px;" +
-        "background:rgba(37,27,20,.96);" +
-        "box-shadow:0 18px 48px rgba(0,0,0,.52);" +
-        "padding:24px 18px 20px;text-align:center;" +
-        "}" +
-        ".town-loading-mark{" +
-        "width:9px;height:9px;margin:0 auto 18px;border-radius:50%;" +
-        "background:#ffe9ad;" +
-        "box-shadow:0 0 0 5px rgba(207,158,84,.08),0 0 16px rgba(255,218,143,.34);" +
-        "animation:townArrivalLight 2.4s ease-in-out infinite;" +
-        "}" +
-        ".town-loading-label{" +
-        "font-weight:850;font-size:18px;letter-spacing:.06em;line-height:1.6;" +
-        "white-space:pre-line;" +
-        "}" +
-        ".town-loading-dots{margin-top:8px;font-weight:900;letter-spacing:.22em;color:#f4dec0;}" +
-        ".town-loading-dots span{animation:townLoadingDots 1.2s ease-in-out infinite;}" +
-        ".town-loading-dots span:nth-child(2){animation-delay:.18s;}" +
-        ".town-loading-dots span:nth-child(3){animation-delay:.36s;}" +
-        "#work-player.is-loading #work-player-frame{opacity:0;}" +
-        "#work-player-frame{transition:opacity 360ms ease;}" +
-        "@keyframes townArrivalLight{0%,100%{opacity:.58;transform:scale(.92);}50%{opacity:1;transform:scale(1.08);}}" +
-        "@keyframes townLoadingDots{0%,100%{opacity:.28;}50%{opacity:1;}}" +
-        "@media (max-width:720px){" +
-        ".town-loading-card{width:min(86vw,320px);padding:22px 16px 18px;}" +
-        ".town-loading-label{font-size:16px;}" +
-        ".town-loading-mark{width:9px;height:9px;}" +
-        "}";
-
-    document.head.appendChild(style);
-}
-
-function getOrCreateTownLoadingLayer() {
-    ensureTownLoadingStyles();
-
-    var existing = document.getElementById("town-loading-layer");
-    if (existing) return existing;
-
-    var layer = document.createElement("div");
-    layer.id = "town-loading-layer";
-    layer.setAttribute("aria-hidden", "true");
-
-    layer.innerHTML =
-        '<div class="town-loading-card" role="status" aria-live="polite">' +
-        '<div class="town-loading-mark" aria-hidden="true"></div>' +
-        '<div id="town-loading-label" class="town-loading-label">' + TOWN_ARRIVAL_TEXT + '</div>' +
-        '<div class="town-loading-dots" aria-hidden="true"><span>・</span><span>・</span><span>・</span></div>' +
-        '</div>';
-
-    document.body.appendChild(layer);
-    return layer;
-}
-
-function showTownLoading(label) {
-    var layer = getOrCreateTownLoadingLayer();
-    var labelEl = document.getElementById("town-loading-label");
-
-    if (labelEl) {
-        labelEl.textContent = label || TOWN_ARRIVAL_TEXT;
-        window.TownLanguage?.render(labelEl);
-    }
-
-    if (townArrivalLoadingHideTimer) {
-        window.clearTimeout(townArrivalLoadingHideTimer);
-        townArrivalLoadingHideTimer = null;
-    }
-
-    townArrivalLoadingStartedAt = Date.now();
-
-    layer.classList.add("visible");
-    layer.setAttribute("aria-hidden", "false");
-}
-
-function hideTownLoading() {
-    var layer = document.getElementById("town-loading-layer");
-    if (!layer) return;
-
-    var elapsed = Date.now() - townArrivalLoadingStartedAt;
-    // Direct visits already have a work loader. Do not cover the first second.
-    var direct = isDirectWorkVisit || window.TownRoutes?.destination(window.TownRoutes.requested());
-    var wait = direct ? 0 : Math.max(0, townArrivalLoadingMinMs - elapsed);
-
-    if (townArrivalLoadingHideTimer) {
-        window.clearTimeout(townArrivalLoadingHideTimer);
-    }
-
-    townArrivalLoadingHideTimer = window.setTimeout(function() {
-        layer.classList.remove("visible");
-        layer.setAttribute("aria-hidden", "true");
-        townArrivalLoadingHideTimer = null;
-    }, wait);
-}
-
+// The first painted district owns the reveal. Old background requests
+// may finish before the pixel map, long after it, or in another district.
 function showTownArrivalLoading() {
+    townArrivalPending = true;
     townLoadTraceMark('arrival_loading_shown', null, true);
-    showTownLoading(TOWN_ARRIVAL_TEXT);
 }
 
 function finishTownArrivalLoading() {
+    if (!townArrivalPending) return;
+    townArrivalPending = false;
+    const layer = document.getElementById('town-loading-layer');
+    layer.classList.remove('visible');
+    layer.setAttribute('aria-hidden','true');
     townLoadTraceMark('arrival_loading_hidden', {
         backgroundLoaded: !!bgLoaded,
         backgroundError: !!bgError
     }, true);
-    hideTownLoading();
     announceTownArrivalReady();
 }
 
@@ -2062,7 +1955,14 @@ function failTownSceneBoot(sceneId, errors) {
 
     // Do not hide the arrival layer or announce ready.
     // Invalid canonical scene data must never be repaired by runtime defaults.
-    showTownLoading("町のデータを読み込めませんでした");
+    townArrivalPending = false;
+    const layer = document.getElementById('town-loading-layer');
+    const label = document.getElementById('town-loading-label');
+    label.textContent = "町のデータを読み込めませんでした";
+    window.TownLanguage?.render(label);
+    label.parentElement.hidden = false;
+    layer.classList.add('visible','failed');
+    layer.setAttribute('aria-hidden','false');
 }
 
 function reportTownSceneTransitionFailure(sceneId, errors) {
@@ -8569,6 +8469,7 @@ function draw() {
     var cam = getCamera();
     if (usesPixelMap() && window.townPixel.paintTown(cam)) {
         townOverlayDirty = false;
+        if (townArrivalPending) finishTownArrivalLoading();
         return;
     }
     townOverlayDirty = true;
@@ -8627,4 +8528,7 @@ function draw() {
     }
 
     ctx.restore();
+    if (townArrivalPending && (bgLoaded || bgError || !activeTownSceneDef?.backgroundImagePath)) {
+        finishTownArrivalLoading();
+    }
 }

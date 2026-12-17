@@ -32,7 +32,7 @@
 <script defer src="./work-install-meta.js?rev=auto-ed01e73f"></script>
 <link href="./style.css?rev=auto-d4149e87" rel="stylesheet"/>
 <link href="./layout-fix.css?v=mobile-viewport-20261122" rel="stylesheet"/>
-<link href="./town-window.css?v=10" rel="stylesheet"/>
+<link href="./town-window.css?v=11" rel="stylesheet"/>
 <link href="./work-guide-terminal.css?rev=auto-08c04db4" rel="stylesheet"/>
 <style>
 .work-search-links { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -60,10 +60,11 @@
 </nav>
 
 <div id="game-container">
-
-
-
-
+<div id="town-loading-layer" class="visible" data-nosnippet>
+<div class="town-loading-card" role="status" aria-live="polite" hidden>
+<span id="town-loading-label">まもなく湯間庭町です</span>
+</div>
+</div>
 
 <!-- 固定ゲーム画面: canvas・町UI・セリフ・操作UIはこの中で管理する --><div aria-label="湯間庭町の画面" id="town-screen"><canvas aria-label="湯間庭町" id="game-canvas"></canvas><button type="button" id="town-language" hidden><span>JP</span><span aria-hidden="true"> / </span><span>EN</span></button><div id="ui-layer">
 <div id="scene-name">駅前広場</div>
@@ -563,8 +564,17 @@
     }
 })();
 </script>
-<script src="./town-english.js?rev=auto-fdc5081b"></script>
+<script src="./town-english.js?rev=town-arrival-23"></script>
 <script src="./town-language.js?rev=auto-fcfbead3"></script>
+<script>
+/* Decide once, before loading the maps and before route normalization. */
+(() => {
+    const query = new URLSearchParams(location.search);
+    if (!['work','spot','place','dest','destination'].some(key => query.get(key)?.trim())) {
+        document.querySelector('#town-loading-layer .town-loading-card').hidden = false;
+    }
+})();
+</script>
 <script src="./data/world-objects.js?rev=auto-b7f5a72d"></script>
 <script src="./data/station-plaza.js?rev=auto-d5fae1b0"></script>
 <script>document.write('<script src="./data/notes.js?rev=' + Date.now() + '"><\/script>');</script>
@@ -582,7 +592,7 @@
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
 <script src="./town-window.js?v=12"></script>
-<script src="./main.js?rev=town-sign-22"></script>
+<script src="./main.js?rev=town-arrival-23"></script>
 <script src="./developer-access.js?rev=auto-533f2296"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
 <script src="./data/station-plaza-props.js?rev=noon-contact-1"></script>
