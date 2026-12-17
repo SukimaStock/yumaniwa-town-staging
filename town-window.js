@@ -139,6 +139,7 @@
         if (visit !== v || v.busy || dialog.open || layer.inert) return;
         clearTimeout(v.fade);
         v.lastEdge = null;
+        if (show && !v.show) window.prepareTownReturn?.();
         v.show = show;
         layer.classList.remove('tw-preview');
         layer.classList.toggle('tw-visible', show);
@@ -280,6 +281,7 @@
         }
         if (!v.loaded) {
             v.loaded = true;
+            window.prepareTownReturn?.();
             if (!v.show) {
                 layer.classList.add('tw-preview');
                 v.fade = setTimeout(()=>layer.classList.remove('tw-preview'), OPEN_MS);

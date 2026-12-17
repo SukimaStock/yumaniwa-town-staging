@@ -98,6 +98,53 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    // A shared calendar URL must show the exhibit, not the hall entrance,
+    // before the first edge tap and throughout the fold back into town.
+    await visit('diorama-calendar');
+    await page.locator('.tw-preview').waitFor({state:'detached'});
+    await page.waitForFunction(()=>townClock.frame===null);
+    const townView=()=>page.evaluate(()=>{
+        const c=getCamera();
+        return [currentScene,player.x,player.y,player.dir,c.cameraX,c.cameraY,getNearbyTrigger()?.workId];
+    });
+    const view=await townView();
+    assert.equal(view.at(-1),'diorama-calendar');
+    await menu();
+    await page.waitForFunction(()=>townClock.frame!==null &&
+        document.getElementById('artwork').contentWindow.showingDistrict(currentScene));
+    assert.deepEqual(await townView(),view);
+    await page.touchscreen.tap(195,420);
+    await page.waitForFunction(()=>townClock.frame===null);
+    assert.deepEqual(await townView(),view);
+    await menu();
+    await page.waitForTimeout(650);
+    await page.touchscreen.tap(195,4);
+    await page.locator('#work-player.tw-leaving').waitFor();
+    assert.deepEqual(await townView(),view);
+    await closed();
+    await page.waitForTimeout(400);
+    assert.deepEqual(await townView(),view);
+
+    // Approach from a different point on the same exhibit. This visit and
+    // its history entry must keep that point rather than use the shared URL.
+    await page.evaluate(()=>{player.x-=8;updateInteractionHint();draw();});
+    const walked=await townView();
+    assert.equal(walked.at(-1),'diorama-calendar');
+    await page.locator('#interaction-hint').tap();
+    await page.locator('#work-player.tw-ready').waitFor();
+    await menu();
+    assert.deepEqual(await townView(),walked);
+    await page.locator('#tw-close').tap();
+    await closed();
+    assert.deepEqual(await townView(),walked);
+    await page.goForward();
+    await page.locator('#work-player.tw-ready').waitFor();
+    assert.deepEqual(await townView(),walked);
+    await page.goBack();
+    await closed();
+    assert.deepEqual(await townView(),walked);
+    console.log('PASS calendar camera from rim through return, walk-in and history');
+
     await page.setViewportSize({width:844,height:390});
     await visit('dotweather');
     await page.locator('.tw-preview').waitFor({state:'detached'});

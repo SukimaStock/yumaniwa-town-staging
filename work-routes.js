@@ -164,6 +164,7 @@
         player.isMoving = false;
         updateInteractionHint();
         updateCurrentArea();
+        return true;
     }
     const routes = {resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
     window.TownRoutes = Object.freeze(routes);
