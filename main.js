@@ -554,6 +554,20 @@ var workPlayerReturnDestinationId = null;
 // 作品直リンクから町へ入ったかどうか。
 // 直リンクで遊び終えた人にだけ、施設内の別作品を案内する。
 var isDirectWorkVisit = false;
+// A direct link has no saved walking position. Keep trying only until its
+// authored doorstep is available, never reposition a walk-in or replay.
+var pendingWorkArrival = null;
+function prepareTownReturn() {
+    if (!isWorkPlayerOpen || !currentWorkId || !isTownScene(currentScene)) return;
+    if (usesPixelMap()) window.townPixel.prepareDistrict(currentScene);
+    if (pendingWorkArrival === currentWorkId && window.TownRoutes?.arrival(currentWorkId)) {
+        pendingWorkArrival = null;
+    }
+    // The covered town normally sleeps. Paint the correct camera before
+    // clipping the work or computing the fold animation's destination.
+    if (pixelDistrictReady(currentScene) || bgLoaded) draw();
+    resumeTownLoop();
+}
 
 function trackYumaniwaEvent(name, props, options){
  try{
@@ -6665,6 +6679,7 @@ function startTownLoop() {
 }
 
 function townDrawInterval(now, moving) {
+    if (isWorkPlayerOpen && document.getElementById('work-player')?.matches(':not([inert]):is(.tw-preview,.tw-visible)')) return 4;
     if (isEditMode || debugMode || isWorkPlayerOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return 1;
     if (isStationGuideMapOpen || !isTownScene(currentScene)) return 5;
     if (isMessageOpen) return 4;
@@ -6682,6 +6697,7 @@ function gameLoop(now) {
     // Both work fades need a live town. The opaque work sleeps until close.
     const layer = isWorkPlayerOpen && document.getElementById('work-player');
     if (layer && !layer.inert && layer.classList.contains('visible') &&
+        !layer.matches('.tw-preview,.tw-visible') &&
         layer.getAnimations && !layer.getAnimations().length) {
         player.isMoving = false;
         updatePlayerWalkAnimation(0);
@@ -8277,6 +8293,8 @@ window.openWorkPlayer = function(work) {
     window.TownRoutes?.opened(work, isDirectWorkVisit);
     window.TownWindow?.detach();
     if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId);
+    pendingWorkArrival = isDirectWorkVisit ? currentWorkId : null;
+    if (pendingWorkArrival) prepareTownReturn();
     setWorkPlayerLoading(true);
     visitWorkFrame(frame, source);
 
@@ -8297,6 +8315,8 @@ window.closeWorkPlayer = function() {
     if (!window.townPixel) return finishWorkClose();
     const layer=document.getElementById('work-player');
     if(layer.inert)return;
+    // Covers history, programmatic and reduced-motion exits without a rim.
+    prepareTownReturn();
     layer.inert=true;
     resumeTownLoop();
     const done = () => { layer.inert = false; finishWorkClose(); };
@@ -8310,7 +8330,7 @@ function finishWorkClose(){
     if (closedWorkId && displayedWork === closedWorkId) {
         window.townStillness?.returnFromWork(closedWorkId);
     }
-    if (closedWorkId && isDirectWorkVisit) window.TownRoutes?.arrival(closedWorkId);
+    pendingWorkArrival = null;
     if (closedWorkId) window.townStillness?.suppressReturnPreview?.(closedWorkId);
     displayedWork = null;
     if (closedWorkId && currentScene==='leisure_center_map') {
