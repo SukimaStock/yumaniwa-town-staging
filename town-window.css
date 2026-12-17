@@ -110,24 +110,42 @@ html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
 #work-player.is-loading #work-player-frame {opacity:0}
 #work-player-frame {transition:opacity 360ms ease}
 
-/* Sign A replaces the pending spinner in the existing window. */
-#tw-work-name {display:none}
-#work-player[data-window].tw-pending #work-player-frame {pointer-events:none}
+/* Map, reader and embedded works share one sign. */
+#station-guide-map-layer:not(.map-ready) .station-guide-map-window {
+    opacity:0;visibility:hidden;pointer-events:none;
+}
+#station-guide-map-layer:not(.map-ready) .station-guide-map-backdrop {background:#09141752}
+#station-guide-map-layer .station-guide-map-loading:not([hidden]) {
+    position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;
+}
+#station-guide-map-layer .station-guide-map-loading-close {
+    position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));pointer-events:auto;
+    min-width:124px;height:48px;border:8px solid transparent;border-image:var(--frame) 12 fill / 8px;
+    color:var(--ink);background:none;font:16px/1 TownMisaki,monospace;cursor:pointer;
+}
+#station-guide-map-layer.map-error .town-loading-caption {white-space:pre-line}
+#work-player.is-loading[data-frame-mode=reader],
+#work-player.is-loading[data-frame-mode=reader] #work-player-content,
+#work-player.is-loading[data-frame-mode=reader] #work-player-loading {background:transparent}
+#work-player.is-loading #work-player-frame {pointer-events:none}
 #work-player[data-window].tw-pending #work-player-content,
 #work-player[data-window] #work-player-loading {background:transparent}
-body #work-player[data-window] #work-player-loading.visible {transition:none}
+body #work-player #work-player-loading.visible {transition:none}
 #work-player[data-window] #work-player-loading .work-player-loading-card {
     position:absolute;left:var(--sign-x,50%);top:var(--sign-y,50%);transform:translate(-50%,-50%);
+}
+.town-loading-sign {
+    display:flex;color:var(--ink);align-items:center;background:none;
     width:max-content;min-width:min(158px,92%);max-width:92%;box-sizing:border-box;
     flex-direction:column;gap:6px;text-align:center;padding:7px 18px 8px;
     font:400 16px/1.35 TownMisaki,monospace;font-synthesis:none;letter-spacing:1px;
     border:8px solid transparent!important;border-image:var(--frame) 12 fill / 8px!important;
     filter:drop-shadow(0 3px 0 #06141776);
 }
-#work-player[data-window] #tw-work-name {display:block;color:#ffd284;font-size:18px;overflow-wrap:anywhere}
-#work-player[data-window] .work-player-loading-mark {display:none}
+.town-loading-name {color:#ffd284;font-size:18px;overflow-wrap:anywhere}
 #town-loading-layer:not(.failed) #town-loading-label::after,
-#work-player[data-window] #work-player-loading-label:not(.tw-error)::after {
+#station-guide-map-layer.visible.map-loading .town-loading-caption::after,
+#work-player.is-loading .town-loading-caption:not(.tw-error)::after {
     content:"";display:inline-block;width:4px;height:4px;margin:0 18px 4px 9px;background:currentColor;
     box-shadow:9px 0 currentColor,18px 0 currentColor;animation:tw-dots 1.2s step-end infinite;
 }
@@ -138,7 +156,7 @@ body #work-player[data-window] #work-player-loading.visible {transition:none}
 }
 #work-player[data-window].tw-pending:not(.tw-visible) #tw-close {animation:tw-wait .8s step-end!important}
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
-body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:none}
+body #work-player:not(.is-loading) #work-player-loading {display:none}
 [data-window] #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}
 [data-window] #tw-edge i:first-child{top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:clamp(148px,48%,234px);height:52px}
 [data-window] #tw-edge i:not(:first-child){top:28%;height:44%;width:24px;left:env(safe-area-inset-left)}
@@ -170,6 +188,10 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
 }
 
 @media(prefers-reduced-motion:reduce) {
-    #town-loading-layer #town-loading-label::after {animation:none!important}
+    .town-loading-sign .town-loading-caption::after, #town-loading-layer #town-loading-label::after {animation:none!important}
 }
 #town-loading-layer:not(.visible) #town-loading-label::after {animation-play-state:paused}
+/* An immediate action after arrival takes precedence over the fading greeting. */
+#game-container:has(#station-guide-map-layer.visible,#work-player.visible,#scene-container[style*="block"]) #town-loading-layer:not(.visible) {
+    transition:none;
+}

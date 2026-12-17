@@ -62,6 +62,53 @@ try {
         await navigation;
         await page.locator('#town-loading-layer.visible').waitFor({state:'detached'});
     }
+    // The guide stays dismissible through a slow first load, retries a
+    // broken image, and reuses the decoded map on subsequent visits.
+    await page.goto(new URL('?lang=ja',base).href,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
+    if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
+    await page.waitForFunction(()=>canControlTownPlayer());
+    await page.evaluate(()=>openStationGuideMap());
+    await page.locator('.map-ready .station-guide-map-close').tap();
+    // Exercise the fallback image independently of the in-memory pixel chart.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
+    if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
+    await page.evaluate(()=>{window.STATION_GUIDE_MAP_IMAGE="assets/station-guide-map.jpg?fixture=slow"});
+    let releaseMap,requests=0;
+    const mapGate=new Promise(resolve=>{releaseMap=resolve});
+    await page.route('**/assets/station-guide-map.jpg*',async route=>{
+        if (++requests===1) {
+            await mapGate;
+            return route.abort();
+        }
+        return route.continue();
+    });
+    const openGuide=()=>page.evaluate(()=>openStationGuideMap());
+    const guideSign=page.locator('#station-guide-map-loading');
+    const guideClose=page.locator('.station-guide-map-loading-close');
+    await openGuide();
+    try {
+        await guideSign.waitFor();
+        assert.match(await guideSign.innerText(),/駅前案内図\s*読み込み中/);
+        assert.equal(await page.locator('.station-guide-map-window').evaluate(el=>el.inert),true);
+        await guideClose.tap();
+        assert(await page.evaluate(()=>!isStationGuideMapOpen));
+        await openGuide();
+    } finally { releaseMap(); }
+    await page.locator('.map-error #station-guide-map-loading-label').waitFor();
+    await guideClose.tap();
+    await openGuide();
+    await page.locator('.map-ready .station-guide-map-close').waitFor();
+    assert(await guideSign.isHidden());
+    await page.locator('.station-guide-map-close').tap();
+    await openGuide();
+    assert.equal(requests,2);
+    assert(await guideSign.isHidden());
+    await page.locator('[data-hotspot-id="tomogushi"]').tap();
+    await page.locator('.station-guide-map-confirm [data-action="confirm"]').tap();
+    await page.waitForFunction(()=>currentScene==='tomogushi_alley_map' && canControlTownPlayer());
+    console.log('PASS map loading, close, retry, reuse and travel');
     await page.goto(base.href,{waitUntil:'domcontentloaded'});
     const ids=await page.evaluate(()=>WORKS.filter(w=>w.status==='open' && TownRoutes.destination(w.id)).map(w=>w.id));
     assert.ok(ids.length>=13);
