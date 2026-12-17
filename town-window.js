@@ -44,15 +44,7 @@
             if (px >= 0 && px <= 1 && py >= 0 && py <= 1) {
                 const x = map.left + map.width * px - box.left - box.width / 2;
                 const y = map.top + map.height * py - box.top - box.height / 2;
-                // A trigger can be at the foot of a building or below the visitor.
-                // Keep both the miniature and the visitor visible under the sign.
-                let anchor = area.y * TILE_SIZE;
-                if (door.door?.scene) anchor = door.door.y - 1.5 * TILE_SIZE;
-                else if (door.door) anchor -= 3 * TILE_SIZE;
-                else if (door.workId === 'oden') anchor -= 1.5 * TILE_SIZE;
-                const top = map.top + (Math.min(anchor, player.y - TILE_SIZE) - cam.cameraY)
-                    / cam.viewH * map.height - box.top;
-                return {x,y,top};
+                return {x,y};
             }
         }
         return null;
@@ -75,17 +67,31 @@
     }
 
     const sign = layer.querySelector('.work-player-loading-card');
+    // Capture before townStillness.reset() collapses the illustrated prompt.
+    function promptPosition(id) {
+        const hint = get('interaction-hint');
+        if (!id || !hint || !window.isTownScene?.(window.currentScene)) return null;
+        const door = window.getNearbyTrigger?.();
+        if ((door?.windowId || door?.workId) !== id) return null;
+        const rect = hint.getBoundingClientRect();
+        const bounds = layer.parentElement.getBoundingClientRect();
+        if (!rect.width || !rect.height || !bounds.width || !bounds.height) return null;
+        return {
+            x:(rect.left + rect.width/2 - bounds.left) / bounds.width,
+            y:(rect.top + rect.height/2 - bounds.top) / bounds.height
+        };
+    }
     function placeSign() {
         const v = visit;
         if (!v || !layer.classList.contains('tw-pending') || !sign.offsetWidth) return;
-        const door = !v.direct && doorstep();
         const w = panel.clientWidth, h = panel.clientHeight;
         const margin = sign.offsetWidth / 2 + 10;
         const y = sign.offsetHeight / 2 + 10;
-        const above = door && door.top - y;
-        const x = door ? Math.max(margin,Math.min(w-margin,w/2+door.x)) : w/2;
-        sign.style.setProperty('--sign-x',Math.round(x)+'px');
-        sign.style.setProperty('--sign-y',Math.round(door ? Math.max(y,Math.min(h-y-76,above)) : h/2)+'px');
+        const at = v.prompt;
+        const cx = at ? Math.max(margin,Math.min(w-margin,w*at.x)) : w/2;
+        const cy = at ? Math.max(y,Math.min(h-y-76,h*at.y)) : h/2;
+        sign.style.setProperty('--sign-x',Math.round(cx)+'px');
+        sign.style.setProperty('--sign-y',Math.round(cy)+'px');
     }
     new ResizeObserver(placeSign).observe(sign);
     function failed() {
@@ -159,11 +165,11 @@
         backdrop.hidden = status.hidden = rest.hidden = pause.hidden = true;
         frame.inert = false;
     }
-    function prepare(id, direct) {
+    function prepare(id, direct, prompt) {
         if (!id) return;
         if (visit) detach();
         const v = visit = {id, lastEdge:null, keys:new AbortController(), href:location.href, history:history.state};
-        v.direct = direct;
+        v.prompt = direct ? null : prompt;
         get('tw-work-name').textContent = get('work-player-title').textContent;
         layer.dataset.window = id;
         panel.hidden = false;
@@ -473,5 +479,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({prepare,attach,detach,guard,depart,failed});
+    window.TownWindow = Object.freeze({promptPosition,prepare,attach,detach,guard,depart,failed});
 })();

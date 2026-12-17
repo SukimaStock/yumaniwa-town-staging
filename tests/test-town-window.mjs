@@ -68,8 +68,22 @@ try {
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
     if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer());
-    await page.evaluate(()=>openStationGuideMap());
-    await page.locator('.map-ready .station-guide-map-close').tap();
+    // Stand at the board, then reopen by tapping its face. Both use one fade.
+    await page.evaluate(()=>{player.x=224;player.y=176;player.dir='up';updateInteractionHint();draw();});
+    const mapLayer=page.locator('#station-guide-map-layer.visible');
+    const checkFade=async()=>{
+        await mapLayer.waitFor();
+        assert.equal(await mapLayer.evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.48s');
+        await page.locator('.map-ready .station-guide-map-close').tap();
+        await page.locator('#station-guide-map-layer').waitFor({state:'hidden'});
+    };
+    await checkFade();
+    const board=await page.evaluate(()=>{
+        const cam=getCamera(),r=document.getElementById('game-canvas').getBoundingClientRect();
+        return {x:(232-cam.cameraX)*r.width/cam.viewW,y:(150-cam.cameraY)*r.height/cam.viewH};
+    });
+    await page.locator('#game-canvas').tap({position:board});
+    await checkFade();
     // Exercise the fallback image independently of the in-memory pixel chart.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
@@ -220,7 +234,25 @@ try {
     await page.evaluate(()=>{player.x-=8;updateInteractionHint();draw();});
     const walked=await townView();
     assert.equal(walked.at(-1),'diorama-calendar');
-    await page.locator('#interaction-hint').tap();
+    const hint=page.locator('#interaction-hint');
+    const sameCenter=async before=>{
+        const after=await sign.boundingBox();
+        assert(Math.abs(before.x+before.width/2-after.x-after.width/2)<2);
+        assert(Math.abs(before.y+before.height/2-after.y-after.height/2)<2);
+    };
+    await page.locator('#interaction-hint.peek').waitFor();
+    const expanded=await hint.boundingBox();
+    let releaseEntry;
+    const entryGate=new Promise(resolve=>{releaseEntry=resolve});
+    await page.route('**/diorama-calendar/index.html*',async route=>{
+        await entryGate;
+        await route.continue();
+    },{times:1});
+    await hint.tap();
+    try {
+        await sign.waitFor();
+        await sameCenter(expanded);
+    } finally { releaseEntry(); }
     await page.locator('#work-player.tw-ready').waitFor();
     await menu();
     assert.deepEqual(await townView(),walked);
@@ -356,8 +388,7 @@ try {
     try {
         await sign.waitFor();
         assert.match(await sign.innerText(),/観光協会\s*読み込み中/);
-        const box=await sign.boundingBox();
-        assert(box.y>=0 && box.y+box.height<422);
+        await sameCenter(await hint.boundingBox());
     } finally { releaseOffice(); }
     await sign.waitFor({state:'hidden'});
     await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].visible').waitFor();

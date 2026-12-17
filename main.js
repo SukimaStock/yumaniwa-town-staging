@@ -7928,6 +7928,7 @@ function setupWorkPlayerEvents() {
 }
 
 window.openWorkPlayer = function(work) {
+    const prompt = !isDirectWorkVisit && window.TownWindow?.promptPosition?.(work?.id);
     window.townStillness?.reset();
     var source = getWorkPlayerSource(work);
 
@@ -8005,7 +8006,7 @@ window.openWorkPlayer = function(work) {
     window.TownVisits?.opened();
     window.TownRoutes?.opened(work, isDirectWorkVisit);
     window.TownWindow?.detach();
-    if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId, isDirectWorkVisit);
+    if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId, isDirectWorkVisit, prompt);
     pendingWorkArrival = isDirectWorkVisit ? currentWorkId : null;
     if (pendingWorkArrival) prepareTownReturn();
     setWorkPlayerLoading(true);

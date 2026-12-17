@@ -1,0 +1,101 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ca64a3cb8791d796b6b731e156fcd32c79618a3691d6e1e16f99bf1750bc76cb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-sign-29",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Keep loading at the visible entrance prompt and soften the shared map reveal",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "65f42b9a21bd5d3f8ef32a94f896dbc400e185bf",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "index.html",
+      "style.css",
+      "tests/test-town-window.mjs",
+      ".change-plans/town-sign-29/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Use the interaction prompt center before clearing its preview. Keep direct links centered and the return animation intact.",
+      "Use the same gradual 480ms map opening on tap and idle, keep reduced motion, closing and readiness. Refresh assets and regression tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Measure loading on compact and expanded hints and compare tap and idle map fades on mobile."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Keep the loading sign at the Open prompt and use the same fade for both map entrances on Staging."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Compute a different loading location per shop",
+      "Delay map opening or work readiness"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Mobile prompt and preview position, direct link, map tap and standing, reduced motion, quick close and travel, prior return and save guards, syntax and CI"
+    ],
+    "problem": "The loading sign jumps away from the entrance prompt and the automatic map appears abruptly.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Loading uses shop and character offsets; the shared map fade is short and front-loaded.",
+    "design": "Capture the prompt before reset and reuse its center in the player overlay. Adjust the shared map transition without delaying readiness.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
