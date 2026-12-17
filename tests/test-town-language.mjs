@@ -198,7 +198,7 @@ async function walk() {
     assert.ok(await closeWork.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
     assert.equal(await page.locator('#work-player-controls').isVisible(), false);
     assert.equal(await page.locator('#town-language').isVisible(), false);
-    await closeWork.press('Enter');
+    await closeWork.tap();
     await page.locator('#work-player.visible').waitFor({state:'hidden'});
     await page.evaluate(() => changeScene('shinpo_board'));
     assert.match(await page.locator('.shinpo-rack-lead').innerText(), /in Japanese/);

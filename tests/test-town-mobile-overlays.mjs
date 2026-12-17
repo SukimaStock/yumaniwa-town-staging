@@ -247,7 +247,7 @@ async function checkNoTapThrough(page) {
             assert.equal(await page.locator('.tw-preview').count(),0);
             assert.deepEqual(await page.locator('#work-player-frame').boundingBox(),before);
         }
-        await page.locator('#tw-close').press('Enter');
+        await page.locator('#tw-close').tap();
         // A compatibility click is delivered after pointerup on some touch browsers.
         await page.locator('#work-player.visible').waitFor({state:'hidden'});
         if (mode === 'pending') {
