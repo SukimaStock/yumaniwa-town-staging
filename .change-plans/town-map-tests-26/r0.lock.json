@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e6903bad79af29d52b39d68f39a018e3a031cee761f1cc52d2d6221fb0b2dd99",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-map-tests-26",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Align stale town movement tests with the current shared transition and visible kiosk",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "cf0f65d439c39477fc41b00535437f256f8fc9c1",
+    "canonicalSources": [
+      "tests/test-town-transition.cjs",
+      "tests/test-town-walk.mjs"
+    ],
+    "allowedPaths": [
+      "tests/test-town-transition.cjs",
+      "tests/test-town-walk.mjs",
+      ".change-plans/town-map-tests-26/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Test actual map background readiness and the current transition timing.",
+      "Tap the hall catalog at the active placement, outside the D-pad."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect smartphone kiosk and walk from station"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Audit and verify map travel and town movement on Staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Alter the town to fit stale coordinates and delays"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Run transition tests with simulated clocks and real walk test in mobile Chromium. Verify no runtime changes."
+    ],
+    "problem": "The old guide test assumes independent timing, and the hall test taps the d-pad.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Test assumptions predate shared background readiness and current scene layout.",
+    "design": "Use current canonical placement and assert the transition remains covered until the background callback, then reveals on the next frame.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this test-only PR.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
