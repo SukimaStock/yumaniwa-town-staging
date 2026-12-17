@@ -1960,6 +1960,8 @@ body #station-guide-map-layer.visible,body #station-guide-map-layer .station-gui
  opacity:1;visibility:visible;pointer-events:auto;
  transition:opacity 260ms cubic-bezier(.24,.48,.32,1),visibility 0s
 }
+/* Both tapping the board and stopping in front of it open this same layer. */
+body #station-guide-map-layer.visible{transition:opacity 480ms ease-in-out,visibility 0s}
 body #station-guide-map-layer,body #station-guide-map-layer .station-guide-map-confirm{display:flex}
 body #station-guide-map-layer:not(.visible) *,body #station-guide-map-layer .station-guide-map-confirm:not(.visible) *{pointer-events:none!important}
 body #station-guide-map-layer:not(.visible) *{visibility:inherit}
