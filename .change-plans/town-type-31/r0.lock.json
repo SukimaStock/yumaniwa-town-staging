@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c51c066c03cdb8a6f7310f754826a35f251b8f3e8f89968802643ce27965c9f3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-type-31",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Organize shared typography and fit short landscape shop prompts",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "39bd58e375edf3227400a4b39eb865ab00dc3b3e",
+    "canonicalSources": [
+      "style.css",
+      "town-window.css",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "town-window.css",
+      "index.html",
+      "tests/test-town-type.mjs",
+      ".change-plans/town-type-31/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Use Misaki for signs and standard sans for reading. Four core sizes. Preserve newspaper masthead. Fit landscape previews. Refresh CSS references and add tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare mobile station, map, confirmation, short/expanded shop prompts, loading, return, guide and newspaper."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Implement audited town typography in staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Recolor the town or artwork",
+      "Change controls or timing"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Check computed sizes, bounds, palette, navigation and works in mobile Chromium, syntax, scope and CI"
+    ],
+    "problem": "Shop labels shrink while reading. Landscape preview collapses. Confirmation sentences use display type.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Competing sizes, families and width rules impair legibility.",
+    "design": "Shared CSS type roles, compact text-only previews on narrow landscape displays.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
