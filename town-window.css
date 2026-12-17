@@ -89,6 +89,27 @@ html:lang(en) #town-window :is(#tw-close,#tw-menu) {width:144px}
 #game-container:has(#work-player.visible[data-window]) :is(#interaction-hint,#area-title,#btn-debug-toggle) {
     opacity:0!important;visibility:hidden!important;pointer-events:none!important;
 }
+/* One arrival veil, below the work layer. Only the top route shows its sign. */
+#town-loading-layer {
+    position:absolute;inset:0;z-index:499;display:grid;place-items:center;
+    background:#101b1d;opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity 480ms ease-out,visibility 0s 480ms;
+}
+#town-loading-layer.visible {opacity:1;visibility:visible;pointer-events:auto;transition:none}
+#town-loading-layer.failed {z-index:11500}
+#town-loading-layer .town-loading-card[hidden] {display:none}
+#town-loading-layer .town-loading-card {
+    box-sizing:border-box;max-width:calc(100% - 24px);padding:10px 16px;
+    font:400 16px/1.4 TownMisaki,monospace;font-synthesis:none;text-align:center;
+    color:#fff3d6!important;letter-spacing:1px;background:none!important;
+    /* First paint precedes town-pixel.js. Fallback is its own 32px theme C tile. */
+    border:8px solid transparent!important;
+    border-image:var(--frame,url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABtUlEQVR4AeyWsUrEQBRFx63WzlYbCxuxsxCEbUTY0trGn/AP9g/8CRtrywWxWRAs7MTGwkZbO7dTjnCG5cUkhpBsk4XDy7y8ue/OZBNmlMJvvL373SWhXSoYiAVdj7MBV23Dp9tZWqUsv1rDdVmd+dgnG7Cg7ziKjlgFHJ7NEuwfTBKQA3JVUAPMAWvJgQu07/p3QEe4g+h4c2+a4PJmkeDkYpqqoAaYA2hC1LXvv3fg4e4xNcEGdbFg4Ot1nkDH452tBHVC8T5zQB00IdYVDMSCrsfZgE5fnhcJeM6soK0BNNBCE+yjbjZgwsjz9rptrNLKBvingg6PT4/a9s3z0VKXHuDNbMBE33EwMOzAsAN5B+J7WvXxaPqqosW7D/ZRIxswYeTj4XXbWKWVDeAOOMXA/fU8Ld8/2/b+1UALTaAHKJwNmOg7FgxwigFcArsATY0xB9AANCHqFAzEAsc8xyY4ry5mA/47cQuOOcXA1fkkAc+zCmqAOaAOmuBYY9mAib7jaPnxtgE21iFugVMMxDz3/sI65oA15u1DT1j/DkRHjnVsLMt731hWZ55Vg+POd8BGZfEHAAD//xDEOFIAAAAGSURBVAMAkk2aOHrFhtwAAAAASUVORK5CYII=)) 12 fill / 8px!important;
+    filter:drop-shadow(0 3px 0 #06141776);
+}
+#work-player.is-loading #work-player-frame {opacity:0}
+#work-player-frame {transition:opacity 360ms ease}
+
 /* Sign A replaces the pending spinner in the existing window. */
 #tw-work-name {display:none}
 #work-player[data-window].tw-pending #work-player-frame {pointer-events:none}
@@ -105,6 +126,7 @@ body #work-player[data-window] #work-player-loading.visible {transition:none}
 }
 #work-player[data-window] #tw-work-name {display:block;color:#ffd284;font-size:18px;overflow-wrap:anywhere}
 #work-player[data-window] .work-player-loading-mark {display:none}
+#town-loading-layer:not(.failed) #town-loading-label::after,
 #work-player[data-window] #work-player-loading-label:not(.tw-error)::after {
     content:"";display:inline-block;width:4px;height:4px;margin:0 18px 4px 9px;background:currentColor;
     box-shadow:9px 0 currentColor,18px 0 currentColor;animation:tw-dots 1.2s step-end infinite;
@@ -146,3 +168,8 @@ body #work-player[data-window]:not(.tw-pending) #work-player-loading {display:no
 [data-window=dotweather]:not(.tw-visible) #tw-edge i:first-child {
     max-width:calc(var(--tw-w)*.46);
 }
+
+@media(prefers-reduced-motion:reduce) {
+    #town-loading-layer #town-loading-label::after {animation:none!important}
+}
+#town-loading-layer:not(.visible) #town-loading-label::after {animation-play-state:paused}

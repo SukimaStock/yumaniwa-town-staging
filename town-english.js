@@ -465,7 +465,7 @@ window.YUMANIWA_EN = Object.freeze({
     "町": "Town",
     "店のメニューを表示": "Show shop menu",
     "町内コンテンツ": "Town content",
-    "まもなく、湯間庭町です。": "Next stop, Yumaniwa Town.",
+    "まもなく湯間庭町です": "Arriving at Yumaniwa Town",
     "町のデータを読み込めませんでした": "Couldn’t load the town.",
     "この道は、いま町のデータにつながっていないようです。": "This road doesn’t go anywhere yet.",
     "ここは駅前広場だ。": "This is Station Square.",

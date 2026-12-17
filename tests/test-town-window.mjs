@@ -40,6 +40,28 @@ const singleRim=async()=>{
 };
 const frame=page.locator('#work-player-frame');
 try {
+    // Inspect the sign while the map scripts are still in flight.
+    for (const [query,expected] of [
+        ['?lang=ja','まもなく湯間庭町です'],['?lang=en','Arriving at Yumaniwa Town'],
+        ['?place=leisure_center_map',null],['?work=oden',null],['?spot=ambertime',null]
+    ]) {
+        let release;
+        const gate=new Promise(resolve=>{release=resolve});
+        await page.route('**/data/world-objects.js*',async route=>{
+            await gate;
+            await route.continue();
+        },{times:1});
+        const navigation=page.goto(new URL(query,base).href,{waitUntil:'domcontentloaded'});
+        try {
+            await page.waitForURL(new URL(query,base).href,{waitUntil:'commit'});
+            await page.locator('script[src*="world-objects.js"]').waitFor({state:'attached'});
+            const label=page.locator('#town-loading-label');
+            assert.equal(await label.isVisible(),!!expected,query);
+            if (expected) assert.equal(await label.textContent(),expected);
+        } finally { release(); }
+        await navigation;
+        await page.locator('#town-loading-layer.visible').waitFor({state:'detached'});
+    }
     await page.goto(base.href,{waitUntil:'domcontentloaded'});
     const ids=await page.evaluate(()=>WORKS.filter(w=>w.status==='open' && TownRoutes.destination(w.id)).map(w=>w.id));
     assert.ok(ids.length>=13);
