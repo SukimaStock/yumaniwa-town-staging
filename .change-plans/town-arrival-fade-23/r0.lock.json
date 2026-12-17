@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d49ae5569916df3333bc140509ec745c5b30188d9a6e78e2b1acdc0ba8747ea6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-arrival-fade-23",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Restrict the arrival greeting to the town top and reveal the actual town from a quiet background on first paint",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "66d0a3a26c6f0a19b245a6b6c3fb106d7cbdb9af",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "town-window.css",
+      "town-english.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-window.css",
+      "town-english.js",
+      "tests/test-town-window.mjs",
+      ".change-plans/town-arrival-fade-23/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "One small Misaki arrival sign at the town top, no greeting on work or place routes",
+      "Fade off the backdrop on first usable map paint, remove minimum duration and preserve load failure feedback, motion settings and work-only signs."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Observe top, specific places and direct visits in mobile browser including delayed loads and reduced motion"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Keep まもなく湯間庭町です only for the town top, reveal the town naturally. Staging only."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Continue showing the greeting on all routes",
+      "Force users to wait for the animation"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Validate top-only text in Japanese and English, loading and fallback, non-top routes, entering a work, returning to the shop, syntax, scope, risk, impact and CI"
+    ],
+    "problem": "The general arrival message duplicates the work loading sign and blocks the destination.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "The existing overlay waits for a legacy background and enforces a 720 ms minimum on place and top routes.",
+    "design": "Reuse arrival layer and window sign style. Resolve the route before showing any message, let visible work sign take precedence, fade once at entry. Preserve existing navigator and work lifecycle.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
