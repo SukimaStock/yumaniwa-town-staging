@@ -6679,7 +6679,6 @@ function startTownLoop() {
 }
 
 function townDrawInterval(now, moving) {
-    if (isWorkPlayerOpen && document.getElementById('work-player')?.matches(':not([inert]):is(.tw-preview,.tw-visible)')) return 4;
     if (isEditMode || debugMode || isWorkPlayerOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return 1;
     if (isStationGuideMapOpen || !isTownScene(currentScene)) return 5;
     if (isMessageOpen) return 4;
@@ -6696,8 +6695,8 @@ function gameLoop(now) {
 
     // Both work fades need a live town. The opaque work sleeps until close.
     const layer = isWorkPlayerOpen && document.getElementById('work-player');
-    if (layer && !layer.inert && layer.classList.contains('visible') &&
-        !layer.matches('.tw-preview,.tw-visible') &&
+    const rimVisible = layer && !layer.inert && layer.matches?.('.tw-preview,.tw-visible');
+    if (layer && !layer.inert && !rimVisible && layer.classList.contains('visible') &&
         layer.getAnimations && !layer.getAnimations().length) {
         player.isMoving = false;
         updatePlayerWalkAnimation(0);
@@ -6718,7 +6717,8 @@ function gameLoop(now) {
     }
 
     townClock.sinceDraw += steps;
-    const interval = townDrawInterval(now, moving);
+    // The narrow strip needs only 15 fps. Departure keeps the full frame rate.
+    const interval = rimVisible ? 4 : townDrawInterval(now, moving);
     if (townClock.forceDraw || townClock.sinceDraw >= interval) {
         townClock.sinceDraw %= interval;
         window.townStillness?.step(now);
