@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e126fc1242d8fe0b4504d0bbe47ee1918d591baaf7d685bc66b1af1cd073419a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-sprites-33",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply the owner-authored ghost and traveller frames and carry the hair edits through the matching poses on Staging.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "a3abe3d92820cd54376e3bd9a6d1b2b41a39cd55",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-detail.mjs",
+      ".change-plans/town-sprites-33/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Keep the provided 37px ghost and 32px front exactly. Transfer front hair edits to moving and alternate cells, carry the common crown and silhouette to rear frames, preserve the approved side profiles, refresh the script revision and check frames."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare the source cells, walking phases and actual plaza render to supplied edits."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Apply the submitted ghost and front art and reflect the front edits in other appropriate frames. Preserve preferred profiles and change only Staging."
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Copy front facial features to the rear",
+      "Replace independent profile frames or change gameplay"
+    ],
+    "boundaryCases": [
+      "Transparent pixels, vertical bob, carried objects, poses, ghost gaze and hit area"
+    ],
+    "testPlan": [
+      "Check the supplied grid against decoded pixels, profile identity and strides, day/night bench, greeting, walking, gestures and items in mobile Chromium, scope, static checks and CI."
+    ],
+    "problem": "Two supplied static cells differ from the live town and the moving frames would briefly show the old hair.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "The packed sprite bank and movement cells use separate PNGs. Updating one does not update the stride cycle.",
+    "design": "Use exact exported RGBA pixels, offset the matching hair pixels by stride phase, and keep the profile, face, body, hands and lighting logic intact.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
