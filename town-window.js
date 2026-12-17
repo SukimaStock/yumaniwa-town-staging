@@ -244,8 +244,10 @@
         for (const type of ['pointerup','pointercancel']) {
             document.addEventListener(type,release,{capture:true,signal});
         }
-        // Suppress native flings from a rejected edge swipe, which can eat the next tap.
-        pads.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false,signal});
+        // Suppress the browser fling that would consume the first confirmation tap.
+        for (const target of [pads,close]) {
+            target.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false,signal});
+        }
         let start, drag;
         const cancel = () => { start = drag = null; close.style.translate = ""; };
         const options = {capture:true,passive:true,signal};
