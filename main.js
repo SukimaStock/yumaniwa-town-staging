@@ -6695,7 +6695,7 @@ function gameLoop(now) {
 
     // Both work fades need a live town. The opaque work sleeps until close.
     const layer = isWorkPlayerOpen && document.getElementById('work-player');
-    const rimVisible = layer && !layer.inert && layer.matches?.('.tw-preview,.tw-visible');
+    const rimVisible = layer && !layer.inert && layer.matches?.('.tw-pending,.tw-preview,.tw-visible');
     if (layer && !layer.inert && !rimVisible && layer.classList.contains('visible') &&
         layer.getAnimations && !layer.getAnimations().length) {
         player.isMoving = false;
@@ -8145,8 +8145,14 @@ function setWorkPlayerLoading(isLoading, label = "読み込み中…") {
     if (!loading) return;
 
     if (isLoading && loadingLabel && label) {
-        loadingLabel.innerText = label;
-        window.TownLanguage?.render(loadingLabel);
+        if (playerLayer?.hasAttribute("data-window")) {
+            const en = document.documentElement.lang === "en";
+            loadingLabel.textContent = en ? "Loading" : "読み込み中";
+            loadingLabel.classList.remove("tw-error");
+        } else {
+            loadingLabel.innerText = label;
+            window.TownLanguage?.render(loadingLabel);
+        }
     }
 
     loading.classList.toggle("visible", !!isLoading);
@@ -8181,15 +8187,17 @@ function setupWorkPlayerEvents() {
     }
 
     if (frame) {
-        frame.addEventListener("error", function() { displayedWork = null; });
+        frame.addEventListener("error", function() {
+            displayedWork = null;
+            window.TownWindow?.failed();
+        });
         frame.addEventListener("load", function() {
             if (!isWorkPlayerOpen) return;
             rememberWorkFrame(frame);
-            if (displayedWork && displayedWork === currentWorkId) window.TownWindow?.attach(currentWorkId);
-
-            // A successfully attached town window handles its own entrance.
-            if (displayedWork && document.getElementById("work-player").dataset.window === displayedWork) {
-                setWorkPlayerLoading(false);
+            // Only a validated document belonging to this visit can reveal a window.
+            if (currentWorkId && document.getElementById("work-player").dataset.window === currentWorkId) {
+                if (displayedWork === currentWorkId) window.TownWindow.attach(currentWorkId);
+                else if (frame.contentDocument?.URL !== 'about:blank') window.TownWindow.failed();
                 return;
             }
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
@@ -8292,7 +8300,7 @@ window.openWorkPlayer = function(work) {
     window.TownVisits?.opened();
     window.TownRoutes?.opened(work, isDirectWorkVisit);
     window.TownWindow?.detach();
-    if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId);
+    if (playerLayer.dataset.playerLayout === "window") window.TownWindow.prepare(currentWorkId, isDirectWorkVisit);
     pendingWorkArrival = isDirectWorkVisit ? currentWorkId : null;
     if (pendingWorkArrival) prepareTownReturn();
     setWorkPlayerLoading(true);

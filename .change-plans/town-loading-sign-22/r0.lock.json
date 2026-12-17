@@ -1,0 +1,103 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d01e52842bf6a55a85bb57353540d3998403b58d53b71ee0948c60bfd669d0eb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-loading-sign-22",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show loading sign A for town windows on direct and walk-in entry",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "2934db875dad6852e7933ae728693124b7910f08",
+    "canonicalSources": [
+      "town-window.js",
+      "main.js",
+      "town-window.css",
+      "works/diorama-calendar/sketch.js",
+      "data/works.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-window.css",
+      "town-window.js",
+      "tests/test-town-window.mjs",
+      "works/diorama-calendar/index.html",
+      "works/diorama-calendar/sketch.js",
+      ".change-plans/town-loading-sign-22/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "One Misaki work title and loading indicator immediately, anchored to shop or centered for direct entry",
+      "Use loaded document, storage UI and calendar first paint signals, preserve delayed exit, cache updates and regression coverage"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise held direct and walk-in loads, calendar image and storage initialization, controls and return in mobile Chromium"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Use A for both entrances in staging"
+    ],
+    "hqDecisions": [
+      "Staging only. No release, storage changes or analytics dashboard edits."
+    ],
+    "alternativesRejected": [
+      "Fixed waiting time",
+      "Second frame or loading overlay"
+    ],
+    "boundaryCases": [
+      "Direct and walk-in, delayed assets, cancel and idle timeout, reduced motion, history and save guards"
+    ],
+    "testPlan": [
+      "Check title, placement, one frame, ready, return, language, slow paths, viewport and scope. Run regression and CI."
+    ],
+    "problem": "A bare town during a work load suggests the wrong link.",
+    "currentContract": "Preserve all standalone and direct links and save formats.",
+    "whyExistingIsInsufficient": "Pending hides the label and delays the spinner. Document load may precede initial data.",
+    "design": "Use the existing loader and return control. Reuse the same trigger coordinates as the closing transition, retain shelf fallback and exit guards. Coordinate the first calendar draw with the shared shell. No minimum delay.",
+    "migration": "No player save migration. Keep existing standalone URLs.",
+    "compatibility": "Retain a close action for delayed loads and old cached content.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
