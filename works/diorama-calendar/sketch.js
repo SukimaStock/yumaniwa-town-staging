@@ -958,7 +958,7 @@
   try {
     if (window.parent !== window && window.parent.TownWindow) {
       if (!SHOWCASE_MODE) {
-        townAdapter = window.townWindowAdapter = { revealAt: 0, state: () => townView };
+        townAdapter = window.townWindowAdapter = { opening: true, revealAt: 0, state: () => townView };
       }
     }
   } catch (_) { /* Independent embed. */ }
@@ -1007,6 +1007,15 @@
       drawOuterCover();
       drawLayer("frame");
 
+      // Only this month and the common frame block the first reveal.
+      if (townAdapter?.opening) {
+        const month = SSE.assets.progress(themeGroupName(state.theme));
+        const common = SSE.assets.progress("common");
+        if ([month, common].every(group => group.ready + group.error === group.total)) {
+          townAdapter.opening = false;
+          window.parent.TownWindow?.attach?.("diorama-calendar");
+        }
+      }
     },
 
     touch(touch) {

@@ -98,6 +98,27 @@ try {
         assert.equal(await page.locator('#town-window').isVisible(),false);
         console.log('PASS',id);
     }
+    // Hold a real first-screen asset during initial navigation. A shared link keeps
+    // one centered sign until the calendar can paint its current month.
+    let releaseFrame;
+    const gate = new Promise(resolve=>{ releaseFrame=resolve; });
+    await page.route('**/diorama-calendar/assets/frame.png*',async route=>{
+        await gate;
+        await route.continue();
+    },{times:1});
+    const sign=page.locator('#work-player .work-player-loading-card');
+    await page.goto(new URL('?work=diorama-calendar&lang=ja',base).href,{waitUntil:'domcontentloaded'});
+    try {
+        await sign.waitFor();
+        assert.equal(await sign.count(),1);
+        assert.match(await sign.innerText(),/Diorama Calendar\s*読み込み中/);
+        const box=await sign.boundingBox();
+        assert(Math.abs(box.x+box.width/2-195)<2 && Math.abs(box.y+box.height/2-422)<2);
+        assert.equal(await frame.getAttribute('aria-busy'),'true');
+        assert.equal(await page.locator('.work-player-loading-mark').isVisible(),false);
+    } finally { releaseFrame(); }
+    await sign.waitFor({state:'hidden'});
+    assert.equal(await frame.getAttribute('aria-busy'),'false');
     // A shared calendar URL must show the exhibit, not the hall entrance,
     // before the first edge tap and throughout the fold back into town.
     await visit('diorama-calendar');
@@ -256,7 +277,20 @@ try {
         const cam=getCamera(),r=document.getElementById('game-canvas').getBoundingClientRect();
         return {x:(104-cam.cameraX)*r.width/cam.viewW,y:(101-cam.cameraY)*r.height/cam.viewH};
     });
+    let releaseOffice;
+    const officeGate=new Promise(resolve=>{releaseOffice=resolve});
+    await page.route('**/yumaniwa-tourist-desk/index.html*',async route=>{
+        await officeGate;
+        await route.continue();
+    },{times:1});
     await page.locator('#game-canvas').tap({position:door});
+    try {
+        await sign.waitFor();
+        assert.match(await sign.innerText(),/観光協会\s*読み込み中/);
+        const box=await sign.boundingBox();
+        assert(box.y>=0 && box.y+box.height<422);
+    } finally { releaseOffice(); }
+    await sign.waitFor({state:'hidden'});
     await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].visible').waitFor();
     const position=()=>page.evaluate(()=>[currentScene,player.x,player.y,player.dir,getNearbyTrigger()?.id]);
     const origin=await position();

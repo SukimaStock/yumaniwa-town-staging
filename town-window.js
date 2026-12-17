@@ -33,8 +33,7 @@
 
     // Use the nearby exhibit when walking. A shelf or an off-screen
     // destination has no physical point in the current view.
-    function folded() {
-        let x = 0, y = 0;
+    function doorstep() {
         const door = window.isTownScene?.(window.currentScene) && window.getNearbyTrigger?.();
         const area = door?.area;
         if (area && (door.windowId || door.workId) === visit.id) {
@@ -43,10 +42,18 @@
             const px = ((area.x + area.w / 2) * TILE_SIZE - cam.cameraX) / cam.viewW;
             const py = ((area.y + area.h / 2) * TILE_SIZE - cam.cameraY) / cam.viewH;
             if (px >= 0 && px <= 1 && py >= 0 && py <= 1) {
-                x = map.left + map.width * px - box.left - box.width / 2;
-                y = map.top + map.height * py - box.top - box.height / 2;
+                const x = map.left + map.width * px - box.left - box.width / 2;
+                const y = map.top + map.height * py - box.top - box.height / 2;
+                // The two street houses use a one-tile trigger at the door.
+                const roof = door.door && !door.door.scene ? 3 * TILE_SIZE : 0;
+                const top = map.top + (area.y*TILE_SIZE-roof-cam.cameraY)/cam.viewH*map.height-box.top;
+                return {x,y,top};
             }
         }
+        return null;
+    }
+    function folded() {
+        const {x,y} = doorstep() || {x:0,y:0};
         return 'translate(' + x + 'px,' + y + 'px) scale(.06)';
     }
 
@@ -62,9 +69,32 @@
         return true;
     }
 
+    const sign = layer.querySelector('.work-player-loading-card');
+    function placeSign() {
+        const v = visit;
+        if (!v || !layer.classList.contains('tw-pending') || !sign.offsetWidth) return;
+        const door = !v.direct && doorstep();
+        const w = panel.clientWidth, h = panel.clientHeight;
+        const margin = sign.offsetWidth / 2 + 10;
+        const y = sign.offsetHeight / 2 + 10;
+        const above = door && door.top - y;
+        const x = door ? Math.max(margin,Math.min(w-margin,w/2+door.x)) : w/2;
+        sign.style.setProperty('--sign-x',Math.round(x)+'px');
+        sign.style.setProperty('--sign-y',Math.round(door ? Math.max(y,Math.min(h-y-76,above)) : h/2)+'px');
+    }
+    new ResizeObserver(placeSign).observe(sign);
+    function failed() {
+        if (!visit || !layer.classList.contains('tw-pending')) return;
+        const label = get('work-player-loading-label');
+        label.classList.add('tw-error');
+        label.textContent = lang('読み込めませんでした','Could not load');
+        frame.setAttribute('aria-busy','false');
+    }
+
     // Loading, preview, play and return share a single viewport.
     function fit() {
         if (!layer.hasAttribute('data-window')) return;
+        placeSign();
         const w = panel.clientWidth, h = panel.clientHeight;
         if (!w || !h) return;
         const cs = getComputedStyle(panel);
@@ -114,6 +144,7 @@
         delete layer.dataset.window;
         if (!v) return;
         v.keys.abort();
+        v.entryObserver?.disconnect();
         clearInterval(v.timer);
         clearTimeout(v.fade);
         clearTimeout(v.notice);
@@ -123,10 +154,12 @@
         backdrop.hidden = status.hidden = rest.hidden = pause.hidden = true;
         frame.inert = false;
     }
-    function prepare(id) {
+    function prepare(id, direct) {
         if (!id) return;
         if (visit) detach();
         const v = visit = {id, lastEdge:null, keys:new AbortController(), href:location.href, history:history.state};
+        v.direct = direct;
+        get('tw-work-name').textContent = get('work-player-title').textContent;
         layer.dataset.window = id;
         panel.hidden = false;
         pause.ariaLabel = lang('一時停止','Pause');
@@ -259,8 +292,31 @@
         },{signal});
         window.addEventListener('resize',cancel,{signal});
     }
-    // The work adapter supplies pause and save hooks only. Its absence,
-    // delayed arrival or replacement never changes the shell or its size.
+    // Ordinary works reveal at document load. The calendar signals its first
+    // painted month. AmberTime installs its adapter after a dynamic import,
+    // then enables entry (or shows recovery) after checking local storage.
+    function opening(v, doc, adapter) {
+        if (v.id === 'diorama-calendar' && adapter?.opening) return true;
+        if (v.id !== 'ambertime') return false;
+        const start = doc.getElementById('entry-new');
+        if (!start) return false;
+        if (!adapter) return true;
+        if (!v.entryObserver) {
+            const check = () => {
+                if (v !== visit || v.doc !== doc || frame.contentDocument !== doc || v.loaded || v.entryObserver !== observer) return;
+                if (start.disabled && doc.getElementById('entry-recheck')?.hidden &&
+                    doc.body.dataset.entry !== 'false') return;
+                observer.disconnect();
+                v.entrySettled = true;
+                attach(v.id);
+            };
+            const observer = v.entryObserver = new MutationObserver(check);
+            observer.observe(start.closest('.entry-panel') || doc.body,
+                {subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+            queueMicrotask(check);
+        }
+        return !v.entrySettled;
+    }
     function attach(id) {
         const v = visit;
         if (!v || v.id !== id || window.displayedWork !== id ||
@@ -271,6 +327,9 @@
             if (v.doc) {
                 // In-frame reload: do not retain pause/save hooks from the old document.
                 clearInterval(v.timer);
+                v.entryObserver?.disconnect();
+                v.entryObserver = null;
+                v.entrySettled = false;
                 v.adapter = null;
                 layer.classList.remove('tw-ready');
                 pause.hidden = rest.hidden = true;
@@ -280,7 +339,9 @@
             v.observe(doc);
         }
         if (!v.loaded) {
+            if (opening(v, doc, frame.contentWindow.townWindowAdapter)) return;
             v.loaded = true;
+            window.setWorkPlayerLoading(false);
             window.prepareTownReturn?.();
             if (!v.show) {
                 layer.classList.add('tw-preview');
@@ -407,5 +468,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({prepare,attach,detach,guard,depart});
+    window.TownWindow = Object.freeze({prepare,attach,detach,guard,depart,failed});
 })();
