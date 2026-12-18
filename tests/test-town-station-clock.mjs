@@ -55,6 +55,53 @@ try {
             for(const [x,y] of [[0,5],[0,-5],[-5,0],[5,0]])check(at(x,y)!==enamel,'tick '+t);
         }
     });
-    assert.deepEqual(errors,[]);
     console.log('PASS device-local minute, station face and hands by day and night');
+    // The station origin is (28,256). Compare the actual lit leaves, including
+    // the hinge and the path of the handle, rather than just the tap result.
+    for(const reduced of [true,false]){
+        if(!reduced){
+            await page.emulateMedia({reducedMotion:'no-preference'});
+            await page.reload();
+            await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art);
+        }
+        await page.evaluate(reduced=>{
+            const art=document.getElementById('artwork').contentWindow;
+            const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+            let now=performance.now();
+            const tap=(x,y)=>check(art.inspectPainting(x,y)?.kind==='station','station hit');
+            const same=(a,b)=>a.every((v,i)=>v===b[i]);
+            for(const t of [720,1260]){
+                function step(n){
+                    let img;
+                    for(let i=0;i<n;i++)img=art.picture('station_plaza',player,t,now+=40);
+                    return new Uint32Array(img.getContext('2d').getImageData(77,335,29,29).data.buffer);
+                }
+                const closed=step(1);
+                for(const [x,y] of [[91,308],[91,286],[55,345]]){
+                    tap(x,y);
+                    check(same(step(12),closed),'clock, roof or window moved the doors');
+                    step(28);
+                }
+                for(const side of [-1,1]){
+                    tap(91+side*3,351);
+                    const opening=step(6);
+                    tap(91-side*3,351);
+                    const peak=step(8),closing=step(14);
+                    for(const frame of [opening,peak,closing]){
+                        check(frame.every((c,i)=>c===closed[i]||
+                            (!reduced&&(i%29-14)*side>=0&&Math.abs(i%29-14)<14)),
+                            'movement outside pressed leaf or with reduced motion');
+                    }
+                    if(!reduced){
+                        const handle=closed[16*29+14+side*3];
+                        check(peak[12*29+14+side*9]===handle,'handle did not move inward');
+                        check(!same(peak,opening)&&!same(peak,closing),'no intermediate swing');
+                    }
+                    check(same(step(12),closed),'door did not return to its original pixels');
+                }
+            }
+        },reduced);
+    }
+    console.log('PASS station door taps, hinges, repeat taps, return and reduced motion');
+    assert.deepEqual(errors,[]);
 }finally{await browser.close()}
