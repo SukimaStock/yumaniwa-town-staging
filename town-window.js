@@ -250,8 +250,8 @@
         if (!v.paper || document.hidden) return liftSign(v);
         const direct = !!logo;
         const memory = window.YumaniwaMemory;
-        const fast = !!memory?.hasFlag('yunowaWorkOpeningSeen');
-        if (direct && !fast) memory?.recordFlag('yunowaWorkOpeningSeen');
+        const seen = !!memory?.hasFlag('yunowaWorkOpeningSeen');
+        if (direct && !seen) memory?.recordFlag('yunowaWorkOpeningSeen');
         const still = reduced.matches || !window.isTownScene?.(window.currentScene) ||
             !window.getCamera || !map.width || !CSS.supports('clip-path','polygon(evenodd,0 0,1px 0,0 1px)');
         if (still && !direct) return;
@@ -261,11 +261,12 @@
                 doc.addEventListener(type,skip,{capture:true, passive:true, once:true, signal:v.keys.signal});
             }
         }
-        const start = performance.now(), credit = direct ?
-            Math.min(start-logo.shown, still ? 100 : fast ? 72 : 200) : 0;
-        const split = fast ? 560 : 1040;
-        const lift = direct ? (fast ? 690 : 1260) : 0;
-        const duration = still ? 360 : lift + (fast ? 320 : 510);
+        const start = performance.now(), credit = direct ? logo.loadingCredit(start, still) : 0;
+        // Every direct visit leaves the same beat at the shop after the sign.
+        // A walk-in has no sign and keeps its existing unfold speed.
+        const lift = direct ? logo.duration + 220 : 0;
+        const unfold = !direct && seen ? 320 : 510;
+        const duration = still ? 360 : lift + unfold;
         v.entering = true;
         layer.classList.add('tw-entering');
         let scene;
@@ -275,7 +276,7 @@
             if (document.hidden || t>=duration || (!still && reduced.matches)) return liftSign(v);
             if (still) {
                 if (v.resizeLogo) { logo.measure(); v.resizeLogo=false; }
-                logo.draw(t,fast,true);
+                logo.paintStill(t);
             } else {
                 if (!scene || v.resizeLogo) { scene=measureDoor(v); v.resizeLogo=false; }
                 const {actor,gate,w,h,source}=scene;
@@ -285,7 +286,7 @@
                 ctx.drawImage(source,0,0,street.width,street.height);
                 townCover.hidden = false;
                 if (v.logo) {
-                    if (t<split) logo.draw(t,fast,false,actor);
+                    if (t<logo.duration) logo.draw(t,actor);
                     else {logo.discard(); v.logo=null;}
                 }
                 if (t>=lift) {
@@ -527,7 +528,7 @@
                 if (v !== visit) return;
                 if (v.logo && !v.loaded) {
                     v.logo.measure();
-                    v.logo.draw(0,false,true);
+                    v.logo.paintStill();
                 } else if (v.entering) v.resizeLogo = true;
                 if (v.peel) paintPeel(v);
             });

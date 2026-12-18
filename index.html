@@ -319,9 +319,11 @@
         });
     }
 
-    const signDuration = fast => fast ? 560 : 1040;
-    let frame, cutoff, layout, start, reduced, duration, stationActor;
+    // Both entrances count the same initial still towards the opening.
+    const signDuration = 1040;
     const shown = performance.now();
+    const loadingCredit = (now, still) => Math.min(now - shown, still ? 100 : 200);
+    let frame, cutoff, layout, start, reduced, duration, stationActor;
     function measure() {
         const box = layer.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
@@ -459,11 +461,9 @@
             veil.remove();
             veil.width = veil.height = 0;
         };
-        window.YunowaWorkSign = {target, shown, measure, discard, night,
-            draw(t, fast, still, actor) {
-                if (still) paintStill(t);
-                else partSign(t / signDuration(fast), actor);
-            },
+        window.YunowaWorkSign = {target, duration:signDuration, loadingCredit, measure, discard, night,
+            paintStill,
+            draw(t, actor) { partSign(t / signDuration, actor); },
             claim(container) {
                 delete window.YunowaWorkSign;
                 container.insertBefore(veil, document.getElementById('work-player-loading'));
@@ -515,13 +515,12 @@
     addEventListener('yumaniwa:arrival-ready', () => {
         if (window.currentScene !== 'station_plaza' || !window.getCamera || !window.player) return finish();
         const memory = window.YumaniwaMemory;
-        const again = memory?.hasFlag('yunowaOpeningSeen');
-        if (!again) memory?.recordFlag('yunowaOpeningSeen');
+        if (!memory?.hasFlag('yunowaOpeningSeen')) memory?.recordFlag('yunowaOpeningSeen');
         reduced = motion.matches;
-        duration = reduced ? 360 : signDuration(again);
+        duration = reduced ? 360 : signDuration;
         // Count the still frame during loading, never hold back the first usable input.
         const now = performance.now();
-        start = now - Math.min(now - shown, reduced ? 100 : again ? 72 : 200);
+        start = now - loadingCredit(now, reduced);
         // A tap on the logo should reveal the first station guide, not dismiss it unseen.
         // All movement and button gestures pass straight through to their usual targets.
         addEventListener('pointerdown', event => {
@@ -962,7 +961,7 @@
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
-<script src="./town-window.js?v=yunowa-11"></script>
+<script src="./town-window.js?v=yunowa-13"></script>
 <script src="./main.js?rev=prompt-29"></script>
 <script src="./developer-access.js?rev=auto-533f2296"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>

@@ -60,7 +60,7 @@ try {
     const seen = () => page.evaluate(() => YumaniwaMemory.hasFlag('yunowaOpeningSeen'));
     const opening = page.locator('#town-loading-layer canvas#town-opening');
 
-    // Entering a work first must leave the long opening available on the town top.
+    // Other destinations must not play or record a station opening.
     for (const query of ['?work=oden','?spot=oden','?place=leisure_center_map',
         '?dest=tomogushi_alley_map','?destination=recreation_road_map']) {
         await visit(query);
@@ -117,7 +117,7 @@ try {
     const ja = 'まもなく湯間庭町です', red = [178,64,41];
     await checkTempo('?lighting=noon&lang=ja', 1040, 200, ja, red);
     assert.equal(await page.evaluate(() => isMessageOpen), true, 'first station guide');
-    await checkTempo('?lighting=night&lang=en', 560, 72, 'Arriving at Yumaniwa Town', [255,173,109]);
+    await checkTempo('?lighting=night&lang=en', 1040, 200, 'Arriving at Yumaniwa Town', [255,173,109]);
     assert.equal(await page.evaluate(() => isMessageOpen), false);
     await page.emulateMedia({reducedMotion:'reduce'});
     await checkTempo('?lighting=noon&lang=ja', 360, 100, ja, red);
