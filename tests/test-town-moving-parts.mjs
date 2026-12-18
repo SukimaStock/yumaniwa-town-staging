@@ -19,8 +19,8 @@ try {
         ['up','down','left','right'].every(dir=>townMotionCells(dir,0)));
     await page.evaluate(async reduced=>{
         const art=document.getElementById('artwork').contentWindow;
-        const hall='leisure_center_map',alley='tomogushi_alley_map';
-        await Promise.all([hall,alley].map(id=>art.prepareDistrict(id)));
+        const hall='leisure_center_map',alley='tomogushi_alley_map',plaza='station_plaza';
+        await Promise.all([hall,alley,plaza].map(id=>art.prepareDistrict(id)));
         const check=(ok,msg)=>{if(!ok)throw Error(msg)};
         const enter=id=>{
             changeScene(id);
@@ -46,6 +46,8 @@ try {
             art.picture(currentScene,player,minute,now+=dt);
         }
         const pixel=(x,y)=>ctx.getImageData(x,y,1,1).data;
+        const pixels=(...area)=>new Uint32Array(ctx.getImageData(...area).data.buffer);
+        const same=(a,b)=>a.every((v,i)=>v===b[i]);
         const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<6);
         try {
             for(const [m,hx,hy,mx,my] of [[0,0,-2,0,-3],[180,2,0,0,-3],[375,0,2,3,0],[540,-2,0,0,-3],[720,0,-2,0,-3]]){
@@ -118,6 +120,30 @@ try {
             check(reduced?still===400:settled,'automatic cycle must come to rest');
             enter(alley);
             for(const time of [720,1260]){
+                // The cafe facade remains a launch target. Only its exposed
+                // lattice slides. The sidelight, posts and shop window stay put.
+                step(time);
+                const lattice=()=>pixels(103,104,12,17);
+                const closed=lattice(),windowPane=pixels(127,92,26,18);
+                for(const [x,y,door] of [[107,72],[142,103],[106,98],[109,111,true]]){
+                    check(art.inspectPainting(x,y)?.kind==='cafe','cafe tap '+x+','+y);
+                    const slide=door&&!reduced;
+                    for(let n=1;n<=40;n++){
+                        if(n===12&&slide){
+                            art.inspectPainting(109,111);
+                            art.inspectPainting(107,72);
+                            art.inspectPainting(106,98);
+                        }
+                        step(time);
+                        check(same(windowPane,pixels(127,92,26,18)),'window flashed on cafe tap');
+                        const frame=lattice();
+                        if(!slide||n===40)check(same(frame,closed),'lattice moved or failed to shut');
+                        if(slide&&n===19){
+                            check(!same(frame,closed),'door stuck');
+                            check(frame.every((v,i)=>i%12>=7||v===closed[i+5]),'lattice lost its slats');
+                        }
+                    }
+                }
                 const shops=[['curry',-1,38,16,52],['cafe',82,38,15,53],
                     ['grill',246,37,17,55],['cola',166,38,17,52]];
                 for(const [kind,x,y] of shops){
@@ -148,10 +174,25 @@ try {
                 }
                 shifts.forEach(s=>check(reduced?s.size===1&&s.has(0):s.size>1,'sway '+[...s]));
             }
+            enter(plaza);
+            for(const time of [720,1260]){
+                step(time);
+                // Both bench orientations retain their hit area and spoken cue.
+                for(const [x,y,h] of [[276,109,21],[293,213,16]]){
+                    const wood=pixels(x,y,38,h);
+                    const hit=art.inspectPainting(x+18,y+5);
+                    check(hit?.kind==='bench'&&hit.label,'bench hit '+y);
+                    for(let n=0;n<40;n++){
+                        step(time);
+                        check(same(wood,pixels(x,y,38,h)),'empty bench shifted '+y);
+                    }
+                }
+            }
         }finally{ctx.drawImage=nativeDraw;ctx.fillRect=fill}
     },reduced);
     assert.deepEqual(errors,[]);
     await page.close();
   }
   console.log('PASS single mill handle, clock hands, snow, book and four curtains, day/night and reduced motion');
+  console.log('PASS cafe door, repeat taps, steady windows and both station benches');
 }finally{await browser.close()}
