@@ -1,0 +1,107 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "eaec977dccb8eaa3d1e227956829af2b0b26cdc963bc6bc4175b28ab5a549e12",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-station-paper-12",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町トップで作品と同じ紙のロゴが左右に開き、駅前で終わるようにする。Stagingのみ。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b5756eac094b917c53a6f438451280f1469bc017",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "town-memory.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-work-yunowa.mjs",
+      "data/station-plaza.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "tests/test-town-opening.mjs",
+      ".change-plans/town-station-paper-12/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml",
+      "town-window.js",
+      "town-window.css"
+    ],
+    "expectedChanges": [
+      "町トップのロゴの開き方と1pxの縁を作品の直リンクと共通化。駅前にいる旅人の位置に合わせて開き切る。",
+      "初回と再訪の緩急、静止、最初の操作、言語と読み上げ、初回の駅前案内、ロード失敗に対応。",
+      "直リンクの二つ折りと角折り、町内移動、既存作品の動作は変えない。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホ幅で昼夜、再訪、読み込み中と駅前の開き方を確認。",
+      "画面変更、静止、初回案内、すぐの入力、直リンクと町への復帰の回帰確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が町トップも作品側と同じ紙の動きにする提案を承認。前回に続きStaging内に限る。"
+    ],
+    "hqDecisions": [
+      "既存の直リンク向けロゴ描画を共用する。駅前の町と旅人はそのまま残し、作品が展開する二つ折りや常設の町操作は追加しない。"
+    ],
+    "alternativesRejected": [
+      "町トップの見た目だけ別のフェードのままにする",
+      "駅前自体をさらに折り返す",
+      "同じ描画を別実装で増やす"
+    ],
+    "boundaryCases": [
+      "初回、再訪、日英と昼夜、低速読込、画面回転、静止、初回案内、最初のタップとキー入力、読込失敗、直リンク、地区指定"
+    ],
+    "testPlan": [
+      "トップの実ブラウザ検査を新しい時間と紙の輪郭に合わせ、案内・入力・失敗・直リンクの検査を維持。",
+      "Scope、Risk、Impact、Trusted Static、CIとPagesで変更内容を照合。"
+    ],
+    "problem": "町トップと作品直リンクで、同じ印が異なる動きで開く。",
+    "currentContract": "作品ではロゴの紙だけが開き、町トップはフェード。到着イベントが発生したら操作を受け付ける。",
+    "whyExistingIsInsufficient": "駅前に降りたときにも作品側の紙と縁の手触りをそろえたい。",
+    "design": "ロゴを読み込みに重ね、ゆの切れ目から実際の旅人を見せ、紙だけを左右に開く。光は厚みのある縁の1pxに留め、開き切れば既存の駅前に任せる。説明や装飾を追加しない。",
+    "migration": "トップのインライン描画と対応する検査のみ。保存・ルート・作品の変更なし。",
+    "compatibility": "作品の入口と出口、地区指定、履歴、初回フラグ、入力、読み上げと動きの軽減を維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
