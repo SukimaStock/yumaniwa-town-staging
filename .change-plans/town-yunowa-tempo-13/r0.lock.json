@@ -1,0 +1,108 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "256b1fa93edc35b6cbd7253e50b58511a01674e406a7892c6755b472fabd6166",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-yunowa-tempo-13",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町トップも各作品への直リンクも、ロゴが開く緩急を初回・再訪とも同じ1.04秒にそろえる。Staging限定。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "e4e0070f9170bcce0f280e1400c01c57f7ef067b",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "main.js",
+      "town-memory.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-work-yunowa.mjs",
+      "data/station-plaza.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-work-yunowa.mjs",
+      ".change-plans/town-yunowa-tempo-13/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml",
+      "town-window.css"
+    ],
+    "expectedChanges": [
+      "共通の描画時間と読み込み時の静止時間の算入を初回仕様で統一。作品への直リンクも同じ時間を使う。",
+      "店先を見せる間と二つ折りの展開は直リンクの初回仕様を維持し、再訪時の途中切れを防ぐ。",
+      "町内からの入場、角折り、案内、即時操作、静止版を保ち、外部スクリプトの版とブラウザ検査を更新。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホ幅の町トップと作品直リンクで初回・再訪を比較。既に訪問記録のある場合も含め、ロゴから駅前・店先への切替を確認。",
+      "即時入力、動きの軽減、町の案内と角折り、読み込み中の状態、13作品の直リンクを確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が初回と再訪を分けず町トップと各作品のロゴを1.04秒の緩急版に統一する提案を承認。前回に続きStaging内に限る。"
+    ],
+    "hqDecisions": [
+      "ロゴの描画時間と読み込みに重ねる時間はトップと作品で共用。ロゴの出ない町内からの入場動作や作品、訪問記録には変更を加えない。"
+    ],
+    "alternativesRejected": [
+      "初回と再訪のロゴを分ける",
+      "ロゴだけ延長して作品の展開が上に重なる",
+      "ロード後に演出のための固定待ちを追加する"
+    ],
+    "boundaryCases": [
+      "初回、再訪、日英と昼夜、低速読込、画面回転、静止、初回案内、最初のタップとキー入力、読込失敗、直リンク、地区指定"
+    ],
+    "testPlan": [
+      "ブラウザで初回・再訪の描画時間と作品の店先を見せる順序、1pxの縁、入力と静止、履歴を検査。",
+      "Scope、Risk、Impact、Trusted Static、CI、PagesとHTTPの配信内容を照合。"
+    ],
+    "problem": "再訪すると町と各作品のロゴが約半分の時間になり、印とともに記憶してほしい動きが変わる。",
+    "currentContract": "町トップと作品の直リンクで別々の訪問フラグから1.04秒と0.56秒を選択。直リンクの店先と作品展開にも短縮処理がある。",
+    "whyExistingIsInsufficient": "以前訪れた人が別の作品を開くたびに同じひと呼吸を感じられるようにしたい。",
+    "design": "読み込み中の静止表示を最大200ms含めて紙が開くまで1,040ms。直リンクでは既存の初回と同じく店先を220ms残して510msで作品が開く。動きの軽減と即時操作を維持。説明や装飾は追加しない。",
+    "migration": "共通JSの参照版を更新。既存の訪問記録の削除や保存形式の変更は不要。",
+    "compatibility": "町の案内、直リンクと町内入場、角折り、初回操作、日英、静止、地図・作品・履歴の動作を維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
