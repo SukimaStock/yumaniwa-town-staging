@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8e2f905f8ed4f385bd5fac0cfc96c329a898790c81b61358ab19d397dba0e5f8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-opening-yunowa-03",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町トップに採用済み「ひとりぶんのすきま」第三稿の緩急版を一度だけ表示する",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "6fcd08e7aa0b40935d76d91f3be44278c8a23acf",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "town-window.css",
+      "town-pixel.js",
+      "town-memory.js",
+      "data/notes.js",
+      "data/station-plaza.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "tests/test-town-opening.mjs",
+      ".change-plans/town-opening-yunowa-03/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "engine/**",
+      "main.js",
+      "town-window.js",
+      "town-window.css",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      ".github/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "町トップの読み込み表示だけをインラインで描き替え、読み上げとエラーを残す。実際の旅人と石畳を見せ、準備完了と操作を遅らせない。",
+      "初回と再訪、静止、直リンク非表示と入力を検査する。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "初回1.60秒・再訪0.85秒、昼夜、スマホ幅とPCで印と旅人を確認",
+      "動きの軽減、起動中の操作、初回案内、作品・場所直リンク、復帰、読込失敗"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が第三稿の緩急版を採用し、町トップだけのStaging反映を指定。"
+    ],
+    "hqDecisions": [
+      "ルート正規化前の入口判定と既存の到着イベント、表示済みフラグを使う。操作、保存形式、町の初回案内、直リンクと作品の表示処理を保つ。"
+    ],
+    "alternativesRejected": [
+      "動画を重ねる、演出のために到着を遅らせる、作品ごとにロゴを再生する"
+    ],
+    "boundaryCases": [
+      "初回案内、保存拒否、再訪、減速設定、低速回線、失敗、画面回転、キー・タッチ、履歴、言語、夜、作品または場所の指定"
+    ],
+    "testPlan": [
+      "町トップ専用の回帰と操作、直接訪問、読み込みと終了条件、昼夜と文字の位置を確認。Scope、Risk、Impact、Trusted Static、Staging CIとPagesを確認。"
+    ],
+    "problem": "現状の町トップには案内文だけがあり、採用された町の印が出ない。",
+    "currentContract": "最初の地図描画で到着し、最初の駅前案内と作品の直接起動はそれぞれの処理が担当する。",
+    "whyExistingIsInsufficient": "既存のフェードだけでは町名のすきまから旅人と道が見える演出を表せない。",
+    "design": "追加の通信なしで町章と町名を描画し、実際の町の映像へつなぐ。トップの既視判定は作品起動と区別し、入力と描画エラーを優先する。",
+    "migration": "既存の町のフラグ機構を利用し、保存データの移行は行わない。",
+    "compatibility": "操作と案内を維持。音声、通信先、計測、地図、検索、作品、直リンク、公開設定は変更しない。",
+    "rollback": "このStaging PRだけを戻す。",
+    "promotionRisk": "本番および旧版には反映しない。実機の見え方は別途確認。"
+  }
+}
