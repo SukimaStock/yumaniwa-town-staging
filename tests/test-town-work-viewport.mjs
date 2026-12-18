@@ -97,8 +97,32 @@ try {
         return [1,c.height-2].map(y=>Array.from(ctx.getImageData(2,y,1,1).data));
     });
     for (const pixel of paper) assert.deepEqual(pixel,[247,245,239,255]);
-    assert.deepEqual(errors,[]);
     console.log('PASS calendar paper reaches both ends of the canvas');
+
+    await page.setViewportSize({width:844,height:390});
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:47,right:47,bottom:21}});
+    const weather = await visit('dotweather');
+    assert.deepEqual(await frame.boundingBox(),{x:47,y:0,width:750,height:369});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#work-player-content'))
+        .backgroundImage.includes('linear-gradient'));
+    // Check the two fractional joins against their immediate neighbours.
+    // Isolated stars and cloud edges should not count as a vertical stripe.
+    const stripes = await weather.evaluate(()=>{
+        const canvas = document.querySelector('#gameCanvas'), ctx = canvas.getContext('2d');
+        const x = SSE.viewport.offsetX * canvas.width / innerWidth;
+        return [x,canvas.width-x].map(join=>{
+            const pixels = ctx.getImageData(Math.floor(join)-3,80,7,40).data;
+            let dark = 0;
+            for (let y=0; y<40; y++) {
+                const blue = i=>pixels[(y*7+i)*4+2];
+                if (Math.min(blue(2),blue(3),blue(4))+20<Math.min(blue(0),blue(6))) dark++;
+            }
+            return dark;
+        });
+    });
+    assert(stripes.every(n=>n<20), 'sky should be continuous across both joins');
+    assert.deepEqual(errors,[]);
+    console.log('PASS landscape sky, side insets and both scenery joins');
 } finally {
     await browser.close();
 }

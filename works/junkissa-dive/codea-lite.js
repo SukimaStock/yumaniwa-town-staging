@@ -814,8 +814,17 @@ function withClip(
     try {
       if (window.parent === window || !window.parent.TownWindow) return;
     } catch (_) { return; }
+    let outside = false;
     function scene() {
-      if (JD.state === STATE_TITLE && !(JD.titleExitTimer > 0)) return "title";
+      const atDoor = JD.state === STATE_TITLE && !(JD.titleExitTimer > 0);
+      if (atDoor !== outside) {
+        outside = atDoor;
+        // Match the exterior wall under the phone's safe insets. On entry
+        // the interior uses the page's usual counter colour.
+        if (atDoor) document.body.style.setProperty("--tw-surface", "rgb(13,28,29)");
+        else document.body.style.removeProperty("--tw-surface");
+      }
+      if (atDoor) return "title";
       if (JD.state === STATE_RECEIPT && jdReceiptReady()) return "end";
       return "play";
     }

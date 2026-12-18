@@ -109,8 +109,8 @@
 
     // Carry the current paper or scene colour under the notch and home
     // indicator. Leave those strips outside the work's input space.
-    function syncSurface(doc) {
-        const surface = [doc.body, doc.documentElement].filter(Boolean)
+    function syncSurface(doc, backdrop) {
+        const surface = backdrop || [doc.body, doc.documentElement].filter(Boolean)
             .map(el => getComputedStyle(el).backgroundColor)
             .find(color => color !== 'rgba(0, 0, 0, 0)');
         layer.style.setProperty('--tw-surface', surface || '#080a0d');
@@ -122,9 +122,13 @@
         try {
             const a = v.adapter;
             const state = a.state();
-            if (state !== v.surfaceState) {
+            // A city change may repaint the sky without changing the game
+            // state. Read the work's inline paint without a layout flush.
+            const backdrop = v.doc.body?.style.getPropertyValue('--tw-surface');
+            if (state !== v.surfaceState || backdrop !== v.backdrop) {
                 v.surfaceState = state;
-                syncSurface(v.doc);
+                v.backdrop = backdrop;
+                syncSurface(v.doc, backdrop);
             }
             const paused = state === 'pause' && !!a.resume;
             pause.hidden = v.show || !a.pause || !a.canPause();

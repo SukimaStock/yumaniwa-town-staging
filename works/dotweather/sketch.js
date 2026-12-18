@@ -131,7 +131,8 @@
   // Only the background continues through the margins.
   function drawMargins(ui) {
     const v = SSE.viewport;
-    if (v.offsetX < 0.01 && v.offsetY < 0.01) return;
+    const embedded = !!window.townWindowAdapter;
+    if (!embedded && v.offsetX < 0.01 && v.offsetY < 0.01) return;
     const duo = ui.viewMode === "duo" && ui.cities.length > 1 && !ui.menuOpen && !ui.preview && ui.duo;
     const views = [ui];
     if (ui.preview) {
@@ -145,42 +146,61 @@
       views.push(other);
     }
     const tr = ui.getTransitionView();
+    const edges = [];
     withCanvasContext(ctx => {
       ctx.imageSmoothingEnabled = false;
       views.forEach((view, i) => {
         const transition = ui.preview ? null : i ? { ...tr, oldSky: duo.oldRight } : tr;
         const city = view.getDisplayCity();
+        const ground = SSE.theme.color(ui.world.getStyle(city).cityNear);
+        const base = "rgb(" + [ground.r, ground.g, ground.b].join(",") + ")";
+        const sky = "rgb(" + ui.world.getSkyColorAt(city, transition, v.logicalHeight - 8).join(",") + ")";
+        if (embedded) {
+          // The notch and home indicator are outside the canvas. Continue
+          // the current city's sky and ground there, including in DUO.
+          const horizon = "rgb(" + ui.world.getSkyColorAt(city, transition, 96).join(",") + ")";
+          const paint = `linear-gradient(${sky} 6%, ${horizon} 81%, ${base} 90%)`;
+          edges.push(duo ? paint + (i ? " right" : " left") + " / 50% 100% no-repeat" : paint);
+        }
         if (v.offsetY > 0.01) {
           const x = i * WIDTH / views.length;
           const width = WIDTH / views.length;
-          const ground = SSE.theme.color(ui.world.getStyle(city).cityNear);
-          ctx.fillStyle = "rgb(" + [ground.r, ground.g, ground.b].join(",") + ")";
+          ctx.fillStyle = base;
           ctx.fillRect(x, 0, width, v.offsetY + 1);
           if (duo && duo.width === v.logicalWidth / 2 && duo.key) {
             if (!i) ctx.drawImage(duo.sky, 360 - duo.width, v.logicalHeight - 1, v.logicalWidth, 1,
               0, HEIGHT - v.offsetY - 1, WIDTH, v.offsetY + 1);
           } else {
-            const sky = ui.world.getSkyColorAt(city, transition, v.logicalHeight - 8);
-            ctx.fillStyle = "rgb(" + sky.join(",") + ")";
+            ctx.fillStyle = sky;
             ctx.fillRect(x, HEIGHT - v.offsetY - 1, width, v.offsetY + 1);
           }
-        } else {
+        } else if (v.offsetX > 0.01) {
           const source = duo ? duo.worlds[i] : ui.preview?.world || ui.world;
           const tile = scenery(i, view, city, source, {
             transition, lowPower: ui.lowPower, forecast: !duo && !ui.preview && ui.viewMode !== "ambient"
           });
           const width = tile.width * v.scale;
           for (let x = 0; x < v.offsetX; x += width) {
-            if (!i) ctx.drawImage(tile, v.offsetX - x - width, 0, width, tile.height * v.scale);
-            if (!duo || i) ctx.drawImage(tile, WIDTH - v.offsetX + x, 0, width, tile.height * v.scale);
+            // Overlap underneath the clipped centre by one CSS pixel so
+            // fractional viewport offsets never expose the dark clear colour.
+            if (!i) ctx.drawImage(tile, v.offsetX - x - width, 0, width + 1, HEIGHT);
+            if (!duo || i) ctx.drawImage(tile, WIDTH - v.offsetX + x - 1, 0, width + 1, HEIGHT);
           }
         }
       });
       if (ui.menuOpen && !ui.preview) {
+        edges.unshift("linear-gradient(rgba(5,11,28,.69),rgba(5,11,28,.69))");
         ctx.fillStyle = "rgba(5,11,28,0.69)";
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
       }
     });
+    if (embedded) {
+      const paint = edges.join(",");
+      if (ui.marginPaint !== paint) {
+        document.body.style.setProperty("--tw-surface", paint);
+        ui.marginPaint = paint;
+      }
+    }
   }
 
   const weatherScene = {
