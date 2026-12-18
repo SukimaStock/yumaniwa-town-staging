@@ -23,20 +23,32 @@
     box-shadow:inset 0 0 0 1px #37261b,inset 0 0 0 2px #eed4a4;
     transition:opacity .2s;opacity:0;
 }
-#work-player[data-window]:not([data-yunowa=direct]):is(.tw-preview,.tw-visible) #work-player-content::after {
+#work-player[data-window]:not([data-yunowa]):is(.tw-preview,.tw-visible) #work-player-content::after {
     opacity:1;
 }
-/* Direct arrivals use the same opening as the town. The one-pixel line
-   is inside the iframe bounds, away from the notch and home indicator. */
-body #work-player[data-yunowa=direct].visible {animation:none}
-#tw-imprint, #tw-line {
+/* Only the moving fold carries ink. The street and sign never take a
+   pointer from the work, even on its first usable frame. */
+body #work-player[data-yunowa].visible {animation:none}
+#work-player[data-yunowa] #work-player-frame {transition:none}
+#tw-imprint, #tw-line, #tw-street-base {
     position:absolute; pointer-events:none; inset:0; width:100%; height:100%;
 }
 #town-loading-layer.failed #tw-imprint {display:none}
-#tw-line {
-    inset:var(--tw-top) auto auto var(--tw-left);
-    width:var(--tw-w); height:var(--tw-h); image-rendering:pixelated;
+#tw-street-base[hidden] {display:none}
+#tw-street-base {
+    overflow:hidden;
+    background:radial-gradient(circle at 50% 38%,var(--town-page-bg-a) 0%,var(--town-page-bg-b) 55%,var(--town-page-bg-c) 100%);
 }
+#tw-street-base > div {position:absolute;overflow:hidden}
+#tw-street {
+    position:absolute;display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+}
+#tw-line {image-rendering:pixelated}
+.tw-entering #tw-pause,.tw-peeling :is(#tw-pause,#tw-rest){visibility:hidden}
+#work-player.tw-hand #town-window #tw-close {display:none}
+#work-player[data-yunowa].tw-leaving #town-window {opacity:1;transition:none}
+#work-player[data-yunowa].tw-leaving #town-window :not(#tw-line){visibility:hidden}
+#work-player[data-yunowa].tw-peeling #work-player-content {background:var(--tw-surface,#080a0d)}
 /* A direct link keeps its first still until the work is ready. The live
    status remains readable. On failure the still is removed, revealing the card. */
 #tw-imprint + #work-player-loading .work-player-loading-card {opacity:0}

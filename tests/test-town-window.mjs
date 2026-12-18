@@ -146,22 +146,28 @@ try {
         await page.touchscreen.tap(12,420);
         assert(await page.locator('#work-player.tw-visible:not(.tw-leaving)').count());
         await page.waitForTimeout(360);
-        assert.deepEqual(await frame.boundingBox(),before);
+        // The paper slides at full size. Ignoring the second tap must not
+        // freeze the sheet halfway through its original movement.
+        const lifted=await frame.boundingBox();
+        assert.deepEqual({...lifted,y:before.y},before);
+        assert(lifted.y>before.height*.45 && lifted.y<before.height*.55,id+' '+lifted.y);
         assert.equal(await page.locator('#tw-close').innerText(),'町へ戻る');
         await singleRim();
         assert.equal(await page.locator('#tw-close').evaluate(e=>e.offsetWidth),108);
         assert(await page.evaluate(async()=> (await document.fonts.load('16px TownMisaki','町へ戻る')).length>0));
-        for (const x of [12,382]){
-            await page.touchscreen.tap(195,420);
+        for (const [x,paperX] of [[12,195],[382,345]]){
+            await page.touchscreen.tap(paperX,690);
             await page.locator('#tw-close').waitFor({state:'hidden'});
             await page.touchscreen.tap(x,420);
             await page.locator('#tw-close').waitFor();
         }
-        await page.touchscreen.tap(195,420);
+        await page.touchscreen.tap(45,690);
         await page.locator('#tw-close').waitFor({state:'hidden'});
         const duration=await page.evaluate(()=>window.openDuration);
         console.log(id,Math.round(duration),'ms');
         assert(duration>=900 && duration<1500,id+' '+duration);
+        await page.locator('.tw-peeling').waitFor({state:'detached'});
+        assert.deepEqual(await frame.boundingBox(),before);
         await frame.evaluate(el=>el.contentWindow.focus());
         await page.locator('#tw-menu').focus(); await page.keyboard.press('Enter');
         await page.waitForFunction(()=>document.activeElement?.id==='tw-close');
@@ -217,7 +223,7 @@ try {
     await page.waitForFunction(()=>townClock.frame!==null &&
         document.getElementById('artwork').contentWindow.showingDistrict(currentScene));
     assert.deepEqual(await townView(),view);
-    await page.touchscreen.tap(195,420);
+    await page.touchscreen.tap(195,690);
     await page.waitForFunction(()=>townClock.frame===null);
     assert.deepEqual(await townView(),view);
     await menu();
@@ -297,6 +303,9 @@ try {
     for(const y of [56,88,115,142])await pull('touchMove',y);
     await pull('touchEnd');
     assert(await page.locator('#tw-close').isHidden());
+    await page.locator('#work-player.tw-peeling').waitFor();
+    await page.touchscreen.tap(195,600);
+    await page.locator('.tw-peeling').waitFor({state:'detached'});
     await menu();
     await pull('touchStart',21);
     await pull('touchMove',145);

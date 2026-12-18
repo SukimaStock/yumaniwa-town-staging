@@ -238,6 +238,9 @@ async function checkNoTapThrough(page) {
         if(mode==='cached') {
             // Binding a late adapter must not replace the shell, resize the
             // work, dismiss an open sign, or restart the intro.
+            // Let the user-initiated corner settle before checking that
+            // installing the adapter neither restarts nor shifts the paper.
+            await page.waitForTimeout(440);
             const before=await page.locator('#work-player-frame').boundingBox();
             await page.evaluate(()=>{
                 document.getElementById('work-player-frame').contentWindow.townWindowAdapter={state:()=> 'play'};

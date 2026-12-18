@@ -9,12 +9,16 @@ try {
     const page = await browser.newPage({viewport:{width:390,height:844}, hasTouch:true,
         isMobile:true, locale:'ja-JP', reducedMotion:'no-preference'});
     await page.context().route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
-    const errors = [];
+    const errors = [], stationRequests = [];
     page.on('pageerror', e => errors.push(e.message));
+    page.on('request', req => {
+        if (req.url().includes('/assets/yunowa-08-')) stationRequests.push(req.url());
+    });
     page.setDefaultTimeout(12000);
     const visit = path => page.goto(new URL(path,base).href, {waitUntil:'domcontentloaded'});
     const preview = page.locator('#work-player[data-window="oden"].tw-preview');
     const line = page.locator('#tw-line');
+    const content = page.locator('#work-player-content');
     const closed = () => page.waitForFunction(() => !window.isWorkPlayerOpen);
     const imprintVisible = () => {
         const mark = document.getElementById('tw-imprint');
@@ -35,11 +39,9 @@ try {
         assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaOpeningSeen')), false);
     }
     async function checkReturn(label, width) {
-        const direct = await page.locator('#work-player').getAttribute('data-yunowa') === 'direct';
         await page.touchscreen.tap(195,4);
         const button = page.locator('#work-player.tw-visible #tw-close');
         await button.waitFor();
-        assert.equal(await line.isVisible(), direct);
         assert.equal(await page.evaluate(imprintVisible), false);
         assert.deepEqual(await button.evaluate(el => {
             const seal = getComputedStyle(el,'::before');
@@ -50,23 +52,66 @@ try {
         await closed();
     }
 
-    // The preview timer still belongs to the work. The 1px rim has its
-    // own lifetime, is visible on all four sides and never takes focus.
-    async function checkLine(rgb) {
-        // Sample colour and geometry in a single frame, before withdrawal.
+    // A vertical slice crosses two moving paper edges, not a frame around
+    // the viewport. Sample both in one paint, while the iframe is full size.
+    const day = [175,59,36], night = [255,223,173];
+    async function checkFold(id,rgb) {
         const result = await page.waitForFunction(rgb => {
             const el = document.getElementById('tw-line');
             if (el.hidden) return false;
             const g = el.getContext('2d'), w = el.width, h = el.height;
-            if (!g.getImageData(195,5,1,1).data.slice(0,3).every((c,i) => c===rgb[i])) return false;
-            const ink = g.getImageData(0,0,w,h).data;
-            let pixels = 0;
-            for (let i=3; i<ink.length; i+=4) if (ink[i]) pixels++;
-            return [w,h,pixels,getComputedStyle(el).pointerEvents];
+            if (!w || !h) return false;
+            const ink = g.getImageData(w>>1,0,1,h).data, hits = [];
+            for (let i=0; i<ink.length; i+=4) {
+                if (ink[i+3]===255 && rgb.every((c,k)=>c===ink[i+k])) hits.push(i/4);
+            }
+            if (hits.length!==2 || hits[0]<10 || hits[1]>h-10 || hits[1]-hits[0]<30) return false;
+            const frame = document.getElementById('work-player-frame').getBoundingClientRect();
+            const street = document.getElementById('tw-street');
+            // The input canvas is transparent. Require the actual pixel district,
+            // opaque art and the exact projected rectangle behind the door.
+            const map = document.querySelector('#outskirts:not([hidden]) canvas');
+            const cover = document.getElementById('tw-street-base');
+            const sameTown = !!map && !cover.hidden && street.width===map.width && street.height===map.height &&
+                getComputedStyle(cover).clipPath!=='none' &&
+                ['x','y','width','height'].every(k=>Math.abs(street.getBoundingClientRect()[k]-map.getBoundingClientRect()[k])<1) &&
+                street.getContext('2d').getImageData(street.width>>1,street.height>>1,1,1).data[3]===255;
+            return [w,h,getComputedStyle(el).pointerEvents,sameTown,
+                frame.x,frame.y,frame.width,frame.height,getNearbyTrigger()?.workId];
         },rgb);
-        assert.deepEqual(await result.jsonValue(),[390,844,2*(380+834)-4,'none']);
+        assert.deepEqual(await result.jsonValue(),[390,844,'none',true,0,0,390,844,id]);
         await line.waitFor({state:'hidden'});
+        assert.equal(await page.locator('#tw-street').isVisible(),false);
+        assert.equal(await content.evaluate(el=>getComputedStyle(el).clipPath),'none');
         assert.equal(await page.evaluate(imprintVisible), false);
+        // The old perimeter sweep would still be drawing over the title.
+        await page.waitForTimeout(220);
+        assert.equal(await line.isVisible(),false);
+    }
+    const touch = await page.context().newCDPSession(page);
+    async function drag(from,to) {
+        const send = (type,x) => touch.send('Input.dispatchTouchEvent',{
+            type,touchPoints:x===undefined?[]:[{x,y:422}]
+        });
+        await send('touchStart',from);
+        await send('touchMove',Math.round((from+to)/2));
+        await send('touchMove',to);
+        await send('touchEnd');
+    }
+    async function holdCorner(rgb) {
+        await drag(4,125);
+        await page.locator('#work-player.tw-peeling').waitFor();
+        await page.waitForTimeout(450);
+        assert.equal(await page.evaluate(()=>isWorkPlayerOpen),true);
+        assert.notEqual(await content.evaluate(el=>getComputedStyle(el).clipPath),'none');
+        const lip = await line.evaluate((el,rgb)=>{
+            const data = el.getContext('2d').getImageData(0,422,el.width,1).data;
+            for(let i=0;i<data.length;i+=4){
+                if(data[i+3]===255 && rgb.every((c,k)=>c===data[i+k]))return i/4;
+            }
+        },rgb);
+        assert(lip>60 && lip<210,'expected a partial left peel, got '+lip);
+        return lip;
     }
     // Hold a real direct load beyond the former 800ms swap. The initial
     // mark must never give way to the street or its walk-in loading card.
@@ -77,7 +122,7 @@ try {
         await route.continue();
     }, {times:1});
     const pending = page.locator('#work-player.tw-pending');
-    await visit('?work=oden&lang=ja');
+    await visit('?work=oden&lang=ja&lighting=noon');
     await pending.waitFor();
     const still = await page.locator('#tw-imprint').elementHandle();
     async function checkStill() {
@@ -102,9 +147,13 @@ try {
     } finally { release(); }
     await checkPreview('direct');
     assert.equal(await still.evaluate(el => el === document.getElementById('tw-imprint')),true);
-    await preview.waitFor({state:'detached'});
-    await checkLine([23,63,57]);
+    await checkFold('oden',day);
     assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaWorkOpeningSeen')),true);
+    const odenTitle = await page.frameLocator('#work-player-frame').locator('#titleHowTo').elementHandle();
+    await drag(await holdCorner(day),4);
+    await line.waitFor({state:'hidden'});
+    assert.equal(await content.evaluate(el=>getComputedStyle(el).clipPath),'none');
+    assert(await odenTitle.evaluate(el=>el.isConnected),'restoring paper keeps the same work document');
     await checkReturn('町へ戻る',108);
     await page.waitForFunction(() => canControlTownPlayer());
     assert.equal(await page.evaluate(() => getNearbyTrigger()?.workId), 'oden');
@@ -112,19 +161,24 @@ try {
     // Walking in writes the same URL. A replay of that history entry is still a walk-in.
     await page.evaluate(() => launchWork(getWorkById('oden')));
     await checkPreview('town');
+    await checkFold('oden',day);
     await checkReturn('町へ戻る',108);
     await page.evaluate(() => history.forward());
     await checkPreview('town');
     await page.evaluate(() => history.back());
     await closed();
 
-    // Even with a failed decorative request the work is usable and the
-    // shorter second arrival still leaves the pale line on dark paper.
-    await page.route('**/assets/yunowa-08-*.webp', r => r.abort(), {times:1});
+    // Revisit a different doorstep at night. Complete the peel from its
+    // actual resting point and verify that it returns to the same shop.
     await visit('?work=midnight-cola&lighting=night');
     await page.locator('#work-player.tw-preview').waitFor();
     assert.equal(await page.locator('#work-player-frame').getAttribute('aria-busy'), 'false');
-    await checkLine([255,247,229]);
+    await checkFold('midnight-cola',night);
+    await drag(await holdCorner(night),355);
+    await closed();
+    await page.waitForFunction(() => canControlTownPlayer());
+    assert.equal(await page.evaluate(() => getNearbyTrigger()?.workId),'midnight-cola');
+    assert.deepEqual(stationRequests,[]);
 
     // The first tap belongs to the iframe, including on a shared English link.
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -141,5 +195,5 @@ try {
     await oden.locator('#closeHelp').tap();
     await checkReturn('Back to town',144);
     assert.deepEqual(errors, []);
-    console.log('PASS direct sign and 1px rim, fallback, walk-in, history, return button, reduced motion and first tap');
+    console.log('PASS direct sign, fold and 1px seams, live peel, walk-in, history, return button, reduced motion and first tap');
 } finally { await browser.close(); }

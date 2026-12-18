@@ -32,7 +32,7 @@
 <script defer src="./work-install-meta.js?rev=auto-ed01e73f"></script>
 <link href="./style.css?rev=detail-32" rel="stylesheet"/>
 <link href="./layout-fix.css?v=mobile-viewport-20261122" rel="stylesheet"/>
-<link href="./town-window.css?rev=yunowa-08b" rel="stylesheet"/>
+<link href="./town-window.css?rev=yunowa-11" rel="stylesheet"/>
 <link href="./work-guide-terminal.css?rev=auto-08c04db4" rel="stylesheet"/>
 <style>
 .work-search-links { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -332,14 +332,11 @@
         if (veil.width !== w) veil.width = w;
         if (veil.height !== h) veil.height = h;
 
-        // Deep links already own a doorstep camera. Project the lab's station
-        // independently, at its native 384-dot scale, without moving the player.
+        // The direct sign is visible before the map has finished loading.
+        // Keep that first impression fixed until the paper begins to part.
         if (target) {
-            const d = Math.max(Math.ceil(h / 384), Math.ceil(w / 384),
-                Math.round(Math.min(2.25 * w / 390, h / 346)));
-            const left = Math.max(0, Math.min(384 * d - w, Math.round(200 * d - w / 2)));
-            const top = Math.max(0, Math.min(384 * d - h, Math.round(248 * d - h / 2)));
-            layout = geometry(w, h, r, 200 * d - left, 241 * d - top, d, left, top);
+            const d = Math.max(1, Math.ceil(Math.max(w / 174, h / 356)));
+            layout = geometry(w, h, r, Math.round(w / 2), Math.round(h * .55), d);
             return;
         }
 
@@ -364,12 +361,12 @@
         const d = dot * r / dpr;
         layout = geometry(w, h, r, x, y, d);
     }
-    function geometry(w, h, r, x, y, d, left, top) {
+    function geometry(w, h, r, x, y, d) {
         const z = Math.max(1, Math.round(Math.min(w / 180, 2.08 * r, h / 190)));
         const s = Math.max(1, Math.round(Math.min(z * 2.5, (y - z * 23) / 20)));
         const ty = y - Math.round(8.5 * z);
         const base = Math.min(ty - 10 * z, y - Math.round(13 * d + 5 * z));
-        return {w, h, x, d, z, s, ty, base, left, top};
+        return {w, h, r, x, d, z, s, ty, base};
     }
 
     function paint(t) {
@@ -428,36 +425,85 @@
             veil.remove();
             veil.width = veil.height = 0;
         };
-        window.YunowaWorkSign = {target, shown, measure, discard,
-            draw(t, fast, still, surface) {
+        // The cut starts in ゆ and continues between the two halves of the
+        // name. Its transparent centre reveals the live street under the paper.
+        function partSign(t, actor) {
+            const {w,h,r,z,s} = layout;
+            g.clearRect(0,0,w,h);
+            if (t >= 1) return;
+            const part = smooth(.23,.59,t), open = smooth(.66,1,t);
+            const notch = smooth(.34,.57,t);
+            // A shop near the edge of a district can have an off-centre
+            // traveller. Align the opening as it parts, without a ready-time jump.
+            const d = actor ? actor.d*r : layout.d;
+            const x = actor ? Math.round(layout.x + (actor.x*r-layout.x)*part) : layout.x;
+            const y = actor ? Math.max(11*z+20*s, Math.min(h-11*z, actor.y*r-8.5*z)) : layout.ty;
+            const ty = Math.round(layout.ty + (y-layout.ty)*part);
+            const lipTarget = Math.max(20*s, Math.min(y-10*z, y+3.5*z-13*d));
+            const lip = Math.round(layout.base + (lipTarget-layout.base)*part);
+            const dx = z*Math.round(Math.max(0,(12*d-s)/z)*part);
+            const half = Math.round(Math.round((s+dx)*notch/r)*r);
+            const drift = z*Math.round(open*(Math.max(x,w-x)+z*6)/z);
+            const fold = Math.round(5*r*Math.sin(open*Math.PI));
+            for (const side of [-1,1]) {
+                const top = x+side*drift, bottom = top+side*half;
+                const end = side < 0 ? 0 : w;
+                const path = off => {
+                    g.beginPath();
+                    g.moveTo(end,0);
+                    g.lineTo(top+off,0);
+                    g.lineTo(top+off,lip);
+                    g.lineTo(bottom+off,lip);
+                    g.lineTo(bottom+off,h);
+                    g.lineTo(end,h);
+                    g.closePath();
+                };
+                if (drift) {
+                    for (const [gap,tint] of [[7,'#120f1815'],[4,'#120f1824'],[2,'#120f1840']]) {
+                        g.fillStyle = tint;
+                        path(-side*Math.round(gap*r*(.45+open)));
+                        g.fill();
+                    }
+                }
+                g.save();
+                path(0);
+                g.clip();
+                g.fillStyle = paper;
+                g.fillRect(0,0,w,h);
+                g.fillStyle = heat;
+                stamp(seal, top-10*s, lip-20*s, s);
+                g.fillStyle = ink;
+                const gap = s+dx;
+                const left = [top-gap-39*z,top-gap-17*z,top+gap,top+gap+23*z];
+                words.forEach((glyph,i) => stamp(glyph,left[i],ty,z));
+                if (fold) {
+                    g.fillStyle = night ? '#f8c88823' : '#5f42251f';
+                    g.fillRect(top+(side<0?-fold:0),0,fold,lip);
+                    g.fillRect(bottom+(side<0?-fold:0),lip,fold,h-lip);
+                }
+                if (half) {
+                    g.fillStyle = heat;
+                    const tip = Math.round((h-lip)*smooth(.34,.63,t)/r)*r;
+                    g.fillRect(bottom+(side<0?-r:0),lip,r,tip);
+                    if (drift) {
+                        const rise = Math.round(lip*open/r)*r;
+                        g.fillRect(top+(side<0?-r:0),lip-rise,r,rise);
+                        g.fillRect(Math.min(top,bottom),lip-r,half,r);
+                    }
+                }
+                g.restore();
+            }
+        }
+        window.YunowaWorkSign = {target, shown, measure, discard, night,
+            draw(t, fast, still, actor) {
                 again = fast;
                 reduced = still;
-                const {w,h,d,left,top} = layout;
                 if (still) { paint(t); return; }
-                const cover = again ? smooth(510,667,t) : smooth(1000,1265,t);
-                const fade = again ? smooth(593,850,t) : smooth(1130,1600,t);
-                if (cover < 1) {
-                    paint(t);
-                    g.save();
-                    g.globalAlpha = 1;
-                    g.globalCompositeOperation = 'destination-over';
-                    g.imageSmoothingEnabled = false;
-                    g.drawImage(this.station, -left, -top, 384*d, 384*d);
-                    g.restore();
-                }
-                if (cover > 0) {
-                    g.globalAlpha = cover;
-                    g.fillStyle = surface;
-                    g.fillRect(0,0,w,h);
-                }
-                veil.style.opacity = String(1 - fade);
+                partSign(t/(fast ? 560 : 1040), actor);
             },
             claim(container) {
                 delete window.YunowaWorkSign;
                 container.insertBefore(veil, document.getElementById('work-player-loading'));
-                if (motion.matches) return;
-                this.station = new Image();
-                this.station.src = './assets/yunowa-08-' + (night ? 'night' : 'day') + '.webp';
             }
         };
         addEventListener('yumaniwa:arrival-ready', () => {
@@ -949,7 +995,7 @@
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
-<script src="./town-window.js?v=yunowa-08b"></script>
+<script src="./town-window.js?v=yunowa-11"></script>
 <script src="./main.js?rev=prompt-29"></script>
 <script src="./developer-access.js?rev=auto-533f2296"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
