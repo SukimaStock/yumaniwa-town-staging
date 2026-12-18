@@ -514,7 +514,9 @@
         layer.dataset.window = id;
         // A work opened on foot also has a ?work URL by now. Only the original
         // route knows whether the visitor entered directly or came from town.
-        if (window.TownRoutes?.lookup(id)) layer.dataset.yunowa = direct ? 'direct' : 'town';
+        // The tourist desk is a street door without a public work route.
+        if (id === 'yumaniwa-tourist-desk') layer.dataset.yunowa = 'town';
+        else if (window.TownRoutes?.lookup(id)) layer.dataset.yunowa = direct ? 'direct' : 'town';
         v.paper = !!layer.dataset.yunowa && !!line.getContext('2d') &&
             CSS.supports('clip-path','polygon(0 0,100% 0,0 100%)');
         v.night = nightAtDoor();

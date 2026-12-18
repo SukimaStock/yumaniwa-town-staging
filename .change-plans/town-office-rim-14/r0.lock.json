@@ -1,0 +1,111 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7830dfc631414e9451ef94a067de323ebe665468b40d3e6433e165037ea81e9c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-office-rim-14",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯窓通りの観光協会を作品共通の角折りに対応させ、読み込み中も町章付きの戻るボタンにそろえる。Staging限定。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f3fde81dd09e708649487bf5ac23fa95d998e817",
+    "canonicalSources": [
+      "index.html",
+      "town-window.css",
+      "town-window.js",
+      "main.js",
+      "town-pixel.js",
+      "work-routes.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-work-yunowa.mjs",
+      "tests/test-town-mobile-overlays.mjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "tests/test-town-window.mjs",
+      "tests/test-work-yunowa.mjs",
+      ".change-plans/town-office-rim-14/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "町から開く観光協会に既存の二つ折りと角折り、縁の操作を適用する。",
+      "読み込み中や失敗時も共通の町章を付け、戻る操作を維持する。",
+      "町のCSSとJSの参照版を更新し、観光協会と読み込み中の実ブラウザ検査を追加。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "観光協会の縁のタップ、途中めくり、戻し、退出、同じ場所からの歩行、単独版を確認。",
+      "AmberTimeなどの読み込み遅延と失敗時に印と有効なボタンが一つだけ残ることを確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が観光協会の退出にも作品と同じ方法を希望し、AmberTime読み込み中に旧表示が残る点を指摘。従来同様Staging限定。"
+    ],
+    "hqDecisions": [
+      "町の埋込ウィンドウのうち観光協会を既存の町内入場処理に明示的に含める。公開経路への登録は行わない。",
+      "共通の戻るボタンをそのまま使い、読み込み中だけ町章を消す例外を廃止する。"
+    ],
+    "alternativesRejected": [
+      "観光協会を公開作品の経路に追加",
+      "観光協会に別の常設ボタンを重ねる",
+      "読み込み中の退出手段をなくす"
+    ],
+    "boundaryCases": [
+      "町からの入場、左右と上端、途中めくり、連打、動きの軽減、日英、遅延、失敗、再入場、保存、履歴、観光協会単独版"
+    ],
+    "testPlan": [
+      "角折りの中断と再開、同じ店先への復帰、読込中の表示と中止、角折りとボタンの既存検査、13作品の経路を検査。",
+      "Scope、Risk、Impact、Trusted Static、CI、PagesとHTTP配信を照合。"
+    ],
+    "problem": "観光協会は端をめくって退出できず、作品の読み込み中は町章のない戻る表示が残る。",
+    "currentContract": "町の共通窓で公開ルートだけが角折り対象。共通ボタンは読み込み中だけ印を隠す。",
+    "whyExistingIsInsufficient": "観光協会を他の建物と同じ手触りで出られず、時間のかかる作品だけ戻る印が違う。",
+    "design": "協会内から端をめくると下の湯窓通りが現れる。途中で戻したり、めくり切って外に出られる。読み込み中の共通ボタンに16pxの町章を使う。別の説明や装飾は足さない。",
+    "migration": "共通JS・CSSの参照版を更新。作品本体、登録、保存、URLの変更なし。",
+    "compatibility": "観光協会単独版の駅前への出口、町内での復帰位置、作品の保存確認、日英、動きの軽減、入力と読み込み時の出口を維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}

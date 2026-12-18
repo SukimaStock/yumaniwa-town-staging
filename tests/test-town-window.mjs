@@ -402,6 +402,10 @@ try {
         await sign.waitFor();
         assert.match(await sign.innerText(),/観光協会\s*読み込み中/);
         await sameCenter(await hint.boundingBox());
+        const exit=page.locator('#work-player.tw-pending[data-yunowa="town"] #tw-close');
+        await exit.waitFor();
+        assert.equal(await exit.evaluate(el=>getComputedStyle(el,'::before').width),'16px');
+        await singleRim();
     } finally { releaseOffice(); }
     await sign.waitFor({state:'hidden'});
     await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].visible').waitFor();
@@ -413,20 +417,36 @@ try {
     assert.equal(await page.locator('#work-player[data-mobile-frame]').count(),0);
     await singleRim();
     const room=await frame.boundingBox();
+    // A short drag can stay open, then return to the same desk.
+    await pull('touchStart',4);
+    for(const y of [65,126,212])await pull('touchMove',y);
+    await pull('touchEnd');
+    await page.locator('#work-player.tw-hand.tw-peeling').waitFor();
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator('#tw-close').isVisible(),false);
+    assert(await page.locator('#tw-line').isVisible());
+    assert.deepEqual(await position(),origin);
+    await page.touchscreen.tap(195,690);
+    await page.locator('.tw-peeling').waitFor({state:'detached'});
+    assert.deepEqual(await frame.boundingBox(),room);
     await page.touchscreen.tap(12,420);
     await page.locator('#tw-close').waitFor();
     await singleRim();
-    assert.deepEqual(await frame.boundingBox(),room);
+    await page.waitForFunction(()=>document.getElementById('work-player-frame').getBoundingClientRect().x>150);
+    const turned=await frame.boundingBox();
+    assert.deepEqual({...turned,x:room.x},room);
     await page.waitForTimeout(4100);
     assert(await page.locator('#tw-close').isVisible());
     await page.locator('#town-window.tw-fading').waitFor({state:'attached',timeout:2000});
     assert.equal(await page.evaluate(()=>document.elementFromPoint(195,798).id),'town-window');
     await page.locator('#town-window.tw-fading').waitFor({state:'detached'});
+    await page.locator('.tw-peeling').waitFor({state:'detached'});
     assert(await page.evaluate(()=>isWorkPlayerOpen));
     assert.deepEqual(await frame.boundingBox(),room);
     await menu();
-    await page.touchscreen.tap(195,470);
+    await page.touchscreen.tap(195,690);
     await page.locator('#tw-close').waitFor({state:'hidden'});
+    await page.locator('.tw-peeling').waitFor({state:'detached'});
     await menu();
     // The first gap is too short. A burst lasting over 500 ms must
     // still not exit until there is a quiet interval between taps.
@@ -442,6 +462,15 @@ try {
     assert.deepEqual(await position(),origin);
     assert.equal(await page.locator('#interaction-hint.peek').count(),0);
     assert.equal(await page.locator('#work-player[data-window]').count(),0);
+    // Re-enter through the same street door and peel all the way out.
+    await page.locator('#game-canvas').tap({position:door});
+    await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].tw-preview').waitFor();
+    await pull('touchStart',4);
+    for(const y of [96,305,535,738])await pull('touchMove',y);
+    await pull('touchEnd');
+    await closed();
+    await page.waitForFunction(()=>canControlTownPlayer());
+    assert.deepEqual(await position(),origin);
     await page.goto(new URL('works/yumaniwa-tourist-desk/index.html',base).href,{waitUntil:'domcontentloaded'});
     await page.locator('#visitor-exit:visible').waitFor();
     console.log('PASS tourist office street visit, return and standalone exit');
