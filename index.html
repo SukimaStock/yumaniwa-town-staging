@@ -38,6 +38,20 @@
 .work-search-links { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .work-search-links:focus-within { position: fixed; top: 8px; left: 8px; right: 8px; width: auto; height: auto; max-height: 40vh; padding: 12px; overflow: auto; clip-path: none; white-space: normal; z-index: 100000; background: #0a0a0a; color: #f4efe5; }
 .work-search-links a { color: inherit; margin-right: 1em; }
+/* Only the town entrance paints its own dissolve. Keep the translated live status. */
+#town-loading-layer.top-arrival { transition:none }
+#town-loading-layer.yunowa:not(.failed) {
+    visibility:visible; opacity:1; background:transparent;
+}
+#town-loading-layer.yunowa:not(.failed) .town-loading-card {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+#town-loading-layer.yunowa #town-loading-label::after { content:none; animation:none }
+#town-opening { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#town-loading-layer.failed #town-opening { display:none }
+#outskirts:not([hidden]) ~ #town-loading-layer.yunowa ~ :is(#town-screen,#btn-debug-toggle) {
+    opacity:var(--arrival-controls,0);
+}
 </style>
 </head>
 <body data-mode="C">
@@ -157,6 +171,290 @@
 <button id="btn-copy-export" type="button">コピーする</button>
 </div>
 </div>
+<script>
+/* ひとりぶんのすきま — keep the first frame inline, ahead of the map requests.
+   Capture the entrance once, before a direct URL can be normalized. */
+(() => {
+    'use strict';
+    const query = new URLSearchParams(location.search);
+    if (['work','spot','place','dest','destination'].some(key => query.get(key)?.trim())) return;
+
+    const layer = document.getElementById('town-loading-layer');
+    const host = layer.parentElement;
+    layer.querySelector('.town-loading-card').hidden = false;
+    const veil = document.createElement('canvas');
+    const g = veil.getContext('2d');
+    if (!g) return;
+    veil.id = 'town-opening';
+    veil.setAttribute('aria-hidden', 'true');
+
+    // Original masks from the approved opening. Every square sits on the physical grid.
+    const seal = [
+        '....############....',
+        '..################..',
+        '.##########..######.',
+        '###########..#######',
+        '##..#####......#####',
+        '##..####........####',
+        '##..###..##..##..###',
+        '##..##..###..###..##',
+        '##.....####..###..##',
+        '##....#####..###..##',
+        '##...######..###..##',
+        '##..###..##..##..###',
+        '##..####........####',
+        '##..#####......#####',
+        '##########..########',
+        '##########..########',
+        '#########..#########',
+        '.########..########.',
+        '..#######..#######..',
+        '....#####..#####....'
+    ];
+    const words = [
+        [
+            '.......########....',
+            '.##...##......##...',
+            '.###..##......##...',
+            '..##..##########...',
+            '......##......##...',
+            '......##......##...',
+            '##....##########...',
+            '###...##########...',
+            '.##................',
+            '....##############.',
+            '.......##..........',
+            '......###########..',
+            '..##.##..##..#.##..',
+            '.#####..###.#.###..',
+            '.##....###.###.##..',
+            '###...###.###.###..',
+            '##...###.###.###...',
+            '...................',
+            '...................'
+        ],
+        [
+            '.######...######...',
+            '##...##...##...##..',
+            '##...##...##...##..',
+            '#######...#######..',
+            '##...##...##...##..',
+            '#######...#######..',
+            '##.............##..',
+            '##...#######...##..',
+            '##..##.....##..##..',
+            '##..##.....##..##..',
+            '##..#########..##..',
+            '##..##.....##..##..',
+            '##..##.....##..##..',
+            '##..#########..##..',
+            '##...#######...##..',
+            '##.............##..',
+            '##...........###...',
+            '...................',
+            '...................'
+        ],
+        [
+            '........##.........',
+            '........##.........',
+            '...###############.',
+            '..################.',
+            '..##...............',
+            '..##.###.....####..',
+            '..##..##..#####....',
+            '..##.##.....##.....',
+            '..##.####...##.....',
+            '..##...##.#######..',
+            '..##...##...##.....',
+            '.####.##....##.....',
+            '.##..###..#######..',
+            '.##..###...........',
+            '###..#####.........',
+            '##..##..##########.',
+            '##.##....#########.',
+            '...................',
+            '...................'
+        ],
+        [
+            '...................',
+            '.########..#######.',
+            '##########.#######.',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##########...##....',
+            '##########...##....',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##..##..##...##....',
+            '##########...##....',
+            '.########....##....',
+            '...........####....',
+            '...........###.....',
+            '...................',
+            '...................'
+        ]
+    ];
+    const hour = new Date().getHours();
+    const light = query.get('lighting');
+    const night = !light || light === 'auto' ? hour >= 20 || hour < 5 : light === 'night';
+    const paper = night ? '#102d33' : '#fff6e5';
+    const heat = night ? '#ffad6d' : '#b24029';
+    const ink = night ? '#fff1ce' : '#173f39';
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const smooth = (start, end, t) => {
+        const a = Math.max(0, Math.min(1, (t - start) / (end - start)));
+        return a * a * (3 - 2 * a);
+    };
+
+    function stamp(rows, x, y, size) {
+        rows.forEach((row, j) => {
+            for (const run of row.matchAll(/#+/g)) {
+                g.fillRect(x + run.index * size, y + j * size, run[0].length * size, size);
+            }
+        });
+    }
+
+    let frame, cutoff, layout, start, reduced, again, duration, controls;
+    const shown = performance.now();
+    function measure() {
+        const box = layer.getBoundingClientRect();
+        const screen = document.getElementById('game-canvas').getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const r = Math.min(dpr, 4096 / Math.max(box.width, box.height),
+            Math.sqrt(5000000 / (box.width * box.height)));
+        const w = Math.max(1, Math.round(box.width * r));
+        const h = Math.max(1, Math.round(box.height * r));
+        if (veil.width !== w) veil.width = w;
+        if (veil.height !== h) veil.height = h;
+
+        // Before the scene exists, project the station spawn (12,15) on the 24-tile map.
+        // On arrival use the actual camera, including its southern clamp and phone margins.
+        const phone = matchMedia('(max-width:768px) and (pointer:coarse)').matches;
+        const full = phone && box.width / box.height >= 9/16 && box.width / box.height <= 2/3;
+        const width = full ? box.width : screen.width;
+        const height = full ? box.height : screen.height;
+        let dot = Math.max(1, Math.round(width * dpr * (phone ? 2.25 : 2.5) / 390),
+            Math.ceil(height * dpr / 384));
+        const cameraTop = Math.round(Math.min(248 * dot - height * dpr / 2, 384 * dot - height * dpr));
+        let cx = (box.width - width) / 2 + Math.floor(width * dpr / 2) / dpr;
+        let cy = (box.height - height) / 2 + (241 * dot - cameraTop) / dpr;
+        if (start !== undefined) {
+            const cam = window.getCamera();
+            dot = cam.pixelSnap.frame ? cam.pixelSnap.physicalPixelsPerWorld : screen.width * dpr / cam.viewW;
+            cx = screen.left - box.left + ((player.x + 8) * dot - Math.round(cam.cameraX * dot)) / dpr;
+            cy = screen.top - box.top + ((player.y + 1) * dot - Math.round(cam.cameraY * dot)) / dpr;
+        }
+        const x = Math.round(cx * r), y = Math.round(cy * r);
+        const d = dot * r / dpr;
+        const z = Math.max(1, Math.round(Math.min(w / 180, 2.08 * r, h / 190)));
+        const s = Math.max(1, Math.round(Math.min(z * 2.5, (y - z * 23) / 20)));
+        const ty = y - Math.round(8.5 * z);
+        const base = Math.min(ty - 10 * z, y - Math.round(13 * d + 5 * z));
+        layout = {w, h, x, d, z, s, ty, base};
+    }
+
+    function paint(t) {
+        const {w, h, x, d, z, s, ty, base} = layout;
+        const alpha = reduced ? 1 - smooth(100, 360, t)
+            : again ? 1 - .26 * smooth(75, 410, t) - .74 * smooth(372, 850, t)
+            : 1 - .26 * smooth(200, 905, t) - .74 * smooth(807, 1600, t);
+        const letters = reduced ? alpha : 1 - (again ? smooth(540, 795, t) : smooth(1080, 1520, t));
+        const gap = reduced ? 0 : again ? smooth(72, 297, t) : smooth(280, 630, t);
+        const reveal = reduced ? 0 : again ? smooth(188, 340, t) : smooth(458, 680, t);
+        controls = reduced ? 1 : again ? smooth(586, 832, t) : smooth(1160, 1560, t);
+        const pass = s + Math.round(Math.max(0, Math.round((12.5 * d - s) / z)) * gap) * z;
+        const road = Math.min(pass, Math.round(10 * d));
+        const inside = alpha * (1 - reveal);
+        host.style.setProperty('--arrival-controls', String(controls));
+
+        // The open stroke of ゆ, the space in the name and the real street share one axis.
+        // The town already contains the traveller. Only remove paper to reveal them.
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = paper;
+        g.globalAlpha = Math.max(0, alpha);
+        g.fillRect(0, 0, w, h);
+        g.clearRect(x - road, base, 2 * road, h - base);
+        g.globalAlpha = Math.max(0, inside);
+        g.fillRect(x - road, base, 2 * road, h - base);
+        const top = base - 20 * s;
+        seal.forEach((row, j) => {
+            g.globalAlpha = j < 15 || reduced ? letters : inside + (letters - inside) * (19 - j) / 4;
+            for (let i = row.indexOf('#'); i <= row.lastIndexOf('#'); i++) {
+                if (row[i] !== '.') continue;
+                g.clearRect(x + (i - 10) * s, top + j * s, s, s);
+                g.fillRect(x + (i - 10) * s, top + j * s, s, s);
+            }
+        });
+        g.globalAlpha = letters;
+        g.fillStyle = heat;
+        stamp(seal, x - 10 * s, top, s);
+        g.fillStyle = ink;
+        const left = [x - pass - 39 * z, x - pass - 17 * z, x + pass, x + pass + 23 * z];
+        words.forEach((glyph, i) => stamp(glyph, left[i], ty, z));
+    }
+
+    const events = new AbortController();
+    const watch = new MutationObserver(() => {
+        if (layer.classList.contains('failed')) finish();
+    });
+    function finish() {
+        cancelAnimationFrame(frame);
+        clearTimeout(cutoff);
+        events.abort();
+        watch.disconnect();
+        veil.remove();
+        veil.width = veil.height = 0;
+        host.style.removeProperty('--arrival-controls');
+        layer.classList.remove('yunowa');
+    }
+    function tick() {
+        const t = performance.now() - start;
+        if (t >= duration || document.hidden || (!reduced && motion.matches)) return finish();
+        if (!layout) measure();
+        paint(t);
+        frame = requestAnimationFrame(tick);
+    }
+
+    measure();
+    paint(0);
+    layer.append(veil);
+    layer.classList.add('top-arrival', 'yunowa');
+    watch.observe(layer, {attributes:true, attributeFilter:['class']});
+    const options = {signal:events.signal};
+    addEventListener('resize', () => {
+        if (start === undefined) { measure(); paint(0); }
+        else layout = null;
+    }, options);
+    addEventListener('pagehide', finish, options);
+    addEventListener('yumaniwa:arrival-ready', () => {
+        if (window.currentScene !== 'station_plaza' || !window.getCamera || !window.player) return finish();
+        const memory = window.YumaniwaMemory;
+        again = memory?.hasFlag('yunowaOpeningSeen');
+        if (!again) memory?.recordFlag('yunowaOpeningSeen');
+        reduced = motion.matches;
+        duration = reduced ? 360 : again ? 850 : 1600;
+        // Count the still frame during loading, never hold back the first usable input.
+        const now = performance.now();
+        start = now - Math.min(now - shown, reduced ? 100 : again ? 72 : 200);
+        // A tap on the logo should reveal the first station guide, not dismiss it unseen.
+        // All movement and button gestures pass straight through to their usual targets.
+        addEventListener('pointerdown', event => {
+            if (!controls && event.target.id === 'message-backdrop') event.stopPropagation();
+            finish();
+        }, {...options, capture:true, passive:true});
+        for (const type of ['keydown', 'popstate', 'visibilitychange']) {
+            addEventListener(type, finish, {...options, capture:true, passive:true});
+        }
+        measure();
+        // A backgrounded tab or a skipped frame must never leave a stale veil.
+        cutoff = setTimeout(finish, duration - (now - start));
+        tick();
+    }, {...options, once:true});
+})();
+</script>
 <script>
 (function () {
     'use strict';
@@ -565,15 +863,6 @@
 </script>
 <script src="./town-english.js?rev=map-sign-24"></script>
 <script src="./town-language.js?rev=detail-32"></script>
-<script>
-/* Decide once, before loading the maps and before route normalization. */
-(() => {
-    const query = new URLSearchParams(location.search);
-    if (!['work','spot','place','dest','destination'].some(key => query.get(key)?.trim())) {
-        document.querySelector('#town-loading-layer .town-loading-card').hidden = false;
-    }
-})();
-</script>
 <script src="./data/world-objects.js?rev=auto-b7f5a72d"></script>
 <script src="./data/station-plaza.js?rev=auto-d5fae1b0"></script>
 <script>document.write('<script src="./data/notes.js?rev=' + Date.now() + '"><\/script>');</script>
