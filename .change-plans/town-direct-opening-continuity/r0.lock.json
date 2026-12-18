@@ -1,0 +1,112 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "97d95b414ac15cb28ca410506e7b406e40e8a7732a3da3499e8196e45cb80ee7",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-direct-opening-continuity",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "作品直リンクの読み込み中にロゴから店先と読込カードに切り替わり、ロゴに戻る不具合を直す。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "0230cbf09919296917398e0f3cc101dd32ee4f91",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "work-routes.js",
+      "main.js",
+      "data/works.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-town-window.mjs",
+      "town-memory.js",
+      "data/station-plaza.js",
+      "tests/test-work-routes.mjs",
+      "tests/test-work-yunowa.mjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.css",
+      "town-window.js",
+      "tests/test-work-yunowa.mjs",
+      "tests/test-work-routes.mjs",
+      ".change-plans/town-direct-opening-continuity/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "初回表示したロゴが準備中も途切れず、準備完了後に一度だけ開く。",
+      "通常の待機中のタップ等で裏の町が露出しない。読み上げ、キャンセルと読込エラーは維持する。",
+      "08の開き方、旅人、1pxの縁、直リンクの戻り先、町内入場、町トップと作品本体は維持する。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホ幅で作品の要求を保留し、800msの前後、入力と画面回転、準備完了と復帰を観察。",
+      "高速読込、再訪、日英、静止版、失敗時の案内と戻る操作を確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "採用された08のStaging反映後に、作者が町の読み込み画面とロゴの再表示を報告。採用済みの一続きの動きに直す。"
+    ],
+    "hqDecisions": [
+      "既存の直リンク用の静止画を維持し、800msでロゴを隠す処理を廃止。作品の準備完了条件や読込失敗の案内、端末上の保存、町内からの入場を変更しない。"
+    ],
+    "alternativesRejected": [
+      "表示を切り替える時刻を先延ばしする",
+      "作品の起動に最短待機時間を足す",
+      "町内の読み込み表示まで廃止する"
+    ],
+    "boundaryCases": [
+      "町内からの入場、履歴、日英、即時入力、遅延、エラー、回転、画面下部の操作、視差効果を減らす設定、観光協会や記事"
+    ],
+    "testPlan": [
+      "遅延を入れた実際の直リンクでロゴの連続性と一回の再生、操作と復帰を検査。既存の404テストは変更前にも読み込み枠の非表示を待ち続けるため、エラー表示と操作可能な復帰を検証する。",
+      "町トップ、13作品の直リンク、入退場と履歴、Lifecycle、Scope、Risk、Impact、Trusted Static、CIとPages配信を照合。"
+    ],
+    "problem": "直リンクの初回表示でロゴが途切れ、作品に入る前に町へ入ってからロゴが再登場する。",
+    "currentContract": "町と作品を並行して準備し、作品が利用可能になったら08の入口が動く。待機中はキャンセル可能で、エラーはステータス枠に示す。",
+    "whyExistingIsInsufficient": "800msで同じキャンバスを一時的に隠し、透明な背景から移動済みの店先を見せていた。準備中の入力でもロゴを外していた。",
+    "design": "準備中の直リンクで同じロゴを保持する。読込状況は既存の読み上げに残し、準備が整ったらロゴと同じ画面から開く。エラー時は既存の表示と復帰手段を有効にする。新規の文言や装飾は足さない。",
+    "migration": "既存のCSSとJSの参照版だけ更新。保存、URL、作品台帳、画像は維持する。",
+    "compatibility": "単体、作品紹介、新報、観光協会、直リンクの戻り先、OSの動きの設定と読み上げを維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}

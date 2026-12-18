@@ -89,8 +89,6 @@
     }
 
     function liftSign(v) {
-        clearTimeout(v.waiting);
-        layer.classList.remove('tw-waiting');
         v.logo?.discard();
         v.logo = null;
         cancelAnimationFrame(v.paint);
@@ -103,6 +101,14 @@
     function startSign(v) {
         const logo = v.logo;
         if (!logo || document.hidden) return liftSign(v);
+        // Until ready, the still covers the actual return street. Only a
+        // gesture that can reach the work should skip the opening.
+        const skip = () => liftSign(v);
+        for (const doc of [document, v.doc]) {
+            for (const type of ['pointerdown','keydown','wheel']) {
+                doc.addEventListener(type, skip, {capture:true, passive:true, once:true, signal:v.keys.signal});
+            }
+        }
         const memory = window.YumaniwaMemory;
         const fast = memory?.hasFlag('yunowaWorkOpeningSeen');
         if (!fast) memory?.recordFlag('yunowaWorkOpeningSeen');
@@ -304,9 +310,6 @@
             if (logo?.target === id) {
                 logo.claim(get('work-player-content'));
                 v.logo = logo;
-                v.waiting = setTimeout(() => {
-                    if (visit === v && !v.loaded && v.logo) layer.classList.add('tw-waiting');
-                }, 800);
             }
             const size = new ResizeObserver(() => {
                 if (v !== visit) return;
@@ -408,16 +411,10 @@
         let start;
         const cancel = () => { start = null; };
         const options = {capture:true,passive:true,signal};
-        // Capture in both documents without consuming the first gesture.
         function liftSeal() {
-            if (visit === v) liftSign(v);
+            if (visit === v && v.loaded) liftSign(v);
         }
         function observe(doc) {
-            if (layer.dataset.yunowa === 'direct') {
-                for (const type of ['pointerdown','keydown','wheel']) {
-                    doc.addEventListener(type, liftSeal, {...options,once:true});
-                }
-            }
             doc.addEventListener('pointerdown',e=>{if (!e.isPrimary) cancel();},options);
             doc.addEventListener('touchstart',e=>{if(e.touches.length>1) cancel();},options);
         }
@@ -429,6 +426,7 @@
         // gesture begun on the work, or transfer focus on a cancelled swipe.
         pads.addEventListener('pointerdown',e=>{
             e.preventDefault();
+            if (v.logo && !v.loaded) return cancel();
             start = e.isPrimary && e.button===0 ? e : null;
             if (start) e.target.setPointerCapture(e.pointerId);
         },{signal});
@@ -497,7 +495,7 @@
         if (!doc) return;
         if (v.doc !== doc) {
             if (v.doc) {
-                liftSign(v);
+                if (v.loaded) liftSign(v);
                 // In-frame reload: do not retain pause/save hooks from the old document.
                 clearInterval(v.timer);
                 v.entryObserver?.disconnect();
@@ -516,8 +514,6 @@
         if (!v.loaded) {
             if (opening(v, doc, frame.contentWindow.townWindowAdapter)) return;
             v.loaded = true;
-            clearTimeout(v.waiting);
-            layer.classList.remove('tw-waiting');
             window.setWorkPlayerLoading(false);
             window.prepareTownReturn?.();
             if (!v.show) {
