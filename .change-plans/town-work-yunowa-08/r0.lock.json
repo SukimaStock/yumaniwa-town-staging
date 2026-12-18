@@ -1,0 +1,114 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c72cd225700f84d772dcf14deb0c5891b85fa77b8d5a1c4afb5f59a1faf0a3f0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-work-yunowa-08",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "作品直リンクの小さな起動印を採用済みラボ08の町名と旅人、下辺中央から左右に開く1pxの枠に更新する。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "99ede70d0dd760c787d96d2c27448d87ab9fdd52",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "work-routes.js",
+      "main.js",
+      "data/works.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-town-window.mjs",
+      "town-memory.js",
+      "data/station-plaza.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.css",
+      "town-window.js",
+      "tests/test-work-yunowa.mjs",
+      "assets/yunowa-08-day.webp",
+      "assets/yunowa-08-night.webp",
+      ".change-plans/town-work-yunowa-08/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "初回の作品直リンクで町トップと同じゆの輪と町名が開き、駅前から作品へつながる。見慣れた後は短縮する。",
+      "下辺中央から作品の内側を回る単色1pxの線を背景に合わせて切り替える。枠を開き直した時にも同じ縁を示す。",
+      "町トップ、歩いての入場、既存の操作、端の当たり判定、戻り先、作品本体を維持する。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "有効な作品直リンクの表示、初回入力と端の操作、戻る印、店先復帰を確認。",
+      "幅、横向き、動きを減らす設定、日英、読み込み待機、履歴再入場を確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が比較ラボ08を確認し「いいですね！反映をお願いします」と指示。作品直リンクの共通演出をStagingに反映する。"
+    ],
+    "hqDecisions": [
+      "町トップの描画を共有し、ラボの駅前の昼夜を作品入口専用に使う。実際の町の現在地と作品準備処理を動かさない。追加の待機、音、下辺タップ領域は設けない。"
+    ],
+    "alternativesRejected": [
+      "旅人の足元から延ばす線や飾りを足す",
+      "全作品に同じ色の線を使う",
+      "画面遷移や作品の準備を止める"
+    ],
+    "boundaryCases": [
+      "町内からの入場、履歴、日英、即時入力、遅延、エラー、回転、画面下部の操作、視差効果を減らす設定、観光協会や記事"
+    ],
+    "testPlan": [
+      "共通プレイヤーの13作品を確認し、町トップ、操作、店先と直リンク、静止、表示終了、回帰を検査。CI、Pagesと配信内容を照合。"
+    ],
+    "problem": "作品の直リンクだけを訪ねた人にも、後で別の作品と同じ町の印だと気づける入口が必要。",
+    "currentContract": "直リンクの自動プレビューは1秒で小さな町章を出す。端タップで戻る印が現れ、閉じると作品ごとの店先へ戻る。",
+    "whyExistingIsInsufficient": "小さな印だけでは同じ町の作品だと気づきにくく、端の細線は暗い作品で見えづらい。",
+    "design": "町名が開いて駅前の旅人を見せ、作品が現れるときに下辺から1pxの線を左右に開く。ラボの昼夜の駅前を可逆圧縮して使用する。準備完了や初回入力を待たせず、静止設定を尊重する。",
+    "migration": "保存形式、作品台帳、既存URLは維持。共通枠の版を更新し、駅前素材には版付きファイル名を使う。",
+    "compatibility": "単体、作品紹介、新報、観光協会、直リンクの戻り先、OSの動きの設定と読み上げを維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}

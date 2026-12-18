@@ -14,6 +14,7 @@ try {
     page.setDefaultTimeout(12000);
     const visit = path => page.goto(new URL(path,base).href, {waitUntil:'domcontentloaded'});
     const preview = page.locator('#work-player[data-window="oden"].tw-preview');
+    const line = page.locator('#tw-line');
     const closed = () => page.waitForFunction(() => !window.isWorkPlayerOpen);
     const imprintVisible = () => {
         const mark = document.getElementById('tw-imprint');
@@ -34,9 +35,11 @@ try {
         assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaOpeningSeen')), false);
     }
     async function checkReturn(label, width) {
+        const direct = await page.locator('#work-player').getAttribute('data-yunowa') === 'direct';
         await page.touchscreen.tap(195,4);
         const button = page.locator('#work-player.tw-visible #tw-close');
         await button.waitFor();
+        assert.equal(await line.isVisible(), direct);
         assert.equal(await page.evaluate(imprintVisible), false);
         assert.deepEqual(await button.evaluate(el => {
             const seal = getComputedStyle(el,'::before');
@@ -47,11 +50,29 @@ try {
         await closed();
     }
 
-    // The imprint follows the one-second preview, not the lifetime of the work.
+    // The preview timer still belongs to the work. The 1px rim has its
+    // own lifetime, is visible on all four sides and never takes focus.
+    async function checkLine(rgb) {
+        // Sample colour and geometry in a single frame, before withdrawal.
+        const result = await page.waitForFunction(rgb => {
+            const el = document.getElementById('tw-line');
+            if (el.hidden) return false;
+            const g = el.getContext('2d'), w = el.width, h = el.height;
+            if (!g.getImageData(195,5,1,1).data.slice(0,3).every((c,i) => c===rgb[i])) return false;
+            const ink = g.getImageData(0,0,w,h).data;
+            let pixels = 0;
+            for (let i=3; i<ink.length; i+=4) if (ink[i]) pixels++;
+            return [w,h,pixels,getComputedStyle(el).pointerEvents];
+        },rgb);
+        assert.deepEqual(await result.jsonValue(),[390,844,2*(380+834)-4,'none']);
+        await line.waitFor({state:'hidden'});
+        assert.equal(await page.evaluate(imprintVisible), false);
+    }
     await visit('?work=oden&lang=ja');
     await checkPreview('direct');
     await preview.waitFor({state:'detached'});
-    assert.equal(await page.evaluate(imprintVisible), false);
+    await checkLine([23,63,57]);
+    assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaWorkOpeningSeen')),true);
     await checkReturn('町へ戻る',108);
     await page.waitForFunction(() => canControlTownPlayer());
     assert.equal(await page.evaluate(() => getNearbyTrigger()?.workId), 'oden');
@@ -65,12 +86,21 @@ try {
     await page.evaluate(() => history.back());
     await closed();
 
+    // Even with a failed decorative request the work is usable and the
+    // shorter second arrival still leaves the pale line on dark paper.
+    await page.route('**/assets/yunowa-08-*.webp', r => r.abort(), {times:1});
+    await visit('?work=midnight-cola&lighting=night');
+    await page.locator('#work-player.tw-preview').waitFor();
+    assert.equal(await page.locator('#work-player-frame').getAttribute('aria-busy'), 'false');
+    await checkLine([255,247,229]);
+
     // The first tap belongs to the iframe, including on a shared English link.
     await page.emulateMedia({reducedMotion:'reduce'});
     await visit('en/w/oden/?open=1');
     await checkPreview('direct');
     assert.equal(await page.locator('#tw-imprint').evaluate(el => el.getAnimations({subtree:true})
         .some(a => a.effect.getTiming().duration > 0)), false);
+    assert.equal(await line.isVisible(),false);
     const oden = page.frameLocator('#work-player-frame');
     await oden.locator('#titleHowTo').tap();
     await oden.locator('#helpModal').waitFor();
@@ -79,5 +109,5 @@ try {
     await oden.locator('#closeHelp').tap();
     await checkReturn('Back to town',144);
     assert.deepEqual(errors, []);
-    console.log('PASS work imprint, walk-in, history, return button, reduced motion and first tap');
+    console.log('PASS direct sign and 1px rim, fallback, walk-in, history, return button, reduced motion and first tap');
 } finally { await browser.close(); }

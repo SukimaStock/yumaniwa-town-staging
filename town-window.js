@@ -10,7 +10,7 @@
     panel.id = 'town-window';
     panel.hidden = true;
     panel.innerHTML = `
-      <span id="tw-imprint" aria-hidden="true"></span>
+      <canvas id="tw-line" aria-hidden="true" hidden></canvas>
       <button id="tw-menu" type="button"></button>
       <button id="tw-backdrop" type="button" hidden></button>
       <button id="tw-close" type="button"></button>
@@ -28,10 +28,118 @@
     const status = get('tw-status');
     const buttons = [get('tw-cancel'), get('tw-ok')];
     const OPEN_MS = 1000;
-    layer.style.setProperty('--tw-preview-time', OPEN_MS + 'ms');
     const EDGE_GAP_MS = 500, RIM_MS = 5000, FADE_MS = 360;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const backdrop = get('tw-backdrop');
+
+    // The rim is one CSS pixel throughout. Both halves start on the lower
+    // edge, rest at the turns, meet above and withdraw towards the side taps.
+    const line = get('tw-line');
+    const lightPaper = new Set(['oden','pumpoko','diorama-calendar','coffee-factory']);
+    const firstCue = {start:1180, join:1780, release:2020, finish:2240};
+    const shortCue = {start:620, join:1000, release:1160, finish:1370};
+    function drawLine(v, t) {
+        const still = t === undefined;
+        const q = v.cue || firstCue;
+        if (!still && t < q.start) return;
+        const g = line.getContext('2d');
+        if (!g) return;
+        line.hidden = false;
+        const w = line.clientWidth, h = line.clientHeight;
+        if (line.width !== w) line.width = w;
+        if (line.height !== h) line.height = h;
+        g.clearRect(0,0,w,h);
+        const pad = Math.max(1, Math.round(5 * Math.min(1,w/390,h/693)));
+        const W = w-2*pad, H = h-2*pad;
+        if (W < 2 || H < 3) return;
+        const bottom = Math.ceil(W/2), side = H-2, top = bottom+side, length = top+bottom;
+        let tail = 0, end = length;
+        if (!still) {
+            const p = Math.min(1,(t-q.start)/(q.join-q.start));
+            const ease = x => .61*x + .39*x*x*(3-2*x);
+            const pos = p < .145 ? ease(p/.145)*bottom : p < .17 ? bottom :
+                p < .83 ? bottom+side*ease((p-.17)/.66) : p < .855 ? top : top+bottom*ease((p-.855)/.145);
+            const f = Math.max(0,Math.min(1,(t-q.release)/(q.finish-q.release)));
+            tail = Math.round(length/2*f*f*(3-2*f));
+            end = Math.min(Math.max(1,Math.round(pos)), length-tail);
+        }
+        const joined = still || t >= q.join;
+        const ink = lightPaper.has(v.id) ? (joined ? '#173f39' : '#b24029') : (joined ? '#fff7e5' : '#ffdfad');
+        // A daytime sky can sit above a dark foreground. The two cities
+        // in DotWeather may be on opposite sides of sunset.
+        const horizon = Math.round(h*.82);
+        function stroke(x,y,width,height,bright) {
+            const sky = bright ? Math.max(0, Math.min(height, horizon-y)) : 0;
+            if (sky) {
+                g.fillStyle = joined ? '#102d33' : '#173f39';
+                g.fillRect(x,y,width,sky);
+            }
+            g.fillStyle = ink;
+            g.fillRect(x,y+sky,width,height-sky);
+        }
+        function mirror(x,y,width,height) {
+            stroke(pad+x,pad+y,width,height,v.skyLeft);
+            stroke(pad+W-x-width,pad+y,width,height,v.skyRight);
+        }
+        const low = Math.min(bottom,end);
+        if (low > tail) mirror(bottom-low,H-1,low-tail,1);
+        const a = Math.max(bottom,tail), b = Math.min(end,top);
+        if (b > a) mirror(0,H-1-(b-bottom),1,b-a);
+        if (end > top) mirror(0,0,end-top,1);
+    }
+
+    function liftSign(v) {
+        clearTimeout(v.waiting);
+        layer.classList.remove('tw-waiting');
+        v.logo?.discard();
+        v.logo = null;
+        cancelAnimationFrame(v.paint);
+        clearTimeout(v.cutoff);
+        if (!v.show) {
+            line.hidden = true;
+            line.width = line.height = 0;
+        }
+    }
+    function startSign(v) {
+        const logo = v.logo;
+        if (!logo || document.hidden) return liftSign(v);
+        const memory = window.YumaniwaMemory;
+        const fast = memory?.hasFlag('yunowaWorkOpeningSeen');
+        if (!fast) memory?.recordFlag('yunowaWorkOpeningSeen');
+        v.cue = fast ? shortCue : firstCue;
+        const still = reduced.matches || !logo.station;
+        let hasStation;
+        const now = performance.now();
+        const start = now - Math.min(now-logo.shown, still ? 100 : fast ? 72 : 200);
+        const duration = still ? 360 : v.cue.finish;
+        const signEnd = still ? 360 : fast ? 850 : 1600;
+        const paper = {oden:'#e4e0d7','midnight-cola':'#17110f',dotweather:'#131d3c'}[v.id] ||
+            layer.style.getPropertyValue('--tw-surface');
+        logo.measure();
+        function paint() {
+            if (visit !== v) return;
+            const t = performance.now() - start;
+            if (document.hidden || t >= duration || (!still && reduced.matches)) return liftSign(v);
+            if (v.logo && t >= signEnd) {
+                logo.discard();
+                v.logo = null;
+            }
+            if (v.logo) {
+                if (v.resizeLogo) { logo.measure(); v.resizeLogo = false; }
+                // No late pop-in. Missing art fades as a still on the same
+                // schedule, and the line keeps its independent deadline.
+                if (!still && hasStation === undefined && (logo.station.naturalWidth || t >= (fast ? 72 : 280))) {
+                    hasStation = !!logo.station.naturalWidth;
+                }
+                if (!still && !hasStation) logo.draw(360*t/signEnd,fast,true);
+                else logo.draw(t,fast,still,paper);
+            }
+            if (!still) drawLine(v,t);
+            v.paint = requestAnimationFrame(paint);
+        }
+        v.cutoff = setTimeout(() => liftSign(v), duration-(now-start));
+        paint();
+    }
 
     // Use the nearby exhibit when walking. A shelf or an off-screen
     // destination has no physical point in the current view.
@@ -58,6 +166,7 @@
 
     function depart(done) {
         if (!visit?.loaded || reduced.matches || !frame.animate) return false;
+        liftSign(visit);
         visit.motion?.cancel();
         const from = getComputedStyle(frame).transform;
         layer.classList.add('tw-leaving');
@@ -98,6 +207,7 @@
     new ResizeObserver(placeSign).observe(sign);
     function failed() {
         if (!visit || !layer.classList.contains('tw-pending')) return;
+        liftSign(visit);
         const label = get('work-player-loading-label');
         label.classList.add('tw-error');
         label.textContent = lang('読み込めませんでした','Could not load');
@@ -116,6 +226,13 @@
             .map(el => getComputedStyle(el).backgroundColor)
             .find(color => color !== 'rgba(0, 0, 0, 0)');
         layer.style.setProperty('--tw-surface', surface || '#080a0d');
+        if (visit.id === 'dotweather') {
+            const skies = (surface || '').matchAll(/linear-gradient\(rgb\((\d+),\s*(\d+),\s*(\d+)\)/g);
+            const bright = Array.from(skies, ([,r,g,b]) => .2126*r + .7152*g + .0722*b > 125);
+            visit.skyLeft = bright[0];
+            visit.skyRight = bright.at(-1);
+            if (visit.show && layer.dataset.yunowa === 'direct') drawLine(visit);
+        }
     }
 
     function tick() {
@@ -157,9 +274,10 @@
         layer.classList.remove('tw-ready','tw-preview','tw-visible','tw-leaving');
         delete layer.dataset.window;
         delete layer.dataset.yunowa;
-        layer.classList.remove('tw-signed');
         layer.style.removeProperty('--tw-surface');
         if (!v) return;
+        v.show = false;
+        liftSign(v);
         v.keys.abort();
         v.entryObserver?.disconnect();
         clearInterval(v.timer);
@@ -181,6 +299,26 @@
         // A work opened on foot also has a ?work URL by now. Only the original
         // route knows whether the visitor entered directly or came from town.
         if (window.TownRoutes?.lookup(id)) layer.dataset.yunowa = direct ? 'direct' : 'town';
+        if (layer.dataset.yunowa === 'direct') {
+            const logo = window.YunowaWorkSign;
+            if (logo?.target === id) {
+                logo.claim(get('work-player-content'));
+                v.logo = logo;
+                v.waiting = setTimeout(() => {
+                    if (visit === v && !v.loaded && v.logo) layer.classList.add('tw-waiting');
+                }, 800);
+            }
+            const size = new ResizeObserver(() => {
+                if (v !== visit) return;
+                if (v.logo && !v.loaded) {
+                    v.logo.measure();
+                    v.logo.draw(0,false,true);
+                } else if (v.logo) v.resizeLogo = true;
+                if (v.show) drawLine(v);
+            });
+            size.observe(panel);
+            v.keys.signal.addEventListener('abort', () => size.disconnect());
+        }
         panel.hidden = false;
         pause.ariaLabel = lang('一時停止','Pause');
         rest.querySelector('span').textContent = lang('ひとやすみ','Paused');
@@ -194,7 +332,9 @@
         v.lastEdge = null;
         if (show && !v.show) window.prepareTownReturn?.();
         v.show = show;
-        layer.classList.remove('tw-preview','tw-signed');
+        liftSign(v);
+        if (show && layer.dataset.yunowa === 'direct') drawLine(v);
+        layer.classList.remove('tw-preview');
         layer.classList.toggle('tw-visible', show);
         menu.hidden = show;
         backdrop.hidden = !show;
@@ -270,7 +410,7 @@
         const options = {capture:true,passive:true,signal};
         // Capture in both documents without consuming the first gesture.
         function liftSeal() {
-            if (visit === v) layer.classList.remove('tw-signed');
+            if (visit === v) liftSign(v);
         }
         function observe(doc) {
             if (layer.dataset.yunowa === 'direct') {
@@ -281,6 +421,8 @@
             doc.addEventListener('pointerdown',e=>{if (!e.isPrimary) cancel();},options);
             doc.addEventListener('touchstart',e=>{if(e.touches.length>1) cancel();},options);
         }
+        window.addEventListener('pagehide', liftSeal, {signal});
+        window.addEventListener('popstate', liftSeal, {signal});
         observe(document);
         v.observe = observe;
         // Only the three narrow edge regions own a tap. Never re-target a
@@ -355,7 +497,7 @@
         if (!doc) return;
         if (v.doc !== doc) {
             if (v.doc) {
-                layer.classList.remove('tw-signed');
+                liftSign(v);
                 // In-frame reload: do not retain pause/save hooks from the old document.
                 clearInterval(v.timer);
                 v.entryObserver?.disconnect();
@@ -374,12 +516,14 @@
         if (!v.loaded) {
             if (opening(v, doc, frame.contentWindow.townWindowAdapter)) return;
             v.loaded = true;
+            clearTimeout(v.waiting);
+            layer.classList.remove('tw-waiting');
             window.setWorkPlayerLoading(false);
             window.prepareTownReturn?.();
             if (!v.show) {
-                if (layer.dataset.yunowa === 'direct' && !document.hidden) layer.classList.add('tw-signed');
                 layer.classList.add('tw-preview');
-                v.fade = setTimeout(()=>layer.classList.remove('tw-preview','tw-signed'), OPEN_MS);
+                v.fade = setTimeout(()=>layer.classList.remove('tw-preview'), OPEN_MS);
+                if (v.logo) startSign(v);
             }
         }
         const adapter = frame.contentWindow.townWindowAdapter;
