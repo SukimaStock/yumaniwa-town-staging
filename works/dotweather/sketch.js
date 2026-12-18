@@ -93,6 +93,96 @@
     });
   }
 
+  // Keep buildings at their native pixel size. The scenery tiles have
+  // independent drawing state and never include forecast text or controls.
+  const margins = [];
+  function scenery(index, view, city, source, options) {
+    if (!margins[index]) {
+      const world = new DotWeatherWorld(360, 640);
+      world.drawSun = world.drawMoon = world.drawGrain = () => {};
+      const canvas = document.createElement("canvas");
+      canvas.width = world.width;
+      canvas.height = world.height;
+      margins[index] = { world, canvas };
+    }
+    const tile = margins[index];
+    const { world, canvas } = tile;
+    world.variant = view.preview?.kind;
+    // Only static scenes can be reused. Include each city's saved scenery,
+    // including the one on the right of a DUO pair.
+    const still = city.weatherUnavailable && !city.description?.startsWith("DEBUG ") && !options.transition?.active;
+    const key = still ? [city.id, city.seed, city.timeOfDay, city.weather,
+      world.variant || view.currentSceneryTitle()].join("/") : null;
+    if (key && tile.key === key) return canvas;
+    world.time = source.time;
+    const runtime = CodeaLite.state;
+    const old = runtime.ctx;
+    try {
+      runtime.ctx = canvas.getContext("2d");
+      world.draw(city, options);
+    } finally {
+      runtime.ctx = old;
+    }
+    tile.key = key;
+    return canvas;
+  }
+
+  // SSE clears before update, then clips draw to the logical forecast.
+  // Only the background continues through the margins.
+  function drawMargins(ui) {
+    const v = SSE.viewport;
+    if (v.offsetX < 0.01 && v.offsetY < 0.01) return;
+    const duo = ui.viewMode === "duo" && ui.cities.length > 1 && !ui.menuOpen && !ui.preview && ui.duo;
+    const views = [ui];
+    if (ui.preview) {
+      const chosen = ui.cities.find(c => c.id === ui.preview.id);
+      if (!chosen) return;
+      views[0] = Object.create(ui);
+      views[0].getCity = () => chosen;
+    } else if (duo) {
+      const other = Object.create(ui);
+      other.cityIndex = (ui.cityIndex + 1) % ui.cities.length;
+      views.push(other);
+    }
+    const tr = ui.getTransitionView();
+    withCanvasContext(ctx => {
+      ctx.imageSmoothingEnabled = false;
+      views.forEach((view, i) => {
+        const transition = ui.preview ? null : i ? { ...tr, oldSky: duo.oldRight } : tr;
+        const city = view.getDisplayCity();
+        if (v.offsetY > 0.01) {
+          const x = i * WIDTH / views.length;
+          const width = WIDTH / views.length;
+          const ground = SSE.theme.color(ui.world.getStyle(city).cityNear);
+          ctx.fillStyle = "rgb(" + [ground.r, ground.g, ground.b].join(",") + ")";
+          ctx.fillRect(x, 0, width, v.offsetY + 1);
+          if (duo && duo.width === v.logicalWidth / 2 && duo.key) {
+            if (!i) ctx.drawImage(duo.sky, 360 - duo.width, v.logicalHeight - 1, v.logicalWidth, 1,
+              0, HEIGHT - v.offsetY - 1, WIDTH, v.offsetY + 1);
+          } else {
+            const sky = ui.world.getSkyColorAt(city, transition, v.logicalHeight - 8);
+            ctx.fillStyle = "rgb(" + sky.join(",") + ")";
+            ctx.fillRect(x, HEIGHT - v.offsetY - 1, width, v.offsetY + 1);
+          }
+        } else {
+          const source = duo ? duo.worlds[i] : ui.preview?.world || ui.world;
+          const tile = scenery(i, view, city, source, {
+            transition, lowPower: ui.lowPower, forecast: !duo && !ui.preview && ui.viewMode !== "ambient"
+          });
+          const width = tile.width * v.scale;
+          for (let x = 0; x < v.offsetX; x += width) {
+            if (!i) ctx.drawImage(tile, v.offsetX - x - width, 0, width, tile.height * v.scale);
+            if (!duo || i) ctx.drawImage(tile, WIDTH - v.offsetX + x, 0, width, tile.height * v.scale);
+          }
+        }
+      });
+      if (ui.menuOpen && !ui.preview) {
+        ctx.fillStyle = "rgba(5,11,28,0.69)";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+    });
+  }
+
   const weatherScene = {
     opaque: true,
     ui: null,
@@ -121,7 +211,9 @@
     },
 
     update(dt) {
-      if (this.ui) this.ui.update(dt);
+      if (!this.ui) return;
+      this.ui.update(dt);
+      drawMargins(this.ui);
     },
 
     draw() {

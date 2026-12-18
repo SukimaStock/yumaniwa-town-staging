@@ -5677,13 +5677,13 @@
   // DRAW — WORLD
   // ----------------------------------------------------------
 
-  function drawWorldContinuation() {
+  function drawWorldContinuation(extraX, extraY) {
     // The playable grid is only the current alley section, not the edge of the
     // town. The world surface continues farther north than the collision grid
     // so scenery above row 11 can live in the same camera/world coordinates.
-    const bleedX = CELL * 2;
-    const bleedBottom = CELL * 2;
-    const bleedTop = CELL * 3;
+    const bleedX = CELL * 2 + extraX;
+    const bleedBottom = CELL * 2 + extraY;
+    const bleedTop = CELL * 3 + extraY;
     const left = BOARD_X - bleedX;
     const bottom = BOARD_Y - bleedBottom;
     const width = BOARD_W + bleedX * 2;
@@ -8272,14 +8272,47 @@
     drawPepperPickupFx();
   }
 
-  function drawWorld(viewOverride = null) {
-    beginWorldCamera(viewOverride);
+  // Only scenery can extend beyond the 360 × 640 playfield. Keep the same
+  // camera for the old alley and the extra wall, even during a delivery zoom.
+  function drawAlleyBackdrop(viewOverride) {
+    const view = SSE.viewport;
+    const marginX = view.offsetX / view.scale;
+    const marginY = view.offsetY / view.scale;
+    const extraX = marginX / model.cameraZoom;
+    const extraY = marginY / model.cameraZoom;
+    view.end();
+    pushMatrix();
+    translate(view.offsetX, view.offsetY);
+    scale(view.scale);
+    try {
+      beginWorldCamera(viewOverride);
+      try {
+        drawWorldContinuation(extraX, extraY);
+        drawUpperResidentialWorld(extraY);
+        drawSideAlleyWorld();
+      } finally {
+        endWorldCamera();
+      }
+      // The playable scene darkens in two passes. Give its surroundings
+      // the same light without tinting the moving objects a second time.
+      withCanvasContext((ctx) => {
+        ctx.beginPath();
+        ctx.rect(-marginX, -marginY, W + 2 * marginX, H + 2 * marginY);
+        ctx.rect(0, 0, W, H);
+        ctx.clip("evenodd");
+        drawNightTownShade();
+        drawNightWorldVeil();
+        if (viewOverride) drawTitleWash(marginX, marginY);
+      });
+    } finally {
+      popMatrix();
+      view.begin();
+    }
+  }
 
-    // Draw scenery beyond the collision grid first. When the camera gives an
-    // edge marker breathing room, the alley now appears to continue offscreen.
-    drawWorldContinuation();
-    drawUpperResidentialWorld();
-    drawSideAlleyWorld();
+  function drawWorld(viewOverride = null) {
+    drawAlleyBackdrop(viewOverride);
+    beginWorldCamera(viewOverride);
 
     for (let r = 1; r <= ROWS; r += 1) {
       for (let c = 1; c <= COLS; c += 1) {
@@ -8723,6 +8756,12 @@
     }
   }
 
+  function drawTitleWash(marginX = 0, marginY = 0) {
+    noStroke();
+    fill(18, 14, 12, 20);
+    rect(-marginX, -marginY, W + 2 * marginX, H + 2 * marginY);
+  }
+
   function drawTitleDemo(age) {
     background(...C.night);
 
@@ -8730,10 +8769,7 @@
     drawWorld({ x: W * 0.5, y: H * 0.5 });
 
     // Slight wash keeps the demo atmospheric without hiding moving details.
-    noStroke();
-    fill(18, 14, 12, 20);
-    rect(0, 0, W, H);
-
+    drawTitleWash();
     drawTitleOverlay(age);
     drawTitleSoundToggle();
     drawTitleLanguageToggle();
@@ -8808,13 +8844,13 @@
     rect(x - 1, y - 2, w + 2, 2);
   }
 
-  function drawUpperResidentialWorld() {
+  function drawUpperResidentialWorld(extraY) {
     // The north edge is not another walkable grid row. It is the face of a
     // residential block that continues upward beyond the camera. This keeps
     // the extension in the same world/camera while making the non-playable
     // boundary visually architectural rather than an invisible wall.
     const wallBottom = BOARD_TOP - 3;
-    const wallTop = BOARD_TOP + TOP_RESIDENTIAL_WALL_HEIGHT;
+    const wallTop = BOARD_TOP + TOP_RESIDENTIAL_WALL_HEIGHT + extraY;
     const wallLeft = BOARD_X - CELL * 1.55;
     const wallRight = BOARD_X + BOARD_W + CELL * 1.55;
     const wallW = wallRight - wallLeft;
@@ -8888,6 +8924,12 @@
     // outside the camera.
     drawUpperResidentialWindowWorld(BOARD_X + CELL * 2.95, wallBottom + 65, true, true, "north-10");
     drawUpperResidentialWindowWorld(BOARD_X + CELL * 5.95, wallBottom + 65, false, true, "north-11");
+
+    for (let y = wallBottom + 93; y < wallTop; y += 28) {
+      drawUpperResidentialWindowWorld(BOARD_X + CELL * 1.10, y, false, true);
+      drawUpperResidentialWindowWorld(BOARD_X + CELL * 4.25, y, true);
+      drawUpperResidentialWindowWorld(BOARD_X + CELL * 7.15, y, false);
+    }
 
     // Laundry remains, but the very thin upper pipes were removed because they
     // read like stray 1px guide lines above the houses.
@@ -12039,7 +12081,7 @@
       : RESULT_DEBUG_MODE
         ? "resultDebug"
         : "title",
-    outerBackground: "nightDeep",
+    outerBackground: C.night,
     sceneBackground: "night",
     debug: true,
 

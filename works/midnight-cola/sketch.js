@@ -83433,6 +83433,11 @@ drawColaAmbientBackground =
             phase ===
                 "TITLE_TRANSITION";
 
+        // Match the surrounding surface to the title's fade into the counter.
+        if (typeof document !== "undefined") {
+            document.body.classList.toggle("cola-counter", phase !== "TITLE");
+        }
+
         if (isTitlePhase) {
             drawColaRollTitleCanvasScene();
             return;

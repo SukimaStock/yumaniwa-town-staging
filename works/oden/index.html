@@ -208,7 +208,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 .title-content{width:min(100%,640px);min-height:0;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;background:transparent;border:0;box-shadow:none;transform:translateY(-2.8vh);}
 .title-lockup{display:block;width:100%;text-align:center;}
 .title-spacer,.title-caption{display:none!important;}
-.title-screen h1.title-logo{position:static;display:block;clip-path:none;overflow:visible;width:auto;max-width:none;height:auto;margin:0;padding:0;border:0;white-space:nowrap;text-align:center;font-family:Impact,Haettenschweiler,'Arial Narrow Bold','Arial Black',sans-serif;font-stretch:condensed;font-weight:900;font-size:clamp(104px,32.5vw,203px);line-height:.94;letter-spacing:-.055em;color:var(--oden-ink);text-shadow:none;}
+.title-screen h1.title-logo{position:static;display:block;clip-path:none;overflow:visible;width:auto;max-width:none;height:auto;margin:0;padding:0;border:0;white-space:nowrap;text-align:center;font-family:Impact,Haettenschweiler,'Arial Narrow Bold','Arial Black',sans-serif;font-stretch:condensed;font-weight:900;font-size:min(32.5vw,203px);line-height:.94;letter-spacing:-.055em;color:var(--oden-ink);text-shadow:none;}
 .title-actions{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:clamp(62px,10vh,98px);}
 .start-button,.title-help{border:0;border-radius:0;box-shadow:none;background:none;transform:none;min-width:0;height:44px;padding:0 26px;text-align:center;letter-spacing:.14em;text-decoration:none;}
 .start-button{font-family:Arial,sans-serif;color:var(--oden-ink);font-size:13px;font-weight:800;}
@@ -253,7 +253,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 .clean-help .keyboard-mini p{margin:5px 0 0;line-height:1.5;color:var(--oden-muted);}
 
 @media(max-height:675px) and (orientation:portrait){.help-modal .clean-help{gap:10px;padding-top:36px;padding-bottom:18px;}.clean-help .help-loop-canvas{aspect-ratio:320/150;}.clean-help .help-brief{font-size:11px;}.clean-help .control-list{gap:6px 8px;}}
-@media(max-width:365px){.title-screen h1.title-logo{font-size:clamp(96px,31vw,125px);}.help-modal .clean-help{gap:12px;padding-left:16px;padding-right:16px;}.clean-help h2{font-size:24px;}.clean-help .help-brief{font-size:11px;}}
+@media(max-width:365px){.title-screen h1.title-logo{font-size:min(31vw,125px);}.help-modal .clean-help{gap:12px;padding-left:16px;padding-right:16px;}.clean-help h2{font-size:24px;}.clean-help .help-brief{font-size:11px;}}
 @media(orientation:landscape) and (max-height:520px){.title-content{transform:none;}.title-screen h1.title-logo{font-size:clamp(80px,20vh,120px);}.title-actions{margin-top:18px;gap:4px;flex-direction:row;}.help-modal .clean-help{max-width:680px;justify-content:flex-start;gap:10px;padding-top:36px;}.clean-help .help-story{max-width:380px;}.clean-help .help-brief{font-size:11px;}}
 
 /* Start screen: staged reveal. */
@@ -264,6 +264,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 #app .worktop{transform:translateY(18px);transition-delay:.16s;}
 #app.ready .upper-shelf,#app.ready .worktop{opacity:1;transform:translateY(0);}
 .title-screen{transition:opacity .34s ease;background:var(--oden-ground);}
+:is(html,body):has(#titleScreen:not([hidden],.soaking),#helpModal:not([hidden]),#resultModal:not([hidden])){background-color:var(--oden-ground);}
 .title-screen h1.title-logo,.title-actions{transition:opacity .28s ease,transform .34s cubic-bezier(.2,.7,.2,1),filter .34s ease;}
 .title-screen.soaking h1.title-logo,.title-screen.soaking .title-actions{opacity:0;transform:translateY(-8px);filter:blur(1px);}
 @media(prefers-reduced-motion:reduce){#app,#app .upper-shelf,#app .worktop,.title-screen,.title-screen h1.title-logo,.title-actions{transition:none!important;}}
@@ -309,6 +310,7 @@ html,body{background:#d6d2c8;}body{background-image:none;}
 /* Short landscape screens: keep the complete help guide visible. */
 @media (orientation:landscape) and (max-height:430px){
  #helpModal .clean-help{padding-top:15px!important;padding-bottom:10px!important;gap:7px!important;}
+ #helpModal .help-story{max-width:min(380px, 90dvh);}
 }
 /* ODEN has no editable fields. Keep native selection off its touch surfaces. */
 html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -1500,6 +1502,15 @@ function showIdleStatus(){
 }
 const soak={running:false,started:0,duration:1180,blankAt:.38,revealAt:.72};
 let hasStarted=false;
+// System fallback fonts for the wordmark have different advance widths.
+if(window.ResizeObserver)new ResizeObserver(()=>{
+ const logo=$('titleLogo');
+ logo.style.removeProperty('font-size');
+ const available=logo.clientWidth;
+ if(available && logo.scrollWidth>available){
+  logo.style.fontSize=Math.floor(parseFloat(getComputedStyle(logo).fontSize)*available/logo.scrollWidth)+'px';
+ }
+}).observe($('titleScreen'));
 function syncTitle(){const title=$('titleScreen'),app=$('app');if(title){title.hidden=!titleOpen;if(titleOpen&&!soak.running)title.style.opacity='1';}if(app){app.classList.toggle('ready',hasStarted&&!titleOpen&&!soak.running);if(!hasStarted&&titleOpen&&!soak.running){app.style.opacity='0';}}}
 $('titleLogo').addEventListener('animationend',event=>{
  if(soak.running&&event.animationName==='oden-word-soak')$('titleScreen').style.visibility='hidden';

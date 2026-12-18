@@ -120,8 +120,19 @@ const MITER = "MITER";
     return new Vec2(x, y);
   }
 
+  let resizePending = false;
   function resize() {
     const canvas = C.canvas;
+    // The draw loop sleeps during a town pause. Preserve its last bitmap
+    // across rotation and update the input coordinates just before resuming.
+    resizePending = townPaused;
+    if (resizePending) {
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.objectFit = "contain";
+        return;
+    }
+    canvas.style.removeProperty("object-fit");
     const previousWidth = C.width;
     const previousHeight = C.height;
 
@@ -825,6 +836,7 @@ function withClip(
         C.startTime = performance.now() / 1000 - C.elapsedTime;
         C.lastTime = 0;
         townPaused = false;
+        if (resizePending) resize();
       }
     };
   }

@@ -249,11 +249,11 @@ function draw() {
 
     jdUpdateScale();
 
-    // 背景や軌道はカメラ用に論理画面より広く描いている。
-    // その余白を削らず、最終表示だけを360×640へ切り抜くことで、
-    // PCの左右余白へ店内や投擲ガイドが漏れないようにする。
-    logicalClipContext =
-      jdBeginLogicalViewportClip();
+    // 店先と店内の背景だけは画面端まで続ける。ポスターの版面は従来どおり。
+    if (JD.state === STATE_POSTER_REVEAL || JD.state === STATE_POSTER_HOLD ||
+        JD.state === STATE_POSTER_PEEL) {
+      logicalClipContext = jdBeginLogicalViewportClip();
+    }
 
     pushMatrix();
     pushed = true;
@@ -1035,18 +1035,13 @@ function jdDrawPosterPrintFinish() {
     4
   );
 
-  rect(
-    0,
-    0,
-    JD.LOGICAL_W,
-    JD.LOGICAL_H
-  );
+  rect(-JD.marginX, -JD.marginY, WIDTH / JD.scale, HEIGHT / JD.scale);
 
   // 印刷筋は動かさず、
   // 一枚の紙として固定する。
   for (
-    let y = 8;
-    y < JD.LOGICAL_H;
+    let y = 8 - Math.ceil(JD.marginY / 31) * 31;
+    y < JD.LOGICAL_H + JD.marginY;
     y += 31
   ) {
     fill(
@@ -1056,12 +1051,7 @@ function jdDrawPosterPrintFinish() {
       3
     );
 
-    rect(
-      0,
-      y,
-      JD.LOGICAL_W,
-      1
-    );
+    rect(-JD.marginX, y, WIDTH / JD.scale, 1);
   }
 
   // 印刷物らしい登録点はタイトル画面だけ。
@@ -5862,12 +5852,7 @@ function jdDrawOpeningMonologue() {
     242
   );
 
-  rect(
-    -40,
-    -40,
-    W + 80,
-    H + 80
-  );
+  rect(-JD.marginX, -JD.marginY, WIDTH / JD.scale, HEIGHT / JD.scale);
 
   textAlign(CENTER);
 
@@ -8919,6 +8904,8 @@ function jdDrawTitle() {
 
   const W = JD.LOGICAL_W;
   const H = JD.LOGICAL_H;
+  const left = -JD.marginX, bottom = -JD.marginY;
+  const width = W + 2 * JD.marginX, height = H + 2 * JD.marginY;
 
   // ==================================================
   // タイトル画面の最終構成
@@ -9044,12 +9031,7 @@ function jdDrawTitle() {
     255
   );
 
-  rect(
-    0,
-    0,
-    W,
-    H
-  );
+  rect(left, bottom, width, height);
 
   fill(
     13,
@@ -9058,12 +9040,7 @@ function jdDrawTitle() {
     255
   );
 
-  rect(
-    0,
-    150,
-    W,
-    H - 150
-  );
+  rect(left, 150, width, H + JD.marginY - 150);
 
   // 待機中は右側を暗く保ち、点灯後だけ壁へ暖色が戻る。
   fill(
@@ -9122,7 +9099,7 @@ function jdDrawTitle() {
   rect(
     299,
     150,
-    61,
+    83,
     490
   );
 
@@ -9136,7 +9113,7 @@ function jdDrawTitle() {
   rect(
     308,
     164,
-    52,
+    65,
     464
   );
 
@@ -9150,7 +9127,7 @@ function jdDrawTitle() {
   rect(
     316,
     176,
-    44,
+    49,
     440
   );
 
@@ -9501,12 +9478,7 @@ function jdDrawTitle() {
     255
   );
 
-  rect(
-    0,
-    0,
-    W,
-    150
-  );
+  rect(left, bottom, width, 150 + JD.marginY);
 
   fill(
     75,
@@ -9515,12 +9487,7 @@ function jdDrawTitle() {
     96
   );
 
-  rect(
-    0,
-    143,
-    W,
-    7
-  );
+  rect(left, 143, width, 7);
 
   // 路面線は長く引かず、暗闇へ消える短い線にする。
   stroke(
@@ -10050,10 +10017,10 @@ function jdDrawTitle() {
   const bandPress =
     signFlash;
 
-  const bandX = 0;
+  const bandX = left;
   const bandY =
     18 - bandPress * 1.2;
-  const bandW = W;
+  const bandW = width;
   const bandH = 40;
 
   fill(
@@ -10137,12 +10104,7 @@ function jdDrawTitle() {
       warmWash * 11
     );
 
-    rect(
-      0,
-      0,
-      W,
-      H
-    );
+    rect(left, bottom, width, height);
 
     const fade =
       jdClamp(
@@ -10158,12 +10120,7 @@ function jdDrawTitle() {
       255 * fade
     );
 
-    rect(
-      0,
-      0,
-      W,
-      H
-    );
+    rect(left, bottom, width, height);
   }
 
   noStroke();
@@ -10319,8 +10276,8 @@ function jdDrawPlay() {
   rect(
     JD.LOGICAL_W / 2,
     JD.LOGICAL_H / 2,
-    JD.LOGICAL_W + 180,
-    JD.LOGICAL_H + 180
+    WIDTH / JD.scale,
+    HEIGHT / JD.scale
   );
 
   if (
@@ -10336,8 +10293,8 @@ function jdDrawPlay() {
     rect(
       JD.LOGICAL_W / 2,
       JD.LOGICAL_H / 2,
-      JD.LOGICAL_W + 200,
-      JD.LOGICAL_H + 200
+      WIDTH / JD.scale,
+      HEIGHT / JD.scale
     );
   }
 
@@ -10676,13 +10633,15 @@ function jdGetCafeTimeParts() {
 }
 
 
-function jdDrawCafeWideBackdrop() {
+function jdDrawCafeWideBackdrop(zoom = JD.cam.zoom) {
   rectMode(CORNER);
   ellipseMode(CENTER);
   noStroke();
 
-  const left = -180;
-  const width = JD.worldW + 360;
+  const extraX = JD.marginX / zoom;
+  const extraY = JD.marginY / zoom;
+  const left = -180 - extraX;
+  const width = JD.worldW + 360 + 2 * extraX;
 
   // ==================================================
   // 店全体の基礎背景
@@ -10704,7 +10663,7 @@ function jdDrawCafeWideBackdrop() {
     left,
     JD.tableY,
     width,
-    960
+    960 + extraY
   );
 
   if (
@@ -11479,8 +11438,8 @@ function jdDrawCafeWideBackdrop() {
 
   // 収納扉だけを整然と並べる
   for (
-    let x = -95;
-    x < JD.worldW + 90;
+    let x = -95 - Math.ceil(extraX / 165) * 165;
+    x < JD.worldW + 90 + extraX;
     x += 165
   ) {
     jdFill("tableLip", 110);
@@ -11531,24 +11490,27 @@ function jdDrawCafeWideBackdrop() {
   const floorTop =
     cabinetBottom;
 
+  const tile = 72;
+  const floorBottom = -520 - Math.ceil(extraY / tile) * tile;
+  const firstCol = Math.floor(left / tile);
+  const lastCol = Math.ceil((left + width) / tile);
+
   fill(46, 37, 34);
   rect(
     left,
-    -520,
+    floorBottom,
     width,
-    floorTop + 520
+    floorTop - floorBottom
   );
 
-  const tile = 72;
-
   for (
-    let row = 0;
+    let row = (floorBottom + 520) / tile;
     row < 4;
     row++
   ) {
     for (
-      let col = -3;
-      col < 18;
+      let col = firstCol;
+      col < lastCol;
       col++
     ) {
       const tx =
@@ -11585,20 +11547,20 @@ function jdDrawCafeWideBackdrop() {
   strokeWidth(2);
 
   for (
-    let x = -216;
-    x <= JD.worldW + 216;
+    let x = firstCol * tile;
+    x <= lastCol * tile;
     x += tile
   ) {
     line(
       x,
-      -520,
+      floorBottom,
       x,
       floorTop
     );
   }
 
   for (
-    let y = -520;
+    let y = floorBottom;
     y <= floorTop;
     y += tile
   ) {
@@ -11683,15 +11645,16 @@ function jdDrawCafeWideBackdrop() {
 
 
 
-function jdDrawWorld() {
+function jdDrawWorld(zoom = JD.cam.zoom) {
   rectMode(CORNER);
   ellipseMode(CENTER);
   noStroke();
 
   // 端末比率やズームアウト量が変わっても、
   // 背景とテーブルの端が画面内へ出ないよう左右に延長する
-  const visualLeft = -360;
-  const visualRight = JD.worldW + 360;
+  const extra = JD.marginX / zoom;
+  const visualLeft = -360 - extra;
+  const visualRight = JD.worldW + 360 + extra;
   const visualWidth =
     visualRight -
     visualLeft;
@@ -11740,7 +11703,7 @@ function jdDrawWorld() {
   jdFill("highlight", 18);
 
   for (
-    let x = visualLeft + 30;
+    let x = -330 - Math.ceil(extra / 120) * 120;
     x <= visualRight;
     x += 120
   ) {
@@ -11788,7 +11751,7 @@ function jdDrawWorld() {
   jdFill("tableStripe", 20);
 
   for (
-    let x = visualLeft + 40;
+    let x = -320 - Math.ceil(extra / 118) * 118;
     x <= visualRight;
     x += 118
   ) {
@@ -11800,11 +11763,18 @@ function jdDrawWorld() {
     );
   }
 
+  // カップやお皿は端で切らずに描き、投擲ガイドだけを元の範囲に収める。
+  function drawGuide(paint) {
+    if (JD.state !== STATE_PLAY) return paint();
+    const origin = jdScreenToWorldPoint(0, 0);
+    withClip(origin.x, origin.y, JD.LOGICAL_W / zoom, JD.LOGICAL_H / zoom, paint);
+  }
+
   // 軌道の装飾描画は結果種別によって末端表現が変わるため、
   // 端末側の描画API差異で例外が出てもゲーム全体を停止させない。
   // 本体の軌道線は例外発生前まで描画される。
   try {
-    jdDrawLastShotGhost();
+    drawGuide(jdDrawLastShotGhost);
   } catch (error) {
     if (!JD.lastShotGhostErrorLogged) {
       JD.lastShotGhostErrorLogged = true;
@@ -11938,7 +11908,7 @@ function jdDrawWorld() {
       3
     );
 
-    jdDrawTrajectory(pull);
+    drawGuide(() => jdDrawTrajectory(pull));
   }
 
   if (
@@ -17865,14 +17835,8 @@ function jdDrawPosterFocusIntro() {
 
   // 黒ではなく店内の茶色を薄く重ね、空気だけを静める。
   // 端末側の補間で1pxの地肌が残らないよう、少し外へはみ出して塗る。
-  const focusBleed = JD_SCREEN_BLEED;
   fill(47, 34, 29, 54 * t);
-  rect(
-    -focusBleed,
-    -focusBleed,
-    JD.LOGICAL_W + focusBleed * 2,
-    JD.LOGICAL_H + focusBleed * 2
-  );
+  rect(-JD.marginX - 1, -JD.marginY - 1, WIDTH / JD.scale + 2, HEIGHT / JD.scale + 2);
 
   const lightPoint = focusTarget
     ? jdWorldToScreen(
@@ -21405,8 +21369,8 @@ function jdDrawReceiptCafeBackdrop(camera, shadeT = 1) {
     -cameraY
   );
 
-  jdDrawCafeWideBackdrop();
-  jdDrawWorld();
+  jdDrawCafeWideBackdrop(cameraZoom);
+  jdDrawWorld(cameraZoom);
 
   popMatrix();
 
@@ -21419,12 +21383,7 @@ function jdDrawReceiptCafeBackdrop(camera, shadeT = 1) {
     70 * shade
   );
 
-  rect(
-    -80,
-    -80,
-    W + 160,
-    H + 160
-  );
+  rect(-JD.marginX, -JD.marginY, WIDTH / JD.scale, HEIGHT / JD.scale);
 
   jdFill(
     "creamWarm",
@@ -23803,6 +23762,9 @@ function jdUpdateScale() {
   JD.scale = Math.min(sx, sy);
   JD.offsetX = (WIDTH - JD.LOGICAL_W * JD.scale) / 2;
   JD.offsetY = (HEIGHT - JD.LOGICAL_H * JD.scale) / 2;
+  // 画面ごとに余る領域を、絵と同じ座標で扱う。
+  JD.marginX = JD.offsetX / JD.scale;
+  JD.marginY = JD.offsetY / JD.scale;
 }
 
 function jdToLogical(touch) { return { x: (touch.x - JD.offsetX) / JD.scale, y: (touch.y - JD.offsetY) / JD.scale }; }

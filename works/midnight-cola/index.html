@@ -42,17 +42,46 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      box-sizing: border-box;
+      height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      container-type: size;
+      background-image: linear-gradient(#130f0d, #180e0a 50%, #100c0a);
     }
 
-    canvas {
+    /* Continue the counter's warm gradient outside the playfield. */
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(#351d12, #221612 44%, #161212);
+      opacity: 0;
+      transition: opacity 0.4s ease-out;
+    }
+
+    body.cola-counter::before { opacity: 1; }
+
+    /* The town already applies safe insets. The map handle sits 22.5 / 640
+       down from the top. Keep it clear of the browser's expanded edge hit. */
+    body.cola-embedded {
+      padding: 0;
+      padding-top: max(0px, 20px - 3.5dvh);
+    }
+
+    /* Keep the canvas box itself at the game's ratio. Pointer coordinates
+       use this exact rectangle, without any internal letterboxing. */
+    #screen {
       display: block;
-      width: min(360px, 100vw);
-      height: min(640px, 100vh);
+      position: relative;
+      flex: none;
+      width: min(100%, 56.25vh);
+      width: min(100cqw, 56.25cqh);
+      height: auto;
       aspect-ratio: 9 / 16;
-      object-fit: contain;
       touch-action: none;
       background: #18100c;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
     }
 
     #workLabel {
@@ -70,8 +99,8 @@
 <body>
   <canvas id="screen"></canvas>
 
-  <script src="./codea-lite.js?v=town-window-1216"></script>
-  <script src="./sketch.js?v=20261212-bottlings"></script>
+  <script src="./codea-lite.js?v=viewport-37"></script>
+  <script src="./sketch.js?v=20261212-bottlings-viewport-37"></script>
   <script>
     CodeaLite.start("screen");
   </script>

@@ -1132,6 +1132,7 @@
     logicalWidth: LOGICAL_W,
     logicalHeight: LOGICAL_H,
     initialScene: "calendar",
+    outerBackground: "paper",
     debug: false,
     assets: buildAssetConfig(),
 

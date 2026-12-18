@@ -173,8 +173,8 @@ try {
             const f=await frame.boundingBox(),button=await page.locator('#tw-close').boundingBox();
             assert(f.x>=0 && f.x+f.width<=width+1 && f.y>=0 && f.y+f.height<=height+1,id+' '+width);
             assert(button.y>=0 && button.y+button.height<=height && button.height>=44);
-            const ratio=await page.evaluate(()=>{const w=getWorkById(currentWorkId);return w.playerLayout==='phone'?w.playerWidth/w.playerHeight:null});
-            if(ratio)assert(Math.abs(f.width-f.height*ratio)<2);
+            assert.deepEqual(f,{x:0,y:0,width,height},id+' must fill the available viewport');
+            assert.equal(await page.locator('#work-player-content').evaluate(el=>getComputedStyle(el).clipPath),'none');
         }
         await page.locator('#tw-close').tap();
         await closed();
@@ -272,7 +272,11 @@ try {
     await page.locator('.tw-preview').waitFor({state:'detached'});
     const weather=await frame.boundingBox();
     for (const [x,y] of [[300,43],[60,43],[340,24]]) {
-        await page.touchscreen.tap(weather.x+x*weather.width/360,weather.y+y*weather.height/640);
+        // The canvas now fills the window. The forecast controls still live
+        // in the centred 360 × 640 scene, including on a wide screen.
+        const scale=Math.min(weather.width/360,weather.height/640);
+        await page.touchscreen.tap(weather.x+weather.width/2+(x-180)*scale,
+            weather.y+weather.height/2+(y-320)*scale);
         await page.waitForTimeout(500);
         assert(await page.locator('#tw-close').isHidden());
     }

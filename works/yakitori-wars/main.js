@@ -435,7 +435,7 @@ window.addEventListener("click", unlockAllSoundOnce);
 // 2. render/layout.js - 定数とレイアウト設定 (メリハリ強化版)
 // ==========================================
 let LAYOUT = {
-    CANVAS_WIDTH: window.innerWidth, CANVAS_HEIGHT: window.innerHeight,
+    CANVAS_WIDTH: window.innerWidth, CANVAS_HEIGHT: window.innerHeight, SCALE: 1,
     COLORS: {
         BG: "#0F0B0A",            
         TEXT_MAIN: "#E8DDC8",     // メイン文字
@@ -487,18 +487,33 @@ const ICON_DATA = {
 function getVisualPalette(status) { return VISUAL_STATES[status] || VISUAL_STATES.RAW; }
 function getLaneBounds(index) {
     const laneW = Math.min(90, LAYOUT.CANVAS_WIDTH * 0.28), laneH = Math.min(180, LAYOUT.CANVAS_HEIGHT * 0.3), gap = 15;
-    const totalW = (laneW * 3) + (gap * 2), startX = (LAYOUT.CANVAS_WIDTH - totalW) / 2, y = LAYOUT.CANVAS_HEIGHT / 2 - laneH / 2 - 40;
-    return { x: startX + index * (laneW + gap), y, w: laneW, h: laneH };
+    const totalW = (laneW * 3) + (gap * 2), startX = (LAYOUT.CANVAS_WIDTH - totalW) / 2;
+    // Leave room below the lanes for the gauge, flames and a gap above the buttons.
+    const y = Math.min(LAYOUT.CANVAS_HEIGHT / 2 - laneH / 2 - 40, getButtonBounds(0).y - laneH - 60);
+    // The order card reaches y=111. Keep each floating tag underneath it.
+    return { x: startX + index * (laneW + gap), y, w: laneW, h: laneH, tagY: Math.max(160, y) };
+}
+function getTitleLayout() {
+    const { CANVAS_WIDTH: width, CANVAS_HEIGHT: height, SCALE: scale } = LAYOUT;
+    const w = Math.min(240 / scale, width - 32), h = Math.max(56, 44 / scale);
+    const x = (width - w) / 2;
+    const y = Math.min(height / 2 + 90, height - 2 * h - 20 - 24);
+    return {
+        logoScale: Math.min(6, Math.floor(width / 110), Math.floor(height / 100)),
+        logoY: height / 2 - 130,
+        btnAi: { x, y, w, h },
+        btnPvp: { x, y: y + h + 20, w, h }
+    };
 }
 function getButtonBounds(index) {
     const positionMap = [0, 1, 3, 2], displayIndex = positionMap[index], col = displayIndex % 2, row = Math.floor(displayIndex / 2);
-    const btnW = Math.min(150, LAYOUT.CANVAS_WIDTH * 0.42), btnH = Math.min(80, LAYOUT.CANVAS_HEIGHT * 0.12), gapX = 15, gapY = 15;
+    const btnW = Math.min(150, LAYOUT.CANVAS_WIDTH * 0.42), btnH = Math.min(80, Math.max(44 / LAYOUT.SCALE, LAYOUT.CANVAS_HEIGHT * 0.12)), gapX = 15, gapY = 15;
     const totalW = (btnW * 2) + gapX, startX = (LAYOUT.CANVAS_WIDTH - totalW) / 2, totalH = (btnH * 2) + gapY;
     const y = LAYOUT.CANVAS_HEIGHT - totalH - Math.max(30, LAYOUT.CANVAS_HEIGHT * 0.05);
     return { x: startX + col * (btnW + gapX), y: y + row * (btnH + gapY), w: btnW, h: btnH };
 }
 function getCancelButtonBounds() {
-    const btnW = Math.min(315, LAYOUT.CANVAS_WIDTH * 0.85 + 15), btnH = Math.min(60, LAYOUT.CANVAS_HEIGHT * 0.1);
+    const btnW = Math.min(315, LAYOUT.CANVAS_WIDTH * 0.85 + 15), btnH = Math.max(44 / LAYOUT.SCALE, Math.min(60, LAYOUT.CANVAS_HEIGHT * 0.1));
     const startX = (LAYOUT.CANVAS_WIDTH - btnW) / 2, y = LAYOUT.CANVAS_HEIGHT - btnH - Math.max(10, LAYOUT.CANVAS_HEIGHT * 0.02);
     return { x: startX, y, w: btnW, h: btnH };
 }
@@ -1297,13 +1312,12 @@ function isInputLocked() {
 }
 function handleCanvasClick(event, canvas) {
     if (townPausedAt !== null) return;
-    const rect = canvas.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * LAYOUT.CANVAS_WIDTH / rect.width;
+    const y = (event.clientY - rect.top) * LAYOUT.CANVAS_HEIGHT / rect.height;
     if (state.screen === "title") {
         if (state.isBusy || (state.transition && state.transition.active)) return;
-        const cx = LAYOUT.CANVAS_WIDTH / 2, cy = LAYOUT.CANVAS_HEIGHT / 2;
-        const btnW = 240, btnH = 56, gapY = 76, btnStartY = cy + 90;
-        const btnAi = { x: cx - btnW/2, y: btnStartY, w: btnW, h: btnH };
-        const btnPvp = { x: cx - btnW/2, y: btnStartY + gapY, w: btnW, h: btnH };
+        const { btnAi, btnPvp } = getTitleLayout();
         if (x >= btnAi.x && x <= btnAi.x + btnAi.w && y >= btnAi.y && y <= btnAi.y + btnAi.h) { 
             state.visuals.titleClick = "ai";
             SynthSfx.play("title");
@@ -1971,7 +1985,7 @@ function drawTitleButton(ctx, x, y, w, h, label, accentColor, isPressed = false)
     ctx.fillRect(x + 2, y + 2 + offset, w - 4, h - 4);
     ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
     ctx.fillRect(x + 2, y + 2 + offset, w - 4, 2);
-    ctx.font = getPixelFont(14);
+    ctx.font = getPixelFont(Math.max(14, 11 / LAYOUT.SCALE));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     
@@ -2201,7 +2215,7 @@ function drawLaneHint(ctx, lane, laneIndex, mode, activePlayer, pResources) {
     const b = getLaneBounds(laneIndex);
     const laneCx = b.x + b.w / 2;
     const floatDist = 10 * (1 - modeAlpha);
-    const hintY = b.y - 20 - floatDist;
+    const hintY = b.tagY - 20 - floatDist;
 
     ctx.save();
     ctx.globalAlpha = modeAlpha;
@@ -2926,7 +2940,7 @@ function drawGameScreen(ctx) {
 
             if (state.buildMode === "sapling") {
                 const tagFloatY = Math.sin(now / 200) * 3;
-                const ty = info.b.y - 10 + tagFloatY;
+                const ty = info.b.tagY - 10 + tagFloatY;
                 const baseColor = "#a07b5a"; 
                 const markColor = "#4a2818"; 
                 
@@ -3697,21 +3711,10 @@ function render(ctx) {
 
     const cx = LAYOUT.CANVAS_WIDTH / 2, cy = LAYOUT.CANVAS_HEIGHT / 2;
     if (state.screen === "title") {
-        const logoScale = Math.max(3, Math.floor(LAYOUT.CANVAS_WIDTH / 110));
-        const logoY = cy - 130; 
+        const { btnAi, btnPvp, logoScale, logoY } = getTitleLayout();
         drawPixelLogo(ctx, TITLE_LOGO_DATA, cx, logoY, logoScale);
-
-        const grillY = logoY + 78; 
-        drawQuietCharcoal(ctx, cx, grillY);
+        drawQuietCharcoal(ctx, cx, logoY + 26 * logoScale);
         renderParticlesAndOverlay(ctx, now, null);
-
-        const btnW = 240;
-        const btnH = 56; 
-        const gapY = 76;
-        const btnStartY = cy + 90; 
-
-        const btnAi = { x: cx - btnW/2, y: btnStartY, w: btnW, h: btnH };
-        const btnPvp = { x: cx - btnW/2, y: btnStartY + gapY, w: btnW, h: btnH };
         drawTitleButton(ctx, btnAi.x, btnAi.y, btnAi.w, btnAi.h, "VS AI", null, state.visuals.titleClick === "ai");
         drawTitleButton(ctx, btnPvp.x, btnPvp.y, btnPvp.w, btnPvp.h, "VS PLAYER", null, state.visuals.titleClick === "pvp");
     } else if (state.screen === "game") { 
@@ -3992,11 +3995,26 @@ function drawPlayerPanel(ctx, player, x, y, w, h, idx, activePlayer) {
 // ==========================================
 window.addEventListener("DOMContentLoaded", () => {
     const canvas = document.getElementById("game"); if (!canvas) return; const ctx = canvas.getContext("2d");
-    document.body.style.margin = "0"; document.body.style.backgroundColor = "#111"; document.body.style.height = "100vh"; document.body.style.overflow = "hidden"; document.body.style.touchAction = "none";
+    document.body.style.margin = "0"; document.body.style.height = "100vh"; document.body.style.overflow = "hidden"; document.body.style.touchAction = "none";
+    let resizeOnResume = false;
     function resize() {
         const dpr = window.devicePixelRatio || 1, vw = window.visualViewport ? window.visualViewport.width : window.innerWidth, vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        LAYOUT.CANVAS_WIDTH = vw; LAYOUT.CANVAS_HEIGHT = vh; canvas.width = vw * dpr; canvas.height = vh * dpr; canvas.style.width = 
-        vw + "px"; canvas.style.height = vh + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // Keep the fixed-size grill clear of the scorecards, order and actions.
+        // Draw the table across the entire viewport, even on a short landscape screen.
+        if (vw <= 0 || vh <= 0) return;
+        canvas.style.width = vw + "px";
+        canvas.style.height = vh + "px";
+        // Resetting the bitmap would erase the frozen board. Let CSS fit
+        // that frame until the game can paint at the new resolution.
+        resizeOnResume = townPausedAt !== null;
+        if (resizeOnResume) return;
+        const scale = Math.min(1, vw / 370, vh / 540);
+        LAYOUT.SCALE = scale;
+        LAYOUT.CANVAS_WIDTH = vw / scale;
+        LAYOUT.CANVAS_HEIGHT = vh / scale;
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+        ctx.setTransform(canvas.width / LAYOUT.CANVAS_WIDTH, 0, 0, canvas.height / LAYOUT.CANVAS_HEIGHT, 0, 0);
     }
     window.addEventListener("resize", resize);
     resize();
@@ -4009,6 +4027,7 @@ window.addEventListener("DOMContentLoaded", () => {
             if (state && state.hitStopTimer > 0) { state.hitStopTimer--;
             }
             else { 
+                if (resizeOnResume) resize();
                 updateTransition();
                 updateRoulette(); updateIntroSequence(); updateCookPreview(); 
                 updateRoundEndPause();
