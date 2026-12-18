@@ -1,0 +1,117 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "415ff78e6a128b5b9010981b0efb8db96b3359ca332d0cce3da777cee48d236f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-paper-door-11",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "採用された入口比較11のC「二つ折り」と「縁だけ」をStagingの町と13作品の往復に反映する。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f8c0c0ce76faa7c9719a095d068abed81f26b96d",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "work-routes.js",
+      "main.js",
+      "data/works.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-town-window.mjs",
+      "town-memory.js",
+      "data/station-plaza.js",
+      "tests/test-work-routes.mjs",
+      "tests/test-work-yunowa.mjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.css",
+      "town-window.js",
+      "tests/test-work-yunowa.mjs",
+      "tests/test-town-window.mjs",
+      "tests/test-town-work-viewport.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-work-routes.mjs",
+      ".change-plans/town-paper-door-11/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "直リンクのゆの輪が対応する店先に開く。町からの入場ではロゴを再生しない。",
+      "実寸の作品を店先から上下に展開し、1pxの光は紙と町の縁だけに絞る。枠の一周、拡大縮小、二重ロードは行わない。",
+      "角折りで町をのぞき、途中で戻すか同じ場所までめくれる。確認・保存・キーボード・画面下部・既存の操作とエラー復帰を守る。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホ幅で昼夜、直リンクと町からの入場、縁の光と上・左右の角折りを観察。",
+      "遅延、初回、再訪、静止、即時入力、エラー、履歴、回転、日英、閉じる前の確認と復帰を確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が比較11でCと縁だけを採用しStaging反映を明示。復路は同案の角折り。"
+    ],
+    "hqDecisions": [
+      "共通のTownWindow内で店先の既存カメラと作品iframeを重ねる。既存の3辺の範囲からのみめくり始め、作品の操作を奪わず、閉じる時は共通の確認経路を通す。",
+      "作品本体、町トップのロゴ、保存、URL、作品の準備判定は維持。新規の常設表示、説明文、ラボ操作パネルを持ち込まない。"
+    ],
+    "alternativesRejected": [
+      "静止サンプルを作品の代わりに表示する",
+      "枠を一周させる",
+      "作品本体を拡大縮小する",
+      "タップで即退出する"
+    ],
+    "boundaryCases": [
+      "直接、町内、一覧、再訪、回転、複数の指、操作直後、日英、スロー読み込みと失敗、動きの軽減、プレイ中の確認と保存失敗、履歴、対象外の案内ページ"
+    ],
+    "testPlan": [
+      "実際の入口でロゴと店先の連続性、作品の等倍表示、光の位置と消灯、タップとドラッグの分岐、保存確認と復帰を検査。",
+      "町トップ、13作品の直リンク、入退場と履歴、Lifecycle、Scope、Risk、Impact、Trusted Static、CIとPages配信を照合。"
+    ],
+    "problem": "旧直リンクは駅の絵と一周する枠を挟み、店先と作品を一枚の紙で往復できない。",
+    "currentContract": "作品iframeは独自の入力と保存を持ち、町は経路・店先・準備と終了確認を担当。",
+    "whyExistingIsInsufficient": "画面全体のフェードと外周の光だけでは、作品の下に同じ町があると感じにくい。",
+    "design": "実際の店先を保持し、上下の紙を下から順に着地させる。縁だけに光を置く。作品を拡大せず、めくるときも同じ店先を見せる。既存の終了確認とアクセシブルな戻り方は残す。",
+    "migration": "共通CSSとJSの参照版を更新。保存と台帳の変更なし。",
+    "compatibility": "作品固有の操作、日英、初回・再訪、静止・エラー表示、履歴を維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
