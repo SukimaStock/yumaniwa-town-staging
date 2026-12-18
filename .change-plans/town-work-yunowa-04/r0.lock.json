@@ -1,0 +1,106 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "cc419d017cb158b5ae86f6bd169b7910189a6ab9739503377eec76b7045a50bd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-work-yunowa-04",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "作品の直リンクから入る時、既存の1秒の枠に小さなゆの輪を添える。町へ戻る操作で同じ印を示す。",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "14f9b76aa774c337d0b5948a86f62e44f45273e7",
+    "canonicalSources": [
+      "index.html",
+      "town-window.js",
+      "town-window.css",
+      "work-routes.js",
+      "main.js",
+      "data/works.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-town-window.mjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-window.css",
+      "town-window.js",
+      "tests/test-work-yunowa.mjs",
+      ".change-plans/town-work-yunowa-04/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "直接開いた作品の起動時、既存の枠と一緒に小さい町章が一度現れる。町の中から入るときに起動演出を重ねない。",
+      "既存の町へ戻るボタンに同じ印を添える。日英の文言やフォーカス、幅、当たり判定、枠の時間は維持する。",
+      "版指定と関連回帰の追加のみ。"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "有効な作品直リンクの表示、初回入力と端の操作、戻る印、店先復帰を確認。",
+      "幅、横向き、動きを減らす設定、日英、読み込み待機、履歴再入場を確認。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "町トップの緩急版を確認した作者から他の作品にも実装開始の指示。Stagingで試す。"
+    ],
+    "hqDecisions": [
+      "既存の枠で作品の直リンクに小型の町章を一度だけ添える。店先と履歴復帰で再生せず、戻る表示の目印は共通にする。作品の単体版や本番は変更しない。"
+    ],
+    "alternativesRejected": [
+      "作品ごとのコードに起動待ちを追加する",
+      "駅前の旅人を作品の上に繰り返し表示する",
+      "常設ボタンや保存項目を増やす"
+    ],
+    "boundaryCases": [
+      "町内からの入場、履歴、日英、即時入力、遅延、エラー、回転、画面下部の操作、視差効果を減らす設定、観光協会や記事"
+    ],
+    "testPlan": [
+      "共通プレイヤーの13作品を確認し、町トップ、操作、店先と直リンク、静止、表示終了、回帰を検査。CI、Pagesと配信内容を照合。"
+    ],
+    "problem": "作品の直リンクだけを訪ねた人にも、後で別の作品と同じ町の印だと気づける入口が必要。",
+    "currentContract": "作品は準備完了後、既存の1秒の細枠で開く。端タップで町へ戻るボタンを表示する。保存や終了確認と入力は既存の処理が担当。",
+    "whyExistingIsInsufficient": "現行の細枠には町を特定する形がない。",
+    "design": "比較ラボの小型ゆの輪を枠に合わせ、町トップで開くすきまを下辺に移す。既存の入退場、準備完了とフレーム寸法を維持し、追加通信と待ち時間を生じさせない。",
+    "migration": "保存形式と作品台帳は変更しない。共通枠の参照バージョンだけ更新。",
+    "compatibility": "単体、作品紹介、新報、観光協会、直リンクの戻り先、OSの動きの設定と読み上げを維持。",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
