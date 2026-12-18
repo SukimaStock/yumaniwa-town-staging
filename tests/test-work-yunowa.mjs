@@ -15,6 +15,32 @@ try {
         if (req.url().includes('/assets/yunowa-08-')) stationRequests.push(req.url());
     });
     page.setDefaultTimeout(12000);
+    // Time the actual handoff on both direct visits, excluding network waits.
+    await page.addInitScript(() => {
+        if (window !== top) return;
+        const times = window.directTempo = {};
+        const observer = new MutationObserver(() => {
+            const player = document.getElementById('work-player');
+            if (player?.dataset.yunowa !== 'direct') return;
+            const now = performance.now();
+            if (player.classList.contains('tw-entering')) {
+                times.start ??= now;
+                if (!document.getElementById('tw-imprint')) times.street ??= now;
+                if (!document.getElementById('tw-line').hidden) times.unfold ??= now;
+            } else if (times.start !== undefined) {
+                times.end = now;
+                observer.disconnect();
+            }
+        });
+        observer.observe(document, {subtree:true,childList:true,attributeFilter:['class','hidden']});
+    });
+    async function checkDirectTempo() {
+        const {start, street, unfold, end} = await page.evaluate(() => directTempo);
+        // Up to 200ms of the 1040ms sign can overlap loading. Allow for frame scheduling.
+        assert(street-start >= 1040-200-75 && street-start < 1040+350, 'sign '+(street-start));
+        assert(unfold-street > 0 && unfold-start >= 1260-200-75, 'doorstep '+(unfold-street));
+        assert(end-start >= 1770-200-75 && end-start < 1770+350, 'entrance '+(end-start));
+    }
     const visit = path => page.goto(new URL(path,base).href, {waitUntil:'domcontentloaded'});
     const preview = page.locator('#work-player[data-window="oden"].tw-preview');
     const line = page.locator('#tw-line');
@@ -148,6 +174,7 @@ try {
     await checkPreview('direct');
     assert.equal(await still.evaluate(el => el === document.getElementById('tw-imprint')),true);
     await checkFold('oden',day);
+    await checkDirectTempo();
     assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaWorkOpeningSeen')),true);
     const odenTitle = await page.frameLocator('#work-player-frame').locator('#titleHowTo').elementHandle();
     await drag(await holdCorner(day),4);
@@ -174,6 +201,7 @@ try {
     await page.locator('#work-player.tw-preview').waitFor();
     assert.equal(await page.locator('#work-player-frame').getAttribute('aria-busy'), 'false');
     await checkFold('midnight-cola',night);
+    await checkDirectTempo();
     await drag(await holdCorner(night),355);
     await closed();
     await page.waitForFunction(() => canControlTownPlayer());
