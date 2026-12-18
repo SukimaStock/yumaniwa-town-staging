@@ -102,26 +102,19 @@
         frame.setAttribute('aria-busy','false');
     }
 
-    // Loading, preview, play and return share a single viewport.
-    function fit() {
-        if (!layer.hasAttribute('data-window')) return;
-        placeSign();
-        const w = panel.clientWidth, h = panel.clientHeight;
-        if (!w || !h) return;
-        const cs = getComputedStyle(panel);
-        const x = parseFloat(cs.paddingLeft), y = parseFloat(cs.paddingTop);
-        const width = Math.max(1, w-x-parseFloat(cs.paddingRight));
-        const height = Math.max(1, h-y-parseFloat(cs.paddingBottom));
-        const ratio = Number(layer.dataset.playerWidth) / Number(layer.dataset.playerHeight);
-        const fw = Math.floor(ratio ? Math.min(width,height*ratio) : width);
-        layer.classList.toggle('tw-compact', fw < 340);
-        const fh = Math.floor(ratio ? fw/ratio : height);
-        for (const [key, value] of Object.entries({
-            w:fw, h:fh, left:x+(width-fw)/2, top:y+(height-fh)/2
-        })) layer.style.setProperty('--tw-'+key, value+'px');
+    // The iframe always owns the whole safe rectangle. The work fits its
+    // controls and logical playfield just once, in that same coordinate space.
+    new ResizeObserver(placeSign).observe(panel);
+    window.addEventListener('resize', placeSign);
+
+    // Carry the current paper or scene colour under the notch and home
+    // indicator. Leave those strips outside the work's input space.
+    function syncSurface(doc, backdrop) {
+        const surface = backdrop || [doc.body, doc.documentElement].filter(Boolean)
+            .map(el => getComputedStyle(el).backgroundColor)
+            .find(color => color !== 'rgba(0, 0, 0, 0)');
+        layer.style.setProperty('--tw-surface', surface || '#080a0d');
     }
-    new ResizeObserver(fit).observe(panel);
-    window.addEventListener('resize', fit);
 
     function tick() {
         const v = visit;
@@ -129,6 +122,14 @@
         try {
             const a = v.adapter;
             const state = a.state();
+            // A city change may repaint the sky without changing the game
+            // state. Read the work's inline paint without a layout flush.
+            const backdrop = v.doc.body?.style.getPropertyValue('--tw-surface');
+            if (state !== v.surfaceState || backdrop !== v.backdrop) {
+                v.surfaceState = state;
+                v.backdrop = backdrop;
+                syncSurface(v.doc, backdrop);
+            }
             const paused = state === 'pause' && !!a.resume;
             pause.hidden = v.show || !a.pause || !a.canPause();
             if (rest.hidden === paused) {
@@ -151,8 +152,9 @@
         visit = null;
         panel.hidden = true;
         panel.classList.remove('tw-fading');
-        layer.classList.remove('tw-ready','tw-compact','tw-preview','tw-visible','tw-leaving');
+        layer.classList.remove('tw-ready','tw-preview','tw-visible','tw-leaving');
         delete layer.dataset.window;
+        layer.style.removeProperty('--tw-surface');
         if (!v) return;
         v.keys.abort();
         v.entryObserver?.disconnect();
@@ -177,7 +179,7 @@
         rest.querySelector('span').textContent = lang('ひとやすみ','Paused');
         get('tw-resume').textContent = id === 'pumpoko' ? lang('旅をつづける','Continue journey') : lang('つづける','Resume');
         installRim(v, v.keys.signal);
-        fit();
+        placeSign();
     }
     function rim(v, show) {
         if (visit !== v || v.busy || dialog.open || layer.inert) return;
@@ -347,6 +349,8 @@
                 frame.inert = false;
             }
             v.doc = doc;
+            v.surfaceState = null;
+            syncSurface(doc);
             v.observe(doc);
         }
         if (!v.loaded) {

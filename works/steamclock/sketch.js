@@ -7,6 +7,8 @@
 
   const DESIGN_W = 390;
   const DESIGN_H = 844;
+  // Keep the visible brass rim inside the plate. The elbow and needle share the shift.
+  const GAUGE_INSET = 8;
 
   const images = {};
 
@@ -356,25 +358,18 @@
     return Math.floor(randomRange(min, max + 1));
   }
 
-  function drawCoverBackground(W, H) {
+  // Keep the two layers of the original clock aligned, and extend only
+  // the bare metal from underneath the dial past the edges of the panel.
+  // SSE clears before update, then clips draw to the clock face.
+  function drawBackplate() {
     const img = images.background;
     if (!imageReady(img)) return;
-
-    const screenRatio = W / H;
-    const imageRatio = img.width / img.height;
-    let w;
-    let h;
-
-    if (screenRatio > imageRatio) {
-      w = W;
-      h = W / imageRatio;
-    } else {
-      h = H;
-      w = H * imageRatio;
-    }
-
-    sprite(img, W / 2, H / 2, w, h);
-    sprite(img, W / 2, H / 2, W);
+    withCanvasContext(ctx => {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(img.element, 345, 501, 310, 310, 0, 0, WIDTH, HEIGHT);
+      ctx.fillStyle = "rgba(0,0,0,.42)";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    });
   }
 
   function drawRotatedSprite(img, x, y, angle, w, h) {
@@ -623,7 +618,7 @@
   function drawBarometerAnimated(W, H) {
     if (!imageReady(images.barometerDial) || !imageReady(images.barometerNeedle)) return;
     const barometerSize = 100;
-    const barometerX = W * 0.9;
+    const barometerX = W * 0.9 - GAUGE_INSET;
     const barometerY = H * 0.48;
     const needleHeight = barometerSize * 0.8;
     const needlePivotOffsetY = 25;
@@ -754,7 +749,7 @@
   function drawForegroundElements(W, H) {
     if (imageReady(images.pipeElbow)) {
       pushMatrix();
-      translate(W * 0.85, H * 0.15);
+      translate(W * 0.85 - GAUGE_INSET, H * 0.15);
       rotate(90);
       sprite(images.pipeElbow, 330, -11, 75, 75);
       popMatrix();
@@ -777,11 +772,22 @@
 
   const clockScene = {
     opaque: true,
+    update: drawBackplate,
     draw() {
       const W = DESIGN_W;
       const H = DESIGN_H;
-      background(0);
-      drawCoverBackground(W, H);
+      if (imageReady(images.background)) {
+        const img = images.background;
+        // Sample just the upper and lower trim of the 1024×1536 plate,
+        // leaving the clock and gear mounts at their original scale.
+        const gap = (H - W * img.height / img.width) / 2;
+        withCanvasContext(ctx => {
+          ctx.scale(1, -1);
+          ctx.drawImage(img.element, 0, 0, img.width, 174, 0, -H, W, gap + 1);
+          ctx.drawImage(img.element, 0, 1280, img.width, img.height - 1280, 0, -gap - 1, W, gap + 1);
+        });
+        sprite(img, W / 2, H / 2, W);
+      }
       drawGearsAnimated(W, H);
       drawDummyElements(W, H);
       const clock = { clockX: W / 2, clockY: H / 1.83, clockSize: W * 0.69 };
@@ -852,7 +858,7 @@
     logicalWidth: DESIGN_W,
     logicalHeight: DESIGN_H,
     initialScene: "clock",
-    outerBackground: [0, 0, 0],
+    outerBackground: [16, 12, 11],
     sceneBackground: [0, 0, 0],
     debug: DEBUG_ENABLED,
     analytics: { enabled: true },

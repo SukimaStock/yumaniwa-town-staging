@@ -121,21 +121,20 @@ const MITER = "MITER";
   }
 
   function resize() {
+    // CSS fits the fixed 360×640 playfield. Reassigning the canvas size on
+    // rotation clears the current picture, including a paused game.
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    if (townPaused || (C.started && C.dpr === dpr)) return;
+
     const canvas = C.canvas;
     const previousWidth = C.width;
     const previousHeight = C.height;
 
-    C.dpr = Math.max(
-        1,
-        window.devicePixelRatio || 1
-    );
+    C.dpr = dpr;
 
     // ゲーム内部の論理サイズは常に360×640で固定する。
     C.width = 360;
     C.height = 640;
-
-    // 表示サイズはCSS側に任せる。PCでは360×640、
-    // 小さい画面では縦横比を保ったまま縮小される。
 
     canvas.width = Math.floor(
         C.width * C.dpr
@@ -797,6 +796,7 @@ function withClip(
     try {
       if (window.parent === window || !window.parent.TownWindow) return;
     } catch (_) { return; }
+    document.body.classList.add("cola-embedded");
     function scene() {
       const g = gameState;
       if (!g || g.colaHistoryFadeV3 || g.resultRestartTransition?.active) return "play";
@@ -832,6 +832,7 @@ function withClip(
         C.startTime = performance.now() / 1000 - C.elapsedTime;
         C.lastTime = 0;
         townPaused = false;
+        resize();
       }
     };
   }

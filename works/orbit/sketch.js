@@ -1097,6 +1097,28 @@
   const FIXED_DT = 1 / TUNE.fixedHz;
   const TWO_PI = Math.PI * 2;
 
+  // Only at scene level, before any camera or UI transforms. Keep SSE's
+  // 360x640 projection and input while drawing the sky to every visible edge.
+  function skyBounds() {
+    const view = SSE.viewport;
+    return [-view.offsetX / view.scale, -view.offsetY / view.scale,
+      view.screenWidth / view.scale, view.screenHeight / view.scale];
+  }
+
+  function withSky(paint) {
+    const view = SSE.viewport;
+    view.end();
+    pushMatrix();
+    try {
+      translate(view.offsetX, view.offsetY);
+      scale(view.scale);
+      paint(...skyBounds());
+    } finally {
+      popMatrix();
+      view.begin();
+    }
+  }
+
   // ------------------------------------------------------------
   // Small vector helpers (work-specific; Engine stays untouched)
   // ------------------------------------------------------------
@@ -6069,6 +6091,7 @@
       const inHomeReveal = this.rescue && this.rescue.postFadeTimer > 0;
       if (!inPowerLoss && !inHomeReveal) return;
 
+      const [left, bottom, width, height] = skyBounds();
       noStroke();
 
       if (inPowerLoss) {
@@ -6081,27 +6104,27 @@
           // add labels: the remaining strip of the actual game image is the CRT.
           const q0 = clamp(t / Math.max(0.001, collapse), 0, 1);
           const q = 1 - (1 - q0) * (1 - q0);
-          const halfBlack = (H * 0.5) * q;
+          const halfBlack = (height * 0.5) * q;
           fill(0, 0, 0, 255);
-          rect(0, 0, W, halfBlack);
-          rect(0, H - halfBlack, W, halfBlack);
+          rect(left, bottom, width, halfBlack);
+          rect(left, bottom + height - halfBlack, width, halfBlack);
 
-          const slit = Math.max(1, H * (1 - q));
+          const slit = Math.max(1, height * (1 - q));
           const lineA = 70 + 145 * q;
           fill(220, 238, 250, lineA);
-          rect(0, H / 2 - Math.min(1.2, slit * 0.5), W, Math.min(2.4, slit));
+          rect(left, H / 2 - Math.min(1.2, slit * 0.5), width, Math.min(2.4, slit));
           return;
         }
 
         // Once the picture has collapsed, the set is fully dark. A short pale
         // line dies away first, then only black remains until HOME is restored.
         fill(0, 0, 0, 255);
-        rect(0, 0, W, H);
+        rect(left, bottom, width, height);
         if (t < lineEnd) {
           const q = clamp((t - collapse) / Math.max(0.001, RESCUE_CRT_TUNE.lineHoldSec), 0, 1);
           const a = 225 * (1 - q);
           fill(225, 242, 252, a);
-          rect(0, H / 2 - 0.7, W, 1.4);
+          rect(left, H / 2 - 0.7, width, 1.4);
         }
         return;
       }
@@ -6118,7 +6141,7 @@
         a = 255 * (1 - eased);
       }
       fill(0, 0, 0, a);
-      rect(0, 0, W, H);
+      rect(left, bottom, width, height);
     }
 
     drawDataAnalysis() {
@@ -6396,7 +6419,7 @@
 
       noStroke();
       fill(0, 0, 0, 255 * fade);
-      rect(0, 0, W, H);
+      rect(...skyBounds());
 
       if (t >= INCIDENT_TUNE.trueTitleStart && t < INCIDENT_TUNE.trueTitleEnd) {
         const inA = clamp((t - INCIDENT_TUNE.trueTitleStart) / 0.7, 0, 1);
@@ -6433,6 +6456,7 @@
       // Keep the live universe visible, but dim it like a film ending rather
       // than placing credits on a separate screen. The centre stays clearer;
       // top and bottom fall gradually into a little more black.
+      const [left, bottom, width, height] = skyBounds();
       const bands = 28;
       noStroke();
       for (let i = 0; i < bands; i += 1) {
@@ -6440,7 +6464,7 @@
         const edge = Math.abs(t - 0.5) * 2;
         const alpha = 62 + 58 * Math.pow(edge, 1.6);
         fill(0, 0, 0, alpha);
-        rect(0, (H * i) / bands, W, H / bands + 1);
+        rect(left, bottom + (height * i) / bands, width, height / bands + 1);
       }
 
       const progress = clamp(this.credits.timer / Math.max(0.001, this.credits.duration), 0, 1);
@@ -6480,7 +6504,7 @@
       // the finale no longer adds a separate typographic answer over them.
       noStroke();
       fill(2, 5, 10, 105);
-      rect(0, 0, W, H);
+      rect(...skyBounds());
     }
 
     normalizeSystemLogEntry(entry) {
@@ -7667,23 +7691,26 @@
       }
     },
 
-    drawTitleGradient() {
+    drawTitleGradient(x, y, width, height) {
       // Original MenuScene: bgTop(10,14,24) -> bgBottom(3,5,9),
       // rendered in 64 horizontal bands.
       noStroke();
       const bands = 64;
-      const bandH = H / bands;
+      const bandH = height / bands;
       for (let i = 0; i < bands; i += 1) {
         const t = i / (bands - 1);
         const r = 10 + (3 - 10) * t;
         const g = 14 + (5 - 14) * t;
         const b = 24 + (9 - 24) * t;
         fill(r, g, b, 255);
-        rect(0, i * bandH, W, bandH + 1);
+        rect(x, y + i * bandH, width, bandH + 1);
       }
     },
 
-    drawTitleStars() {
+    drawTitleStars(left, bottom) {
+      // Continue the same moving layers, staggering the neighbouring tiles.
+      const cols = Math.ceil(Math.max(0, -left) / W);
+      const rows = Math.ceil(Math.max(0, -bottom) / H);
       noStroke();
       for (let layer = 0; layer < 3; layer += 1) {
         for (const s of this.stars[layer]) {
@@ -7691,6 +7718,18 @@
             16 * Math.sin((this.time * 0.85) + ((s.x + s.y) * 0.01));
           fill(240, 250, 255, alpha);
           ellipse(s.x, s.y, s.size, s.size);
+          for (let col = -cols; col <= cols; col++) {
+            const x = s.x + col * W;
+            if (col && x >= left - 2 && x <= W - left + 2) {
+              ellipse(x, (s.y + col * 239 + cols * H) % H, s.size, s.size);
+            }
+          }
+          for (let row = -rows; row <= rows; row++) {
+            const y = s.y + row * H;
+            if (row && y >= bottom - 2 && y <= H - bottom + 2) {
+              ellipse((s.x + row * 137 + rows * W) % W, y, s.size, s.size);
+            }
+          }
         }
       }
     },
@@ -7724,15 +7763,22 @@
       }
     },
 
-    drawTitleVignette() {
-      // Original uses four 32 px black strips at alpha 90.
-      noStroke();
-      fill(0, 0, 0, 90);
-      const t = 32;
-      rect(0, H - t, W, t);
-      rect(0, 0, W, t);
-      rect(0, 0, t, H);
-      rect(W - t, 0, t, H);
+    drawTitleVignette(x, y, width, height) {
+      // Keep the original edge shade, fading into the stars without a seam.
+      withCanvasContext(ctx => {
+        const shade = (dx, dy) => {
+          const gradient = ctx.createLinearGradient(x, y, x + dx, y + dy);
+          const stop = 32 / (dx || dy);
+          gradient.addColorStop(0, "rgba(0,0,0,0.35)");
+          gradient.addColorStop(stop, "transparent");
+          gradient.addColorStop(1 - stop, "transparent");
+          gradient.addColorStop(1, "rgba(0,0,0,0.35)");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x, y, width, height);
+        };
+        shade(width, 0);
+        shade(0, height);
+      });
     },
 
     drawButton(rectData, label, pressed = false, primary = false) {
@@ -7758,10 +7804,12 @@
     },
 
     draw() {
-      this.drawTitleGradient();
-      this.drawTitleStars();
-      this.drawMeteors();
-      this.drawTitleVignette();
+      withSky((x, y, width, height) => {
+        this.drawTitleGradient(x, y, width, height);
+        this.drawTitleStars(x, y);
+        this.drawMeteors();
+        this.drawTitleVignette(x, y, width, height);
+      });
 
       // Keep the Web version's title layout. Only the background and buttons
       // borrow from the original Codea menu.
@@ -8002,7 +8050,7 @@
       }
     },
 
-    drawPrologue() {
+    drawPrologue(left, bottom, width, height) {
       if (!this.prologueActive) return;
       const t = this.prologueTimer;
       const cx = W / 2;
@@ -8011,7 +8059,7 @@
       if (t < PROLOGUE_TUNE.rebootEnd) {
         noStroke();
         fill(0, 0, 0, 255);
-        rect(0, 0, W, H);
+        rect(left, bottom, width, height);
 
         const q = clamp(
           (t - PROLOGUE_TUNE.rebootStart) /
@@ -8035,20 +8083,20 @@
           ? 0
           : clamp((t - openStart) / Math.max(0.001, PROLOGUE_TUNE.openEnd - openStart), 0, 1);
         const q = 1 - Math.pow(1 - q0, 2);
-        const halfOpen = (H * 0.5) * q;
+        const halfOpen = (height * 0.5) * q;
 
         noStroke();
         fill(0, 0, 0, 255);
-        rect(0, cy + halfOpen, W, Math.max(0, H * 0.5 - halfOpen));
-        rect(0, 0, W, Math.max(0, H * 0.5 - halfOpen));
+        rect(left, cy + halfOpen, width, Math.max(0, height * 0.5 - halfOpen));
+        rect(left, bottom, width, Math.max(0, height * 0.5 - halfOpen));
 
         const lineAlpha = isLine ? 230 : 210 * (1 - q);
         if (lineAlpha > 1) {
           noStroke();
           fill(225, 242, 250, lineAlpha);
-          rect(0, cy - 0.75, W, 1.5);
+          rect(left, cy - 0.75, width, 1.5);
           fill(145, 205, 235, lineAlpha * 0.22);
-          rect(0, cy - 3, W, 6);
+          rect(left, cy - 3, width, 6);
         }
         return;
       }
@@ -8060,7 +8108,7 @@
 
         noStroke();
         fill(0, 0, 0, 118 * a);
-        rect(0, 0, W, H);
+        rect(left, bottom, width, height);
 
         const lines = [
           tx("prologue.navigation"),
@@ -8102,7 +8150,7 @@
 
         const scanY = (Math.floor(t * 37) % 9) * (H / 9);
         fill(180, 220, 240, 10 * a);
-        rect(0, scanY, W, 1);
+        rect(left, scanY, width, 1);
         return;
       }
 
@@ -8113,7 +8161,7 @@
 
         noStroke();
         fill(0, 0, 0, 38 * a);
-        rect(0, 0, W, H);
+        rect(left, bottom, width, height);
 
         // The system has already rebooted. Keep the same system face and let
         // placement, size and brightness carry E.V.E.'s first readable presence.
@@ -8184,9 +8232,11 @@
         miniMapAlpha = mapQ * mapQ * (3 - 2 * mapQ);
       }
 
-      world.draw(!this.prologueActive, hudAlpha, miniMapAlpha);
-      this.drawHandoffCue();
-      this.drawPrologue();
+      withSky((...bounds) => {
+        world.draw(!this.prologueActive, hudAlpha, miniMapAlpha);
+        this.drawHandoffCue();
+        this.drawPrologue(...bounds);
+      });
     },
 
     touch(touch) {

@@ -120,8 +120,19 @@ const MITER = "MITER";
     return new Vec2(x, y);
   }
 
+  let resizePending = false;
   function resize() {
     const canvas = C.canvas;
+    // The draw loop sleeps during a town pause. Preserve its last bitmap
+    // across rotation and update the input coordinates just before resuming.
+    resizePending = townPaused;
+    if (resizePending) {
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.objectFit = "contain";
+        return;
+    }
+    canvas.style.removeProperty("object-fit");
     const previousWidth = C.width;
     const previousHeight = C.height;
 
@@ -803,8 +814,17 @@ function withClip(
     try {
       if (window.parent === window || !window.parent.TownWindow) return;
     } catch (_) { return; }
+    let outside = false;
     function scene() {
-      if (JD.state === STATE_TITLE && !(JD.titleExitTimer > 0)) return "title";
+      const atDoor = JD.state === STATE_TITLE && !(JD.titleExitTimer > 0);
+      if (atDoor !== outside) {
+        outside = atDoor;
+        // Match the exterior wall under the phone's safe insets. On entry
+        // the interior uses the page's usual counter colour.
+        if (atDoor) document.body.style.setProperty("--tw-surface", "rgb(13,28,29)");
+        else document.body.style.removeProperty("--tw-surface");
+      }
+      if (atDoor) return "title";
       if (JD.state === STATE_RECEIPT && jdReceiptReady()) return "end";
       return "play";
     }
@@ -825,6 +845,7 @@ function withClip(
         C.startTime = performance.now() / 1000 - C.elapsedTime;
         C.lastTime = 0;
         townPaused = false;
+        if (resizePending) resize();
       }
     };
   }

@@ -1,0 +1,138 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5f8deb2c0e1730b6f9f153ef18ad7eb22815464292785794b49974a9da6243e6",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-viewport-37",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Fill phone work backgrounds and protect artwork, gesture controls and play areas on Staging.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "de0344f2d77ed9b2dc9695e7376c66560590d1f7",
+    "canonicalSources": [
+      "town-window.js",
+      "town-window.css",
+      "index.html",
+      "data/works.js",
+      "works/oden/index.html",
+      "works/yakitori-wars/main.js",
+      "works/steamclock/sketch.js",
+      "works/midnight-cola/index.html"
+    ],
+    "allowedPaths": [
+      "town-window.js",
+      "town-window.css",
+      "index.html",
+      "tests/test-town-window.mjs",
+      "tests/test-town-work-viewport.mjs",
+      "tests/test-mobile-work-frame.mjs",
+      "works/oden/index.html",
+      "works/yakitori-wars/index.html",
+      "works/yakitori-wars/main.js",
+      "works/midnight-cola/index.html",
+      "works/midnight-cola/sketch.js",
+      "works/midnight-cola/codea-lite.js",
+      "works/junkissa-dive/index.html",
+      "works/junkissa-dive/sketch.js",
+      "works/junkissa-dive/codea-lite.js",
+      "works/orbit/index.html",
+      "works/orbit/sketch.js",
+      "works/orbit/codea-lite.js",
+      "works/steamclock/index.html",
+      "works/steamclock/sketch.js",
+      "works/steamclock/codea-lite.js",
+      "works/dotweather/index.html",
+      "works/dotweather/sketch.js",
+      "works/dotweather/codea-lite.js",
+      "works/diorama-calendar/index.html",
+      "works/diorama-calendar/sketch.js",
+      "works/diorama-calendar/codea-lite.js",
+      "works/rojiura-masala/index.html",
+      "works/rojiura-masala/sketch.js",
+      "works/rojiura-masala/codea-lite.js",
+      "works/coffee-factory/index.html",
+      "works/coffee-factory/sketch.js",
+      "works/coffee-factory/codea-lite.js",
+      "works/junkissa-dive/style.css",
+      "works/dotweather/dotweather-world.js",
+      "works/dotweather/dotweather-scenery.js",
+      "works/pumpoko/index.html",
+      "works/pumpoko/app.js",
+      "works/ambertime/index.html",
+      "main.js",
+      ".change-plans/town-viewport-37/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Use available safe space and per-work background continuity for the 13 open works. Keep essential play areas visible, correct real clipping in SteamClock, Yakitori and ODEN and remove the clipping on the return rim. Match Cola canvas ratio and touch mapping. Refresh affected asset references, update geometry contracts and add focused browser tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare phone, short, wide and inset browsers. Check the 13 entrances, representative plays, shop entry and return, pause, edge taps and rotated inputs."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Implement the improvements in the 13-work viewport audit on staging only."
+    ],
+    "hqDecisions": [
+      "Preserve game mechanics, URLs, production, native artwork, shared engine, loading, exit guard and storage. No additional persistent UI or messages."
+    ],
+    "alternativesRejected": [
+      "Scale all games to cover, crop or stretch content",
+      "Add persistent navigation or change return gestures"
+    ],
+    "boundaryCases": [
+      "320x460, phone with browser chrome and notches, desktop and landscape, input with offsets, return rim over buttons, cold and direct loads."
+    ],
+    "testPlan": [
+      "Compare with prior audit captures. Use local browser checks for viewport, frames, play, position and touches. Run focused work tests, scope, risk, impact, static and CI."
+    ],
+    "problem": "Phone works have a second aspect constraint, some controls and artwork clip, and the preview masks an additional 8 pixels.",
+    "currentContract": "Preserve links, play and input coordinates, ratio-sensitive games, readiness, edge-tap guard and saves.",
+    "whyExistingIsInsufficient": "Fixed iframe fitting leaves bars and forces some controls below minimum size. Canvas scenes can apply their own second fit.",
+    "design": "Fit active work surfaces to the available area and draw backgrounds through the margins. Keep fixed logical scene coordinates and protect safe controls. Reflow narrow title screens and move the gauge within bounds. Keep gesture handling stable.",
+    "migration": "No data or player save migration.",
+    "compatibility": "Retain work-specific adapters, dynamic loading, exit checks and all game and share state.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
