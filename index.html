@@ -32,7 +32,7 @@
 <script defer src="./work-install-meta.js?rev=auto-ed01e73f"></script>
 <link href="./style.css?rev=detail-32" rel="stylesheet"/>
 <link href="./layout-fix.css?v=mobile-viewport-20261122" rel="stylesheet"/>
-<link href="./town-window.css?rev=yunowa-04" rel="stylesheet"/>
+<link href="./town-window.css?rev=yunowa-08" rel="stylesheet"/>
 <link href="./work-guide-terminal.css?rev=auto-08c04db4" rel="stylesheet"/>
 <style>
 .work-search-links { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -177,15 +177,17 @@
 (() => {
     'use strict';
     const query = new URLSearchParams(location.search);
-    if (['work','spot','place','dest','destination'].some(key => query.get(key)?.trim())) return;
+    const target = (query.get('work') || query.get('spot') || '').trim();
+    if (target && history.state?.townVisit === target && history.state?.townOrigin) return;
+    if (!target && ['place','dest','destination'].some(key => query.get(key)?.trim())) return;
 
     const layer = document.getElementById('town-loading-layer');
     const host = layer.parentElement;
-    layer.querySelector('.town-loading-card').hidden = false;
+    if (!target) layer.querySelector('.town-loading-card').hidden = false;
     const veil = document.createElement('canvas');
     const g = veil.getContext('2d');
     if (!g) return;
-    veil.id = 'town-opening';
+    veil.id = target ? 'tw-imprint' : 'town-opening';
     veil.setAttribute('aria-hidden', 'true');
 
     // Original masks from the approved opening. Every square sits on the physical grid.
@@ -330,6 +332,17 @@
         if (veil.width !== w) veil.width = w;
         if (veil.height !== h) veil.height = h;
 
+        // Deep links already own a doorstep camera. Project the lab's station
+        // independently, at its native 384-dot scale, without moving the player.
+        if (target) {
+            const d = Math.max(Math.ceil(h / 384), Math.ceil(w / 384),
+                Math.round(Math.min(2.25 * w / 390, h / 346)));
+            const left = Math.max(0, Math.min(384 * d - w, Math.round(200 * d - w / 2)));
+            const top = Math.max(0, Math.min(384 * d - h, Math.round(248 * d - h / 2)));
+            layout = geometry(w, h, r, 200 * d - left, 241 * d - top, d, left, top);
+            return;
+        }
+
         // Before the scene exists, project the station spawn (12,15) on the 24-tile map.
         // On arrival use the actual camera, including its southern clamp and phone margins.
         const phone = matchMedia('(max-width:768px) and (pointer:coarse)').matches;
@@ -349,11 +362,14 @@
         }
         const x = Math.round(cx * r), y = Math.round(cy * r);
         const d = dot * r / dpr;
+        layout = geometry(w, h, r, x, y, d);
+    }
+    function geometry(w, h, r, x, y, d, left, top) {
         const z = Math.max(1, Math.round(Math.min(w / 180, 2.08 * r, h / 190)));
         const s = Math.max(1, Math.round(Math.min(z * 2.5, (y - z * 23) / 20)));
         const ty = y - Math.round(8.5 * z);
         const base = Math.min(ty - 10 * z, y - Math.round(13 * d + 5 * z));
-        layout = {w, h, x, d, z, s, ty, base};
+        return {w, h, x, d, z, s, ty, base, left, top};
     }
 
     function paint(t) {
@@ -368,7 +384,7 @@
         const pass = s + Math.round(Math.max(0, Math.round((12.5 * d - s) / z)) * gap) * z;
         const road = Math.min(pass, Math.round(10 * d));
         const inside = alpha * (1 - reveal);
-        host.style.setProperty('--arrival-controls', String(controls));
+        if (!target) host.style.setProperty('--arrival-controls', String(controls));
 
         // The open stroke of ゆ, the space in the name and the real street share one axis.
         // The town already contains the traveller. Only remove paper to reveal them.
@@ -394,6 +410,60 @@
         g.fillStyle = ink;
         const left = [x - pass - 39 * z, x - pass - 17 * z, x + pass, x + pass + 23 * z];
         words.forEach((glyph, i) => stamp(glyph, left[i], ty, z));
+    }
+
+    if (target) {
+        // The first still covers startup. Only a validated direct visit can
+        // claim it. Never hold the work's ready signal for an illustration.
+        // The introduction links are already parsed, the work registry is
+        // not. Leave unknown URLs and non-work destinations alone.
+        const links = document.querySelectorAll('.work-search-links a');
+        if ([...links].some(a => a.getAttribute('href') === './w/' + target + '/')) {
+            measure();
+            paint(0);
+            layer.append(veil);
+        }
+        const discard = () => {
+            delete window.YunowaWorkSign;
+            veil.remove();
+            veil.width = veil.height = 0;
+        };
+        window.YunowaWorkSign = {target, shown, measure, discard,
+            draw(t, fast, still, surface) {
+                again = fast;
+                reduced = still;
+                const {w,h,d,left,top} = layout;
+                if (still) { paint(t); return; }
+                const cover = again ? smooth(510,667,t) : smooth(1000,1265,t);
+                const fade = again ? smooth(593,850,t) : smooth(1130,1600,t);
+                if (cover < 1) {
+                    paint(t);
+                    g.save();
+                    g.globalAlpha = 1;
+                    g.globalCompositeOperation = 'destination-over';
+                    g.imageSmoothingEnabled = false;
+                    g.drawImage(this.station, -left, -top, 384*d, 384*d);
+                    g.restore();
+                }
+                if (cover > 0) {
+                    g.globalAlpha = cover;
+                    g.fillStyle = surface;
+                    g.fillRect(0,0,w,h);
+                }
+                veil.style.opacity = String(1 - fade);
+            },
+            claim(container) {
+                delete window.YunowaWorkSign;
+                container.insertBefore(veil, document.getElementById('work-player-loading'));
+                if (motion.matches) return;
+                this.station = new Image();
+                this.station.src = './assets/yunowa-08-' + (night ? 'night' : 'day') + '.webp';
+            }
+        };
+        addEventListener('yumaniwa:arrival-ready', () => {
+            if (window.YunowaWorkSign) discard();
+        }, {once:true});
+        return;
     }
 
     const events = new AbortController();
@@ -879,7 +949,7 @@
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
-<script src="./town-window.js?v=yunowa-04"></script>
+<script src="./town-window.js?v=yunowa-08"></script>
 <script src="./main.js?rev=prompt-29"></script>
 <script src="./developer-access.js?rev=auto-533f2296"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
