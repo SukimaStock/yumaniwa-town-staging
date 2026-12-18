@@ -15,7 +15,7 @@ try {
     await page.addInitScript(() => {
         if (window !== top) return;
         // Catch flashes even if the route has been normalized by the time goto resolves.
-        const log = window.openingTest = {shown:0};
+        const log = window.openingTest = {shown:0, split:false, edge:false};
         new MutationObserver(records => {
             for (const record of records) {
                 for (const node of record.addedNodes) if (node.id === 'town-opening') log.shown++;
@@ -25,6 +25,34 @@ try {
         window.addEventListener('yumaniwa:arrival-ready', () => {
             log.ready = performance.now();
             log.released = !document.querySelector('#town-loading-layer.visible');
+            const c = document.getElementById('town-opening');
+            if (!c) return;
+            // A horizontal slice below the name must reveal real space in
+            // the middle and two moving, single CSS-pixel edges on the paper.
+            const night = new URLSearchParams(location.search).get('lighting') === 'night';
+            const rgb = night ? [255,173,109] : [178,64,41];
+            let gap;
+            function sample() {
+                if (!c.isConnected || !c.width) return;
+                const w = c.width, m = w>>1;
+                const row = c.getContext('2d').getImageData(0,Math.floor(.66*c.height),w,1).data;
+                if (!row[4*m+3] && row[3]===255 && row[4*w-1]===255) {
+                    log.split = true;
+                    const lit = [];
+                    for (let x=0;x<w;x++) {
+                        if (row[x*4+3]===255 && rgb.every((a,i)=>row[4*x+i]===a)) lit.push(x);
+                    }
+                    const r = devicePixelRatio;
+                    if (lit.length===2*r && lit[r-1]-lit[0]===r-1 && lit.at(-1)-lit[r]===r-1 &&
+                        lit[r-1]<m && lit[r]>m) {
+                        const width = lit[r]-lit[r-1];
+                        if (width > gap) log.edge = true;
+                        gap = width;
+                    }
+                }
+                if (!log.edge) requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
         });
     });
     const visit = query => page.goto(new URL(query, base).href, {waitUntil:'domcontentloaded'});
@@ -75,6 +103,10 @@ try {
         await page.waitForFunction(() => window.openingTest.end !== undefined);
         const log = await page.evaluate(() => openingTest);
         assert.equal(log.shown, 1);
+        assert.equal(log.split, duration !== 360, query+' paper opening');
+        assert.equal(log.edge, duration !== 360, query+' one pixel per edge');
+        assert.equal(await page.evaluate(() => document.querySelector('#game-container')
+            .style.getPropertyValue('--arrival-controls')), '');
         assert.equal(log.released, true);
         assert.equal(await seen(), true);
         const elapsed = log.end - log.ready;
@@ -83,9 +115,9 @@ try {
         assert.equal(await opening.count(), 0);
     }
     const ja = 'まもなく湯間庭町です', red = [178,64,41];
-    await checkTempo('?lighting=noon&lang=ja', 1600, 200, ja, red);
+    await checkTempo('?lighting=noon&lang=ja', 1040, 200, ja, red);
     assert.equal(await page.evaluate(() => isMessageOpen), true, 'first station guide');
-    await checkTempo('?lighting=night&lang=en', 850, 72, 'Arriving at Yumaniwa Town', [255,173,109]);
+    await checkTempo('?lighting=night&lang=en', 560, 72, 'Arriving at Yumaniwa Town', [255,173,109]);
     assert.equal(await page.evaluate(() => isMessageOpen), false);
     await page.emulateMedia({reducedMotion:'reduce'});
     await checkTempo('?lighting=noon&lang=ja', 360, 100, ja, red);
@@ -102,6 +134,26 @@ try {
         assert.equal(await opening.count(), 0);
     } finally { await page.keyboard.up('ArrowLeft'); }
 
+    // A tap on the paper may land on the first guide beneath it. Keep
+    // that guide until a second tap, including during the static dissolve.
+    for (const [reducedMotion, id] of [['no-preference','speech'], ['reduce','message-backdrop']]) {
+        const fresh = await browser.newPage({viewport:page.viewportSize(), isMobile:true, hasTouch:true, reducedMotion});
+        await fresh.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+        await fresh.goto(new URL('?lang=ja',base).href, {waitUntil:'domcontentloaded'});
+        await fresh.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
+        const point = await fresh.evaluate(id => {
+            const box = document.getElementById(id).getBoundingClientRect();
+            return [box.x + box.width/2, box.y + box.height/2];
+        }, id);
+        assert.equal(await fresh.locator('#town-opening').count(), 1);
+        await fresh.touchscreen.tap(...point);
+        assert.equal(await fresh.locator('#town-opening').count(), 0);
+        assert.equal(await fresh.evaluate(() => isMessageOpen), true, id);
+        await fresh.locator('#speech').tap();
+        assert.equal(await fresh.evaluate(() => isMessageOpen), false, id);
+        await fresh.close();
+    }
+
     // Exercise the error path with an invalid scene before window.onload validates the registry.
     await page.addInitScript(() => {
         if (window === top) document.addEventListener('DOMContentLoaded', () => {
@@ -114,5 +166,5 @@ try {
     assert.equal(await opening.isVisible(), false);
     assert.equal(await page.evaluate(() => window.YUMANIWA_ARRIVAL_READY), false);
     assert.deepEqual(errors, []);
-    console.log('PASS town opening, timing, direct routes, guide, input and boot failure');
+    console.log('PASS station paper, 1px edges, timing, direct routes, guide, input and boot failure');
 } finally { await browser.close(); }
