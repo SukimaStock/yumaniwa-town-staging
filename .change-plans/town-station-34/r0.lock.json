@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b729ed9754861a31b64334e1b23e115534a066ae69e3972646fe12a33c3d2464",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-station-34",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Make the station entrance feel like a pair of wooden swing doors. Audit other town entrances for similar effects.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5a8dee62ff092c7757bbe75466e40d7258515f56",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-station-clock.mjs",
+      ".change-plans/town-station-34/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Animate only the pressed station leaf from its outer hinge, preserving the other half, clock, sign, scene, guide, door light and artwork. Refresh the script URL and extend station coverage. Audit adjacent effects without editing other venues."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check station entrance at rest, opening, peak and return with daylight and night lighting. Tap the station clock, roof, left and right doors. Inspect other entrances and display reactions."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Correct the automatic-looking motion at the station and audit the town for similar cases. Staging only."
+    ],
+    "hqDecisions": [
+      "Local reversible rendering change on Staging. Reuse the existing town interaction and lighting contracts without a new action or new state in storage."
+    ],
+    "alternativesRejected": [
+      "Replace the original door art or remove all responses",
+      "Change how the player enters shops or make the station a new destination"
+    ],
+    "boundaryCases": [
+      "Tap outside doors, both leaves, repeated touches during swing, area changes, lighting, reduced motion, editor effects, station notice and clock."
+    ],
+    "testPlan": [
+      "Compare live rendered frames in Chromium before and after. Check clock, motion, door pixels, street reactions, walkthrough and station notice, run scope / risk / impact / syntax / PR checks."
+    ],
+    "problem": "A broad rectangle expands from the middle of the station doors on any station tap. The wood and handles disappear under the block.",
+    "currentContract": "Station inspection leads to the existing station notice. It does not transport the player. A station tap may play a local animation.",
+    "whyExistingIsInsufficient": "Symmetrical expansion covers the painted panels and suggests sensor-driven sliding. It starts even on a roof or clock tap.",
+    "design": "Use the existing tap and scene clock, move one painted leaf around its jamb, limit the gesture to door taps, keep the stationary frame and original controls, and honor reduced motion.",
+    "migration": "No data or player save migration.",
+    "compatibility": "Preserve the rendered station in the editor, inspection target, action flow, game URLs, walking and stored town placement.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
