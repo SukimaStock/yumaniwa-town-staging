@@ -10,6 +10,7 @@
     panel.id = 'town-window';
     panel.hidden = true;
     panel.innerHTML = `
+      <span id="tw-imprint" aria-hidden="true"></span>
       <button id="tw-menu" type="button"></button>
       <button id="tw-backdrop" type="button" hidden></button>
       <button id="tw-close" type="button"></button>
@@ -27,6 +28,7 @@
     const status = get('tw-status');
     const buttons = [get('tw-cancel'), get('tw-ok')];
     const OPEN_MS = 1000;
+    layer.style.setProperty('--tw-preview-time', OPEN_MS + 'ms');
     const EDGE_GAP_MS = 500, RIM_MS = 5000, FADE_MS = 360;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const backdrop = get('tw-backdrop');
@@ -154,6 +156,8 @@
         panel.classList.remove('tw-fading');
         layer.classList.remove('tw-ready','tw-preview','tw-visible','tw-leaving');
         delete layer.dataset.window;
+        delete layer.dataset.yunowa;
+        layer.classList.remove('tw-signed');
         layer.style.removeProperty('--tw-surface');
         if (!v) return;
         v.keys.abort();
@@ -174,6 +178,9 @@
         v.prompt = direct ? null : prompt;
         get('tw-work-name').textContent = get('work-player-title').textContent;
         layer.dataset.window = id;
+        // A work opened on foot also has a ?work URL by now. Only the original
+        // route knows whether the visitor entered directly or came from town.
+        if (window.TownRoutes?.lookup(id)) layer.dataset.yunowa = direct ? 'direct' : 'town';
         panel.hidden = false;
         pause.ariaLabel = lang('一時停止','Pause');
         rest.querySelector('span').textContent = lang('ひとやすみ','Paused');
@@ -187,7 +194,7 @@
         v.lastEdge = null;
         if (show && !v.show) window.prepareTownReturn?.();
         v.show = show;
-        layer.classList.remove('tw-preview');
+        layer.classList.remove('tw-preview','tw-signed');
         layer.classList.toggle('tw-visible', show);
         menu.hidden = show;
         backdrop.hidden = !show;
@@ -261,7 +268,16 @@
         let start;
         const cancel = () => { start = null; };
         const options = {capture:true,passive:true,signal};
+        // Capture in both documents without consuming the first gesture.
+        function liftSeal() {
+            if (visit === v) layer.classList.remove('tw-signed');
+        }
         function observe(doc) {
+            if (layer.dataset.yunowa === 'direct') {
+                for (const type of ['pointerdown','keydown','wheel']) {
+                    doc.addEventListener(type, liftSeal, {...options,once:true});
+                }
+            }
             doc.addEventListener('pointerdown',e=>{if (!e.isPrimary) cancel();},options);
             doc.addEventListener('touchstart',e=>{if(e.touches.length>1) cancel();},options);
         }
@@ -301,6 +317,7 @@
         document.addEventListener('visibilitychange',()=>{
             cancel();
             held.clear();
+            if (document.hidden) liftSeal();
             if (document.hidden && v.lastEdge !== null) rim(v,false);
         },{signal});
         window.addEventListener('resize',cancel,{signal});
@@ -338,6 +355,7 @@
         if (!doc) return;
         if (v.doc !== doc) {
             if (v.doc) {
+                layer.classList.remove('tw-signed');
                 // In-frame reload: do not retain pause/save hooks from the old document.
                 clearInterval(v.timer);
                 v.entryObserver?.disconnect();
@@ -359,8 +377,9 @@
             window.setWorkPlayerLoading(false);
             window.prepareTownReturn?.();
             if (!v.show) {
+                if (layer.dataset.yunowa === 'direct' && !document.hidden) layer.classList.add('tw-signed');
                 layer.classList.add('tw-preview');
-                v.fade = setTimeout(()=>layer.classList.remove('tw-preview'), OPEN_MS);
+                v.fade = setTimeout(()=>layer.classList.remove('tw-preview','tw-signed'), OPEN_MS);
             }
         }
         const adapter = frame.contentWindow.townWindowAdapter;
