@@ -64,16 +64,19 @@ try {
         assert.equal(await mark.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
         assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaOpeningSeen')), false);
     }
-    async function checkReturn(label, width) {
-        await page.touchscreen.tap(195,4);
-        const button = page.locator('#work-player.tw-visible #tw-close');
-        await button.waitFor();
-        assert.equal(await page.evaluate(imprintVisible), false);
+    async function checkMark(button, label, width) {
         assert.deepEqual(await button.evaluate(el => {
             const seal = getComputedStyle(el,'::before');
             return [el.innerText, el.ariaLabel, el.offsetWidth, el.offsetHeight,
                 seal.content !== 'none', seal.width, seal.height];
         }), [label,label,width,48,true,'16px','16px']);
+    }
+    async function checkReturn(label, width) {
+        await page.touchscreen.tap(195,4);
+        const button = page.locator('#work-player.tw-visible #tw-close');
+        await button.waitFor();
+        assert.equal(await page.evaluate(imprintVisible), false);
+        await checkMark(button,label,width);
         await button.tap();
         await closed();
     }
@@ -165,6 +168,7 @@ try {
         await page.waitForTimeout(1100);
         await checkStill();
         assert.equal(await pending.locator('#tw-close').isVisible(),true);
+        await checkMark(pending.locator('#tw-close'),'町へ戻る',108);
         await page.touchscreen.tap(195,422);
         await page.touchscreen.tap(4,422);
         await page.keyboard.press('ArrowLeft');
