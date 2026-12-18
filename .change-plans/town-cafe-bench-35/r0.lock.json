@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d7fd1b8092308d9f368fbb760e2fd893408f22bda87e05543b39444e24426449",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-cafe-bench-35",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Correct the two audited reactions at Junkissa Dive and the station benches on Staging.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "69df021465837bba937fd9b00b04d0f24600db7d",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "tests/test-town-moving-parts.mjs",
+      ".change-plans/town-cafe-bench-35/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "data/**",
+      "engine/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Confine the cafe lattice motion to pressing the exposed door, keep the curtain and window lighting natural. Stop empty benches deforming. Refresh the town script revision and add focused motion regressions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare both station benches and the cafe during taps and on release, test station seating and the shop launch and return from the town."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Fix both cases from the last audit. Limit deployment to Staging."
+    ],
+    "hqDecisions": [
+      "Local reversible rendering change on Staging. Reuse the existing town interaction and lighting contracts without a new action or new state in storage."
+    ],
+    "alternativesRejected": [
+      "Restrict the shop launch target to its door",
+      "Disable sitting or remove the curtain"
+    ],
+    "boundaryCases": [
+      "Taps on roof, window, curtain and lattice, repeated input, day and night, reduced motion, both bench directions, sit and leave, shop return."
+    ],
+    "testPlan": [
+      "Check the affected pixels and player poses in Chromium, test shop and station interactions, run scope, risk, impact, static and PR checks."
+    ],
+    "problem": "The cafe paints a luminous slot on any building tap. Both unoccupied station benches bend when touched.",
+    "currentContract": "Any cafe facade hit should still lead to the existing work. Bench taps keep their cue. Sitting depends on proximity and stillness.",
+    "whyExistingIsInsufficient": "A single tap pulse drives unrelated shop surfaces and shifts the painted bench rails away from their supports.",
+    "design": "Reuse existing door slats under the curtain and the existing animation clock. Keep bench wood fixed, independent of the seated actor. Preserve the station entrance and district routes.",
+    "migration": "No data or player save migration.",
+    "compatibility": "Preserve the interaction targets, exported art, player poses, gameplay, URLs, stored data and reduced motion.",
+    "rollback": "Revert this staging PR only.",
+    "promotionRisk": "Staging only. No production changes."
+  }
+}
