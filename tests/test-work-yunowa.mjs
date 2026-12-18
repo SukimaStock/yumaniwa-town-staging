@@ -68,8 +68,40 @@ try {
         await line.waitFor({state:'hidden'});
         assert.equal(await page.evaluate(imprintVisible), false);
     }
+    // Hold a real direct load beyond the former 800ms swap. The initial
+    // mark must never give way to the street or its walk-in loading card.
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/works/oden/index.html*', async route => {
+        await gate;
+        await route.continue();
+    }, {times:1});
+    const pending = page.locator('#work-player.tw-pending');
     await visit('?work=oden&lang=ja');
+    await pending.waitFor();
+    const still = await page.locator('#tw-imprint').elementHandle();
+    async function checkStill() {
+        assert.equal(await page.evaluate(imprintVisible),true);
+        assert.equal(await still.evaluate(el => el.isConnected),true);
+        assert.equal(await pending.locator('#work-player-frame').getAttribute('aria-busy'),'true');
+        const status = pending.locator('#work-player-loading[aria-hidden=false] [role=status]');
+        assert.match(await status.innerText(),/ODEN\s*読み込み中/);
+        assert.equal(await status.evaluate(el => getComputedStyle(el).opacity),'0');
+        assert.equal(await line.isVisible(),false);
+    }
+    try {
+        await checkStill();
+        await page.waitForTimeout(1100);
+        await checkStill();
+        assert.equal(await pending.locator('#tw-close').isVisible(),true);
+        await page.touchscreen.tap(195,422);
+        await page.touchscreen.tap(4,422);
+        await page.keyboard.press('ArrowLeft');
+        await page.mouse.wheel(0,32);
+        await checkStill();
+    } finally { release(); }
     await checkPreview('direct');
+    assert.equal(await still.evaluate(el => el === document.getElementById('tw-imprint')),true);
     await preview.waitFor({state:'detached'});
     await checkLine([23,63,57]);
     assert.equal(await page.evaluate(() => YumaniwaMemory.hasFlag('yunowaWorkOpeningSeen')),true);

@@ -37,10 +37,10 @@ body #work-player[data-yunowa=direct].visible {animation:none}
     inset:var(--tw-top) auto auto var(--tw-left);
     width:var(--tw-w); height:var(--tw-h); image-rendering:pixelated;
 }
-/* Announce loading immediately. If it takes a while, let the centered
-   loading card take the place of the still until the work is ready. */
-#work-player.tw-pending:not(.tw-waiting):has(#tw-imprint) .work-player-loading-card {opacity:0}
-#work-player.tw-pending.tw-waiting #tw-imprint {visibility:hidden}
+/* A direct link keeps its first still until the work is ready. The live
+   status remains readable. On failure the still is removed, revealing the card. */
+#tw-imprint + #work-player-loading .work-player-loading-card {opacity:0}
+#work-player:has(#tw-imprint):not(.tw-visible) #town-window #tw-close {transition:none}
 #work-player[data-yunowa] {
     --yu-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h8v1H4zM2 1h12v1H2zM1 2h8v1H1zM11 2h4v1H11zM0 3h2v1H0zM4 3h3v1H4zM12 3h4v1H12zM0 4h2v1H0zM4 4h2v1H4zM13 4h3v1H13zM0 5h2v1H0zM4 5h1v1H4zM7 5h2v1H7zM14 5h2v1H14zM0 6h2v1H0zM6 6h3v1H6zM11 6h1v1H11zM14 6h2v1H14zM0 7h2v1H0zM5 7h4v1H5zM11 7h1v1H11zM14 7h2v1H14zM0 8h2v1H0zM5 8h4v1H5zM11 8h1v1H11zM14 8h2v1H14zM0 9h2v1H0zM4 9h2v1H4zM8 9h1v1H8zM14 9h2v1H14zM0 10h2v1H0zM4 10h2v1H4zM13 10h3v1H13zM0 11h2v1H0zM4 11h3v1H4zM12 11h4v1H12zM0 12h8v1H0zM10 12h6v1H10zM1 13h6v1H1zM9 13h6v1H9zM2 14h5v1H2zM9 14h5v1H9zM4 15h3v1H4zM9 15h3v1H9z'/%3E%3C/svg%3E");
 }

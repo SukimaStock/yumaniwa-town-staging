@@ -120,9 +120,17 @@ try {
     const missing = '**/works/oden/index.html';
     await p.route(missing,r=>r.fulfill({status:404,contentType:'text/html',body:'<title>Page not found · GitHub Pages</title><div>404</div>'}));
     await visit('?work=oden');
-    await p.waitForFunction(()=>window.isWorkPlayerOpen && !document.querySelector('#work-player-loading.visible'));
+    // A failed document keeps the status region open for the error and
+    // return action. The busy state and the direct opening must both end.
+    const error = p.locator('#work-player-loading.visible #work-player-loading-label.tw-error');
+    await error.waitFor();
+    assert.match(await error.innerText(), /読み込めませんでした|Could not load/);
+    assert.equal(await p.locator(frame).getAttribute('aria-busy'),'false');
+    assert.equal(await p.locator('#tw-imprint, #tw-line:visible').count(),0);
+    assert.equal(await error.evaluate(el=>el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})),true);
     assert.equal(count('Work Ready: oden'),0);
-    await dismiss();
+    await p.locator('#tw-close').tap();
+    await closed();
     await p.unroute(missing);
     await visit('works/oden/');
     await p.locator('#titleScreen').waitFor();
