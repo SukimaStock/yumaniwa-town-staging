@@ -40,7 +40,18 @@ h1{line-height:1.33;font-size:clamp(20px,7.8cqw,39px);font-weight:900;letter-spa
 #plaza{position:absolute;inset:0;overflow:hidden;scrollbar-width:none}
 #plaza::-webkit-scrollbar{display:none}
 #desk{position:relative;overflow:hidden;background:#97c8c6;border:0;box-shadow:none}
-#street{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#vista{position:relative;width:100%;height:100%;overflow:clip}
+#vista>canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+.animal{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;touch-action:manipulation;appearance:none;border-radius:0}
+.animal:focus-visible{outline:2px dashed #fff0ce;box-shadow:inset 0 0 0 3px #392d30}
+.animal[aria-disabled="true"]{pointer-events:none;cursor:default}
+.note.breeze::after{content:"";position:absolute;bottom:0;right:0;width:2.6cqw;height:1.5cqw;background:#d1bf97;
+ clip-path:polygon(0 100%,0 75%,25% 75%,25% 50%,50% 50%,50% 25%,75% 25%,75% 0,100% 0,100% 100%)}
+@media(prefers-reduced-motion:no-preference){
+ .note.breeze::after{transform-origin:right bottom;animation:paper-tip .45s steps(3) both}
+ @keyframes paper-tip{0%,100%{scale:0}40%{scale:1}}
+}
+.note.breeze{box-shadow:1px 3px #351e2677,1px 5px 5px #22152844}
 #rack{position:absolute;container-type:inline-size;color:#362d26;font:16px Misaki,monospace}
 #sign{position:absolute;width:53%;height:8.117%;display:flex;align-items:center;justify-content:center;gap:3cqw;font:normal 7.4cqw/1 Misaki,monospace;letter-spacing:.055em;text-shadow:0 2px #2c191e4d}
 #sign svg{width:7.5cqw;height:7.5cqw}
@@ -68,7 +79,7 @@ h1{line-height:1.33;font-size:clamp(20px,7.8cqw,39px);font-weight:900;letter-spa
 #reading button{min-height:44px;padding:0 6px;color:#ffda94}
 #reading[hidden]{display:none}
 @media(max-width:356px){.bottom{padding:10px 4px;gap:3px}.bottom button{gap:3px}#reading{padding:0 5px;font-size:11px}}
-@media(max-height:510px) and (orientation:landscape){#plaza{overflow-y:auto;touch-action:pan-y}#plaza #street{height:525px}#reading{padding:2px 10px}}
+@media(max-height:510px) and (orientation:landscape){#plaza{overflow-y:auto;touch-action:pan-y}#plaza #vista{height:525px}#reading{padding:2px 10px}}
 @media(prefers-reduced-motion:reduce){.note{transition:none}}
 #rack .note{color:#332c25}
 .note strong{white-space:pre-line;overflow-wrap:anywhere;text-wrap:balance;max-width:100%}

@@ -25,16 +25,14 @@ let mode=0,idx=-1,W,H,p=0,side=1,at=.79,frame=0,drag=null,open=false,offsets=Obj
 function size(){
  W=book.clientWidth;H=book.clientHeight;
 }
+const life=createBoardLife($,reduce,english,scenery);
 function scenery(){
- const c=$('street'),r={width:c.clientWidth,height:c.clientHeight},s=Math.min(r.width/200,r.height/308);
- if(!s||r.width<40||r.height<40)return;
- const w=Math.ceil(r.width/s),h=Math.ceil(r.height/s),X=Math.floor((w-200)/2),Y=Math.floor((h-308)/2);
- c.width=w;c.height=h;
- Object.assign(rack.style,{left:X/w*100+'%',top:Y/h*r.height+'px',width:200/w*100+'%',height:308/h*r.height+'px'});
- const ctx=c.getContext('2d');ctx.translate(X,Y);
+ const surface=life.prepare();
+ if(!surface)return;
+ const {w,h,X,Y,ctx,night,flowers}=surface;
  let state=719;
  const R=n=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296*n)|0;
- const box=(x,y,a,b,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),a,b)};
+ const box=(x,y,a,b,col)=>{ctx.fillStyle=life.tint(col);ctx.fillRect(Math.round(x),Math.round(y),a,b)};
  const dot=(x,y,col)=>box(x,y,1,1,col);
  function line(x,y,a,b,col){let n=Math.max(Math.abs(a-x),Math.abs(b-y),1);for(let t=0;t<=n;t++)dot(x+t*(a-x)/n,y+t*(b-y)/n,col)}
  const ink='#352934',iron='#48454a',sun='#ffe3a2';
@@ -55,12 +53,8 @@ function scenery(){
  for(let i=0;i<7;i++){let a=x-6+R(13),b=y-R(6),q=3+R(5);oval(a,b,q,q-2,pal[0]);oval(a,b-2,q-1,q-2,pal[1]);oval(a-1,b-3,q-2,q-3,pal[2]);box(a-1,b-q,2,1,pal[3])}
  }
  const left=-X-2,right=left+w+4;
- box(left,-Y,w+4,h+4,'#91c8ca');
- for(let i=0;i<5;i++)box(left,5+i*13,w+4,14,['#a9d5cf','#c4ded0','#e0e6c9','#f0e3bf','#f6d99c'][i]);
- for(let i=0;i<w/22;i++){
-  let x=left+R(w),y=R(Y+52)-Y;
-  box(x,y,12+R(22),2,'#fff3d6');box(x+6,y-2,6+R(9),2,'#fff3d6');box(x+10,y-4,5,2,'#fff3d6')
- }
+ // The sky is painted beneath this layer. Keep the original scenery seed.
+ for(let i=0;i<w/22;i++){R(w);R(Y+52);R(22);R(9)}
  for(let j=0;j<3;j++){
   let dy=0;for(let x=left;x<right;x++){
    dy=clamp(dy+R(3)-1,-4,4);
@@ -75,6 +69,10 @@ function scenery(){
   for(let j=0;j<12;j++)box(x-j,y+j-12,44+2*j,1,j%3?'#555462':'#746977');
   box(x-11,y,66,3,'#3f3540');
   for(let k=0;k<3;k++){box(x+4+k*13,y+9,10,16,'#705145');box(x+5+k*13,y+10,8,13,'#58635d');box(x+8+k*13,y+10,1,13,'#a68059')}
+  if(night>.16)for(const k of [0,2]){
+   ctx.fillStyle='rgba(255,201,110,'+(night*.86)+')';
+   ctx.fillRect(x+5+k*13,y+10,3,13);ctx.fillRect(x+9+k*13,y+10,4,13)
+  }
   box(x,y+29,44,2,'#945939');box(x,y+32,44,82,'#84563c');
   for(let d=0;d<44;d+=5)box(x+d,y+34,1,65,'#633f35');
  }
@@ -87,12 +85,11 @@ function scenery(){
  }
  box(13,260,164,12,'#47354346');box(26,272,169,4,'#47354346');
  for(let x of [2,181]){
-  box(x,21,4,106,'#705046');box(x,21,1,106,'#a57d5c');box(x-6,24,16,2,iron);
-  for(let a of [-5,7])box(x+a,21,2,3,iron);
- }
- for(let i=0;i<2;i++)for(let x=left;x<right;x++){
-  const f=((x+180)%179+179)%179/179;
-  dot(x,21+i*5+Math.sin(Math.PI*f)*(8+i*5), '#4d4a52')
+  box(x,11,4,116,'#705046');box(x,11,1,116,'#a57d5c');
+  for(const y of [12,21]){
+   box(x-6,y,16,2,iron);
+   for(const a of [-5,7])box(x+a,y-2,2,3,iron)
+  }
  }
  // Receding branches and patches of afternoon sky.
  for(const [x,d] of [[-16,1],[212,-1]]){
@@ -102,7 +99,7 @@ function scenery(){
   for(let j=0;j<15;j++)tuft(x+d*R(21),R(108),1)
  }
  for(let x=left;x<right;x+=9)if(x<15||x>184)tuft(x,244+R(15));
- for(let j=0;j<5;j++){let x=63+R(77),y=5+R(12);if(j>1)continue;line(x-3,y-1,x,y+1,iron);line(x,y+1,x+3,y-1,iron)}
+ for(let j=0;j<5;j++){R(77);R(12)}
  // Posts, backing, screw holes and traces of old notices.
  for(let x of [17,170]){plank(x,39,13,230,true,1);box(x-2,257,17,12,ink);box(x-1,258,15,10,'#78716a');box(x,258,13,2,'#b9a88c');box(x+9,260,5,8,'#564e4b')}
  box(10,44,180,202,ink);
@@ -136,16 +133,11 @@ function scenery(){
  sprig(12,45,13);sprig(185,44,8);sprig(190,45,6);
  function flower(x,y){
  oval(x,y+1,16,3,'#46323b59');box(x-9,y-12,18,13,'#563933');box(x-8,y-11,16,11,'#ab5738');box(x-6,y-10,3,9,'#d5834b');box(x-11,y-15,22,5,'#5a3530');box(x-10,y-14,20,2,'#ee9d5a');
- tuft(x,y-17);for(let j=0;j<13;j++){const u=x-10+R(21),v=y-18-R(10),col=['#fff2b4','#ed995d','#db6350'][j%3];box(u-2,v,5,1,col);box(u-1,v-1,3,3,col);dot(u,v,'#be653a')}
+ tuft(x,y-17);for(let j=0;j<13;j++){const u=x-10+R(21),v=y-18-R(10),col=['#fff2b4','#ed995d','#db6350'][j%3];flowers.push({x:u,y:v,color:col})}
  }
  flower(21,278);flower(182,269);
- function sprite(x,y,rows,map){rows.forEach((row,i)=>[...row].forEach((v,j)=>{if(map[v])dot(x+j,y+i,map[v])}))}
- const bird=['   xx   ','  xbbx  ','  xwkxx ',' xbbbx  ','xbbwwx  ','xxwwx   ','  xx    ','  k k   '];
- for(let x of [136,148])sprite(x,19,bird,{x:ink,k:ink,w:'#ffe4a1',b:'#b46a35'});
- oval(144,277,18,3,'#5e423858');
- const cat=['    k      k      ','    kok  kok      ','    kooooook      ','   koooowoook     ','   kokwwwwkok     ','   kwwwwwwwwk     ','    kwwwwwwk      ','    kowwwwok   kk ','    koowwook  kook','   kooowwook   kok','   koowwwwo ok kok'.replace(' ', ' ').replace('o ok','ook '),'  koowwwwwookkkok ','  kooowwwwooooook ','  koowwwwwookkkk  ','   kkk kk kk      '];
- sprite(135,263,cat,{k:ink,w:'#fff0cb',o:'#dd873e'});
  for(let i=0;i<17;i++){let x=R(190),y=271+R(35);if(x>123&&x<168)continue;box(x,y,3,1,'#98633c');dot(x+2,y-1,'#c48237')}
+ life.paint();
 }
 function stamp(key){
   if(art[key]){
@@ -319,6 +311,7 @@ function update(){
  $('back').textContent=open&&browsing?(english?'‹ Back issues':'‹ 目録へ'):(english?'‹ Board':'‹ 掲示板へ');
  hint.hidden=!open;
  viewLabel();$('plaza').inert=overlay;book.classList.toggle('closed',!open);
+ life.reading(overlay);
 }
 const clip=points=>'polygon('+points.map(q=>q.map(v=>v.toFixed(2)+'px').join(' ')).join(',')+')';
 const mat=(a,b,c,d,e,f)=>'matrix('+[a,b,c,d,e,f].join(',')+')';
@@ -463,7 +456,7 @@ else{
   if(height)$('app').style.setProperty('--bar',height+'px')
  }
  syncBar();
- mount();size();update();draw(1);
+ mount();size();update();draw(1);life.resume();
  const bars=new ResizeObserver(syncBar);
  bars.observe(toolbar);
  const archiveLink=toolbar.querySelector('a');
@@ -485,7 +478,11 @@ else{
  if(parent.YUMANIWA_ARRIVAL_READY)reveal();
  else parent.addEventListener('yumaniwa:arrival-ready',reveal,{once:true});
  document.fonts.ready.then(layout);
- const viewport=new ResizeObserver(()=>{layout();size();if(drag)reset();else draw(p)});
+ const viewport=new ResizeObserver(entries=>{
+  if(entries.some(e=>e.target===$('vista')))layout();
+  size();if(drag)reset();else draw(p)
+ });
+ viewport.observe($('vista'));
  viewport.observe($('desk'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
 }
