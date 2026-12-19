@@ -77,7 +77,14 @@
       const doc=root.document;ui={title:doc.getElementById('title'),controls:doc.getElementById('title-controls'),start:doc.getElementById('start'),rest:doc.getElementById('rest'),status:doc.getElementById('status'),wait:doc.getElementById('audio-wait'),silent:doc.getElementById('continue-silent')};
       root.SSE.audio.preload();
       root.SSE.audio.preload('pumpoko').then(()=>{if(musicStatus!=='loading')return;musicStatus=root.SSE.audio.resourceState('pumpoko').status==='ready'?'ready':'failed';sync();}).catch(()=>{if(musicStatus==='loading'){musicStatus='failed';sync();}});
-      ui.silent?.addEventListener('click',()=>{if(playableMusic()){sync();return;}musicStatus='silent';root.SSE.audio.setEnabled(false);label();sync();});
+      ui.silent?.addEventListener('click',()=>{if(playableMusic()){sync();return;}musicStatus='silent';
+        // This load failed. Only the sound button should persist a preference.
+        const audio=root.SSE.audio;
+        audio.pauseMusic?.('pumpoko');
+        audio.enabled=false;
+        if(audio.ctx)audio.syncBusVolumes(.08);
+        label();sync();
+      });
       const canvas=doc.getElementById('gameCanvas');
       canvas.addEventListener('contextmenu',event=>event.preventDefault());
       canvas.addEventListener('selectstart',event=>event.preventDefault());
@@ -93,6 +100,18 @@
         else root.SSE.audio.playMusic('pumpoko',{restart:false});
       };
       doc.getElementById('gameCanvas').addEventListener('pointerdown',event=>{if(event.isPrimary!==false&&!(event.button>0))beginMusic(event);},{passive:true});
+      // A touch may gain media activation only on release. Reuse the same player.
+      canvas.addEventListener('pointerup',event=>{
+        if(event.pointerType!=='touch'||event.isPrimary===false||!event.isTrusted||doc.hidden||root.SSE.lifecycle?.paused)return;
+        const audio=root.SSE.audio;
+        if(!audio.enabled)return;
+        const ctx=audio.ctx;
+        if(ctx?.state==='suspended'&&audio.contextResumePromise){
+          // A resume issued on touch-down may still be waiting for user activation.
+          ctx.resume().catch(()=>{});
+        }
+        if((ctx&&ctx.state!=='running')||audio.musicPlayers?.pumpoko?.audio?.paused)beginMusic(event);
+      },{passive:true});
       root.addEventListener('keydown',event=>{if(!event.repeat&&!root.SSE.input.isEditable(event)&&root.SSE.input.eventKeys(event).some(key=>root.SSE.input.isBoundKey(key)))beginMusic(event);});
       ui.start.addEventListener('click',event=>{release();beginMusic(event);S.start(state);sync();});
       const button=doc.getElementById('sound');function label(){button.textContent=root.SSE.audio.enabled?'♪':'♪̸';button.setAttribute('aria-pressed',String(root.SSE.audio.enabled));button.setAttribute('aria-label',root.SSE.audio.enabled?'音を切る':'音を入れる');}

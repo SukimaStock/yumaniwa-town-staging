@@ -462,6 +462,23 @@ try {
     assert.deepEqual(await position(),origin);
     assert.equal(await page.locator('#interaction-hint.peek').count(),0);
     assert.equal(await page.locator('#work-player[data-window]').count(),0);
+    // The entrance rug uses the host exit, preserving the street position.
+    await page.locator('#game-canvas').tap({position:door});
+    await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].tw-preview').waitFor();
+    await page.locator('#work-player.tw-preview').waitFor({state:'detached'});
+    const roomCanvas=child.locator('#room');
+    const mat=await roomCanvas.evaluate(el=>{
+        const api=el.ownerDocument.defaultView.YumaniwaRoom;
+        const {camera:c,viewport:v}=api.inspect(),r=api.bounds('rug-1');
+        const x=r.x+r.w/2,y=r.y+r.h/2;
+        if(api.hit(x,y)!=='rug-1')throw Error('Mat is obstructed');
+        return {x:el.clientWidth*((x-c.x)*c.zoom/v.w+.5),y:el.clientHeight*((y-c.y)*c.zoom/v.h+.5)};
+    });
+    await roomCanvas.tap({position:mat});
+    await closed();
+    await page.waitForFunction(()=>canControlTownPlayer());
+    assert.deepEqual(await position(),origin);
+    await page.waitForTimeout(2000);
     // Re-enter through the same street door and peel all the way out.
     await page.locator('#game-canvas').tap({position:door});
     await page.locator('#work-player[data-window="yumaniwa-tourist-desk"].tw-preview').waitFor();

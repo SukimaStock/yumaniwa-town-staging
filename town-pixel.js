@@ -1076,7 +1076,7 @@ function openStreetDoor(t){
    player.dir=t.door.facing;
    return openMiniature(t.door);
  }
- const work=t.door.key==='desk'?{id:t.windowId,title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html?rev=auto-102f3355',status:'open',launch:'embedded'}:getWorkById(t.windowId);
+ const work=t.door.key==='desk'?{id:t.windowId,title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html?rev=desk-mat-1',status:'open',launch:'embedded'}:getWorkById(t.windowId);
  if(!work)return false;
  tapMarkerTimer=0;clearDpadInput();
  launchWork({...work,returnLabel:'湯窓通り'});return true;

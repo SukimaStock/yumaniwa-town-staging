@@ -9,7 +9,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function town(page, place, enableDeveloper = false) {
     const url = new URL(base);
     if (place) url.searchParams.set('place', place);
-    if (enableDeveloper && !url.pathname.startsWith('/yumaniwa-town-staging/')) {
+    if (enableDeveloper) {
         url.searchParams.set('dev', '1');
     }
     await page.goto(url.href, { waitUntil: 'load' });
