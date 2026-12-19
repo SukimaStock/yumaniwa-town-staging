@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9b77dd4c80390eac406399e65358c7c6e7aee5aa07f2840cc1bd55206d3545e1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-front-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "新報の正面への復帰、掲示板の登場、保存版目録からの往復",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "953a81f9fd1f5796b247c5423bc5a6ea8f5c3a56",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "data/notes.js",
+      "shinpo",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      ".change-plans/shinpo-front-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "掲示板前の歩行可能な位置と向きを揃える",
+      "登場演出と保存版一覧を掲示板に統合、C3の読後は元の位置に戻す"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "徒歩・直リンク・地図から復帰、目録のスクロール、C3、縦横と動きを減らす設定"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "掲示板前に戻らない問題、開く演出とバックナンバーの改善依頼"
+    ],
+    "hqDecisions": [
+      "既存施設の範囲に限定し、他の施設の戻り先や保存キーは変更しない"
+    ],
+    "alternativesRejected": [
+      "別ページへ遷移して掲示板を再抽選する"
+    ],
+    "boundaryCases": [
+      "横画面、連続操作、通信失敗、キー操作、低モーション"
+    ],
+    "testPlan": [
+      "復帰位置と向き、目録から読んで同じ行へ、縦横、Scope Risk Impact CI"
+    ],
+    "problem": "駅の初期位置か掲示板脇に戻り、過去記事一覧で町の文脈が途切れる",
+    "currentContract": "元位置の復元と別ページのバックナンバー",
+    "whyExistingIsInsufficient": "リンク経由では正面に立てず、掲示板を離れると貼り紙が再抽選される",
+    "design": "正面の安全なタイル、近づく木枠と紙、保存版を束ねた目録。冗長な説明は追加しない。",
+    "migration": "main.jsと掲示板の参照版を更新",
+    "compatibility": "既存の記事本文、外部リンク、履歴、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
