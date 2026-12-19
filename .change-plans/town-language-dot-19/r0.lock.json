@@ -1,0 +1,93 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "192b1919bbf25599a4c996071a4062e52da8ff20c093bc55dd0677eaaba069e4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-language-dot-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町のJP/ENを既存のドット表示に合わせる",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "d439c060adb4585abf142eafcfbf1c08add905e3",
+    "canonicalSources": [
+      "style.css",
+      "index.html",
+      "tests/test-town-palette.mjs",
+      "town-window.css",
+      "town-language.js"
+    ],
+    "allowedPaths": [
+      "style.css",
+      "index.html",
+      "tests/test-town-palette.mjs",
+      ".change-plans/town-language-dot-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/**",
+      "tools/**",
+      "works/**",
+      "town-language.js"
+    ],
+    "expectedChanges": [
+      "町の言語ボタンを美咲とドットの角、選択表示に統一",
+      "CSS参照版と表示検査"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "JPとENの見え方・操作・小画面"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "町の既存表示に合わせてJP/ENもドットにする依頼"
+    ],
+    "hqDecisions": [
+      "言語処理を維持しCSSで町の既存の文字と色を使う"
+    ],
+    "alternativesRejected": [
+      "言語切替をCanvasに置換して操作を再実装"
+    ],
+    "boundaryCases": [
+      "日英、縦横、キーボード、セーフエリア"
+    ],
+    "testPlan": [
+      "日英切替と位置、スマホとPC、Scope Risk Impact CI"
+    ],
+    "problem": "言語ボタンだけがシステム書体の丸角表示",
+    "currentContract": "44px高のHTMLボタンで言語切替",
+    "whyExistingIsInsufficient": "町のほかのボタンと書体・輪郭が異なる",
+    "design": "既存の美咲と色、ドット単位の角と選択線。装飾や説明を増やさない。",
+    "migration": "CSSの参照版を更新",
+    "compatibility": "タップ範囲、日英、読み上げ、キー操作、保存を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
