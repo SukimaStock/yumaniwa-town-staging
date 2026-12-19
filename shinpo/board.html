@@ -4,11 +4,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>湯間庭新報</title>
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="board.css?v=5">
 <body>
 <div id="app">
 <main id="desk">
-<div id="plaza"><canvas id="street" aria-hidden="true"></canvas><section id="rack" aria-label="湯間庭新報 掲示板"></section></div>
+<div id="plaza">
+ <div id="vista">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="street" aria-hidden="true"></canvas>
+  <canvas id="wildlife" aria-hidden="true"></canvas>
+  <section id="rack" aria-label="湯間庭新報 掲示板"></section>
+  <button type="button" id="cat" class="animal" aria-label="猫"></button>
+  <button type="button" id="bird0" class="animal" aria-label="小鳥 1"></button>
+  <button type="button" id="bird1" class="animal" aria-label="小鳥 2"></button>
+ </div>
+</div>
 <section id="files" hidden aria-labelledby="binder-title">
  <div id="binder">
   <header><h2 id="binder-title">バックナンバー</h2><span id="count"></span></header>
@@ -25,5 +35,7 @@
 </div></main>
 <footer id="reading" hidden><button id="back">‹ 掲示板へ</button><span id="hint"></span></footer></div>
 <script src="marks.js?v=1"></script>
-<script src="board.js?v=4"></script>
+<script src="animals.js?v=1"></script>
+<script src="life.js?v=1"></script>
+<script src="board.js?v=5"></script>
 </body></html>
