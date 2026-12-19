@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1441b9ce5ae03d8fc0147fcb28dd5877fdb05d690c86ea6b1d053ae346a4635e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-board-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭新報を駅前の掲示板と紙めくりに変更",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "a20c331ae9d05ba15ba022f9405cc164cab2ccfd",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "data/notes.js",
+      "shinpo",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/marks.js",
+      ".change-plans/shinpo-board-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "掲示板A、51見出しと簡素なカップを含む図案、保存版のC3操作",
+      "既存の選出と戻り先を維持し町から接続"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "縦横で記事の表示、紙めくりと復帰、外部リンク"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "A案を軸にC3固定、カップを簡略化してstaging反映開始"
+    ],
+    "hqDecisions": [
+      "既存の掲示板内に限定し記事URLと保存、遷移の契約を維持"
+    ],
+    "alternativesRejected": [
+      "全記事にサムネイルを置く"
+    ],
+    "boundaryCases": [
+      "外部記事、通信失敗、未知の記事、短いドラッグ、横画面"
+    ],
+    "testPlan": [
+      "既存の記事テスト、ブラウザで読む・戻る、Scope Risk Impact CI"
+    ],
+    "problem": "カード式の記事一覧を町の掲示板に馴染ませる",
+    "currentContract": "既存の4枠から保存版かnoteを開く",
+    "whyExistingIsInsufficient": "紙を手でめくる表現がない",
+    "design": "Aの木枠と紙に図案と見出しを配し、保存版にC3を使用。説明文や飾りを増やさない。",
+    "migration": "main.jsの参照版を更新",
+    "compatibility": "既存の記事本文、外部リンク、履歴、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
