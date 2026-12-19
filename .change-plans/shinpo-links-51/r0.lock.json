@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6378ff29d59771d6ae7fedc92d08e5d72bec6287880a6466ac99633d215f816c",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-links-51",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "新報目録の全51件表示と埋め込み・noteリンクの明示",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3dee3c70055e1f8090b70aa5fc3cc5e6add7ed3c",
+    "canonicalSources": [
+      "data/notes.js",
+      "shinpo/board.js",
+      "shinpo/board.html",
+      "shinpo/board.css",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      ".change-plans/shinpo-links-51/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "町内目録に登録済みの全記事を日付順に表示",
+      "貼り紙と目録で埋め込みと外部noteを区別。既存の開き方を維持"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "目録51件、各表示への絞り込み、紙面・外部リンク・戻る、縦横、日英"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "目録に残り37件を追加、noteはリンクのみ、埋め込みとnoteを区別する指示"
+    ],
+    "hqDecisions": [
+      "新報内の目録表示だけを拡張。既存の外部noteリンクと記事選出、保存、独立した保存版のURLを維持。本文データ追加なし"
+    ],
+    "alternativesRejected": [
+      "note本文の転載"
+    ],
+    "boundaryCases": [
+      "外部リンクの多重起動、通信不良、狭い横向き、目録の位置と選択保持"
+    ],
+    "testPlan": [
+      "全件の分類・順序と遷移先、画面とリンク、Scope Risk Impact CI"
+    ],
+    "problem": "目録が14件だけで読み方も区別しにくい",
+    "currentContract": "全51件から4枚を選出、埋め込み14件と外部note37件。",
+    "whyExistingIsInsufficient": "目録からnote記事を選べない",
+    "design": "日付のそばに埋め込みとnote外部リンクを明示。色と文字・矢印で区別し、説明は追加しない。",
+    "migration": "main.jsと掲示板の参照版を更新",
+    "compatibility": "既存の記事本文、外部リンク、履歴、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
