@@ -159,23 +159,50 @@ function stamp(key){
    return c
   }
 }
+// The notice and catalogue share the same destination. Leave note links
+// native so long press, copy link and open-in-new-tab work on mobile.
+function entry(a,i){
+ const b=document.createElement(a.archivePage?'button':'a');
+ b.dataset.index=i;
+ if(a.archivePage){
+  b.type='button';
+  b.onclick=()=>pick(i)
+ }else{
+  b.href=a.url;b.target='_blank';b.rel='noopener noreferrer';
+  b.addEventListener('click',()=>{
+   parent.recordShinpoArticleOpen(a);
+   parent.townStillness?.returnFromWork('newspaper')
+  })
+ }
+ return b
+}
+function labelEntry(b,a,date=''){
+ const label=[date,a.title];
+ if(!a.archivePage){
+  const badge=document.createElement('span');
+  badge.className='note-link';
+  badge.textContent='note ↗';
+  b.querySelector('time,small').append(badge);
+  label.push(english?'Open note in a new tab':'noteを新しいタブで開く')
+ }
+ b.setAttribute('aria-label',label.filter(Boolean).join('　'))
+}
 function mount(){
  rack.innerHTML='<div id="sign"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 3h1v3H4V3zm1 3h1v3H5zM8 1h1v3H8v2h1v3H7V6H6V4h2zm3 2h1v3h-1zm1 3h1v3h-1zM1 9h2v2h2v1h6v-1h2V9h2v3h-2v1h-2v1H5v-1H3v-1H1z"/></svg>湯間庭新報</div>';
  for(const [i,a] of articles.entries()){
-  const b=document.createElement('button');
-  b.className='note';b.dataset.index=i;
+  const b=entry(a,i);
+  b.className='note';
   b.style.cssText='left:'+([23,103,23,103][i]/2)+'%;top:'+([66,65,151,151][i]/3.08)+'%;width:37%;height:25.32%;transform:rotate('+[-1,1,-1,1][i]+'deg);background-color:'+['#f6ebce','#e3d5b8','#f3dcac','#ede9d8'][i];
   b.innerHTML='<i class="pin p'+i+'"></i><strong></strong><small></small>';
   const [n,title,key]=marks[a.id]||[0,a.title,'-'];
   const txt=b.querySelector('strong');
   txt.textContent=lines[n]||title;
+  if(lines[n])txt.style.whiteSpace="pre";
   const [,month,day]=parent.getNotePublishDate(a).split('-');
   b.querySelector('small').textContent=day?+month+'月'+(+day)+'日':'';
-  b.setAttribute('aria-label',a.title+(a.archivePage?'':' note ↗'));
-  if(!a.archivePage)b.querySelector('small').prepend('note ↗　');
+  labelEntry(b,a);
   const icon=stamp(key);
   if(icon)b.insertBefore(icon,txt);
-  b.onclick=()=>a.archivePage?pick(i):parent.openNoteArticleFromRack(a.id);
   rack.append(b)
  }
  layout()
@@ -241,7 +268,7 @@ async function fill(i){
  }
 }
 // The catalogue stays mounted under the reading sheet, preserving its scroll.
-const issues=host?.dataset.articles?parent.getSortedNoteArticlesForRack().filter(a=>a.archivePage):[];
+const issues=host?.dataset.articles?parent.getSortedNoteArticlesForRack():[];
 let browsing=false;
 function collection(){return browsing?issues:articles}
 function showBinder(){
@@ -253,18 +280,16 @@ function showBinder(){
   if(english)$('binder-title').textContent='Back issues';
   $('count').textContent=issues.length+(english?' issues':' 編');
   issues.forEach((a,i)=>{
-   const b=document.createElement('button');
-   b.dataset.index=i;
-   const [,title,key]=marks[a.id]||[0,a.title,'-'];
+   const b=entry(a,i);
+   const key=marks[a.id]?.[2];
    const date=parent.getNotePublishDate(a);
    b.innerHTML='<time></time><span></span><i></i>';
    b.querySelector('time').dateTime=date;
    b.querySelector('time').textContent=date.slice(5).replace('-','.');
-   b.querySelector('span').textContent=title;
-   b.setAttribute('aria-label',date+' '+a.title);
+   b.querySelector('span').textContent=a.title;
+   labelEntry(b,a,date);
    const icon=stamp(key);
    if(icon)b.lastChild.append(icon);
-   b.onclick=()=>pick(i);
    list.append(b)
   })
  }
