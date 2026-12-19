@@ -21,7 +21,7 @@ tile('grain',224,224,(ctx,w,h)=>{
   ctx.lineTo(x+len*Math.cos(t),y+len*Math.sin(t));ctx.stroke()
  }
 });
-let mode=0,idx=-1,W,H,p=0,side=1,at=.79,frame=0,drag=null,open=false,offsets=[0,0,0,0];
+let mode=0,idx=-1,W,H,p=0,side=1,at=.79,frame=0,drag=null,open=false,offsets=Object.create(null);
 function size(){
  W=book.clientWidth;H=book.clientHeight;
 }
@@ -147,6 +147,18 @@ function scenery(){
  sprite(135,263,cat,{k:ink,w:'#fff0cb',o:'#dd873e'});
  for(let i=0;i<17;i++){let x=R(190),y=271+R(35);if(x>123&&x<168)continue;box(x,y,3,1,'#98633c');dot(x+2,y-1,'#c48237')}
 }
+function stamp(key){
+  if(art[key]){
+   const [colors,grid]=art[key],c=document.createElement('canvas');
+   c.width=grid[0].length;c.height=grid.length;
+   const g=c.getContext('2d');
+   grid.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(v!=='.'){g.fillStyle=colors[v.charCodeAt(0)-65];g.fillRect(x,y,1,1)}
+   }));
+   c.style.width=8.5*c.width/Math.max(c.width,c.height)+'cqw';
+   return c
+  }
+}
 function mount(){
  rack.innerHTML='<div id="sign"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 3h1v3H4V3zm1 3h1v3H5zM8 1h1v3H8v2h1v3H7V6H6V4h2zm3 2h1v3h-1zm1 3h1v3h-1zM1 9h2v2h2v1h6v-1h2V9h2v3h-2v1h-2v1H5v-1H3v-1H1z"/></svg>湯間庭新報</div>';
  for(const [i,a] of articles.entries()){
@@ -161,16 +173,8 @@ function mount(){
   b.querySelector('small').textContent=day?+month+'月'+(+day)+'日':'';
   b.setAttribute('aria-label',a.title+(a.archivePage?'':' note ↗'));
   if(!a.archivePage)b.querySelector('small').prepend('note ↗　');
-  if(art[key]){
-   const [colors,grid]=art[key],c=document.createElement('canvas');
-   c.width=grid[0].length;c.height=grid.length;
-   const g=c.getContext('2d');
-   grid.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!=='.'){g.fillStyle=colors[v.charCodeAt(0)-65];g.fillRect(x,y,1,1)}
-   }));
-   c.style.width=8.5*c.width/Math.max(c.width,c.height)+'cqw';
-   b.insertBefore(c,txt)
-  }
+  const icon=stamp(key);
+  if(icon)b.insertBefore(icon,txt);
   b.onclick=()=>a.archivePage?pick(i):parent.openNoteArticleFromRack(a.id);
   rack.append(b)
  }
@@ -189,7 +193,7 @@ function layout(){
 let request;
 async function fill(i){
  request?.abort();
- const controller=request=new AbortController(),a=articles[i];
+ const controller=request=new AbortController(),a=collection()[i];
  const url=new URL(a.archivePage,parent.location.href);
  page.textContent='…';ghost.replaceChildren();
  try{
@@ -226,7 +230,7 @@ async function fill(i){
   const copy=body.cloneNode(true);
   copy.querySelectorAll('img').forEach(img=>img.removeAttribute('src'));
   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  ghost.inert=true;ghost.replaceChildren(copy);page.scrollTop=offsets[i];
+  ghost.inert=true;ghost.replaceChildren(copy);page.scrollTop=offsets[a.id]||0;
   parent.recordShinpoArticleOpen(a);
   parent.townStillness?.returnFromWork('newspaper')
  }catch(err){
@@ -236,14 +240,64 @@ async function fill(i){
   page.replaceChildren(link)
  }
 }
+// The catalogue stays mounted under the reading sheet, preserving its scroll.
+const issues=host?.dataset.articles?parent.getSortedNoteArticlesForRack().filter(a=>a.archivePage):[];
+let browsing=false;
+function collection(){return browsing?issues:articles}
+function showBinder(){
+ if(open||browsing)return;
+ boardY=$('desk').scrollTop;
+ $('desk').scrollTop=0;
+ const list=$('sheets');
+ if(!list.children.length){
+  if(english)$('binder-title').textContent='Back issues';
+  $('count').textContent=issues.length+(english?' issues':' 編');
+  issues.forEach((a,i)=>{
+   const b=document.createElement('button');
+   b.dataset.index=i;
+   const [,title,key]=marks[a.id]||[0,a.title,'-'];
+   const date=parent.getNotePublishDate(a);
+   b.innerHTML='<time></time><span></span><i></i>';
+   b.querySelector('time').dateTime=date;
+   b.querySelector('time').textContent=date.slice(5).replace('-','.');
+   b.querySelector('span').textContent=title;
+   b.setAttribute('aria-label',date+' '+a.title);
+   const icon=stamp(key);
+   if(icon)b.lastChild.append(icon);
+   b.onclick=()=>pick(i);
+   list.append(b)
+  })
+ }
+ browsing=true;update();
+ if(!reduce.matches)$('binder').animate([
+  {transform:'translateY(45%) rotate(-5deg)',opacity:0},
+  {transform:'translateY(-1%) rotate(.6deg)',opacity:1,offset:.78},
+  {transform:'none'}],{duration:385,easing:'ease-out'});
+ list.focus({preventScroll:true})
+}
+function closeShinpoLayer(){
+ if(open){drag=null;putAway();return true}
+ if(!browsing)return false;
+ browsing=false;update();
+ $('desk').scrollTop=boardY;
+ host.nextElementSibling.querySelector('a').focus({preventScroll:true});
+ return true
+}
+
 function viewLabel(){
  hint.style.color='';hint.textContent=english?'Pull an edge or tap the corner':'端を引くか、右下の角をタップ';
 }
 function update(){
 
- $('reading').hidden=!open;host.nextElementSibling.style.display=open?'none':'flex';
- $('desk').classList.toggle('reading',open);
- viewLabel();rack.inert=open;book.classList.toggle('closed',!open);
+ const overlay=open||browsing;
+ $('reading').hidden=!overlay;
+ host.nextElementSibling.style.display=overlay?'none':'flex';
+ $('files').hidden=!browsing;
+ $('files').inert=open;
+ $('back').textContent=open&&browsing?(english?'‹ Back issues':'‹ 目録へ'):(english?'‹ Board':'‹ 掲示板へ');
+ hint.hidden=!open;
+ $('desk').classList.toggle('reading',overlay);
+ viewLabel();rack.inert=overlay;book.classList.toggle('closed',!open);
 }
 const clip=points=>'polygon('+points.map(q=>q.map(v=>v.toFixed(2)+'px').join(' ')).join(',')+')';
 const mat=(a,b,c,d,e,f)=>'matrix('+[a,b,c,d,e,f].join(',')+')';
@@ -315,19 +369,23 @@ function tween(to,ms,done,fn=ease){
 function putAway(){
  if(!drag&&p===0){side=1;at=.93}
  viewLabel();
- request?.abort();offsets[idx]=page.scrollTop;
- tween(1,Math.max(180,(1-p)*510),()=>{open=false;update();$('desk').scrollTop=boardY;rack.querySelector('[data-index="'+idx+'"]').focus({preventScroll:true})})
+ request?.abort();offsets[collection()[idx].id]=page.scrollTop;
+ tween(1,Math.max(180,(1-p)*510),()=>{
+  open=false;update();
+  if(!browsing)$('desk').scrollTop=boardY;
+  (browsing?$('sheets'):rack).querySelector('[data-index="'+idx+'"]')?.focus({preventScroll:true})
+ })
 }
 let boardY=0;
 function pick(i){
- boardY=$('desk').scrollTop;
+ if(!browsing)boardY=$('desk').scrollTop;
 
  stop();idx=i;fill(i)
- open=true;side=1;at=.78;update();size();draw(1);page.scrollTop=offsets[i];
+ open=true;side=1;at=.78;update();size();draw(1);page.scrollTop=offsets[collection()[i].id]||0;
  tween(0,540,()=>page.focus({preventScroll:true}),t=>t*t*(3-2*t))
 }
 function reset(){drag=null;stop();draw(open?0:1);viewLabel()}
-$('back').onclick=()=>{drag=null;if(open)putAway();else pick(idx)};
+$('back').onclick=closeShinpoLayer;
 
 book.addEventListener('pointerdown',e=>{
  if(e.target.closest("a,summary")||!open||e.button!==0||!e.isPrimary||drag)return;
@@ -374,12 +432,30 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])book.addEve
 document.addEventListener('keydown',e=>{
  if(!['Escape','ArrowLeft','Backspace'].includes(e.key))return;
  e.preventDefault();
- if(open){drag=null;putAway()}else parent.backToDestinationReturnScene('shinpo_board')
+ if(!closeShinpoLayer())parent.backToDestinationReturnScene('shinpo_board')
 });
 if(!host?.dataset.articles)location.replace('./');
 else{
  var articles=JSON.parse(host.dataset.articles).map(id=>parent.getNoteArticleById(id)).filter(Boolean);
  mount();size();update();draw(1);
+ const archiveLink=host.nextElementSibling.querySelector('a');
+ archiveLink.onclick=event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!issues.length)return;
+  event.preventDefault();
+  showBinder()
+ };
+ function reveal(){
+  if(reduce.matches||open||browsing)return;
+  $('desk').animate([{opacity:0,transform:'scale(.88) translateY(3%)'},{opacity:1,transform:'none'}],
+   {duration:420,easing:'cubic-bezier(.2,.72,.24,1)'});
+  rack.querySelectorAll('.note').forEach((b,i)=>{
+   b.style.transformOrigin='50% 6%';
+   b.animate([{rotate:'0deg'},{rotate:(i%2?-3:3)+'deg',offset:.35},{rotate:'0deg'}],
+    {duration:440,delay:100+55*i,easing:'ease-in-out'})
+  })
+ }
+ if(parent.YUMANIWA_ARRIVAL_READY)reveal();
+ else parent.addEventListener('yumaniwa:arrival-ready',reveal,{once:true});
  document.fonts.ready.then(layout);
  window.addEventListener('resize',()=>{layout();size();if(drag)reset();else draw(p)});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
