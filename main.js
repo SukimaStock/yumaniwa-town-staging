@@ -7740,6 +7740,18 @@ function renderNoteRackCard(slot) {
 
 window.renderNoteCardRack = function(dest) {
     var slots = buildNoteRackSelection();
+    if (slots.length) {
+        const ids = slots.map(slot => getNoteRackArticleId(slot.article));
+        const en = document.documentElement.lang === 'en';
+        return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#142b2a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)">
+            <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
+                src="./shinpo/board.html?v=1" style="width:100%;flex:1;min-height:0;border:0"></iframe>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:3px 10px;gap:8px">
+                <button class="shinpo-rack-back" type="button" onclick="backToDestinationReturnScene('shinpo_board')">元の場所へ戻る</button>
+                ${en ? '<span class="shinpo-rack-lead" style="font-size:12px;margin:0">Articles in Japanese</span>' : ''}
+                <a href="./shinpo/" style="color:#ffda94;font:16px/1.2 TownMisaki,monospace;text-decoration:none;display:flex;align-items:center;min-height:44px">バックナンバー</a>
+            </div></div>`;
+    }
     var html = '<div class="shinpo-rack">';
 
     html += '<div class="shinpo-rack-header">';
