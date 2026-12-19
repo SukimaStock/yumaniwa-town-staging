@@ -26,7 +26,7 @@ function size(){
  W=book.clientWidth;H=book.clientHeight;
 }
 function scenery(){
- const c=$('street'),r={width:$('desk').clientWidth,height:matchMedia('(max-height:510px) and (orientation:landscape)').matches?525:$('desk').clientHeight},s=Math.min(r.width/200,r.height/308);
+ const c=$('street'),r={width:c.clientWidth,height:c.clientHeight},s=Math.min(r.width/200,r.height/308);
  if(!s||r.width<40||r.height<40)return;
  const w=Math.ceil(r.width/s),h=Math.ceil(r.height/s),X=Math.floor((w-200)/2),Y=Math.floor((h-308)/2);
  c.width=w;c.height=h;
@@ -273,8 +273,6 @@ let browsing=false;
 function collection(){return browsing?issues:articles}
 function showBinder(){
  if(open||browsing)return;
- boardY=$('desk').scrollTop;
- $('desk').scrollTop=0;
  const list=$('sheets');
  if(!list.children.length){
   if(english)$('binder-title').textContent='Back issues';
@@ -304,7 +302,6 @@ function closeShinpoLayer(){
  if(open){drag=null;putAway();return true}
  if(!browsing)return false;
  browsing=false;update();
- $('desk').scrollTop=boardY;
  host.nextElementSibling.querySelector('a').focus({preventScroll:true});
  return true
 }
@@ -316,13 +313,12 @@ function update(){
 
  const overlay=open||browsing;
  $('reading').hidden=!overlay;
- host.nextElementSibling.style.display=overlay?'none':'flex';
+ host.nextElementSibling.style.visibility=overlay?'hidden':'';
  $('files').hidden=!browsing;
  $('files').inert=open;
  $('back').textContent=open&&browsing?(english?'‹ Back issues':'‹ 目録へ'):(english?'‹ Board':'‹ 掲示板へ');
  hint.hidden=!open;
- $('desk').classList.toggle('reading',overlay);
- viewLabel();rack.inert=overlay;book.classList.toggle('closed',!open);
+ viewLabel();$('plaza').inert=overlay;book.classList.toggle('closed',!open);
 }
 const clip=points=>'polygon('+points.map(q=>q.map(v=>v.toFixed(2)+'px').join(' ')).join(',')+')';
 const mat=(a,b,c,d,e,f)=>'matrix('+[a,b,c,d,e,f].join(',')+')';
@@ -340,7 +336,7 @@ function foldShade(x0,k,span){
  shade.style.background=grad([[0,'#281d14a6'],[span*.5,'#281d1433'],[span*1.3,'#281d1400']])
 }
 function draw(v){
- p=clamp(v);book.style.setProperty("--dim",String(.30*(1-p)));const active=p>0&&p<1;
+ p=clamp(v);const active=p>0&&p<1;
  book.classList.toggle('busy',active);
  flap.hidden=shade.hidden=!active;
  shadow.style.opacity=1-clamp(p*6);corner.hidden=p>0;
@@ -397,13 +393,10 @@ function putAway(){
  request?.abort();offsets[collection()[idx].id]=page.scrollTop;
  tween(1,Math.max(180,(1-p)*510),()=>{
   open=false;update();
-  if(!browsing)$('desk').scrollTop=boardY;
   (browsing?$('sheets'):rack).querySelector('[data-index="'+idx+'"]')?.focus({preventScroll:true})
  })
 }
-let boardY=0;
 function pick(i){
- if(!browsing)boardY=$('desk').scrollTop;
 
  stop();idx=i;fill(i)
  open=true;side=1;at=.78;update();size();draw(1);page.scrollTop=offsets[collection()[i].id]||0;
@@ -462,8 +455,18 @@ document.addEventListener('keydown',e=>{
 if(!host?.dataset.articles)location.replace('./');
 else{
  var articles=JSON.parse(host.dataset.articles).map(id=>parent.getNoteArticleById(id)).filter(Boolean);
+ // Both sets of controls occupy one row. Opening a sheet never resizes
+ // the iframe, redraws the scenery or moves the landscape scroll position.
+ const toolbar=host.nextElementSibling;
+ function syncBar(){
+  const height=toolbar.offsetHeight;
+  if(height)$('app').style.setProperty('--bar',height+'px')
+ }
+ syncBar();
  mount();size();update();draw(1);
- const archiveLink=host.nextElementSibling.querySelector('a');
+ const bars=new ResizeObserver(syncBar);
+ bars.observe(toolbar);
+ const archiveLink=toolbar.querySelector('a');
  archiveLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!issues.length)return;
   event.preventDefault();
@@ -482,6 +485,7 @@ else{
  if(parent.YUMANIWA_ARRIVAL_READY)reveal();
  else parent.addEventListener('yumaniwa:arrival-ready',reveal,{once:true});
  document.fonts.ready.then(layout);
- window.addEventListener('resize',()=>{layout();size();if(drag)reset();else draw(p)});
+ const viewport=new ResizeObserver(()=>{layout();size();if(drag)reset();else draw(p)});
+ viewport.observe($('desk'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
 }
