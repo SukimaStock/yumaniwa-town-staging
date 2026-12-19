@@ -1,0 +1,101 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2b7e7bc309b3071f3b4adb740b5e3a5fdfe16ac1f4e7ca8e05999cbcbb7fc193",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-life-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "湯間庭新報の猫と小鳥、風と時刻の表現を町に合わせる",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "8fddc5537156c74c8d8930ecfc24019c6322c98d",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/life.js",
+      "shinpo/animals.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-life-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "原寸ドットで猫・小鳥の姿勢、移動、タップと相互の反応を描画",
+      "時刻と風の連動、紙を読む間の入力・描画抑制、操作テスト"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "原寸と拡大、朝昼夕夜、猫と鳥のタップと連携、紙面・目録復帰、画面回転と低モーション"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "掲示板の動物を動かし、タップ反応などを町と同じドット絵ルールで実装する依頼"
+    ],
+    "hqDecisions": [
+      "町の描画を参照し、新報専用の論理座標とレイヤーを使用。共有の時刻・描画・保存と遷移には変更を加えない"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "専用ブラウザ試験、タップ・紙面操作・既存の目録・背景・記事の回帰、Scope Risk Impact CI"
+    ],
+    "problem": "掲示板の猫や小鳥が静止し、タップにも反応しない",
+    "currentContract": "掲示板の背景は紙と独立した200×308基準、記事中は操作抑止",
+    "whyExistingIsInsufficient": "時刻と仕草が町からつながっていない",
+    "design": "猫・小鳥の視線と風を小さく連動。説明・吹き出し・常設の目印は追加せず、押せる範囲と読み上げ名を用意する。",
+    "migration": "main.jsと掲示板の参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
