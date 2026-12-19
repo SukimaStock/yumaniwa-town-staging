@@ -607,8 +607,25 @@ function rememberTownWindowReturnPoint() {
     };
 }
 
+// Use the same walkable tile on approach and return, including direct visits.
+function shinpoFront(trigger) {
+    if (currentScene !== 'station_plaza' || trigger?.id !== 'shinpo_board_trigger' || !trigger.area) return null;
+    const area = trigger.area;
+    const y = Math.ceil(area.y + area.h);
+    const mid = Math.floor(area.x + area.w / 2);
+    const feet = getPlayerHitbox(0, 0);
+    for (const x of [mid, mid - 1, mid + 1]) {
+        if (!isWalkableTile(x, y)) continue;
+        const px = (x + .5) * TILE_SIZE - feet.x - feet.w / 2;
+        const py = (y + .5) * TILE_SIZE - feet.y - feet.h / 2;
+        if (!checkCollision(px, py)) return {tile:{x,y}, x:px, y:py, dir:'up'};
+    }
+    return null;
+}
+
 function restoreTownWindowReturnPoint(fallbackSceneId) {
-    var point = townWindowReturnPoint;
+    const board = currentScene === 'shinpo_board';
+    var point = board ? {sceneId:'station_plaza'} : townWindowReturnPoint;
     townWindowReturnPoint = null;
 
     if (!point || !isTownScene(point.sceneId)) {
@@ -620,6 +637,10 @@ function restoreTownWindowReturnPoint(fallbackSceneId) {
         return;
     }
 
+    if (board) {
+        point = shinpoFront(triggers.find(t => t.id === 'shinpo_board_trigger'));
+        if (!point) return; // Keep the validated station spawn if the layout is blocked.
+    }
     player.x = point.x;
     player.y = point.y;
     player.dir = point.dir || "down";
@@ -3145,6 +3166,13 @@ function findApproachTileForTrigger(trigger) {
     if (!trigger || !trigger.area) return null;
 
     var startTile = getPlayerTile();
+    if (trigger.id === 'shinpo_board_trigger') {
+        const front = shinpoFront(trigger);
+        if (front) {
+            const path = findPath(startTile.x, startTile.y, front.tile.x, front.tile.y);
+            if (path) return {tile:front.tile, path};
+        }
+    }
     var best = null;
     var bestScore = Infinity;
 
@@ -3446,12 +3474,13 @@ function handleRpgMenuKeyboard(e) {
         return true;
     }
 
-    // 湯間庭新報も、開いた直前の場所へ戻す
+    // 新報は紙面、目録、掲示板の順に閉じ、駅前の掲示板正面へ戻す
     if (destinationViewMode === 'note_rack') {
         if (key === 'Escape' || key === 'Backspace' || key === 'ArrowLeft') {
             e.preventDefault();
             e.stopPropagation();
-            backToDestinationReturnScene(currentDestinationId);
+            const board = document.querySelector('#scene-container iframe[data-articles]');
+            if (!board?.contentWindow?.closeShinpoLayer?.()) backToDestinationReturnScene(currentDestinationId);
             return true;
         }
         return false;
@@ -7745,7 +7774,7 @@ window.renderNoteCardRack = function(dest) {
         const en = document.documentElement.lang === 'en';
         return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#142b2a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)">
             <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
-                src="./shinpo/board.html?v=1" style="width:100%;flex:1;min-height:0;border:0"></iframe>
+                src="./shinpo/board.html?v=2" style="width:100%;flex:1;min-height:0;border:0"></iframe>
             <div style="display:flex;align-items:center;justify-content:space-between;padding:3px 10px;gap:8px">
                 <button class="shinpo-rack-back" type="button" onclick="backToDestinationReturnScene('shinpo_board')">元の場所へ戻る</button>
                 ${en ? '<span class="shinpo-rack-lead" style="font-size:12px;margin:0">Articles in Japanese</span>' : ''}
@@ -7762,7 +7791,7 @@ window.renderNoteCardRack = function(dest) {
     }
     html += '</div>';
 
-    // 駅前固定ではなく、掲示板を開いた場所へ戻る
+    // 空の掲示板からも同じ正面へ戻る
     html += '<button class="shinpo-rack-back" type="button" onclick="backToDestinationReturnScene(\'shinpo_board\')">元の場所へ戻る</button>';
     html += '</div>';
 
