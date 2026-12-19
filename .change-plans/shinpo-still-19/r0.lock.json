@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9e5a89807a64d56590450b9a899e2fab9b5e7a6ed00b88a9a4187819828c9724",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-still-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "掲示板・目録・紙面で背景の大きさ、位置と明るさを保持",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "ecf25714663a61c0a2b5f4adf75d3c49692fec34",
+    "canonicalSources": [
+      "data/notes.js",
+      "shinpo/board.js",
+      "shinpo/board.html",
+      "shinpo/board.css",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      ".change-plans/shinpo-still-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "掲示板背景と横画面のスクロールを紙面から分離",
+      "下部操作領域を共用し一面の暗幕を取り除く"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "縦横・目録・紙面・紙めくり途中の座標と明度、町への復帰"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "掲示板と記事を開いた場面の背景を統一する依頼"
+    ],
+    "hqDecisions": [
+      "新報の表示層のみに限定し記事や遷移契約を変えない"
+    ],
+    "alternativesRejected": [
+      "開くたび背景を新しい高さに描き直す"
+    ],
+    "boundaryCases": [
+      "横向きスクロール後、画面回転、日英、動作軽減"
+    ],
+    "testPlan": [
+      "画面別に背景の描画と座標を比較、戻る操作とスクロール、Scope Risk Impact CI"
+    ],
+    "problem": "紙面で下部操作の高さが変わり背景が再描画され暗くなる",
+    "currentContract": "掲示板は親のフッター、読書は内部のフッターを表示",
+    "whyExistingIsInsufficient": "別々の高さと横向きスクロールで景色が変わる",
+    "design": "同一の背景とフッター領域に紙と目録を重ね、余分な暗幕や表示を加えない。",
+    "migration": "main.jsと掲示板の参照版を更新",
+    "compatibility": "既存の記事本文、外部リンク、履歴、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
