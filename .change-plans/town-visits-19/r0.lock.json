@@ -1,0 +1,111 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4a75f5f2fa9f273834e5d051f192b6dce81c47f7dbb15b737b49e677c444d68f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-visits-19",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "PUMPOKO音声復帰、観光協会のマット退出、町編集の明示起動",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "8268ebc69a763fc4770bdeb98b5fc79a806c7716",
+    "canonicalSources": [
+      "index.html",
+      "developer-access.js",
+      "town-pixel.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/pumpoko/app.js",
+      "works/pumpoko/index.html",
+      "tests/test-town-release-surface.cjs",
+      "tests/test-work-lifecycle-browser.cjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-window.mjs",
+      "main.js",
+      "town-window.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "developer-access.js",
+      "town-pixel.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "works/pumpoko/app.js",
+      "works/pumpoko/index.html",
+      "tests/test-town-release-surface.cjs",
+      "tests/test-work-lifecycle-browser.cjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-window.mjs",
+      ".change-plans/town-visits-19/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/**",
+      "tools/**",
+      "works/pumpoko/audio/**"
+    ],
+    "expectedChanges": [
+      "一時消音と明示設定を分離し再生開始を点検",
+      "閲覧時のマットで既存出口を使う",
+      "開発入口をdev=1に限定し検査と参照版を更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "町内復帰と単独の出口",
+      "明示消音と一時消音",
+      "通常とdevの入口"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "作者が1〜3のstaging反映を依頼。新報は別途。"
+    ],
+    "hqDecisions": [
+      "共通エンジンを維持し各作品と編集ゲートに限定"
+    ],
+    "alternativesRejected": [
+      "保存済み消音の一律解除",
+      "編集機能の削除"
+    ],
+    "boundaryCases": [
+      "ドラッグ、編集、再入場、読み込み失敗、production"
+    ],
+    "testPlan": [
+      "操作回帰、音声状態、編集ゲート、Scope Risk Impact CI"
+    ],
+    "problem": "無音の訴え、マットの無反応、編集ボタン常時表示",
+    "currentContract": "一時消音も保存され、町内では縁で退出、stagingは常時開発可",
+    "whyExistingIsInsufficient": "次回も消音され自然な出口と通常の閲覧を妨げる",
+    "design": "保存意図と入力を尊重し既存の操作を再利用。常設UI追加なし",
+    "migration": "保存済設定を保持し参照版を更新",
+    "compatibility": "角折り、明示消音、dev=1、単独動作を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
