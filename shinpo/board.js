@@ -205,7 +205,20 @@ async function fill(i){
   body.querySelectorAll('.mast,script,style,iframe,object,embed').forEach(n=>n.remove());
   for(const el of body.querySelectorAll('a[href],img[src]')){
    const k=el.tagName==='A'?'href':'src';
-   el[k]=new URL(el.getAttribute(k),url).href;
+   const raw=el.getAttribute(k);
+   if(k==='href'&&raw.length>1&&raw.startsWith('#')){
+    const heading=body.querySelector('#'+CSS.escape(raw.slice(1)));
+    if(heading){
+     el.removeAttribute('target');
+     el.addEventListener('click',event=>{
+      event.preventDefault();
+      page.scrollTop+=heading.getBoundingClientRect().top-page.getBoundingClientRect().top;
+      heading.tabIndex=-1;heading.focus({preventScroll:true})
+     });
+     continue
+    }
+   }
+   el[k]=new URL(raw,url).href;
    if(k==='href'){el.target='_blank';el.rel='noopener noreferrer'}
   }
   page.replaceChildren(body);
