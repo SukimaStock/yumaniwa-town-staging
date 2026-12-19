@@ -25,6 +25,19 @@ try {
         await page.goto(new URL('?lang='+lang,base).href,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
         await check('#message-window',ink,.9);
+        const language=page.locator('#town-language');
+        const sign=await language.evaluate(async el=>{
+            const css=getComputedStyle(el);
+            await document.fonts.load('16px TownMisaki','JP / EN');
+            return [css.fontFamily.split(',')[0],css.fontSize,el.offsetHeight,el.offsetWidth,
+                getComputedStyle(el,'::before').clipPath];
+        });
+        assert.deepEqual(sign.slice(0,3),['TownMisaki','16px',44]);
+        assert.match(sign[4],/^polygon/);
+        await language.tap();
+        assert.equal(await page.locator('html').getAttribute('lang'),lang==='ja'?'en':'ja');
+        assert.equal(await language.evaluate(el=>el.offsetWidth),sign[3]);
+        await language.tap();
         await check('#town-language span:'+(lang==='ja'?'first':'last')+'-child',action);
         await page.locator('#message-window').tap();
         await page.waitForFunction(()=>canControlTownPlayer());
