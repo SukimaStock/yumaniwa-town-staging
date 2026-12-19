@@ -30,7 +30,7 @@ async function main() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       for (const work of frozen) {
         const card = page.locator('#' + work.id); await card.locator('summary').click();
-        assert.ok(await card.getByRole('heading', { name: /What we learned/ }).isVisible());
+        assert.ok(await card.getByRole('heading', { name: /分かったこと/ }).isVisible());
         const href = await card.getByRole('link', { name: '試作に触れる', exact: true }).getAttribute('href');
         const response = await context.request.get(new URL(href, page.url()).href); assert.equal(response.status(), 200, work.id);
         assert.equal((await context.request.get(new URL('../' + work.archive, page.url()).href)).status(), 200);
@@ -46,13 +46,13 @@ async function main() {
       for (const room of ['motion', 'touch', 'pumpoko', 'observation', 'bench', 'archive', 'garage']) {
         await page.locator('[data-room-link="' + room + '"]').click();
         const panel = page.locator('#room-' + room);
-        assert.ok(await panel.isVisible());
+        await panel.waitFor({ state: 'visible' });
         assert.equal(await page.locator('.room-panel:visible').count(), 1);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await panel.locator('.back-to-building').first().click();
-        assert.ok(await page.locator('#hall').isVisible());
+        await page.locator('#hall').waitFor({ state: 'visible' });
       }
-      assert.equal(requested.length, 3, 'only HTML, local CSS and local navigation JS load at the entrance');
+      assert.deepEqual(requested.map(url => new URL(url).pathname.slice(prefix.length)).sort(), ['/lab/', '/lab/lab-finish.css', '/lab/lab.css', '/lab/lab.js']);
       if (process.env.LIFECYCLE_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.LIFECYCLE_SCREENSHOTS, 'institute-' + viewport.width + '.png'), fullPage: true });
       await context.close(); console.log('PASS seven rooms and local-only entrance: ' + viewport.width + 'x' + viewport.height);
     }
@@ -64,6 +64,9 @@ async function main() {
     });
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + prefix + '/');
+    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY);
+    assert.equal(await page.locator('#btn-debug-toggle').isVisible(), false);
+    await page.goto(base + prefix + '/?dev=1');
     await page.waitForFunction(() => typeof currentScene !== 'undefined' && typeof setupDeveloperToggleButton === 'function');
     await page.locator('#btn-debug-toggle').tap();
     const link = page.getByRole('link', { name: 'LAB — 探索の記録', exact: true });
@@ -74,11 +77,13 @@ async function main() {
     await page.waitForURL('**/works/town-glance-03/'); await page.getByRole('button', { name: '場所を見る', exact: true }).tap();
     await page.goBack(); await page.waitForURL('**/lab/#room-archive');
     assert.ok(await page.locator('#room-archive').isVisible());
-    await page.goto(base + prefix + '/?work=rainy-window');
+    await page.goto(base + prefix + '/?dev=1&work=diorama-calendar');
     await page.waitForFunction(() => isWorkPlayerOpen === true);
-    assert.match(await page.locator('#work-player-frame').getAttribute('src'), /works\/rainy-window/);
-    await page.locator('#btn-close-work').tap(); await page.waitForFunction(() => isWorkPlayerOpen === false);
-    assert.ok(await page.locator('#btn-debug-toggle').isVisible());
+    assert.match(await page.locator('#work-player-frame').getAttribute('src'), /works\/diorama-calendar/);
+    await page.locator('#work-player.tw-ready:not(.tw-preview)').waitFor();
+    await page.touchscreen.tap(195,4);
+    await page.locator('#tw-close').tap(); await page.waitForFunction(() => isWorkPlayerOpen === false);
+    await page.locator('#btn-debug-toggle').waitFor({ state: 'visible' });
     assert.deepEqual(errors, []); assert.deepEqual(blocked, []);
     console.log('PASS phone: developer → LAB → preserved prototype → back; existing work open/close and dev return; no external requests or JS errors');
     await context.close();

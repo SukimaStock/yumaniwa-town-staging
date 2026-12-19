@@ -32,7 +32,13 @@ for (const query of ['', '?dev=1&debugMap=1&loadTrace=1']) {
     access('sukimastock.github.io','/yumaniwa-town',query,false);
 }
 if (!candidate) {
-    access('sukimastock.github.io','/yumaniwa-town-staging/','',true);
+    for (const path of ['/yumaniwa-town-staging/', '/yumaniwa-town-staging']) {
+        for (const query of ['', '?dev=0', '?debugMap=1', '?dev=true']) {
+            access('sukimastock.github.io',path,query,false);
+        }
+        access('sukimastock.github.io',path,'?dev=1',true);
+    }
+    access('yumaniwa.town','/','?dev=1',false);
     access('localhost','/','?dev=1',true);
     access('localhost','/yumaniwa-town/','?dev=1',false);
     assert.match(html, /<button\b[^>]*\bhidden\b[^>]*id="btn-debug-toggle"/);

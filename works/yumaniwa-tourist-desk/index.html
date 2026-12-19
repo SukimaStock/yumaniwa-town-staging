@@ -4306,7 +4306,13 @@ function moveTo(candidate,announce=true){
   commit(next,candidate.id);if(announce)status(`${definitions[candidate.type].name}を${isNew?'置きました':'動かしました'}。`);return true;
 }
 function tapAt(p,event,resolved){
-  if(mode==='view'){const obj=resolved===undefined?hitTest(items,p.x,p.y,event.pointerType==='touch'?4:1,frames):resolved;if(obj)window.trackTouristDeskTouch?.();if(obj&&DOCUMENT_TYPES.has(obj.type)){openPaper(obj);return;}approachObject(obj);touchObject(obj);return;}
+  if(mode==='view'){
+    const obj=resolved===undefined?hitTest(items,p.x,p.y,event.pointerType==='touch'?4:1,frames):resolved;
+    if(obj)window.trackTouristDeskTouch?.();
+    if(obj?.id==='rug-1'){exitDesk();return;}
+    if(obj&&DOCUMENT_TYPES.has(obj.type)){openPaper(obj);return;}
+    approachObject(obj);touchObject(obj);return;
+  }
   if(pending){if(!allowedSurface(pending,p)){status(definitions[pending.type].category==='wall'?'壁をタップして置いてください。':'床や天板をタップして置いてください。',true);return;}const c=atPoint(pending,p,items,{center:true});ghost=c;ghostValid=canPlace(c,items).ok;if(!moveTo(c))draw();return;}
   const exact=hitTest(items,p.x,p.y),s=selected();
   if(s&&definitions[s.type].category==='small'&&exact&&definitions[exact.type].surface){const c=atPoint(s,p,items,{center:true});if(c.parentId===exact.id){moveTo(c);return;}}
@@ -4802,6 +4808,10 @@ function townUrl(params={}){let base='https://yumaniwa.town/';const m=location.p
 function goTown(params){const dest=townUrl(params);window.trackTouristDeskToTown?.();location.assign(dest);}
 $('visitor-edit').addEventListener('click',()=>setMode('edit'));
 
+function exitDesk(){
+  if(inTownWindow)window.parent.closeWorkPlayer();
+  else $('visitor-exit').click();
+}
 if(inTownWindow)$('visitor-exit').remove();
 else $('visitor-exit').addEventListener('click',()=>goTown({place:'station_plaza'}));
 // A tap that began during the opening belongs to that animation, not to the
