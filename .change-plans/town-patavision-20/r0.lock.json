@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b1c528ca8e040e67cd5eeee207956ed808cfa28d518ff289ad25d16f0f0b1ce3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-patavision-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "レジャーセンター既存ガイド端末にパタビジョン展示室20を設置",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "559b187548a8c313afe2c5ace282721c17750b3c",
+    "canonicalSources": [
+      "work-guide-terminal.js",
+      "index.html",
+      "main.js",
+      "data/works.js"
+    ],
+    "allowedPaths": [
+      "work-guide-terminal.js",
+      "index.html",
+      "assets/patavision-20/**",
+      ".change-plans/town-patavision-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "既存端末から全画面の筐体を開き施設に復帰",
+      "筐体と映像を端末用資産として配置、参照版更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホ実機でダイヤル、音、復帰を確認"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "展示室20をレジャーセンターのstagingへ設置"
+    ],
+    "hqDecisions": [
+      "既存の入口と施設への復帰を利用。町の起動時に映像を読み込まない"
+    ],
+    "alternativesRejected": [
+      "本番の直接変更"
+    ],
+    "boundaryCases": [
+      "画面回転、再入場、読込遅延、外部作品"
+    ],
+    "testPlan": [
+      "構文、15作品、起動・復帰、音、配信CI"
+    ],
+    "problem": "既存端末が作品一覧のみを表示する",
+    "currentContract": "leisure_catalog の入退出と既存作品への導線",
+    "whyExistingIsInsufficient": "回転カードとブラウン管の展示が未接続",
+    "design": "端末専用iframeを入口で読み込み、紙めくりで施設へ復帰",
+    "migration": "保存データの移行なし",
+    "compatibility": "町の移動や他施設の入口を維持。旧ガイドを障害時に保持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
