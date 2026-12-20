@@ -75,10 +75,13 @@ async function exercise(reduced) {
 
     await page.setViewportSize({ width: 844, height: 390 });
     await cat.scrollIntoViewIfNeeded();
+    const bin = board.locator('#bin');
+    await bin.scrollIntoViewIfNeeded();
     const position = await geometry();
     assert.ok(position[0] > 0, 'landscape should scroll to the foot of the board');
-    await page.locator('#scene-container a[href="./shinpo/"]').tap();
+    await bin.tap();
     await board.locator('#files').waitFor();
+    assert.equal(await board.locator('#sheets > *').count(), await page.evaluate(()=>getSortedNoteArticlesForRack().length));
     assert.ok(await plaza.evaluate(node => node.inert), 'catalogue must isolate the animals');
     await back.tap();
     assert.deepEqual(await geometry(), position, 'opening the catalogue must not move the plaza');
@@ -95,7 +98,7 @@ async function exercise(reduced) {
     await setHour(5);
     await cat.waitFor();
     await cat.tap({trial:true});
-    await page.locator('.shinpo-rack-back').tap();
+    await board.locator('#way').tap();
     await page.locator('#scene-container').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => currentScene === 'station_plaza' && canControlTownPlayer());
     await page.evaluate(()=>changeScene('tomogushi_alley_map','default'));
