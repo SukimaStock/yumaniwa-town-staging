@@ -33,7 +33,10 @@ async function exercise(reduced) {
         const r = node.querySelector('#street').getBoundingClientRect();
         return [node.scrollTop, r.width, r.height, r.top];
     });
-    const back = board.locator('#back');
+    const paperCorner = board.locator('#paperCorner');
+    const binderCorner = board.locator('#binderCorner');
+    const background = () => plaza.evaluate(node =>
+        [...node.querySelectorAll('#vista > canvas')].map(c => c.toDataURL()));
     await wildlife.waitFor();
     await board.locator('button#bird1').waitFor();
     await pose('idle');
@@ -67,10 +70,10 @@ async function exercise(reduced) {
     await board.locator('#rack button.note').first().tap();
     await board.locator('#scroll h1').first().waitFor();
     assert.ok(await plaza.evaluate(node => node.inert), 'paper must isolate the animals');
-    const paused = await wildlife.evaluate(c => c.toDataURL());
-    await page.waitForTimeout(500);
-    assert.ok(await wildlife.evaluate(c => c.toDataURL()) === paused, 'animals pause while reading');
-    await back.tap();
+    const paused = await background();
+    await page.waitForTimeout(1300);
+    assert.ok((await background()).every((layer,i) => layer===paused[i]), 'sky and animals pause while reading');
+    await paperCorner.tap();
     await board.locator('#plaza:not([inert])').waitFor();
 
     await page.setViewportSize({ width: 844, height: 390 });
@@ -83,14 +86,39 @@ async function exercise(reduced) {
     await board.locator('#files').waitFor();
     assert.equal(await board.locator('#sheets > *').count(), await page.evaluate(()=>getSortedNoteArticlesForRack().length));
     assert.ok(await plaza.evaluate(node => node.inert), 'catalogue must isolate the animals');
-    await back.tap();
+    const frozen = await background();
+    await page.touchscreen.tap(4, 80);
+    await page.waitForTimeout(550);
+    await board.locator('#sheets button').first().tap();
+    await board.locator('#scroll h1').first().waitFor();
+    await paperCorner.tap();
+    await board.locator('#book.closed').waitFor({state:'attached'});
+    assert.ok(await board.locator('#files').isVisible(), 'one tap closes only the article');
+    assert.ok((await background()).every((layer,i) => layer===frozen[i]), 'one still frame for both layers');
+    await board.locator('#binder').evaluate(el => {
+        window.sawCrease = false;
+        const observer = new MutationObserver(() => {
+            if (el.querySelector('.face').style.clipPath) window.sawCrease = true;
+        });
+        observer.observe(el.querySelector('.face'), {attributes:true, attributeFilter:['style']});
+    });
+    await binderCorner.tap();
+    await board.locator('#plaza:not([inert])').waitFor();
+    if (!reduced) assert.ok(await plaza.evaluate(() => window.sawCrease), 'catalogue turns before returning');
     assert.deepEqual(await geometry(), position, 'opening the catalogue must not move the plaza');
     await cat.tap({ trial: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await bird.tap({ trial: true });
     await setHour(16,59);
     await cat.waitFor();
+    await bin.tap();
+    await board.locator('#files').waitFor();
+    const afternoon = await background();
     await setHour(17);
+    await page.waitForTimeout(450);
+    assert.ok((await background()).every((layer,i) => layer===afternoon[i]), 'clock change waits for the reader');
+    await page.keyboard.press('Escape');
+    await board.locator('#plaza:not([inert])').waitFor();
     await cat.waitFor({state:'hidden'});
     await bird.tap({trial:true});
     await setHour(4,59);

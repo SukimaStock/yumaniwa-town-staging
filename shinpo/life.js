@@ -61,7 +61,7 @@ function createBoardLife($, motion, english, redraw){
  function prepare(){
   const width=$('vista').clientWidth,height=$('vista').clientHeight;
   if(width<40||height<40)return;
-  light(time());
+  if(!inReader||minute<0)light(time());
   const dpr=window.devicePixelRatio||1, raw=Math.min(width/200,height/344);
   const snap=Math.max(1,round(raw*dpr))/dpr;
   // Follow the town's 8% tolerance, without cropping the eaves on narrow screens.
@@ -77,7 +77,7 @@ function createBoardLife($, motion, english, redraw){
   Object.assign(rack.style,{left:px(X*scale),top:px(Y*scale),width:px(200*scale),height:px(308*scale)});
   view={w,h,X,Y,scale,ctx:floor.getContext('2d'),front:wildlife.getContext('2d'),
    back:sky.getContext('2d'),night:dusk,flowers:[]};
-  if(!timer&&!hidden)timer=setTimeout(resume,0);
+  if(!timer&&!hidden&&!inReader)timer=setTimeout(resume,0);
   return view
  }
  function rect(g,x,y,w,h,c){
@@ -290,26 +290,18 @@ function createBoardLife($, motion, english, redraw){
  }
  function tick(){
   clearTimeout(timer);
-  if(hidden||!view){timer=0;return}
+  if(hidden||inReader||!view){timer=0;return}
   const now=performance.now(),dt=last?Math.min((now-last)/1000,.8):0;
   last=now;
   const still=motionless();
   if(!still)breezeTime+=dt;
-  // The sky continues over the page margins. Leave all the animal positions
-  // and the scroll untouched until the same board is visible again.
-  if(!inReader){
-   t+=dt;
-   if(!still)act()
-  }
-  const current=time();
-  // Leave the page still except for the cat's arrival or departure.
-  const moved=current!==minute&&window.YUMANIWA_TABBY.atBoard(current)!==window.YUMANIWA_TABBY.atBoard(minute);
-  if(moved||(!inReader&&current!==minute))redraw();
-  else if(inReader)horizon();
+  t+=dt;
+  if(!still)act();
+  if(time()!==minute)redraw();
   else paint();
   const lively=flock.some(b=>b.flight||t-b.hop<.65)||t-tapTime<1.8||t-stretchAt<2.2||t-wind<3;
   const waiting=t-tapTime<1.8||t<glanceUntil||flock.some(b=>b.place==='wire');
-  const interval=still?(waiting&&!inReader?160:10000):inReader?700:lively?60:140;
+  const interval=still?(waiting?160:10000):lively?60:140;
   if(still&&interval>800)last=0;
   const nowDate=new parent.Date();
   timer=setTimeout(tick,Math.min(interval,60000-nowDate.getSeconds()*1000-nowDate.getMilliseconds()))
@@ -322,7 +314,9 @@ function createBoardLife($, motion, english, redraw){
   if(inReader===value)return;
   inReader=value;
   lastPress=-Infinity;
-  if(inReader)rack.querySelectorAll('.breeze').forEach(b=>b.classList.remove('breeze'));
+  // Keep one still frame through the entire stack, including the sky.
+  // On return, resume with zero elapsed time and refresh the local light.
+  if(inReader){clearTimeout(timer);timer=0;last=0;return}
   resume()
  }
  cat.setAttribute('aria-label',english?'Grey tabby':'灰色の縞猫');
@@ -345,6 +339,7 @@ function createBoardLife($, motion, english, redraw){
   }
  });
  motion.addEventListener('change',()=>{
+  if(inReader)return;
   if(motionless()){
    lastPress=-Infinity;wind=stretchAt=tapTime=-10;glanceUntil=0;
    for(const b of flock)land(b,'roof')

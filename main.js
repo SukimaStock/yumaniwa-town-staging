@@ -652,6 +652,9 @@ function restoreTownWindowReturnPoint(fallbackSceneId) {
     window.YUMANIWA_TOWN_INTERACTION.cancel();
     updateInteractionHint();
     updateCurrentArea();
+    // The town ticks slowly behind menus. Paint the final doorstep, not the
+    // station's default spawn, under the very first frame of the pullback.
+    if (board && (pixelDistrictReady(currentScene) || bgLoaded)) draw();
 }
 
 
@@ -7773,7 +7776,7 @@ window.renderNoteCardRack = function(dest) {
         const ids = slots.map(slot => getNoteRackArticleId(slot.article));
         return `<div style="position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);background:#142b2a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)">
             <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
-                src="./shinpo/board.html?v=7" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
+                src="./shinpo/board.html?v=8" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
         </div>`;
     }
     var html = '<div class="shinpo-rack">';
