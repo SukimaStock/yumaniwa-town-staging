@@ -1,5 +1,7 @@
 // Town text is translated per displayed line. Keep Japanese keys in NFC.
 window.YUMANIWA_EN = Object.freeze({
+    "町へ戻る": "Back to town",
+    "作品に戻る": "Back to work",
     "……あ、見えてる？": "...Oh, you can see me?",
     "また会ったね。": "We meet again.",
     "……まだいたんだ。": "...Still here?",

@@ -155,7 +155,18 @@
         var pageLabel = document.createElement('div');
         pageLabel.className = 'town-update-nav-page';
         pageLabel.textContent = (page + 1) + ' / ' + pageCount;
+        // Retain the spoken page count and show one dot for each page.
+        pageLabel.classList.add('town-spoken');
         row.appendChild(pageLabel);
+        var progress = document.createElement('span');
+        progress.className = 'town-page-dots';
+        progress.setAttribute('aria-hidden', 'true');
+        for (var n = 0; n < pageCount; n++) {
+            var dot = document.createElement('i');
+            if (n === page) dot.className = 'current';
+            progress.appendChild(dot);
+        }
+        row.appendChild(progress);
 
         if (page < pageCount - 1) row.appendChild(buildArrowButton('next', page + 1));
         else {
