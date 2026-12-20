@@ -1,0 +1,90 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "789420529aab91df9ff482a9e87f10393974b50eca9d837f2f8680efe828d309",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-wayfinder-c-02",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅舎の四方向案内を採用済みのC案にする",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "559b187548a8c313afe2c5ace282721c17750b3c",
+    "canonicalSources": [
+      "town-pixel.js",
+      "style.css",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "style.css",
+      "index.html",
+      ".change-plans/station-wayfinder-c-02/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "旅人の周囲に地名と地区の章を表示",
+      "案内の配置と参照版を更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "駅舎タップ、移動、日英、画面幅"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "C案をstagingに反映"
+    ],
+    "hqDecisions": [
+      "既存の駅案内に限定し入力と読み上げを維持"
+    ],
+    "alternativesRejected": [
+      "追加の道標を設置"
+    ],
+    "boundaryCases": [
+      "狭い画面、英語、動きの軽減"
+    ],
+    "testPlan": [
+      "駅舎の前で日英表示と歩行再開を確認、CIと配信確認"
+    ],
+    "problem": "駅の案内板が広場を覆う",
+    "currentContract": "駅舎をタップ、または駅前で静止すると案内、移動で消える",
+    "whyExistingIsInsufficient": "一枚のパネルが町の風景を遮る",
+    "design": "旅人を中心に四方向の地名、矢印、既存の地区章を表示",
+    "migration": "参照版の更新のみ",
+    "compatibility": "町の歩行、他の案内、英語と音声読み上げを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
