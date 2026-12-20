@@ -374,10 +374,15 @@ const snackArt=(()=>{
    const g=cell.getContext('2d');g.imageSmoothingEnabled=false;
    const dip=[0,1,3,5][level];
    g.drawImage(lit,0,25,32,5,0,25,32,5);
-   // Include the entire skewer or folded newspaper with the hands. The head
-   // dips a little farther, so sample it from the unladen standing sprite.
+   // The head dips farther than the jacket and hands.
    g.drawImage(base,0,15,32,11,0,15+level,32,11);
    g.drawImage(lit,0,0,32,19,0,dip,32,19);
+   // Tall skewers reach above the sleeve. Move only their five-pixel strip
+   // with the grip, without copying an extra row of hair across the head.
+   if(item?.id==='oden'||item?.id==='yakitori-wars'){
+     const x=dir==='down'?4:24;
+     g.drawImage(base,x,12,5,7,x,12+level,5,7);
+   }
    if(level>1&&dir==='down'){
      // Bent knees in front of the jacket, behind the folded paper.
      const y=level===2?26:27;
