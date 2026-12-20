@@ -203,6 +203,64 @@ assert(stop.hand,'greeting time must not consume a serving');
 wait(2300);
 assert(!stop.hand);
 
+// Draw against a blank hand to catch clipped outlines and a lost grip during
+// the lift, bite and return. All pixels belong to the 32px traveller cell.
+const snacks=run('snackArt');
+const base={naturalWidth:32};
+ctx.document.createElement=tag=>{
+    assert.equal(tag,'canvas');
+    const marks=new Map();
+    const brush={
+        translate(){}, scale(){},
+        drawImage(source,sx,sy,w,h,dx,dy){
+            if(!source.marks)return;
+            for(const [key,color] of source.marks){
+                const [x,y]=key.split(',').map(Number);
+                if(x>=sx && x<sx+w && y>=sy && y<sy+h)
+                    marks.set([dx+x-sx,dy+y-sy].join(','),color);
+            }
+        },
+        fillRect(x,y,w,h){
+            assert(x>=0 && x+w<=32 && y>=0 && y+h<=32);
+            assert.match(this.fillStyle,/^#[0-9a-f]{6}$/i);
+            marks.set(x+','+y,this.fillStyle);
+        }
+    };
+    return {marks,getContext:()=>brush};
+};
+for (const dir of ['left','right','up','down']) {
+    for (const age of [-1,3,4,4.4,5.1,5.5]) {
+        const drawings=new Set();
+        for (const id of ['oden','yakitori-wars','midnight-cola','junkissa-dive']) {
+            const cell=snacks.held(base,dir,{id},age);
+            assert.equal(cell.width,32);
+            assert.equal(cell.height,32);
+            assert([...cell.marks.values()].includes('#211c29'),id+' lost its outline');
+            drawings.add(JSON.stringify([...cell.marks]));
+        }
+        assert.equal(drawings.size,4,dir+' at '+age);
+    }
+}
+
+// When watching fish the head and hand dip by different amounts. The tip
+// of each skewer should move with the hand in all three crouching frames.
+ctx.playerSprites={stand:{up:base,down:base}};
+for(const dir of ['up','down']){
+    for(const id of ['oden','yakitori-wars']){
+        stop.returnFromWork(id);
+        const held=snacks.held(base,dir,stop.hand);
+        const top=Math.min(...[...held.marks.keys()].map(k=>Number(k.split(',')[1])));
+        for(const [i,age] of [1.2,1.4,1.7].entries()){
+            let sprite;
+            assert(snacks.watch({drawImage(cell){sprite=cell}},'fish',age,dir));
+            for(const [key,color] of held.marks){
+                const [x,y]=key.split(',').map(Number);
+                if(y===top) assert.equal(sprite.marks.get(x+','+(y+i+1)),color,id+' tip '+dir);
+            }
+        }
+    }
+}
+
 const map = {};
 map.window=map;
 vm.runInNewContext(read('data/station-plaza.js'),map);
