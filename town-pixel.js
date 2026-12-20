@@ -225,8 +225,6 @@ const snackArt=(()=>{
    [19,['.......KKK','DLJJK.KDFFK','DJJJK.JDFTK','KJJJJJDDKK','KDJJDDKK','KKDDKKK']],
    [18,['........FFK','.......KFTK','DLJJK.KJJDK','DJJJKKJDDK','KJJJJJDK','KDJJDDK','KKDDKKK']]
  ];
- const skew=['.q.','nqq','.s.','wwh','.s.','hbt','bts','.h.','.h.','.h.'];
- const bottle=['.v.','.g.','gak','vak','ccr','wcr','rak','ggk','kkk'];
  // End time, hand position, closed eyes. The two pauses bracket one bite or sip.
  const hotFrames=[[.38,-1],[.64,0],[1.86,1],[2.10,2],[2.65,3,true],[2.89,2,true],[3.44,1,true],[4.31,1],[4.59,0],[5.10,-1]];
  const cold=[[.38,-1],[.64,0],[1.76,1],[2.04,2],[2.93,3,true],[3.18,2,true],[3.59,1,true],[4.31,1],[4.59,0],[5.10,-1]];
@@ -238,33 +236,71 @@ const snackArt=(()=>{
  const menu=new Map([['oden',hotFrames],['midnight-cola',cold],['junkissa-dive',coffee],['yakitori-wars',grill],['rojiura-masala',curry]]);
  // Highlights, cuff, knuckle shadow and trousers follow the current player light.
  const tastingInk={...from,L:[15,20],T:[13,25],P:[13,26]};
- function drawDish(stamp,kind,arm,bitten){
-   if(kind===hotFrames||kind===grill){
-     const hot=kind===hotFrames;
-     if(arm<2){
-       const cut=bitten?(hot?2:3):0;
-       const stick=hot?skew:grilled;
-       stamp(22,16-arm+cut,stick.slice(cut));
-       stamp(22,22-arm,['F','T']);
-     }else if(arm===2){
-       const tip=hot?['.n..','nnq.']:['.bt.','hbs.'];
-       if(!bitten)stamp(22,16,tip);
-       stamp(21,18,hot?['..ww.','..wh.','.hbt.','..ts.','...h.']:['..y..','.hb..','.bt..','..sh.','...h.']);
-     }else{
-       stamp(21,16,hot?['.n..w..','nnqwwbt','..hhhbs','......h']:['.bt....','hbsyhb.','..hhbts','......h']);
-     }
-   }else if(kind===cold){
-     if(arm<2){stamp(22,16-arm,bottle);stamp(22,22-arm,['F','T'])}
-     else if(arm===2)stamp(22,16,['v....','gg...','vgak.','.vack','gwcrk','.ragk','..kk.']);
-     else stamp(21,14,['....ggk','..gacrk','vgvwcrk','..gargk','..ggkkk']);
+ // Keep the same food in the traveller's hand at the counter, on the road
+ // and on the bench. The grip is the origin, including after the first bite.
+ const dishes=new Map([
+   [hotFrames,{
+     upright:['....k..','...kik.','..kjiqk','...kkk.','..kwwnk','..kwnhk','...kak.','..khbbk','..kbask','..kkk..','..h....','..h....','..t....'],
+     bite:4,
+     lifting:['.k.....','kjiqk..','.kkk...','..kwnk.','..kwhk.','...kak.','...khbk','...kbak','...kk..','..h....'],
+     tipped:['.ik.....','jiqkwk..','.kwwnhbk','..kkbbsk','....kkkh']
+   }],
+   [grill,{
+     upright:['...kkk.','..khbbk','..kbtak','...kbk.','..kygk.','..kygk.','..khbbk','..kbtak','..kkk..','..h....','..h....','..t....'],
+     bite:3,
+     lifting:['.kkk...','khbk...','.kbak..','..kygk.','..kgyk.','...kbbk','...kbak','...kk..','..h....'],
+     tipped:['.kk.....','hbbkyg..','.btkgbbk','..kkhbak','.....kkh']
+   }],
+   [cold,{
+     upright:['.kkk.','.kvk.','.kgk.','kvagk','kgask','kccrk','kwcck','kgask','kvgak','.kkk.'],
+     lifting:['.kk....','kvk....','.kgkk..','.kvaak.','..kgcck','..kwcrk','...kvak','....kk.'],
+     tipped:['...kkkkk.','.kkacrakk','vgvawccgk','.kkvcragk','...kkkkk.']
+   }],
+   [coffee,{
+     upright:['.kkkk..','kwaawkk','kwwwwnk','kwggw.k','kwwnnqk','.kkkk..'],
+     tipped:['.kkkk..','kwwwwkk','kwggnkq','kwnnnkk','.kkkk..']
+   }]
+ ]);
+ const mirror=rows=>rows.map(row=>[...row].reverse().join(''));
+ function carry(stamp,kind,x,y,bitten){
+   const dish=dishes.get(kind);
+   if(!dish)return;
+   const rows=dish.upright,front=x<16;
+   if(kind===cold){
+     // Leave the label facing out when the hand lifts towards the mouth.
+     stamp(x-(front?(x===10?4:3):1),y-7,rows);
    }else if(kind===coffee){
-     const x=arm===2?22:21;
-     stamp(x,19-arm,arm===3?['wwwq.','wggnq','wnnq.','.qq..']:mug);
+     stamp(x-(front?5:1),y-5,front?mirror(rows):rows);
    }else{
+     const skip=bitten?dish.bite:0;
+     const stick=rows.slice(skip);
+     stamp(x-(front?4:2),y-rows.length+3+skip,front?mirror(stick):stick);
+   }
+ }
+ function atMouth(stamp,kind,front){
+   const dish=dishes.get(kind);
+   if(!dish)return;
+   const x=front?(kind===coffee?10:8):(kind===cold?19:20);
+   const y=kind===cold?14:kind===coffee?15:16;
+   stamp(x,y,front?mirror(dish.tipped):dish.tipped);
+ }
+ function drawDish(stamp,kind,arm,bitten){
+   if(kind===curry){
      // Fixed far hand and bowl. The near hand moves only the spoon.
      if(arm<2)stamp(20,20-arm,['..ii','iiij']);
      else if(arm===2)stamp(20,18,[bitten?'..ij':'..bh','.ii.','i...']);
      else stamp(21,16,['bh','ii']);
+   }else if(arm===3){
+     // In profile the bottle must meet the lips, clear of the closed eye.
+     if(kind===cold)stamp(21,15,dishes.get(kind).tipped);
+     else atMouth(stamp,kind,false);
+   }else{
+     const lift=dishes.get(kind).lifting;
+     if(arm===2&&lift){
+       const skip=bitten&&kind!==cold?3:0;
+       stamp(21,(kind===cold?14:21-lift.length)+skip,lift.slice(skip));
+     }else carry(stamp,kind,23,22-arm,bitten);
+     stamp(22,22-arm,['F','T']);
    }
  }
  const cells=new WeakMap();
@@ -317,7 +353,7 @@ const snackArt=(()=>{
    d.translate(-16,0);d.imageSmoothingEnabled=false;
    d.drawImage(cell(src,row,kind),0,0);
    if((kind===hotFrames||kind===coffee)&&t>=.64&&t<1.86){
-     const f=(t-.64)/1.22,y=(kind===coffee?17:13)-Math.round(f*4);
+     const f=(t-.64)/1.22,y=(kind===coffee?14:9)-Math.round(f*4);
      d.globalAlpha=.52*Math.sin(Math.PI*f);d.fillStyle='#fff4db';
      d.fillRect(23,y,1,2);d.fillRect(24,y-2,1,2);
    }
@@ -405,8 +441,6 @@ const snackArt=(()=>{
  // Compose a single cell before depth sorting, including the held item in the
  // plaza hit mask. Walking, bench poses, and lighting keep their own sources.
  const carriedCells=new WeakMap();
- const grilled=['.bt','hbs','tsy','.y.','hbs','bts','.h.','.h.','.h.'];
- const mug=['waawq','wnnw.','wggwq','.nq..'];
  // A folded copy goes under the arm. On the bench it opens once, then folds.
  const paperCache=new WeakMap();
  function paper(base,dir,seatAge,lower){
@@ -473,23 +507,12 @@ const snackArt=(()=>{
        g.fillStyle=palette[code];g.fillRect(x+i,y+j,1,1);
      }));
    }
-   function prop(x,y){
-     if(kind===cold)dot(x-1,y-6,bottle);
-     else if(kind===coffee)dot(x-2,y-3,mug);
-     else{
-       const cut=tasted?(kind===grill?3:2):0;
-       dot(x-1,y-7+cut,(kind===grill?grilled:skew).slice(cut));
-     }
-   }
    if(back){
      // On the far side of the bench the raised hand passes behind the head.
      const x=phase===3?23:24,y=phase===3?18:(phase===2||phase===4)?20:23+lower;
      dot(x-4,y,['KJJJK','KDDDK','.KKK.']);
-     if(phase===3){
-       if(kind===cold)dot(19,15,['..gaccagk','vgvawcrgk','..kkrrggk']);
-       else if(kind===coffee)dot(20,16,['wwwwq','wggw.','nnwnq','.qqq.']);
-       else dot(20,16,kind===grill?['hbs....','btSyhb.','.s..bts','.....sh']:['.n.....','nnq.w..','..wwhbt','...h.bts']);
-     }else prop(x,y);
+     if(phase===3)atMouth(dot,kind,false);
+     else carry(dot,kind,x,y,tasted);
      dot(x-1,y,['FF','SS']);
      g.drawImage(base,0,0);
      dot(20,20,['JJK','JDK','DDK','KKK']);
@@ -502,7 +525,7 @@ const snackArt=(()=>{
      dot(13,21,['JJDK','JJJK','DJDD','DDDK','KPPK']);
      dot(11,25,['KKPP']);
      dot(16,22+lower,['..KKKFFK','JJJDDSSK','DDDKKKK']);
-     prop(23,22+lower);
+     carry(dot,kind,23,22+lower,tasted);
      dot(21,22+lower,['FF','SK']);
    }else{
      g.drawImage(base,0,0);
@@ -511,17 +534,14 @@ const snackArt=(()=>{
      if(phase===3){
        dot(11,14,['.FF...FF','KKK...KKK']);
        dot(10,19,['KJJDK','KJJDDK','KDJJDK','KDJDK','KDDK','.KKK']);
-       if(kind===cold)dot(8,16,['kgccag...','ggcravggk','kkrrkg...']);
-       else if(kind===coffee)dot(13,17,['.wwww','qwggw','.nwnq','.qqq.']);
-       else if(kind===grill)dot(9,16,['.....bh','...ybst','.bby.s.','hbs....']);
-       else dot(9,16,['.....q.','...wnnq','.hwwq..','hbt....']);
+       atMouth(dot,kind,true);
        dot(11,19,['KFFK','JSSK','JDK']);
      }else{
        const x=lift?10:sitting?9:8-lower,y=lift?21:sitting?23:22+lower;
        dot(10,20,['KJJK','KJJD','KJJD','KDDK','KKK']);
        if(!sitting)dot(x,y,['SJJDK','SDDDK','.KKK.']);
        if(lift)dot(11,20,['KJJK','JDDK','DDK']);
-       prop(x,y);
+       carry(dot,kind,x,y,tasted);
        dot(x,y,['FFK','SSK']);
      }
    }

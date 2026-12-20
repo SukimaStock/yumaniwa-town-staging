@@ -37,19 +37,30 @@ const checkMissing = async page => assert.deepEqual(await page.evaluate(() => To
 async function languages() {
     const page = await visit('ja-JP', '?lang=en&test=1#walk', 390, 844);
     const toggle = page.locator('#town-language');
+    async function checkSwitch(selected) {
+        const hit = await toggle.boundingBox();
+        assert.ok(hit.width >= 44 && hit.height >= 44);
+        for (const code of ['ja', 'en']) {
+            const mark = toggle.locator('[data-lang="' + code + '"] rect');
+            assert.equal(await mark.evaluate(el => getComputedStyle(el).fill !== 'none'), code === selected);
+        }
+    }
     const speech = page.locator('#speech');
     const initial = await position(page);
     assert.equal(await lang(page), 'en');
     assert.match(await speech.innerText(), /Station Square/);
     assert.equal(await page.evaluate(() => TownLanguage.text('湯間庭新報のバックナンバー')),
         'Yumaniwa Shinpo archives (in Japanese)');
+    await checkSwitch('en');
     await toggle.tap();
+    await checkSwitch('ja');
     assert.match(await speech.innerText(), /駅前広場/);
     assert.equal(await lang(page), 'ja');
     assert.deepEqual(await position(page), initial);
     assert.match(page.url(), /lang=ja&test=1#walk/);
     await toggle.focus();
     await page.keyboard.press('Enter');
+    await checkSwitch('en');
     assert.equal(await lang(page), 'en');
     assert.equal(await page.evaluate(() => isMessageOpen), true);
     await page.keyboard.press('ArrowUp');
@@ -201,7 +212,10 @@ async function walk() {
     await closeWork.tap();
     await page.locator('#work-player.visible').waitFor({state:'hidden'});
     await page.evaluate(() => changeScene('shinpo_board'));
-    assert.match(await page.locator('.shinpo-rack-lead').innerText(), /in Japanese/);
+    const board = page.frameLocator('#scene-container iframe[data-articles]');
+    await board.locator('#rack .note').first().waitFor();
+    assert.match(await board.locator('#rack').getAttribute('aria-label'), /in Japanese/);
+    assert.equal(await page.locator('#town-language').isVisible(), false);
     await checkMissing(page);
     assert.equal(await page.evaluate(() => TownLanguage.text('未訳のテスト')), '未訳のテスト');
     assert.deepEqual(await page.evaluate(() => TownLanguage.missing()), ['未訳のテスト']);
