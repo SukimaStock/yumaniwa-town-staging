@@ -4560,10 +4560,11 @@ function setNotice(t){
    for(const [i,dir] of ['north','west','east','south'].entries()){
      const line=document.createElement('span'),arrow=document.createElement('b');
      line.className=dir;arrow.textContent=['↑','←','→','↓'][i];
-     if(i===2)line.append(dirs[i],arrow);else line.append(arrow,dirs[i]);
+     const label=document.createElement('i');
+     label.textContent=dirs[i];
+     line.append(arrow,label,window.townPixel.emblem(['slope','alley','street','hall'][i]));
      grid.append(line);
    }
-   grid.append(window.townPixel.emblem('station'));
    const spoken=document.createElement('span');
    spoken.className='town-spoken';
    spoken.textContent=english?'Yumaniwa Station. Up for Yukemuri Hill, left for Tomogushi Alley, right for Yumado Street. Follow Recreation Road down to the Leisure Center.':
@@ -4590,6 +4591,11 @@ function placeNotice(cam){
  if(layoutKey===key)return;
  layoutKey=key;
  const h=canvas.clientHeight,n=note.offsetHeight;
+ if(note.dataset.kind==='station'){
+   const middle=(player.y+2-cam.cameraY)*h/cam.viewH;
+   note.style.top=Math.round(Math.max(50,Math.min(h-n-5,middle-n/2)))+'px';
+   return;
+ }
  const head=(player.y-12-cam.cameraY)*h/cam.viewH;
  const feet=(player.y+16-cam.cameraY)*h/cam.viewH;
  const headroom=h<445?8:50;

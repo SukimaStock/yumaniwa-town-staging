@@ -2180,26 +2180,44 @@ html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-spa
 }
 #field-note[hidden]{display:none}
 #field-note[data-kind=station]{
- max-width:calc(100% - 20px);width:min(312px,calc(100% - 22px));padding:8px 10px;
- box-shadow:0 3px 11px #06121533,inset 0 0 0 1px #eaca8836
+ width:min(382px,calc(100% - 8px));max-width:none;padding:0;
+ background:transparent;box-shadow:none;pointer-events:none;color:#fff4d5;
 }
 #field-note .wayfinder{
- display:grid;grid-template-columns:minmax(0,1fr) 21px minmax(0,1fr);
- grid-template-rows:auto auto auto;gap:4px 6px;align-items:center;
- font-size:var(--town-caption);line-height:1.32;text-align:center;letter-spacing:.04em
+ display:grid;grid-template-columns:1fr 74px 1fr;grid-template-rows:40px 78px 40px;
+ gap:4px 0;align-items:center;justify-items:center;text-align:center;
+ font:400 16px/1 var(--town-sign);font-synthesis:none;letter-spacing:0;
+ filter:drop-shadow(0 1px 0 #111c2c) drop-shadow(0 0 1px #0e192a) drop-shadow(0 1px 3px #15213b)
 }
-#field-note[lang=en] .wayfinder{font-size:var(--town-meta);letter-spacing:0}
-.wayfinder canvas{grid-area:2/2;image-rendering:pixelated}
-.wayfinder span{display:flex;gap:5px;align-items:center;justify-content:center}
-.wayfinder .north{grid-area:1/1/2/4}
-.wayfinder .west{grid-area:2/1}
-.wayfinder .east{grid-area:2/3}
-.wayfinder .south{grid-area:3/1/4/4}
-.wayfinder b{color:var(--accent);font:700 16px/1 system-ui}
+.wayfinder canvas{image-rendering:pixelated}
+.wayfinder span{display:flex;gap:6px;align-items:center;justify-content:center}
+.wayfinder i{
+ font:inherit;white-space:nowrap;--rim:#192639dc;
+ text-shadow:1px 0 var(--rim),-1px 0 var(--rim),0 1px var(--rim),0 -1px var(--rim)
+}
+.wayfinder .north{grid-area:1/1/2/4;--yy:4px}
+.wayfinder .west{grid-area:2/1;justify-self:end;--xx:4px}
+.wayfinder .east{grid-area:2/3;justify-self:start;--xx:-4px}
+.wayfinder .south{grid-area:3/1/4/4;--yy:-4px}
+.wayfinder .east i,.wayfinder .south canvas{order:-1}
+.wayfinder .east canvas{order:-2}
+.wayfinder b{
+ font-size:0;display:block;background:#ffdc88;width:14px;height:14px;flex:none;
+ clip-path:polygon(43% 0,57% 0,57% 14%,71% 14%,71% 29%,86% 29%,86% 43%,100% 43%,100% 57%,71% 57%,71% 43%,57% 43%,57% 100%,43% 100%,43% 43%,29% 43%,29% 57%,0 57%,0 43%,14% 43%,14% 29%,29% 29%,29% 14%,43% 14%);
+}
+.wayfinder .west b{transform:rotate(-90deg)}
+.wayfinder .east b{transform:rotate(90deg)}
+.wayfinder .south b{transform:rotate(180deg);order:3}
+#field-note[lang=en] .wayfinder :is(.east,.west) i{max-width:73px;white-space:normal;line-height:18px}
+@media(max-width:350px){.wayfinder span{gap:3px}}
+@media(prefers-reduced-motion:no-preference){
+ .wayfinder span{animation:sign-spread .24s ease-out both}
+ @keyframes sign-spread{from{transform:translate(var(--xx,0px),var(--yy,0px))}to{transform:none}}
+}
 #town-screen:has(#field-note:not([hidden])) #area-title{opacity:0}
 @media(prefers-reduced-motion:no-preference){#field-note:not([hidden]){animation:sign-appear .21s ease-out}}
 @keyframes sign-appear{from{opacity:0}to{opacity:1}}
-@media(max-height:440px){#field-note[data-kind=station]{padding-block:5px}#field-note .wayfinder{row-gap:1px}}
+
 
 #peek-art,#peek-note{display:none}
 body[data-mode=C] #town-screen #interaction-hint.peek{
