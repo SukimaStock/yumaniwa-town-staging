@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "94e17365b4f8aed153ce252a3e6ad8f25ec67e72496e2d5523f4e054fbdc12b2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "tabby-walk-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "横丁と新報で一匹の縞猫が朝夕に居場所を変える",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "87f0d54d31c133c19edf972240fd5181c344c4b4",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html",
+      "engine/town-lighting.js",
+      "shinpo/life.js",
+      "shinpo/animals.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-tabby.js",
+      "town-pixel.js",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/life.js",
+      "shinpo/animals.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/tabby-walk-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "C2の絵・町の時刻判定を共用",
+      "描画、足元、タップ、視線、復帰と境界試験"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "原寸と拡大、朝昼夕夜、猫と鳥のタップと連携、紙面・目録復帰、画面回転と低モーション"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "同じ猫を時間帯で移動させstagingへ反映"
+    ],
+    "hqDecisions": [
+      "町の朝と昼は新報、夕夜は横丁。絵と判定を共有し照明・保存は変更しない"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "朝夕境界、時計切替、横丁のタップ、日英、回転、読書・低モーション、Scope Risk Impact CI"
+    ],
+    "problem": "同じ町で別の猫が同時にいる",
+    "currentContract": "屋台のC2と新報の茶白猫は独立",
+    "whyExistingIsInsufficient": "外見と時間帯の対応がない",
+    "design": "C2のドットと配色を共用、留守中の操作と反応も停止。説明追加なし。",
+    "migration": "町と新報の参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
