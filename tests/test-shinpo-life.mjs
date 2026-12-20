@@ -26,11 +26,12 @@ async function exercise(reduced) {
     await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
     const lang = reduced ? 'en' : 'ja';
     // A slow iframe must not spend the town fade on the empty wrapper.
-    let pendingFade;
+    let pendingFade, pendingLabel;
     await page.route('**/shinpo/board.html*', async route => {
         await page.waitForTimeout(420);
         pendingFade = await page.locator('#scene-container').evaluate(node =>
             [Number(getComputedStyle(node).opacity), node.getAnimations()[0]?.playState || 'none']);
+        pendingLabel = await page.locator('#board-loading').textContent({timeout:1500}).catch(() => null);
         await route.continue();
     }, { times:1 });
     await page.goto(new URL('?place=shinpo_board&lang=' + lang, base).href);
@@ -55,6 +56,8 @@ async function exercise(reduced) {
         const node = document.getElementById('scene-container');
         return !node.inert && getComputedStyle(node).opacity === '1';
     });
+    assert.equal(pendingLabel, reduced ? 'Loading' : '読み込み中');
+    assert.equal(await page.locator('#board-loading').count(), 0);
     await board.locator('button#bird1').waitFor();
     await pose('idle');
     assert.equal(await board.locator('#rack .note').count(), 4);

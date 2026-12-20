@@ -188,6 +188,12 @@ body #work-player #work-player-loading.visible {transition:none}
     filter:drop-shadow(0 3px 0 #06141776);
 }
 .town-loading-name {color:var(--emphasis);font-size:var(--town-body);overflow-wrap:anywhere}
+/* Outside the paused scene, so the town remains visible until the board is ready. */
+#board-loading {
+    position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);
+    z-index:498;pointer-events:none;
+}
+#board-loading .town-loading-caption::after,
 #town-loading-layer:not(.failed) #town-loading-label::after,
 #station-guide-map-layer.visible.map-loading .town-loading-caption::after,
 #work-player.is-loading .town-loading-caption:not(.tw-error)::after {

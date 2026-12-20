@@ -806,7 +806,49 @@ function dissolve(node,show,ms,done,delay=0){
   dissolves.delete(node);done?.();fade.cancel();
  };
 }
+let cancelBoardWait;
+function waitForBoard(node,frame,fade){
+ // Keep the street in view, including when motion is reduced.
+ if(fade){fade.pause();fade.currentTime=0}
+ else node.style.visibility='hidden';
+ node.inert=true;
+ const events=new AbortController();
+ const once={once:true,signal:events.signal};
+ let sign;
+ const timer=setTimeout(()=>{
+  if(!node.contains(frame))return;
+  sign=document.createElement('div');
+  sign.id='board-loading';
+  sign.className='town-loading-sign';
+  sign.setAttribute('role','status');
+  const label=document.createElement('span');
+  label.className='town-loading-caption';
+  label.textContent=window.TownLanguage?.text('読み込み中')||'読み込み中';
+  sign.append(label);
+  node.after(sign)
+  dissolve(sign,true,140)
+ },200);
+ cancelBoardWait=()=>{
+  events.abort();
+  clearTimeout(timer);
+  sign?.remove();
+  if(!fade)node.style.removeProperty('visibility');
+  cancelBoardWait=null
+ };
+ function reveal(){
+  if(events.signal.aborted)return;
+  cancelBoardWait();
+  if(!node.contains(frame))return;
+  node.inert=false;
+  fade?.play()
+ }
+ frame.addEventListener('load',()=>{
+  if(window.YUMANIWA_ARRIVAL_READY)requestAnimationFrame(reveal);
+  else window.addEventListener('yumaniwa:arrival-ready',reveal,once)
+ },once)
+}
 function menuEnter(node,html,rack,destination=""){
+ cancelBoardWait?.();
  const change=node.style.display==='block'&&!node.classList.contains('departing');
  // Both readers keep their original window throughout internal navigation.
  const reader=destination==='town_update_history'||destination==='leisure_catalog';
@@ -834,26 +876,12 @@ function menuEnter(node,html,rack,destination=""){
   if(frame){dissolves.get(node)?.cancel();dissolves.delete(node)}
   dissolve(node,true,260);
   const fade=dissolves.get(node);
-  if(frame&&fade){
-   // The outer menu exists before the board has any pixels. Hold the
-   // standard entrance at zero until both the frame and town are ready.
-   fade.pause();
-   fade.currentTime=0;
-   node.inert=true;
-   const reveal=()=>{
-    if(dissolves.get(node)!==fade||!node.contains(frame))return;
-    node.inert=false;
-    fade.play()
-   };
-   frame.addEventListener('load',()=>{
-    if(window.YUMANIWA_ARRIVAL_READY)requestAnimationFrame(reveal);
-    else window.addEventListener('yumaniwa:arrival-ready',reveal,{once:true})
-   },{once:true})
-  }
+  if(frame)waitForBoard(node,frame,fade)
  }
  else if(released&&node.firstElementChild)dissolve(node.firstElementChild,true,200,null,85);
 }
 function menuExit(node){
+ cancelBoardWait?.();
  if(node.classList.contains("departing"))return;
  if(node.style.display!=='block'){node.style.display='none';return}
  node.inert=true;node.classList.add('departing');node.style.display='none';
