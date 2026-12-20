@@ -768,19 +768,13 @@ function presentTown(cam,picture,frame){
 // fades
 const motionReduced=matchMedia('(prefers-reduced-motion: reduce)');
 const dissolves=new WeakMap();
-function dissolve(node,show,ms,done,delay=0,pullBack=false){
+function dissolve(node,show,ms,done,delay=0){
  const old=dissolves.get(node);
  const start=old?Number(getComputedStyle(node).opacity):show?0:Number(getComputedStyle(node).opacity);
  if(old)old.cancel();
  dissolves.delete(node);
  if(motionReduced.matches||!node.animate){done?.();return}
- // Keep position and opacity in one cancellable animation on quick re-entry.
- const keys=pullBack?[
-  {opacity:start,transform:'none'},
-  {opacity:start*.82,transform:'translate(-.4%, -.8%) scale(.94)',offset:.29},
-  {opacity:0,transform:'translate(-2%, -3%) scale(.78)'}
- ]:[{opacity:start},{opacity:show?1:0}];
- const fade=node.animate(keys,{duration:ms,delay,easing:show?'cubic-bezier(.24,.48,.32,1)':'cubic-bezier(.38,0,.6,1)',fill:'both'});
+ const fade=node.animate([{opacity:start},{opacity:show?1:0}],{duration:ms,delay,easing:show?'cubic-bezier(.24,.48,.32,1)':'cubic-bezier(.38,0,.6,1)',fill:'both'});
  dissolves.set(node,fade);
  fade.onfinish=()=>{
   if(dissolves.get(node)!==fade)return;
@@ -816,10 +810,9 @@ function menuExit(node){
  if(node.classList.contains("departing"))return;
  if(node.style.display!=='block'){node.style.display='none';return}
  node.inert=true;node.classList.add('departing');node.style.display='none';
- const board=node.dataset.destination==='shinpo_board'&&node.classList.contains('newspaper-rack');
- dissolve(node,false,board?410:215,()=>{
+ dissolve(node,false,215,()=>{
   node.classList.remove('departing','newspaper-rack');node.replaceChildren()
- },0,board)
+ })
 }
 
 // Fit whole lines when the window reaches its height limit. Keep native scrolling.
