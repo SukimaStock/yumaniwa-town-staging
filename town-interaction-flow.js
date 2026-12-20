@@ -415,7 +415,7 @@
 
         if (trigger.type === "inspect") {
             if (window.townStillness?.reveal(trigger)) return true;
-            showMessage(trigger.text);
+            showMessage(trigger.text, trigger.id === 'station_ghost_npc_trigger');
             return true;
         }
 

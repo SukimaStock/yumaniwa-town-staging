@@ -6906,13 +6906,14 @@ function formatText(text) {
     return String(text || "").replace(/\n/g, "<br>");
 }
 
-function showMessage(text) {
+function showMessage(text, dialogue = false) {
     pendingWarp = null;
     window.YUMANIWA_TOWN_INTERACTION.cancel();
     var msg = formatText(text);
     var msgWin = document.getElementById('message-window');
     var backdrop = document.getElementById('message-backdrop');
 
+    msgWin.classList.toggle('town-dialogue', dialogue === true);
     const speech=document.getElementById('speech');
     if(isMessageOpen)window.townPixel?.dissolve(speech,true,195);
     speech.innerHTML=msg;
@@ -7125,6 +7126,15 @@ window.renderDestination = function() {
         sceneContainer.innerHTML = html;
         sceneContainer.style.display = 'block';
     }
+    // The reader shell survives page changes. Keep only its current exit,
+    // outside the scrolling choices, with the original handler and keyboard order.
+    sceneContainer.querySelector(':scope > .town-exit')?.remove();
+    const exit = sceneContainer.querySelector('.rpg-window .rpg-back:not([data-guide-action]), [data-guide-action="exit"]');
+    if (exit && destinationViewMode !== 'note_rack') {
+        exit.classList.add('town-exit');
+        exit.textContent = '町へ戻る';
+        sceneContainer.append(exit);
+    }
     window.TownLanguage?.render(sceneContainer);
 
     if (
@@ -7151,7 +7161,7 @@ window.renderDestinationIntro = function(dest) {
     if (dest.flavor) html += '<p class="rpg-flavor">' + formatText(dest.flavor) + '</p>';
 
     html += '<div class="rpg-menu-list">';
-    html += '<button class="rpg-menu-item" onclick="returnDestinationMenu()">つづける</button>';
+    html += '<button class="rpg-menu-item town-decide" onclick="returnDestinationMenu()">つづける</button>';
     html += '<button class="rpg-menu-item rpg-back" onclick="backToDestinationReturnScene(\'' + dest.id + '\')">' + getDestinationReturnLabel(dest) + 'へ戻る</button>';
     html += '</div></div>';
 
