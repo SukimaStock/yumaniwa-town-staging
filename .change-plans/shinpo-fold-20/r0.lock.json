@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c51d2c239d55b1bcd04e6735c15087c2f54ca323808818b914c423055595cd44",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-fold-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "新報の過去号・記事の折り目と駅前までの連続した復帰",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "bb086449b4fc0e2f9febdb32b9b9018a00cff99a",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html",
+      "engine/town-lighting.js",
+      "shinpo/life.js",
+      "shinpo/animals.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "shinpo/board.html",
+      "shinpo/board.css",
+      "shinpo/board.js",
+      "shinpo/life.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-fold-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "過去号、記事の下帯を取り除いて共通の紙めくりを使い背景を止める",
+      "掲示板から町へ連続して引く演出、操作試験"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "背景停止、連続めくり、折り目だけの表示、駅前復帰、横持ち、低モーションと通常の動き"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "過去号・記事はC案の折り目だけ。背景静止、過去号をめくって掲示板へ戻り、町まで滑らかにつなげてstagingに反映"
+    ],
+    "hqDecisions": [
+      "既存のC3と新報の駅前復帰先を生かす。ほかの施設の遷移とデータは変更しない"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "日英、駅前、過去号、タップとドラッグ、回転、記事、低モーション、Scope Risk Impact CI"
+    ],
+    "problem": "読み物の下部操作が町から浮き、背景が動き、過去号が瞬時に消える",
+    "currentContract": "新報の紙面のみC3、親の町のメニュー終了は共通フェード",
+    "whyExistingIsInsufficient": "読書中の空の描画と階層ごとの振る舞いに差がある",
+    "design": "章ごとの戻り先を保ち紙の角で一枚ずつ閉じる。新報の退出時のみ駅前へ引き、動作軽減、スクロール、読み上げに対応。",
+    "migration": "新報iframeと関連スクリプト、CSSの参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
