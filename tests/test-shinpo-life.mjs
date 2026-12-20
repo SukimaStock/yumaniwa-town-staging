@@ -115,6 +115,11 @@ async function exercise(reduced) {
     assert.equal(await page.evaluate(()=>townPixel.stallCat),false);
     await page.evaluate(()=>player.x=275);
     await page.waitForFunction(()=>townPixel.stallCat);
+    if(!reduced){
+        await page.waitForFunction(()=>townStillness.age("cat")>0);
+        await setHour(5);
+        await page.waitForFunction(()=>!townPixel.stallCat&&!townStillness.age("cat"));
+    }
     assert.deepEqual(errors, []);
     await page.close();
     console.log('PASS Shinpo animals, reader isolation and rotation', lang);

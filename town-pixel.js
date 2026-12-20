@@ -4615,7 +4615,7 @@ function collectReactions(scene,x,y,catRange,spiritRange,t,now){
    if(x>=85&&x<=269&&y>=168&&y<=225)active.add('flock');
  }
  if(scene===alley){
-   if(stallCat&&catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
+   if(catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
    if(y>=276&&y<=322&&x>=65&&x<=309)active.add('scenery');
  }
  if(scene==='yumado_street_map'||scene==='recreation_road_map'||scene==='onsen_slope_map')active.add('scenery');
@@ -4637,9 +4637,10 @@ function step(now){
    if(scene!==plaza||x<a.x*TILE_SIZE-8||x>(a.x+a.w)*TILE_SIZE+8||
       y<edge-TILE_SIZE||y>edge+TILE_SIZE+8)viewedMap=null;
  }
- const catRange=scene===alley && Math.hypot(x-309,y-251);
+ const hasCat=scene===alley&&window.townPixel?.stallCat!==false;
+ const catRange=hasCat?Math.hypot(x-309,y-251):Infinity;
  const spiritRange=scene===plaza && Math.hypot(x-331,y-150);
- if(!stallCat||scene!==alley||catRange>56)idle.catArmed=true;
+ if(catRange>56)idle.catArmed=true;
  if(scene!==plaza||spiritRange>65)idle.spiritArmed=true;
  if(document.hidden||!window.YUMANIWA_ARRIVAL_READY||!canControlTownPlayer()||player.isMoving||
     YUMANIWA_TOWN_INTERACTION.isMoving()||dpad.up||dpad.down||dpad.left||dpad.right||
@@ -4654,7 +4655,7 @@ function step(now){
    if(!viewedMap&&player.dir==='up'&&y>=(a.y+a.h)*TILE_SIZE&&
       x>=a.x*TILE_SIZE&&x<(a.x+a.w)*TILE_SIZE&&!box.classList.contains('hint-pressed'))guide='map';
  }else if(t&&(images[workKey(t)]||notes[t.id]))guide='preview';
- const key=[scene,x,y,player.dir,motion.matches,stallCat].join('|');
+ const key=[scene,x,y,player.dir,motion.matches,hasCat].join('|');
  if(idle.key!==key){
    clearStop();idle.key=key;idle.last=now;idle.token++;
    collectReactions(scene,x,y,catRange,spiritRange,t,now);
