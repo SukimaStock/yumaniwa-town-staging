@@ -4,69 +4,30 @@ function makeBoardSprites(){
  const tones=['#211d2b','#392d30','#785039','#986342','#b78051','#e7ba7d',
   '#833932','#ae4834','#ed8348','#f1ac52','#f5cd70','#fff0ce','#f5d7a2',
   '#cba374','#e49388','#604134'];
- function dots(ctx,x,y,rows,face=1){
+ function dots(ctx,x,y,rows,face=1,palette=tones){
   rows.forEach((row,j)=>{
    for(let i=0;i<row.length;i++)if(row[i]!=='.'){
-    ctx.fillStyle=tones[parseInt(row[i],16)];
+    ctx.fillStyle=palette[parseInt(row[i],16)];
     ctx.fillRect(x+face*i,y+j,1,1)
    }
   })
  }
- const tails=[
-  ['.....000','....0bc0','....0ad0','...0880.','...0770.','..09870.','009880..','08770...','0000....'],
-  ['.....000','....0bc0','....0ad0','....0870','....0770','...09870','0009880.','087870..','00000...'],
-  ['....00..','...0bc0.','...0ad0.','....0870','....0770','...09870','0009880.','087870..','00000...'],
-  ['..000...','.0bbc0..','..0aa70.','...08870','....0770','...09870','0009880.','087870..','00000...']
- ];
- const sit=[
-  '...0000000...',
-  '..098bbbb80..',
-  '..07cbbbb870.',
-  '.088cbbbb7870',
-  '.078cbbcbd970',
-  '0989cbccbd870',
-  '0879cbddcd770',
-  '078ccbd1bd70.',
-  '0ccbbb0bcc0..',
-  '.000000000...'
- ];
- const bow=[
-  '........0000000..',
-  '.......098987890.',
-  '......00998797870',
-  '.....09a879897880',
-  '....0989879988770',
-  '...087c9988877870',
-  '..088bcc88887770.',
-  '.0cbbcccd7870c70.',
-  '0bbcc0bbbc00cc0..',
-  '.0000000000000...'
- ];
+ // Face the visiting sparrow. Keep C2's markings, head and curled tail.
+ const {kitten:a,coat}=window.YUMANIWA_TABBY;
  function cat(ctx,x,y,{breath,ear,blink,smile,look=0,tail=0,stretch=0}={}){
-  const reach=Math.round(stretch*4);
-  const up=look===2,turn=look===1?1:look===-1?-1:0;
-  const sway=turn-Math.round(reach*.75);
-  const hx=x-7+sway,hy=y-17+reach-(up?2:breath?1:0);
-  dots(ctx,x+3,y-10-Math.round(reach/2),tails[tail]);
-  if(reach>=2)dots(ctx,x-11,y-10,bow);
-  else dots(ctx,x-7,y-10,sit);
-  dots(ctx,hx,hy,[
-   ear?'..........0':'0.........0',
-   ear?'00......090':'090.....090',
-   ear?'0a000000980':'09900000980',
-   '09e989898e0',
-   '09988788980',
-   '0999aca9880',
-   '0accbbbc980',
-   '0bbbbbbbbc0',
-   '.0cbbbbcc0.',
-   '..0000000..'
-  ]);
-  const ex=hx+5,ey=hy+(up?5:6);
-  if(smile)dots(ctx,ex-4,ey-1,['.0.....0.','0.0...0.0']);
-  else if(blink)dots(ctx,ex-3,ey,['00...00']);
-  else dots(ctx,ex-3,ey-1,['0.....0','0.....0']);
-  dots(ctx,ex,ey+1,['6']);
+  const p=(u,v,rows)=>dots(ctx,x+7-u,y-10+v,rows,-1,coat);
+  const reach=Math.round(stretch*3);
+  const lift=look===2?4:reach?0:2+(breath?1:0);
+  const hx=a.faceX+reach+(look===-1?1:look===1?-1:0);
+  p(0,1-(breath?1:0),a.back);
+  p(1,4,a.chin);
+  if(reach)p(6+reach,7,['0333567760','.00000000']);
+  p(hx,-lift,a.face);
+  if(ear)p(hx+a.ear,-lift,['.00','045']);
+  if(smile)p(hx+1,4-lift,['4147414','1618161']);
+  else if(!blink)p(hx+1,4-lift,['4157514','6168616']);
+  p(0,4,a.tail);
+  p(a.tipX,a.tipY-(tail>1?1:0),a.tip)
  }
  const wings=[
   ['00.....','040....','0450...','03450..','.03550.','.022340','..01221'],

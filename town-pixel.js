@@ -702,6 +702,8 @@ function paintTown(cam){
  if(!frame.picture)return false;
  const date=new Date(),minute=date.getHours()*60+date.getMinutes();
  if(currentScene==='tomogushi_alley_map'){
+   // At dusk let a walker clear the resting spot before the cat settles.
+   if(stallCat!==canSettle(minute))refreshDetails();
    const cart=activeTownSceneDef.props.find(p=>p.id==='alley_oden_cart');
    if(cart)YUMANIWA_TOWN_PROP_RENDER_OFFSETS[cart.id](cart)
  }
@@ -1094,6 +1096,12 @@ const wards={
 };
 // Shared by the alley generator, depth masks and foot collisions.
 const alleyPots=[[59,153],[321,152],[78,295],[311,295]];
+let stallCat=false;
+const restingSpot={x:300,y:247,w:25,h:10};
+function canSettle(minute){
+ return !window.YUMANIWA_TABBY.atBoard(minute) &&
+   (stallCat||!isColliding(getPlayerHitbox(player.x,player.y),restingSpot))
+}
 function groundDetails(id){
  const z=wards[id]?.[2],list=[];
  const box=(label,x,y,r,b)=>list.push({label,x,y,r,b});
@@ -1109,7 +1117,10 @@ function groundDetails(id){
  if(z==='alley'){
   for(const [x,y] of [[19,227],[43,233],[30,248],[339,254]])box('コーラの木箱',x-8,y-10,x+9,y+1);
   for(const [x,y] of alleyPots)box('植木鉢',x-6,y-11,x+6,y+1);
-  box('屋台の猫',300,247,325,257);
+  if(stallCat){
+   const {x,y,w,h}=restingSpot;
+   box('屋台の猫',x,y,x+w,y+h)
+  }
   // Stop just before the cap so a player beside the cat stays on a
   // reachable tile when switching from directional controls to a tap.
   box('木塀',285,258,384,287);box('植え込み',344,128,383,136);
@@ -1150,6 +1161,8 @@ function groundDetails(id){
 let soles=[],links=[];
 function touchesDetail(x,y,w,h){return soles.some(q=>x<q.r&&y<q.b&&x+w>q.x&&y+h>q.y)}
 function refreshDetails(){
+ const date=new Date();
+ stallCat=activeTownSceneDef.id==='tomogushi_alley_map'&&canSettle(date.getHours()*60+date.getMinutes());
  soles=labDetails(activeTownSceneDef.id);
  links=Array.from({length:576},(_,i)=>{
   const x=i%24*16+3,y=(i/24|0)*16+5;
@@ -2686,35 +2699,7 @@ document.getElementById("artwork").srcdoc=[
 "  }",
 "}",
 "// C2 · sleeping tabby, 15 x 10. Keep the same baseline and generous tap area.",
-"const kitten={",
-"  width:15,height:10,faceX:6,ear:6,neck:2,",
-"  back:[",
-"   '...000000',",
-"   '.006565450',",
-"   '.0554353440',",
-"   '054335534430',",
-"   '054455444330',",
-"   '043444333220',",
-"   '.0332222110',",
-"   '..00000000'",
-"  ],",
-"  chin:['..4354333333','.434556777760','0344456788760','0333455677650','.00000000000'],",
-"  face:[",
-"   '0.......0',",
-"   '050000050',",
-"   '05b545b50',",
-"   '055474550',",
-"   '045575540',",
-"   '061181160',",
-"   '0688b8860',",
-"   '.0788870.',",
-"   '..00000..'",
-"  ],",
-"  tail:['.0','0430','05443210','034434450','.024334450','..00000000'],",
-"  tipX:7,tipY:7,tip:['.67','45780','2300']",
-"",
-"};",
-"const coat=pal('211d2b 352d40 443f53 54556b 697187 818ca0 a5afbb c5c8c7 f6e2c0 d9b09b b37374 e49388 635063 a69895 37333e fff1d3');",
+"const {kitten,coat}=parent.YUMANIWA_TABBY;",
 "function curledTabby(phase,k){",
 " const t=opts.still?0:parent.townStillness?.age('cat')||0;",
 " if(opts.still)k=0;",
@@ -2755,7 +2740,7 @@ document.getElementById("artwork").srcdoc=[
 "    stream();w.restore();",
 "  }",
 "  if(E.zone==='slope')springs();",
-"  if(E.zone==='alley')curledTabby(phase(),pulse('cat',2.5));",
+"  if(E.zone==='alley'&&parent.townPixel.stallCat)curledTabby(phase(),pulse('cat',2.5));",
 "}",
 "function above(){",
 "  if(E.zone==='street'&&moment?.kind==='flower'&&E.player.y<moment.y)petalsAtRest();",
@@ -2769,7 +2754,7 @@ document.getElementById("artwork").srcdoc=[
 "}",
 "function touch(x,y){",
 "  if(E.zone==='alley'){",
-"    if(hypot(x-312,y-247)<21)return hit('cat',x,y,'屋台のそばの猫');",
+"    if(parent.townPixel.stallCat&&hypot(x-312,y-247)<21)return hit('cat',x,y,'屋台のそばの猫');",
 "    for(let i=1;i<=6;i++)if(hypot(x-51-i*40,y-317-9*sin(i*PI/7))<17)return hit('lantern'+i,x,y,'横丁の提灯');",
 "  }",
 "  if(E.zone==='slope'){",
@@ -4399,6 +4384,7 @@ document.getElementById("artwork").srcdoc=[
 "</script>"].join("\n");
 
 window.townPixel = {
+    get stallCat(){return stallCat},
     emblem,alleyPots,readyFor,prepareDistrict,failed:id=>failedArt.has(id),
     streetDoor,openStreetDoor,atDoor,localAsset, paintTown, touchTown, path:pixelPath, refreshDetails, detailEdge, touchesDetail,
     blocked:(x,y)=>links[y*24+x]?.blocked,
@@ -4629,7 +4615,7 @@ function collectReactions(scene,x,y,catRange,spiritRange,t,now){
    if(x>=85&&x<=269&&y>=168&&y<=225)active.add('flock');
  }
  if(scene===alley){
-   if(catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
+   if(stallCat&&catRange<=42&&idle.catArmed&&now>=idle.nextCat)active.add('cat');
    if(y>=276&&y<=322&&x>=65&&x<=309)active.add('scenery');
  }
  if(scene==='yumado_street_map'||scene==='recreation_road_map'||scene==='onsen_slope_map')active.add('scenery');
@@ -4653,7 +4639,7 @@ function step(now){
  }
  const catRange=scene===alley && Math.hypot(x-309,y-251);
  const spiritRange=scene===plaza && Math.hypot(x-331,y-150);
- if(scene!==alley||catRange>56)idle.catArmed=true;
+ if(!stallCat||scene!==alley||catRange>56)idle.catArmed=true;
  if(scene!==plaza||spiritRange>65)idle.spiritArmed=true;
  if(document.hidden||!window.YUMANIWA_ARRIVAL_READY||!canControlTownPlayer()||player.isMoving||
     YUMANIWA_TOWN_INTERACTION.isMoving()||dpad.up||dpad.down||dpad.left||dpad.right||
@@ -4668,7 +4654,7 @@ function step(now){
    if(!viewedMap&&player.dir==='up'&&y>=(a.y+a.h)*TILE_SIZE&&
       x>=a.x*TILE_SIZE&&x<(a.x+a.w)*TILE_SIZE&&!box.classList.contains('hint-pressed'))guide='map';
  }else if(t&&(images[workKey(t)]||notes[t.id]))guide='preview';
- const key=[scene,x,y,player.dir,motion.matches].join('|');
+ const key=[scene,x,y,player.dir,motion.matches,stallCat].join('|');
  if(idle.key!==key){
    clearStop();idle.key=key;idle.last=now;idle.token++;
    collectReactions(scene,x,y,catRange,spiritRange,t,now);

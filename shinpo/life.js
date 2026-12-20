@@ -29,6 +29,12 @@ function createBoardLife($, motion, english, redraw){
  function light(m){
   if(m===minute)return;
   minute=m;
+  const away=!window.YUMANIWA_TABBY.atBoard(m);
+  if(cat.hidden!==away){
+   cat.hidden=away;
+   lastPress=-Infinity;tapTime=stretchAt=-10;glanceUntil=0;
+   delete cat.dataset.pose
+  }
   const k=sun.findIndex((p,j)=>j>0&&p[0]>=m);
   const a=sun[k-1],b=sun[k];
   tone=a.map((v,i)=>v+(b[i]-v)*((m-a[0])/(b[0]-a[0])));
@@ -132,6 +138,7 @@ function createBoardLife($, motion, english, redraw){
   if(button.style.top!==top)button.style.top=top
  }
  function focusCat(direction,seconds){
+  if(cat.hidden)return;
   glance=direction;glanceUntil=t+seconds
  }
  function kitten(){
@@ -151,8 +158,8 @@ function createBoardLife($, motion, english, redraw){
    look:responding?(smile?0:dt<.42?1:0):watching?glance:0
   };
   const g=view.front;
-  rect(g,131,277,25,2,'#392d3059');rect(g,135,277,17,1,'#392d3066');
-  art.cat(ink,144,278,frame);target(cat,144,270)
+  rect(g,135,277,18,2,'#392d3059');rect(g,137,277,14,1,'#392d3066');
+  art.cat(ink,144,278,frame);target(cat,144,272)
  }
  const flock=birds.map((button,i)=>({
   button,i,place:'roof',home:126+32*i,wireX:62+32*i,landed:0,flight:null,
@@ -187,7 +194,7 @@ function createBoardLife($, motion, english, redraw){
   if(b.flight&&t-b.flight.start>=b.flight.seconds)land(b,b.flight.to);
   if(b.place==='wire'&&t-b.landed>9)fly(b,'roof');
   if(b.place==='away'&&t-b.landed>2.6)fly(b,'roof');
-  if(b.place==='ground'&&t-b.landed>4)fly(b,'roof');
+  if(b.place==='ground'&&t-b.landed>(cat.hidden?7:4))fly(b,'roof');
   const button=b.button,still=motionless();
   if(button.dataset.perch!==b.place){
    button.dataset.perch=b.place;
@@ -259,7 +266,7 @@ function createBoardLife($, motion, english, redraw){
   if(t>=nextWind){
    wind=t;nextWind=t+9+Math.random()*13
   }
-  if(t>=nextStretch&&t-tapTime>3){
+  if(!cat.hidden&&t>=nextStretch&&t-tapTime>3){
    stretchAt=t;nextStretch=t+22+Math.random()*11;
    const guest=flock.find(b=>b.place==='ground');
    if(guest){glanceUntil=0;fly(guest,'roof')}
@@ -279,7 +286,7 @@ function createBoardLife($, motion, english, redraw){
   g.clearRect(-X,-Y,w,h);
   plants();
   for(const b of flock)bird(b);
-  kitten()
+  if(!cat.hidden)kitten()
  }
  function tick(){
   clearTimeout(timer);
@@ -294,14 +301,18 @@ function createBoardLife($, motion, english, redraw){
    t+=dt;
    if(!still)act()
   }
-  if(!inReader&&minute!==time())redraw();
+  const current=time();
+  // Leave the page still except for the cat's arrival or departure.
+  const moved=current!==minute&&window.YUMANIWA_TABBY.atBoard(current)!==window.YUMANIWA_TABBY.atBoard(minute);
+  if(moved||(!inReader&&current!==minute))redraw();
   else if(inReader)horizon();
   else paint();
   const lively=flock.some(b=>b.flight||t-b.hop<.65)||t-tapTime<1.8||t-stretchAt<2.2||t-wind<3;
   const waiting=t-tapTime<1.8||t<glanceUntil||flock.some(b=>b.place==='wire');
   const interval=still?(waiting&&!inReader?160:10000):inReader?700:lively?60:140;
   if(still&&interval>800)last=0;
-  timer=setTimeout(tick,interval)
+  const nowDate=new parent.Date();
+  timer=setTimeout(tick,Math.min(interval,60000-nowDate.getSeconds()*1000-nowDate.getMilliseconds()))
  }
  function resume(){
   hidden=document.hidden;
@@ -314,9 +325,9 @@ function createBoardLife($, motion, english, redraw){
   if(inReader)rack.querySelectorAll('.breeze').forEach(b=>b.classList.remove('breeze'));
   resume()
  }
- cat.setAttribute('aria-label',english?'Ginger kitten':'茶白の猫');
+ cat.setAttribute('aria-label',english?'Grey tabby':'灰色の縞猫');
  cat.onclick=()=>{
-  if(inReader)return;
+  if(inReader||cat.hidden)return;
   const now=performance.now();
   smile=now-lastPress<3400&&!smile;
   lastPress=now;tapTime=t;stretchAt=-10;glanceUntil=0;
