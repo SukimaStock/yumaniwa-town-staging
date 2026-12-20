@@ -131,7 +131,12 @@
             return moodId || "";
         }
 
+        // Only a fresh visit mounts the cabinet. Preserve the catalogue for
+        // unsupported browsers, load failures and existing browse calls.
+        var cabinetPending = false;
         function enter() {
+            cabinetPending = !!(root.document && root.HTMLDialogElement &&
+                root.HTMLDialogElement.prototype.showModal && root.backToDestinationReturnScene);
             state = createState();
         }
 
@@ -346,6 +351,10 @@
         }
 
         function render() {
+            if (cabinetPending && state.screen === "home") {
+                return '<dialog data-patavision aria-label="パタビジョン" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:#242431;overflow:hidden">' +
+                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html#terminal"></iframe></dialog>';
+            }
             var data = getRuntimeData();
 
             if (state.screen === "moods") {
@@ -482,6 +491,37 @@
         function bind(container) {
             if (!container) return;
 
+            var panel = container.querySelector && container.querySelector("dialog[data-patavision]");
+            if (panel) {
+                if (panel.open) return;
+                var screen = panel.querySelector("iframe");
+                var timer = root.setTimeout(function () { closePanel(true); }, 20000);
+                var observer = new root.MutationObserver(function () {
+                    if (!panel.isConnected || container.inert || container.style.display === "none") closePanel(null);
+                });
+                function closePanel(fallback) {
+                    root.clearTimeout(timer);
+                    root.removeEventListener("message", receive);
+                    observer.disconnect();
+                    cabinetPending = false;
+                    panel.close();
+                    panel.remove();
+                    if (fallback === true) requestRender();
+                    if (fallback === false) root.backToDestinationReturnScene("leisure_catalog");
+                }
+                function receive(e) {
+                    if (e.origin !== root.location.origin || e.source !== screen.contentWindow) return;
+                    if (e.data === "pv20:ready") root.clearTimeout(timer);
+                    if (e.data === "pv20:exit") closePanel(false);
+                    if (e.data === "pv20:error") closePanel(true);
+                }
+                root.addEventListener("message", receive);
+                observer.observe(container, {childList:true, attributes:true, attributeFilter:["style","inert"]});
+                panel.oncancel = function (e) { e.preventDefault(); closePanel(false); };
+                panel.showModal();
+                screen.focus();
+                return;
+            }
             bindImages(container);
 
             if (container.dataset.workGuideBound === "true") return;
