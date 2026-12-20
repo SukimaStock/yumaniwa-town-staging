@@ -127,7 +127,10 @@ async function map(page) {
 async function walk() {
     const page = await visit('en-US', '', 320, 568);
     assert.equal(await lang(page), 'en');
+    // While the town crest is visible a tap reveals the guide instead of closing it.
+    await page.locator('#town-loading-layer.yunowa').waitFor({state:'detached'});
     await page.locator('#message-window').tap();
+    await page.locator('#message-window').waitFor({state:'hidden'});
     for (const id of await page.evaluate(() => Object.keys(TOWN_SCENE_MAPS))) {
         await page.evaluate(async id => {
             await document.getElementById('artwork').contentWindow.prepareDistrict(id);
