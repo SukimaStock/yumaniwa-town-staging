@@ -77,7 +77,7 @@ function scenery(){
   for(let d=0;d<44;d+=5)box(x+d,y+34,1,65,'#633f35');
  }
  for(let x=left;x<right;x+=10)tuft(x,209+R(12),1);
- for(let y=221;y<306+Y;y+=9){
+ for(let y=221;y<346+Y;y+=9){
   box(left,y,w+4,9,'#a08d76');
   for(let x=left-R(24);x<right;x+=22){
    box(x,y,21,8,['#cbbb96','#cfb793','#bba589','#d6c49f'][R(4)]);box(x,y,20,1,'#e0cfa8');box(x+R(12),y+5,4,1,'#927b693b')
@@ -137,6 +137,66 @@ function scenery(){
  }
  flower(21,278);flower(182,269);
  for(let i=0;i<17;i++){let x=R(190),y=271+R(35);if(x>123&&x<168)continue;box(x,y,3,1,'#98633c');dot(x+2,y-1,'#c48237')}
+ // Keep the foreground on the same grid as the cat and the paving stones.
+ const base=329+Math.min(12,Math.floor(Y*.45)), bx=114, bw=48;
+ const dark='#422e2c',paper='#ffedbd',shade='#432e3755';
+ // Keep paint and the paper tag legible at dusk without brightening the wood.
+ function painted(x,y,w,h,color){
+  box(x,y,w,h,color);
+  if(night>0){
+   ctx.fillStyle=color;ctx.globalAlpha=night*.32;
+   ctx.fillRect(x,y,w,h);ctx.globalAlpha=1
+  }
+ }
+ function letters(x,y,str,color){
+  const tmp=document.createElement('canvas');tmp.width=str.length*8;tmp.height=10;
+  const g=tmp.getContext('2d');g.font='8px Misaki';g.fillText(str,0,8);
+  const pixels=g.getImageData(0,0,tmp.width,10).data;
+  for(let j=0;j<10;j++)for(let i=0;i<tmp.width;i++)if(pixels[(j*tmp.width+i)*4+3]>90)painted(x+i,y+j,1,1,color)
+ }
+ function arrow(u,y,c){
+  painted(u,y,9,2,c);for(let k=1;k<=3;k++){painted(u+k,y-k,2,1,c);painted(u+k,y+1+k,2,1,c)}
+ }
+ function hitarea(id,x,y,w,h){
+  const b=$(id);
+  Object.assign(b.style,{left:(X+x+w/2)*surface.scale+'px',top:(Y+y+h/2)*surface.scale+'px',width:w*surface.scale+'px',height:h*surface.scale+'px'})
+ }
+ {
+  const x=32,y=base;
+  oval(x+3,y,17,2,shade);oval(x,y,9,1,shade);
+  plank(x-3,y-34,7,34,true,1);
+  box(x-5,y-4,11,5,ink);box(x-4,y-3,9,3,'#867568');box(x-4,y-3,8,1,'#bbaa90');
+  plank(x-16,y-31,38,16,false,1);
+  for(let i=0;i<8;i++){
+   const u=x-23+i;box(u,y-24-i,2,2+2*i,ink);
+   if(i)box(u,y-23-i,2,2*i,i<2?'#b5784e':'#804835');
+   dot(u,y-24-i,'#da945d')
+  }
+  arrow(x-15,y-24,paper);letters(x-2,y-28,english?'STN.':'駅前',paper);nail(x+18,y-24);
+  hitarea('way',x-24,y-35,48,37);
+ }
+ // Two bundles tied in red twine, with the label on the front board.
+ const B=base,lip=B-15;
+ box(bx-2,B-2,bw+6,4,shade);box(bx+3,B,bw-2,3,shade);
+ plank(bx+1,lip-7,bw-2,12,false,1);box(bx+3,lip-5,bw-6,8,'#452c27');
+ function news(u,z,w,h){
+  box(u,z,w,h,ink);box(u+1,z+1,w-2,h-2,'#dfceaa');box(u+1,z+1,w-3,2,'#fff1cf');
+  for(let k=7;k<h-1;k+=2)box(u+1,z+k,w-2,1,k%4===1?'#a39278':'#bfab88');
+  for(let k=2;k<6;k+=2)box(u+4,z+k,w-9,1,'#897864');
+  for(let k of [6,w-9]){box(u+k,z,2,h,'#874132');box(u+k,z,1,h,'#cd6942')}
+ }
+ news(bx+5,lip-12,34,16);news(bx+9,lip-20,31,12);
+ box(bx+22,lip-20,2,21,'#ab5538');box(bx+23,lip-20,1,21,'#efab65');
+ box(bx+19,lip-22,4,3,dark);box(bx+24,lip-22,4,3,dark);
+ box(bx+20,lip-21,2,1,paper);box(bx+25,lip-21,2,1,paper)
+
+ plank(bx,lip,bw,B-lip,false,0);
+ for(let d of [1,bw-6]){plank(bx+d,lip-2,5,B-lip+2,true,1);nail(bx+d+1,lip+1);nail(bx+d+1,B-4)}
+ const label=english?'Issues':'過去号',u=bx+12;
+ box(u-3,lip+2,30,11,dark);painted(u-2,lip+2,28,10,'#f4d99f');
+ letters(u,lip+2,label,dark);
+ box(bx+40,lip+6,2,4,'#8f3728');
+ hitarea('bin',bx-1,lip-22,bw+2,40);
  life.paint();
 }
 function stamp(key){
@@ -284,17 +344,21 @@ function showBinder(){
   })
  }
  browsing=true;update();
- if(!reduce.matches)$('binder').animate([
-  {transform:'translateY(45%) rotate(-5deg)',opacity:0},
-  {transform:'translateY(-1%) rotate(.6deg)',opacity:1,offset:.78},
-  {transform:'none'}],{duration:385,easing:'ease-out'});
+ if(!reduce.matches){
+  const r=$('bin').getBoundingClientRect(),d=$('binder').getBoundingClientRect();
+  const x=r.left+r.width/2-d.left-d.width/2,y=r.top+r.height/2-d.top-d.height/2;
+  $('binder').animate([
+   {transform:`translate(${x}px,${y}px) scale(.14) rotate(-5deg)`,opacity:.75},
+   {transform:'translateY(-1%) rotate(.6deg)',opacity:1,offset:.78},
+   {transform:'none'}],{duration:385,easing:'ease-out'})
+ }
  list.focus({preventScroll:true})
 }
 function closeShinpoLayer(){
  if(open){drag=null;putAway();return true}
  if(!browsing)return false;
  browsing=false;update();
- host.nextElementSibling.querySelector('a').focus({preventScroll:true});
+ $('bin').focus({preventScroll:true});
  return true
 }
 
@@ -305,7 +369,6 @@ function update(){
 
  const overlay=open||browsing;
  $('reading').hidden=!overlay;
- host.nextElementSibling.style.visibility=overlay?'hidden':'';
  $('files').hidden=!browsing;
  $('files').inert=open;
  $('back').textContent=open&&browsing?(english?'‹ Back issues':'‹ 目録へ'):(english?'‹ Board':'‹ 掲示板へ');
@@ -448,18 +511,14 @@ document.addEventListener('keydown',e=>{
 if(!host?.dataset.articles)location.replace('./');
 else{
  var articles=JSON.parse(host.dataset.articles).map(id=>parent.getNoteArticleById(id)).filter(Boolean);
- // Both sets of controls occupy one row. Opening a sheet never resizes
- // the iframe, redraws the scenery or moves the landscape scroll position.
- const toolbar=host.nextElementSibling;
- function syncBar(){
-  const height=toolbar.offsetHeight;
-  if(height)$('app').style.setProperty('--bar',height+'px')
+ const archiveLink=$('bin');
+ if(english){
+  $('way').setAttribute('aria-label','Return to Station Plaza');
+  archiveLink.setAttribute('aria-label','Back issues · Articles in Japanese');
+  rack.setAttribute('aria-label','Town Bulletin · Articles in Japanese')
  }
- syncBar();
+ $('way').onclick=()=>parent.backToDestinationReturnScene('shinpo_board');
  mount();size();update();draw(1);life.resume();
- const bars=new ResizeObserver(syncBar);
- bars.observe(toolbar);
- const archiveLink=toolbar.querySelector('a');
  archiveLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!issues.length)return;
   event.preventDefault();

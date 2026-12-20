@@ -62,12 +62,12 @@ function createBoardLife($, motion, english, redraw){
   const width=$('vista').clientWidth,height=$('vista').clientHeight;
   if(width<40||height<40)return;
   light(time());
-  const dpr=window.devicePixelRatio||1, raw=Math.min(width/200,height/308);
+  const dpr=window.devicePixelRatio||1, raw=Math.min(width/200,height/344);
   const snap=Math.max(1,round(raw*dpr))/dpr;
   // Follow the town's 8% tolerance, without cropping the eaves on narrow screens.
-  const scale=Math.abs(snap/raw-1)<=.08&&snap*192<=width&&snap*296<=height?snap:raw;
+  const scale=Math.abs(snap/raw-1)<=.08&&snap*192<=width&&snap*340<=height?snap:raw;
   const w=Math.ceil(width/scale),h=Math.ceil(height/scale);
-  const X=Math.floor((w-200)/2),Y=Math.floor((h-308)/2);
+  const X=Math.floor((w-200)/2),Y=Math.floor((h-344)/2);
   for(const c of [sky,floor,wildlife]){
    c.width=w;c.height=h;
    c.style.width=px(w*scale);c.style.height=px(h*scale);

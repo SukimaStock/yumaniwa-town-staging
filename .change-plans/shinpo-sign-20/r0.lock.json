@@ -1,0 +1,103 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "40ac4bd1075618b19e52d3bb6adf553bd01c5db09dcc800c18e69e05edc92c2f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-sign-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "掲示板の操作を木の道標と過去号の木箱へ移す",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "7636daafdfe72c05e3ce7fe53aada7f760844a63",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html",
+      "engine/town-lighting.js",
+      "shinpo/life.js",
+      "shinpo/animals.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "shinpo/board.html",
+      "shinpo/board.css",
+      "shinpo/board.js",
+      "shinpo/life.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-sign-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "下帯を外し道標と木箱を描く",
+      "駅前復帰、目録の演出、タップと画面回転テスト"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "道標、過去号、猫と鳥、掲示板への復帰と駅前への戻り。日英と縦横。"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "A1の道標とA3の新聞の束。木箱に過去号と記してstagingに反映"
+    ],
+    "hqDecisions": [
+      "掲示板の描画と同じ座標で操作。戻る先、紙面、時刻、目録データを維持"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "日英、駅前、目録、タップ、画面回転、記事、低モーション、Scope Risk Impact CI"
+    ],
+    "problem": "下帯が町の景色を分断する",
+    "currentContract": "親のiframe外に戻るボタンと目録リンクがある",
+    "whyExistingIsInsufficient": "町の動物や掲示板と操作が別に見える",
+    "design": "矢羽根の駅前標とひも付きの新報。英語・キーボード操作と動作軽減を維持。",
+    "migration": "掲示板とmain.jsの参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
