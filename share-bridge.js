@@ -74,7 +74,7 @@
             '    <button class="yumaniwa-share-action" id="yumaniwa-share-native" type="button">共有する</button>',
             '    <button class="yumaniwa-share-action" id="yumaniwa-share-save" type="button">画像を保存</button>',
             '  </div>',
-            '  <button id="yumaniwa-share-close" type="button">ゲームへ戻る</button>',
+            '  <button id="yumaniwa-share-close" type="button">作品に戻る</button>',
             '</div>'
         ].join("");
         playerLayer.appendChild(panel);
@@ -240,7 +240,7 @@
 
         return {
             workId: String(data.workId || window.currentWorkId || ""),
-            title: String(data.title || "作品の記録").slice(0, 120),
+            title: String(data.title || (document.documentElement.lang === "en" ? "Result" : "作品の記録")).slice(0, 120),
             text: String(data.text || "").slice(0, 4000),
             file: file
         };
@@ -255,9 +255,16 @@
         ui.preview.src = previewUrl;
         ui.title.textContent = result.title || "作品の記録";
         ui.message.textContent = usesImagePressSave()
-            ? "画像を長押しして保存できます。共有ボタンからも保存先を選べます。"
-            : "画像の準備ができました。共有先や保存方法を選んでください。";
+            ? "画像を長押しして保存できます。"
+            : "画像の準備ができました。";
         ui.shareButton.hidden = !(navigator && typeof navigator.share === "function");
+        const english = document.documentElement.lang === 'en';
+        ui.preview.alt = english ? 'Result image' : '共有する結果画像';
+        ui.panel.querySelector('#yumaniwa-share-dismiss').ariaLabel = english ? 'Back to work' : '画像を閉じてゲームへ戻る';
+        ui.shareButton.textContent = english ? 'Share' : '共有する';
+        ui.saveButton.textContent = english ? 'Save image' : '画像を保存';
+        ui.closeButton.textContent = english ? 'Back to work' : '作品に戻る';
+        if (english) ui.message.textContent = usesImagePressSave() ? 'Touch and hold the image to save it.' : 'Image ready.';
         ui.shareButton.disabled = false;
         ui.panel.hidden = false;
         ui.panel.setAttribute("aria-hidden", "false");
@@ -308,14 +315,14 @@
         event.stopPropagation();
 
         if (!pendingShare || !navigator || typeof navigator.share !== "function") {
-            ui.message.textContent = "この端末では共有画面を開けません。画像保存をご利用ください。";
+            ui.message.textContent = document.documentElement.lang === "en" ? "Sharing unavailable. Save the image instead." : "この端末では共有画面を開けません。画像保存をご利用ください。";
             sendStatus("failed", "share-unavailable");
             return;
         }
 
         var result = pendingShare;
         ui.shareButton.disabled = true;
-        ui.message.textContent = "共有画面を開いています…";
+        ui.message.textContent = document.documentElement.lang === "en" ? "Opening share sheet…" : "共有画面を開いています…";
 
         try {
             await navigator.share(buildShareData(result));
@@ -325,10 +332,10 @@
         } catch (error) {
             if (pendingShare !== result) return;
             if (error && error.name === "AbortError") {
-                ui.message.textContent = "共有をキャンセルしました。";
+                ui.message.textContent = document.documentElement.lang === "en" ? "Sharing cancelled." : "共有をキャンセルしました。";
                 sendStatus("cancelled");
             } else {
-                ui.message.textContent = "共有画面を開けませんでした。画像保存をご利用ください。";
+                ui.message.textContent = document.documentElement.lang === "en" ? "Could not share. Save the image instead." : "共有画面を開けませんでした。画像保存をご利用ください。";
                 sendStatus("failed", error && error.name ? error.name : "share-error");
             }
         } finally {
@@ -350,7 +357,8 @@
         // iOS can open a synthetic download as a preview or silently reject
         // it. Keep the actual image visible for the native long-press menu.
         if (usesImagePressSave()) {
-            ui.message.textContent = "画像を長押しして「写真に保存」を選んでください。×でゲームへ戻れます。";
+            ui.message.textContent = document.documentElement.lang === 'en'
+                ? 'Touch and hold the image to save it.' : '画像を長押しして「写真に保存」を選んでください。';
             return;
         }
 
