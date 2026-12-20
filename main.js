@@ -7774,7 +7774,7 @@ window.renderNoteCardRack = function(dest) {
         const en = document.documentElement.lang === 'en';
         return `<div style="position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);background:#142b2a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)">
             <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
-                src="./shinpo/board.html?v=4" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
+                src="./shinpo/board.html?v=5" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
             <div style="grid-area:1/1;align-self:end;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:3px 10px;gap:8px">
                 <button class="shinpo-rack-back" type="button" onclick="backToDestinationReturnScene('shinpo_board')">元の場所へ戻る</button>
                 ${en ? '<span class="shinpo-rack-lead" style="font-size:12px;margin:0">Articles in Japanese</span>' : ''}

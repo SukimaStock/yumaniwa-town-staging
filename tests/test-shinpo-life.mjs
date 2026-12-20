@@ -1,0 +1,94 @@
+// Serve staging locally. Run node tests/test-shinpo-life.mjs http://127.0.0.1:8000/
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = new URL(process.argv[2]);
+assert(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+
+async function exercise(reduced) {
+    const page = await browser.newPage({
+        isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 },
+        reducedMotion: reduced ? 'reduce' : 'no-preference'
+    });
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+    const lang = reduced ? 'en' : 'ja';
+    await page.goto(new URL('?place=shinpo_board&lang=' + lang, base).href);
+    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY);
+    const board = page.frameLocator('#scene-container iframe[data-articles]');
+    const plaza = board.locator('#plaza');
+    const cat = board.locator('button#cat');
+    const bird = board.locator('button#bird0');
+    const pose = name => board.locator('#cat[data-pose="' + name + '"]').waitFor();
+    const wildlife = board.locator('canvas#wildlife');
+    const geometry = () => plaza.evaluate(node => {
+        const r = node.querySelector('#street').getBoundingClientRect();
+        return [node.scrollTop, r.width, r.height, r.top];
+    });
+    const back = board.locator('#back');
+    await wildlife.waitFor();
+    await board.locator('button#bird1').waitFor();
+    await pose('idle');
+    assert.equal(await board.locator('#rack .note').count(), 4);
+
+    if (reduced) {
+        const pixels = () => wildlife.evaluate(c => c.toDataURL());
+        const initial = await pixels();
+        // A real idle interval verifies that breathing and wing cycles stay off.
+        await page.waitForTimeout(1400);
+        assert.ok(initial === await pixels(), 'reduced motion should leave idle animals still');
+        await cat.tap();
+        await pose('listen');
+        await bird.tap();
+        await board.locator('#bird0[data-perch="wire"]').waitFor();
+    } else {
+        await cat.tap();
+        await pose('listen');
+        await cat.tap();
+        await pose('smile');
+        await pose('idle');
+        await bird.tap();
+        await pose('look');
+        await board.locator('#bird0[data-perch="wire"]').waitFor();
+        await bird.tap();
+        await board.locator('#bird0[data-perch="away"]').waitFor();
+        await board.locator('#bird0[data-perch="roof"]').waitFor();
+    }
+
+    // Only in-town notices are buttons. Never navigate to a random external note.
+    await board.locator('#rack button.note').first().tap();
+    await board.locator('#scroll h1').first().waitFor();
+    assert.ok(await plaza.evaluate(node => node.inert), 'paper must isolate the animals');
+    const paused = await wildlife.evaluate(c => c.toDataURL());
+    await page.waitForTimeout(500);
+    assert.ok(await wildlife.evaluate(c => c.toDataURL()) === paused, 'animals pause while reading');
+    await back.tap();
+    await board.locator('#plaza:not([inert])').waitFor();
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await cat.scrollIntoViewIfNeeded();
+    const position = await geometry();
+    assert.ok(position[0] > 0, 'landscape should scroll to the foot of the board');
+    await page.locator('#scene-container a[href="./shinpo/"]').tap();
+    await board.locator('#files').waitFor();
+    assert.ok(await plaza.evaluate(node => node.inert), 'catalogue must isolate the animals');
+    await back.tap();
+    assert.deepEqual(await geometry(), position, 'opening the catalogue must not move the plaza');
+    await cat.tap({ trial: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await bird.tap({ trial: true });
+    await page.locator('.shinpo-rack-back').tap();
+    await page.locator('#scene-container').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => currentScene === 'station_plaza' && canControlTownPlayer());
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log('PASS Shinpo animals, reader isolation and rotation', lang);
+}
+
+try {
+    await exercise(false);
+    await exercise(true);
+} finally { await browser.close(); }
