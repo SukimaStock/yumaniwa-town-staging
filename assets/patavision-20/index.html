@@ -877,7 +877,7 @@ function startWork(url){
  const remote=url.startsWith('https://itch.io/')
  const id=remote?(i===13?'dreamstravaganza':'a-giants-amusement'):url.split('/').at(-2)
  const state=playing={frame,i,s,url,pushed:false,id,remote}
- window.TownWindow=['orbit','coffee-factory'].includes(id)?Object.freeze({attach(){}}):undefined
+ window.TownWindow=!remote?Object.freeze({attach(){}}):undefined
  workEvent(state,'open')
  try{history.pushState({...s,work:true},'','#play-'+(i+1));state.pushed=true}catch{}
  frame.onload=()=>{
