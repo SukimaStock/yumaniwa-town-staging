@@ -517,7 +517,12 @@
                 }
                 root.addEventListener("message", receive);
                 observer.observe(container, {childList:true, attributes:true, attributeFilter:["style","inert"]});
-                panel.oncancel = function (e) { e.preventDefault(); closePanel(false); };
+                panel.oncancel = function (e) {
+                    e.preventDefault();
+                    if (screen.contentWindow && typeof screen.contentWindow.turnBack === "function") {
+                        screen.contentWindow.turnBack();
+                    } else closePanel(false);
+                };
                 panel.showModal();
                 screen.focus();
                 return;

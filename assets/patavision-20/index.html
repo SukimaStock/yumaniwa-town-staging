@@ -874,12 +874,16 @@ function startWork(url){
  frame.title=data.names[i];frame.allow='fullscreen; accelerometer; gyroscope; clipboard-write'
  frame.setAttribute('allowfullscreen','')
  frame.src=url
- const state=playing={frame,i,s,url,pushed:false}
+ const remote=url.startsWith('https://itch.io/')
+ const id=remote?(i===13?'dreamstravaganza':'a-giants-amusement'):url.split('/').at(-2)
+ const state=playing={frame,i,s,url,pushed:false,id,remote}
+ window.TownWindow=['orbit','coffee-factory'].includes(id)?Object.freeze({attach(){}}):undefined
+ workEvent(state,'open')
  try{history.pushState({...s,work:true},'','#play-'+(i+1));state.pushed=true}catch{}
  frame.onload=()=>{
   if(playing!==state||state.loaded)return
   clearTimeout(state.deadline)
-  state.loaded=true
+  state.loaded=true;workEvent(state,'ready')
  }
  frame.onerror=()=>{if(playing===state)turnBack()}
  $('field').inert=true;player.hidden=false
@@ -888,36 +892,87 @@ function startWork(url){
  runStart(state,u)
  slot.replaceChildren(frame)
 }
-function external(state){
- if(!state||playing!==state)return
- const url=state.url
- endWork()
- try{history.replaceState(state.s,'','#terminal')}catch{}
- location.assign(url)
-}
 document.addEventListener('securitypolicyviolation',e=>{
- if(playing&&e.effectiveDirective==='frame-src')external(playing)
+ if(playing&&!playing.shown&&e.effectiveDirective==='frame-src')turnBack()
 })
 function endWork(){
  if(!playing)return
  const state=playing
  cancelAnimationFrame(unveil);clearTimeout(state.deadline);cleanStart()
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
+ workEvent(state,'close')
+ window.TownWindow=undefined
  playing=null;clearFold()
  handle.setAttribute('aria-label','レジャーセンターへめくる');$('exit').setAttribute('aria-label','レジャーセンターに戻る')
  $('field').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
 }
+// The cabinet is the games' immediate parent. Read the adapter at exit,
+// including when a game installs it after its language pack has loaded.
+function workEvent(state,phase){
+ try{
+  const town=window.parent,id=state.id
+  if(phase==='open'){
+   town.trackYumaniwaEvent?.('Work Open',{work_id:id,launch:state.remote?'itch_embed':'embedded',source:'guide',entry:'town'})
+   town.TownVisits?.opened()
+  }else if(phase==='ready')town.TownVisits?.loaded(id)
+  else town.TownVisits?.closed(id,false)
+ }catch{}
+}
+async function requestExit(state){
+ if(!state||state!==playing||state.busy)return
+ state.busy=true
+ let adapter,pausedHere=false,approved=false
+ try{
+  if(!state.remote)adapter=state.frame.contentWindow.townWindowAdapter
+  const mode=adapter?.state?.()
+  const canPause=mode==='play'&&adapter.canPause?.()
+  if(mode==='pause'||canPause||(mode==='play'&&adapter.mustConfirmClose?.())){
+   if(canPause)pausedHere=adapter.pause()!==false
+   else if(mode==='play')adapter.prepareClose?.()
+   const en=parent.document.documentElement.lang==='en'
+   const msg=state.id==='orbit'?(en?'Leave the flight? Progress and ore since the last save will be lost.':'最後の保存以降の航行と鉱石は失われます。終了しますか？'):
+    state.id==='coffee-factory'?(en?'End the brew timer?':'抽出タイマーを終了しますか？'):(en?'End this session?':'今のプレイを終了しますか？')
+   if(!window.confirm(msg))return
+  }
+  if(adapter?.beforeClose){
+   state.frame.inert=true
+   if(!await adapter.beforeClose())throw Error('save')
+  }
+  approved=true
+ }catch{
+  window.alert('保存を確認できませんでした。作品に戻ります。')
+ }finally{
+  if(state===playing){
+   state.busy=false
+   if(!approved){
+    state.frame.inert=false
+    clearFold()
+    adapter?.cancelClose?.()
+    if(pausedHere)adapter.resume?.()
+    state.frame.focus()
+   }else{
+    const back=state.pushed&&history.state?.work
+    endWork()
+    if(back)history.back()
+   }
+  }
+ }
+}
 function turnBack(){
  if(!playing){$('exit').click();return}
- const back=playing.pushed&&history.state?.work
- endWork()
- if(back)history.back()
+ requestExit(playing)
 }
 window.addEventListener('popstate',e=>{
  const was=playing
- if(was)endWork()
+ if(was){
+  if(!history.state?.work){
+   try{history.pushState({...was.s,work:true},'','#play-'+(was.i+1));was.pushed=true}catch{was.pushed=false}
+  }
+  requestExit(was)
+  return
+ }
  // Forward into a closed game should land on its existing terminal entry.
  if(!was&&inside&&e.state?.work){history.back();return}
  if(location.hash==='#terminal'||e.state?.work){
@@ -1064,7 +1119,7 @@ function settle(to){
 }
 function begin(e){
  if(!inside||opening||hand||drag||glassContact||held>=0||!e.isPrimary||e.button!==0)return
- if(playing&&!playing.shown)return
+ if(playing&&(!playing.shown||playing.busy))return
  if(playing&&!fold&&e.currentTarget.dataset.edge!=='top')return
  let x=e.clientX,y=e.clientY,w=paper.width,h=paper.height
  if(!fold){
