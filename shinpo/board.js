@@ -1,7 +1,6 @@
-const $=id=>document.getElementById(id),book=$('book'),rack=$('rack'),leaf=$('leaf'),page=$('scroll'),flap=$('flap'),ghost=$('ghost'),copy=$('copy'),shade=$('shade'),corner=$('corner'),gleam=$('gleam'),shadow=$('shadow'),hint=$('hint');
+const $=id=>document.getElementById(id),book=$('book'),rack=$('rack'),page=$('scroll'),ghost=$('ghost');
 const C3=72;
 const english=parent.document.documentElement.lang==='en';
-if(english)$('back').textContent='‹ Board';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),host=window.frameElement;
 let seed=1564;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -22,9 +21,6 @@ tile('grain',224,224,(ctx,w,h)=>{
  }
 });
 let mode=0,idx=-1,W,H,p=0,side=1,at=.79,frame=0,drag=null,open=false,offsets=Object.create(null);
-function size(){
- W=book.clientWidth;H=book.clientHeight;
-}
 const life=createBoardLife($,reduce,english,scenery);
 function scenery(){
  const surface=life.prepare();
@@ -324,7 +320,7 @@ const issues=host?.dataset.articles?parent.getSortedNoteArticlesForRack():[];
 let browsing=false;
 function collection(){return browsing?issues:articles}
 function showBinder(){
- if(open||browsing)return;
+ if(open||browsing||closing)return;
  const list=$('sheets');
  if(!list.children.length){
   if(english)$('binder-title').textContent='Back issues';
@@ -343,169 +339,218 @@ function showBinder(){
    list.append(b)
   })
  }
- browsing=true;update();
+ browsing=true;update();size();
  if(!reduce.matches){
-  const r=$('bin').getBoundingClientRect(),d=$('binder').getBoundingClientRect();
-  const x=r.left+r.width/2-d.left-d.width/2,y=r.top+r.height/2-d.top-d.height/2;
-  $('binder').animate([
+  const {x,y}=crate;
+  arrival=binder.animate([
    {transform:`translate(${x}px,${y}px) scale(.14) rotate(-5deg)`,opacity:.75},
-   {transform:'translateY(-1%) rotate(.6deg)',opacity:1,offset:.78},
-   {transform:'none'}],{duration:385,easing:'ease-out'})
+   {transform:'none',opacity:1}],{duration:385,easing:'cubic-bezier(.2,.78,.24,1)'})
  }
  list.focus({preventScroll:true})
 }
-function closeShinpoLayer(){
- if(open){drag=null;putAway();return true}
- if(!browsing)return false;
- browsing=false;update();
- $('bin').focus({preventScroll:true});
- return true
-}
+const binder=$('binder'),plaza=$('plaza'),sheets=$('sheets');
+const toBoard=english?'Return to bulletin board':'掲示板へ戻る';
+$('binderCorner').setAttribute('aria-label',toBoard);
+let closing=false,invited=false,arrival,crate,held=[];
 
-function viewLabel(){
- hint.style.color='';hint.textContent=english?'Pull an edge or tap the corner':'端を引くか、右下の角をタップ';
-}
 function update(){
-
  const overlay=open||browsing;
- $('reading').hidden=!overlay;
  $('files').hidden=!browsing;
  $('files').inert=open;
- $('back').textContent=open&&browsing?(english?'‹ Back issues':'‹ 目録へ'):(english?'‹ Board':'‹ 掲示板へ');
- hint.hidden=!open;
- viewLabel();$('plaza').inert=overlay;book.classList.toggle('closed',!open);
+ book.classList.toggle('closed',!open);
+ $('paperCorner').setAttribute('aria-label',browsing?(english?'Return to back issues':'過去号へ戻る'):toBoard);
+ if(plaza.inert===overlay)return;
+ plaza.inert=overlay;
  life.reading(overlay);
+ // A reader may pick a notice while it is still settling on the board.
+ if(overlay){
+  held=plaza.getAnimations({subtree:true}).filter(a=>a.playState==='running');
+  held.forEach(a=>a.pause())
+ }else{
+  held.forEach(a=>{if(a.playState==='paused')a.play()});
+  held=[]
+ }
+}
+
+// Both papers use the same C3 crease. The article turns over a stationary
+// ledger; the ledger finishes by settling into its box on the paving stones.
+function paper(root){
+ const part=name=>root.querySelector('.'+name);
+ return {root,leaf:part('face'),shadow:part('shadow'),shade:part('shade'),
+  flap:part('flap'),copy:part('copy'),gleam:part('gleam'),corner:part('fold')}
+}
+const issue=paper(book),archive=paper(binder);
+function current(){return open?issue:browsing?archive:null}
+function size(){
+ const sheet=current();
+ if(!sheet)return;
+ W=sheet.root.clientWidth;H=sheet.root.clientHeight;
+ if(sheet===archive){
+  const r=$('bin').getBoundingClientRect(),d=$('files').getBoundingClientRect();
+  crate={x:r.left+r.width/2-d.left-binder.offsetLeft-W/2,
+         y:r.top+r.height/2-d.top-binder.offsetTop-H/2}
+ }
+}
+function clearPaper(sheet){
+ sheet.root.classList.remove('busy');
+ sheet.root.style.transform=sheet.root.style.opacity='';
+ sheet.shadow.style.opacity=sheet.leaf.style.clipPath=''
 }
 const clip=points=>'polygon('+points.map(q=>q.map(v=>v.toFixed(2)+'px').join(' ')).join(',')+')';
-const mat=(a,b,c,d,e,f)=>'matrix('+[a,b,c,d,e,f].join(',')+')';
-function reflect(x0,k){
- const h=2/(1+k*k),a=1-h,b=k*h,d=1-h*k*k,e=h*x0,f=-k*e;
- copy.style.transform=mat(a,b,b,d,e,f);
- return ([x,y])=>[a*x+b*y+e,b*x+d*y+f]
-}
-function foldShade(x0,k,span){
+function foldShade({gleam,shade},x0,k,span){
  const angle=90-Math.atan(k)*180/Math.PI;
  const pos=Math.hypot(1,k),v=(x0-Math.min(-k*H,0))/pos;
- const grad=(arr)=>'linear-gradient('+angle+'deg,'+arr.map(([d,c])=>c+' '+(v+d)+'px').join(',')+')';
- // Matte paper absorbs the light. Only the crease and its cast shadow darken.
+ const grad=arr=>'linear-gradient('+angle+'deg,'+arr.map(([d,c])=>c+' '+(v+d)+'px').join(',')+')';
  gleam.style.background=grad([[-span,'#423c3000'],[-3,'#423c3006'],[0,'#423c3026']]);
- shade.style.background=grad([[0,'#281d14a6'],[span*.5,'#281d1433'],[span*1.3,'#281d1400']])
+ shade.style.background=grad([[-1,'#281d1400'],[0,'#281d1480'],[span*.5,'#281d1433'],[span*1.3,'#281d1400']])
 }
 function draw(v){
- p=clamp(v);const active=p>0&&p<1;
- book.classList.toggle('busy',active);
- flap.hidden=shade.hidden=!active;
- shadow.style.opacity=1-clamp(p*6);corner.hidden=p>0;
- leaf.style.visibility=p>=1?"hidden":"visible";
- if(!active){page.style.transform='';leaf.style.clipPath=p===0?'polygon(0 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%)':'none';return}
- const left=side<0,rev=left?'scaleX(-1)':'',s=Math.sin(Math.PI*p);
+ const sheet=current();
+ p=clamp(v);
+ if(!sheet)return;
+ if(!p||!W||!H){clearPaper(sheet);return}
+ const {root,leaf,flap,copy,shade,gleam,shadow}=sheet;
+ root.classList.add('busy');
+ const bound=sheet===archive;
+ // Keep the ledger in the hand during the pull. Start moving it towards
+ // the actual box only after the gesture crosses its release threshold.
+ if(bound){
+  const travel=smooth(clamp((p-.3)/.7)),scale=1-.86*travel;
+  // Compensate for the folded side so the remaining bundle lands over the label.
+  const dx=(crate.x+side*.23*W*scale)*travel;
+  binder.style.transform=`translate(${dx}px,${crate.y*travel}px) scale(${scale}) rotate(${-5*travel}deg)`;
+  binder.style.opacity=1-clamp((p-.78)/.22)
+ }else ghost.style.transform='translateY('+(-page.scrollTop)+'px)';
+ shadow.style.opacity=1-clamp(p*5);
+ const left=side<0,rev=left?'scaleX(-1)':'';
  const pt=([x,y])=>[left?W-x:x,y];
- ghost.style.transform='translateY('+(-page.scrollTop)+'px)';
- ghost.style.opacity=.085;
- let curve=[],folded=[];
- {
-  // Reflect only the portion past the fold. At the end the sheet clears the opposite edge.
-  const sign=at>=.5?-1:1;
-  const tilt=clamp(Math.abs(at-.5)/.30);
-  const k=sign*Math.min(.59,.64*W/H)*tilt*Math.min(1,p*7,(1-p)*5);
-  const x0=(W+Math.abs(k*H))*(1-p)-Math.max(0,k*H);
-  const line=y=>x0+k*y;
-  const first=k===0?0:clamp((W-x0)/k,0,H),last=k===0?H:clamp(-x0/k,0,H);
-  let ys=[0,first,last,H].sort((a,b)=>a-b);
-  curve=ys.map(y=>[clamp(line(y),0,W),y]);
-  const mirror=reflect(x0,k);
-  const yLo=k<0?first:0,yHi=k>0?first:H;
-  const polygon=[[clamp(line(yLo),0,W),yLo]];
-  if(last>yLo&&last<yHi)polygon.push([0,last]);
-  polygon.push([clamp(line(yHi),0,W),yHi],[W,yHi],[W,yLo]);
-  folded=polygon.map(mirror);
-  gleam.style.inset=shade.style.inset='0';gleam.style.width=shade.style.width='auto';
-  foldShade(x0,k,Math.max(3,s*W*.077));
- }
+ // Start on the visible diagonal, then flatten the crease as the page turns.
+ const progress=bound?p*.60:p;
+ const tilt=clamp(Math.abs(at-.5)/.30);
+ const start=side>0&&at>.8?smooth(Math.max(0,1-progress/.17)):0;
+ const k0=(at>=.5?-1:1)*Math.min(.59,.64*W/H)*tilt*Math.min(1,progress*7,(1-progress)*5);
+ const k=k0*(1-start)-start;
+ const x0=(W+Math.abs(k*H))*(1-progress)-Math.max(0,k*H)-start*(bound?32:24);
+ const line=y=>x0+k*y;
+ const first=k===0?0:clamp((W-x0)/k,0,H),last=k===0?H:clamp(-x0/k,0,H);
+ const ys=[0,first,last,H].sort((a,b)=>a-b);
+ const curve=ys.map(y=>[clamp(line(y),0,W),y]);
+ // Reflect the portion beyond the crease, not the visible face.
+ const h=2/(1+k*k),a=1-h,b=k*h,d=1-k*k*h,e=h*x0,f=-k*e;
+ const mirror=([x,y])=>[a*x+b*y+e,b*x+d*y+f];
+ const yLo=k<0?first:0,yHi=k>0?first:H;
+ const polygon=[[clamp(line(yLo),0,W),yLo]];
+ if(last>yLo&&last<yHi)polygon.push([0,last]);
+ polygon.push([clamp(line(yHi),0,W),yHi],[W,yHi],[W,yLo]);
+ const matrix='matrix('+[a,b,b,d,e,f].join(',')+')';
+ copy.style.transform=left?'translateX('+W+'px) scaleX(-1) '+matrix+' translateX('+W+'px) scaleX(-1)':matrix;
  leaf.style.clipPath=clip([[0,0],...curve,[0,H]].map(pt));
- flap.style.clipPath=clip(folded.map(pt));
+ flap.style.clipPath=clip(polygon.map(mirror).map(pt));
  flap.style.filter='drop-shadow(0 1px 2px #27190930)';
- if(left){
-  // Conjugate the paper reflection by the horizontal mirror.
-  const t=copy.style.transform;
-  copy.style.transformOrigin='0 0';
-  copy.style.transform='translateX('+W+'px) scaleX(-1) '+t+' translateX('+W+'px) scaleX(-1)';
- }
- for(const el of [gleam,shade]){
-
-  el.style.transform=rev;
- }
+ foldShade(sheet,x0,k,Math.max(3,Math.sin(Math.PI*progress)*W*.077));
+ gleam.style.transform=shade.style.transform=rev
 }
 function stop(){cancelAnimationFrame(frame);frame=0}
 function ease(t){return 1-Math.pow(1-t,3)}
+function smooth(t){return t*t*(3-2*t)}
 function tween(to,ms,done,fn=ease){
  stop();const start=performance.now(),from=p;
- function run(t){let q=clamp((t-start)/ms);draw(from+(to-from)*fn(q));if(q<1)frame=requestAnimationFrame(run);else{frame=0;done?.()}}
+ function run(t){
+  const q=clamp((t-start)/ms);
+  draw(from+(to-from)*fn(q));
+  if(q<1)frame=requestAnimationFrame(run);
+  else{frame=0;done?.()}
+ }
  if(reduce.matches){draw(to);done?.()}else frame=requestAnimationFrame(run)
 }
-function putAway(){
- if(!drag&&p===0){side=1;at=.93}
- viewLabel();
- request?.abort();offsets[collection()[idx].id]=page.scrollTop;
- tween(1,Math.max(180,(1-p)*510),()=>{
-  open=false;update();
-  (browsing?$('sheets'):rack).querySelector('[data-index="'+idx+'"]')?.focus({preventScroll:true})
- })
+function closeShinpoLayer(){
+ if(closing)return true;
+ const sheet=current();
+ if(!sheet)return false;
+ drag=null;closing=true;
+ if(!open&&arrival?.playState==='running')arrival.finish();
+ if(!p){side=1;at=.93}
+ if(open){
+  request?.abort();
+  offsets[collection()[idx].id]=page.scrollTop
+ }
+ const origin=open?(browsing?sheets:rack).querySelector('[data-index="'+idx+'"]'):$('bin');
+ // Never send a second close to the sheet underneath a moving fold.
+ tween(1,Math.max(170,(1-p)*(open?510:560)),()=>{
+  clearPaper(sheet);p=0;
+  if(open)open=false;else browsing=false;
+  closing=false;update();size();
+  origin?.focus({preventScroll:true})
+ },p?ease:smooth);
+ return true
 }
 function pick(i){
-
- stop();idx=i;fill(i)
- open=true;side=1;at=.78;update();size();draw(1);page.scrollTop=offsets[collection()[i].id]||0;
- tween(0,540,()=>page.focus({preventScroll:true}),t=>t*t*(3-2*t))
+ if(open||closing)return;
+ if(browsing&&arrival?.playState==='running')arrival.finish();
+ stop();idx=i;fill(i);
+ open=true;side=1;at=.93;update();size();draw(1);
+ tween(0,510,()=>{
+  page.focus({preventScroll:true});
+  if(!invited){invited=true;issue.corner.classList.add('invite')}
+ },smooth)
 }
-function reset(){drag=null;stop();draw(open?0:1);viewLabel()}
-$('back').onclick=closeShinpoLayer;
+function reset(){drag=null;stop();draw(0)}
 
-book.addEventListener('pointerdown',e=>{
- if(e.target.closest("a,summary")||!open||e.button!==0||!e.isPrimary||drag)return;
- const r=book.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- if(Math.min(x,W-x)>clamp(W*.19,56,88)){
-  if(frame||p>0)reset();return
+// Keep normal taps on links and rows native. Capture only a horizontal
+// pull, so vertical scrolling never starts a page turn.
+let suppressUntil=0;
+document.addEventListener('pointerdown',()=>{suppressUntil=0},true);
+document.addEventListener('click',e=>{
+ if(e.detail&&performance.now()<suppressUntil){
+  e.preventDefault();e.stopImmediatePropagation();suppressUntil=0
  }
- reset();side=x>W/2?1:-1;at=clamp(y/H,.02,.98);
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,corner:x>W-44&&y>H-44,ready:false};
- book.setPointerCapture(e.pointerId);
-});
+},true);
+function startPull(e){
+ const sheet=current();
+ if(!sheet||sheet.root!==e.currentTarget||closing||frame||drag||e.button!==0||!e.isPrimary)return;
+ if(open&&e.target.closest('a,summary'))return;
+ if(!open&&arrival?.playState==='running')return;
+ const r=sheet.root.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(Math.min(x,W-x)>clamp(W*.19,58,88))return;
+ if(e.pointerType==='mouse')e.target.setPointerCapture(e.pointerId);
+ side=x>W/2?1:-1;at=clamp(y/H,.02,.98);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,ready:false}
+}
 function track(e){
  if(!drag||drag.id!==e.pointerId)return;
  const dx=(drag.x-e.clientX)*side,dy=Math.abs(e.clientY-drag.y);
- if(!drag.moved&&((dy>7&&dy>Math.abs(dx))||dx< -7)){reset();return}
+ if(!drag.moved&&((dy>7&&dy>Math.abs(dx))||dx< -7)){drag=null;return}
  if(!drag.moved&&dx<6)return;
- drag.moved=true;
- const target=C3,f=Math.max(0,dx)/target;
- const ready=dx>=target;
- if(ready!==drag.ready||!drag.started){
-  drag.ready=ready;drag.started=true;
-  hint.textContent=english?(ready?'Release to close':'Release to keep reading'):ready?'離すと掲示板へ':'離すと紙面に戻ります';
-  hint.style.color=ready?'var(--gold)':'';
+ if(!drag.moved){
+  drag.moved=true;
+  if(e.type==='pointermove')e.currentTarget.setPointerCapture(e.pointerId)
  }
- // Higher initial gain, then let long pulls travel all the way across the sheet.
- const t=Math.max(0,dx-target)/Math.max(1,W*.83-target);
- draw(f<=1?.30*f:Math.min(.998,.30+.70*(1-(1-clamp(t))**1.55)));
+ const f=Math.max(0,dx)/C3;
+ drag.ready=dx>=C3;
+ const t=Math.max(0,dx-C3)/Math.max(1,W*.83-C3);
+ draw(f<=1?.30*f:Math.min(.998,.30+.70*(1-(1-clamp(t))**1.55)))
 }
-book.addEventListener('pointermove',track);
 function release(e){
  if(!drag||drag.id!==e.pointerId)return;
+ if(e.type==='lostpointercapture'&&e.target!==e.currentTarget)return;
  if(e.type==='pointerup')track(e);
- if(!drag)return;
- const d=drag;drag=null;viewLabel();
- if(e.type!=='pointerup'){tween(0,190);return}
- if(!d.moved){
-  if(d.corner&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)putAway();
-
-  return
- }
- if(d.ready)putAway();else tween(0,190+150*p);
+ const d=drag;drag=null;
+ if(!d?.moved)return;
+ // A synthetic click can arrive after a reduced-motion close.
+ suppressUntil=performance.now()+500;
+ if(e.type==='pointerup'&&d.ready)closeShinpoLayer();
+ else tween(0,190+150*p)
 }
-for(const type of ['pointerup','pointercancel','lostpointercapture'])book.addEventListener(type,release);
+for(const sheet of [archive,issue]){
+ sheet.corner.onclick=closeShinpoLayer;
+ sheet.root.addEventListener('pointerdown',startPull);
+ sheet.root.addEventListener('pointermove',track);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])sheet.root.addEventListener(type,release)
+}
 document.addEventListener('keydown',e=>{
  if(!['Escape','ArrowLeft','Backspace'].includes(e.key))return;
  e.preventDefault();
+ if(e.repeat)return;
  if(!closeShinpoLayer())parent.backToDestinationReturnScene('shinpo_board')
 });
 if(!host?.dataset.articles)location.replace('./');
@@ -518,7 +563,7 @@ else{
   rack.setAttribute('aria-label','Town Bulletin · Articles in Japanese')
  }
  $('way').onclick=()=>parent.backToDestinationReturnScene('shinpo_board');
- mount();size();update();draw(1);life.resume();
+ mount();update();life.resume();
  archiveLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!issues.length)return;
   event.preventDefault();
@@ -539,9 +584,10 @@ else{
  document.fonts.ready.then(layout);
  const viewport=new ResizeObserver(entries=>{
   if(entries.some(e=>e.target===$('vista')))layout();
-  size();if(drag)reset();else draw(p)
+  size();if(drag)reset();else if(current())draw(p)
  });
  viewport.observe($('vista'));
  viewport.observe($('desk'));
+ window.addEventListener('blur',()=>{if(drag)reset()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
 }
