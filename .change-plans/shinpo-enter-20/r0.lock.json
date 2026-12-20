@@ -1,0 +1,99 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "2eb64baedf83a4eccf09fbe42249204e1275f4ebb506aabb5eb761f227d5d2d5",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-enter-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "掲示板の描画準備に町共通の入場フェードを同期する",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "7eee58fd6c11db5f9b4c1ad9036e1133699c7a10",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html",
+      "engine/town-lighting.js",
+      "shinpo/life.js",
+      "shinpo/animals.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-pixel.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-enter-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "共通フェードをiframeのロードと町の表示まで待機",
+      "遅延時の表示、再入、低モーションの検証"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "駅前と直リンク、読み込み中の退出と再入、フェード、動作軽減"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "掲示板を開くときもフェードで表示。町内共通の処理を使う"
+    ],
+    "hqDecisions": [
+      "町の既存の入場フェードを使用し退出・紙面には触れない"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "日英、遅延、開閉、低モーション、Scope Risk Impact CI"
+    ],
+    "problem": "掲示板が読み込まれる前にフェードが進む",
+    "currentContract": "メニュー作成直後に共通フェードを実行",
+    "whyExistingIsInsufficient": "iframeの描画時刻とアニメーションがずれる",
+    "design": "掲示板を読み込んでから町の共通フェードを再生。縮小や独自演出は追加しない",
+    "migration": "新報iframeと関連スクリプト、CSSの参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
