@@ -1,0 +1,89 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "27534f1e9b5c0769374f24ad14bdb1fe676b8ceab5a301e397fbfba823832d89",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-map-audit-01",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前案内図に比較版01の採用図を反映",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "03e70a59d8e21b8eedfe4fd42e94343c0d3d80fe",
+    "canonicalSources": [
+      "town-pixel.js",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/town-map-audit-01/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "案内図の地形・街灯・線路・建物と湯気を修正",
+      "描画スクリプトの参照版を更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "昼夕夜の画像位置と日英の案内図を確認"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "駅前案内図の修正案をstagingに反映"
+    ],
+    "hqDecisions": [
+      "既存の描画関数だけを変更し７地点を維持"
+    ],
+    "alternativesRejected": [
+      "町の移動経路の変更"
+    ],
+    "boundaryCases": [
+      "狭幅、横画面、夕方と夜"
+    ],
+    "testPlan": [
+      "比較版と画素照合、地図7地点、CI、配信照合"
+    ],
+    "problem": "湯気が縁にかかり花壇が川に重なる",
+    "currentContract": "192×162の案内図、7地点のタップ範囲",
+    "whyExistingIsInsufficient": "地形と装飾の配置にずれがある",
+    "design": "比較案に合わせ水源・木橋・車止めを追加し街灯と植栽などを調整",
+    "migration": "参照版の更新のみ",
+    "compatibility": "地名・移動先・現在地は維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
