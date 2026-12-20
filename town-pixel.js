@@ -803,7 +803,29 @@ function menuEnter(node,html,rack,destination=""){
  node.inert=false;node.classList.remove('departing');
  node.classList.toggle('newspaper-rack',rack);
  node.innerHTML=html;node.style.display='block';
- if(!change)dissolve(node,true,260);
+ const frame=rack&&node.querySelector('iframe[data-articles]');
+ if(!change||frame){
+  // An interrupted exit belongs to the previous document.
+  if(frame){dissolves.get(node)?.cancel();dissolves.delete(node)}
+  dissolve(node,true,260);
+  const fade=dissolves.get(node);
+  if(frame&&fade){
+   // The outer menu exists before the board has any pixels. Hold the
+   // standard entrance at zero until both the frame and town are ready.
+   fade.pause();
+   fade.currentTime=0;
+   node.inert=true;
+   const reveal=()=>{
+    if(dissolves.get(node)!==fade||!node.contains(frame))return;
+    node.inert=false;
+    fade.play()
+   };
+   frame.addEventListener('load',()=>{
+    if(window.YUMANIWA_ARRIVAL_READY)requestAnimationFrame(reveal);
+    else window.addEventListener('yumaniwa:arrival-ready',reveal,{once:true})
+   },{once:true})
+  }
+ }
  else if(released&&node.firstElementChild)dissolve(node.firstElementChild,true,200,null,85);
 }
 function menuExit(node){
