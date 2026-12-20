@@ -25,6 +25,14 @@ async function exercise(reduced) {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
     const lang = reduced ? 'en' : 'ja';
+    // A slow iframe must not spend the town fade on the empty wrapper.
+    let pendingFade;
+    await page.route('**/shinpo/board.html*', async route => {
+        await page.waitForTimeout(420);
+        pendingFade = await page.locator('#scene-container').evaluate(node =>
+            [Number(getComputedStyle(node).opacity), node.getAnimations()[0]?.playState || 'none']);
+        await route.continue();
+    }, { times:1 });
     await page.goto(new URL('?place=shinpo_board&lang=' + lang, base).href);
     await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY);
     const board = page.frameLocator('#scene-container iframe[data-articles]');
@@ -42,6 +50,11 @@ async function exercise(reduced) {
     const background = () => plaza.evaluate(node =>
         [...node.querySelectorAll('#vista > canvas')].map(c => c.toDataURL()));
     await wildlife.waitFor();
+    assert.deepEqual(pendingFade, reduced ? [1,"none"] : [0,"paused"]);
+    await page.waitForFunction(() => {
+        const node = document.getElementById('scene-container');
+        return !node.inert && getComputedStyle(node).opacity === '1';
+    });
     await board.locator('button#bird1').waitFor();
     await pose('idle');
     assert.equal(await board.locator('#rack .note').count(), 4);
