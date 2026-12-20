@@ -1,0 +1,89 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3fa9330f9b67f09805ce78eb43ae338c4b1c3965c9f2600fac3c3f609c1709c1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-alley-fixtures-02",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "灯串横丁の煙、提灯、屋台の湯気の配置を調整",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b15f802744e0a343613802cb7d14b8bfb65b14d8",
+    "canonicalSources": [
+      "town-pixel.js",
+      "main.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      ".change-plans/town-alley-fixtures-02/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "煙と湯気の起点、紐と支持具の描画を調整",
+      "描画スクリプトの参照版を更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "昼夕夜、反応、屋台移動後の位置"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "町歩き点検02の3件を修正しstagingに反映"
+    ],
+    "hqDecisions": [
+      "移動範囲と自然な重なりを維持し描画だけを調整"
+    ],
+    "alternativesRejected": [
+      "通行範囲の縮小"
+    ],
+    "boundaryCases": [
+      "屋台移動、夜、動きの軽減"
+    ],
+    "testPlan": [
+      "描画と操作、歩行、CI、配信照合"
+    ],
+    "problem": "焼き鳥の煙と屋台の湯気の根元、提灯の紐の両端が不自然",
+    "currentContract": "灯串横丁の絵と6つの提灯の反応、移動する屋台",
+    "whyExistingIsInsufficient": "煙の起点が屋根より高く追加の湯気が鍋の外、紐の支持が見えない",
+    "design": "屋根と鍋の座標に発生点を合わせ、提灯の両端を軒から支える",
+    "migration": "参照版の更新のみ",
+    "compatibility": "通行、屋台移動、猫、タップ位置は維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
