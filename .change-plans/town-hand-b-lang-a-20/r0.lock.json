@@ -1,0 +1,97 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "49d03b27f5f73954e5d316835babc05876b21bc8215125f46f910c522706c71e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-hand-b-lang-a-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "手持ちのおでん・焼き鳥・コーラ・珈琲は輪郭B、言語切替はドット文字Aを採用",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "d83e950846da96fa2e696e6b17cfee46430c0c96",
+    "canonicalSources": [
+      "town-pixel.js",
+      "style.css",
+      "index.html",
+      "town-language.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "style.css",
+      "town-pixel.js",
+      "tests/test-town-shigusa.cjs",
+      "tests/test-town-language.mjs",
+      ".change-plans/town-hand-b-lang-a-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "手持ち4種の画素を差し替え、歩行とベンチ・試食の絵を揃える",
+      "言語ボタンの字形・選択下線を差し替え、操作・翻訳と保存は維持",
+      "キャッシュ更新と関連回帰確認"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "4方向と手持ち・試食・ベンチ、日英での表示と切り替え"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "比較Labの食べ物は全てB、JP/ENはAをstagingに反映"
+    ],
+    "hqDecisions": [
+      "32角セル内の既存の手の位置で描き、タッチ・キー操作は既存ボタンに任せる。説明や装飾を追加しない"
+    ],
+    "alternativesRejected": [
+      "Labの比較・選択機能を持ち込む",
+      "ゲーム内の言語管理を重複させる"
+    ],
+    "boundaryCases": [
+      "左右の反転と背面、食べかけ、新聞・カレー、画面の狭い端末、言語の保存と直接リンク、地図"
+    ],
+    "testPlan": [
+      "Labの原画との一致、仕草とプレビュー、言語の回帰、CIとPages配信を確認"
+    ],
+    "problem": "持ち物が背景に紛れやすく、JP/ENの字が小さい",
+    "currentContract": "手持ちは32角セルで合成。文書の言語とボタンの表示・操作が連動",
+    "whyExistingIsInsufficient": "現行の絵に選定した輪郭と文字幅がない",
+    "design": "Bの絵を4種類の持ち物に共用。言語ボタンは既存のlang属性でAの字色と下線を切り替える",
+    "migration": "HTML上のCSSと町の描画スクリプトの参照版を更新。データ移行は不要",
+    "compatibility": "移動と食べるタイミング、当たり、翻訳、キー操作、地図・作品画面での非表示を維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
