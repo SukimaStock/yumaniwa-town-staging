@@ -12,6 +12,11 @@ async function exercise(reduced) {
         reducedMotion: reduced ? 'reduce' : 'no-preference'
     });
     page.setDefaultTimeout(10000);
+    const setHour = async (hour, minute=0) => {
+        await page.clock.setFixedTime(new Date(2026,11,20,hour,minute));
+        await page.evaluate(() => document.querySelector('iframe[data-articles]')?.contentDocument.dispatchEvent(new Event('visibilitychange')));
+    };
+    await setHour(12);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
@@ -80,9 +85,41 @@ async function exercise(reduced) {
     await cat.tap({ trial: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await bird.tap({ trial: true });
+    await setHour(16,59);
+    await cat.waitFor();
+    await setHour(17);
+    await cat.waitFor({state:'hidden'});
+    await bird.tap({trial:true});
+    await setHour(4,59);
+    assert.equal(await cat.isVisible(),false);
+    await setHour(5);
+    await cat.waitFor();
+    await cat.tap({trial:true});
     await page.locator('.shinpo-rack-back').tap();
     await page.locator('#scene-container').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => currentScene === 'station_plaza' && canControlTownPlayer());
+    await page.evaluate(()=>changeScene('tomogushi_alley_map','default'));
+    await page.waitForFunction(()=>document.getElementById('artwork').contentWindow.showingDistrict?.('tomogushi_alley_map'));
+    for (const [h,m,present] of [[16,59,false],[17,0,true],[23,0,true],[4,59,true],[5,0,false]]) {
+        await setHour(h,m);
+        await page.waitForFunction(v=>townPixel.stallCat===v,present);
+        const state=await page.evaluate(()=>{
+            const art=document.getElementById('artwork').contentWindow;
+            return [townPixel.touchesDetail(308,250,3,3),art.inspectPainting(312,247)?.kind==='detail'];
+        });
+        assert.deepEqual(state,[present,present]);
+    }
+    await page.evaluate(()=>Object.assign(player,{x:303,y:240}));
+    await setHour(17);
+    await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(()=>townPixel.stallCat),false);
+    await page.evaluate(()=>player.x=275);
+    await page.waitForFunction(()=>townPixel.stallCat);
+    if(!reduced){
+        await page.waitForFunction(()=>townStillness.age("cat")>0);
+        await setHour(5);
+        await page.waitForFunction(()=>!townPixel.stallCat&&!townStillness.age("cat"));
+    }
     assert.deepEqual(errors, []);
     await page.close();
     console.log('PASS Shinpo animals, reader isolation and rotation', lang);
