@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7b06f45f73f3976d2efe5e0eb2350b3b525b621c6e05efd9284fb5fa46b71e3b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "board-load-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "掲示板の待ち時間に町共通の読み込み表示を使う",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "451275092f7d0aa4d703c54ac4b9e70f7e1e6bf1",
+    "canonicalSources": [
+      "town-pixel.js",
+      "main.js",
+      "index.html",
+      "town-window.css",
+      "shinpo/board.html",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "town-pixel.js",
+      "town-window.css",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/board-load-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "待機が長い時だけ共通の札を表示",
+      "読み込み完了・中断時に片付ける",
+      "参照版と回帰検査を更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "通常と低モーション、遅延、退出、再入、日英"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "掲示板の引っかかりを軽減。読み込みに時間がかかる場合は作品同様の表示"
+    ],
+    "hqDecisions": [
+      "共通の読み込み表示を流用し、速い時は表示しない"
+    ],
+    "alternativesRejected": [
+      "毎回固定で待たせる"
+    ],
+    "boundaryCases": [
+      "読込途中に退出、再入、直リンク、動作軽減"
+    ],
+    "testPlan": [
+      "日英、遅延、フェード、退出、再入とCI"
+    ],
+    "problem": "掲示板の準備中に反応がない",
+    "currentContract": "読込完了までフェードが先頭で停止",
+    "whyExistingIsInsufficient": "町だけ見えたまま待機理由が分からない",
+    "design": "長引く場合に限り共通札を表示して既存のフェードにつなげる",
+    "migration": "参照版のみ更新",
+    "compatibility": "町の入退場と紙めくりを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
