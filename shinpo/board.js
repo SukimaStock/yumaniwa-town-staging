@@ -73,12 +73,16 @@ function scenery(){
   for(let d=0;d<44;d+=5)box(x+d,y+34,1,65,'#633f35');
  }
  for(let x=left;x<right;x+=10)tuft(x,209+R(12),1);
- for(let y=221;y<346+Y;y+=9){
+ // Extend only the foreground, keeping the rest of the seeded scene identical.
+ let savedSeed;
+ for(let y=221;y<Math.max(346+Y,h-Y);y+=9){
+  if(y>=346+Y&&savedSeed===undefined)savedSeed=state;
   box(left,y,w+4,9,'#a08d76');
   for(let x=left-R(24);x<right;x+=22){
    box(x,y,21,8,['#cbbb96','#cfb793','#bba589','#d6c49f'][R(4)]);box(x,y,20,1,'#e0cfa8');box(x+R(12),y+5,4,1,'#927b693b')
   }
  }
+ if(savedSeed!==undefined)state=savedSeed;
  box(13,260,164,12,'#47354346');box(26,272,169,4,'#47354346');
  for(let x of [2,181]){
   box(x,11,4,116,'#705046');box(x,11,1,116,'#a57d5c');
@@ -571,8 +575,7 @@ else{
  };
  function reveal(){
   if(reduce.matches||open||browsing)return;
-  $('desk').animate([{opacity:0,transform:'scale(.88) translateY(3%)'},{opacity:1,transform:'none'}],
-   {duration:420,easing:'cubic-bezier(.2,.72,.24,1)'});
+  // The town handles the scene transition. Only the pinned notes settle here.
   rack.querySelectorAll('.note').forEach((b,i)=>{
    b.style.transformOrigin='50% 6%';
    b.animate([{rotate:'0deg'},{rotate:(i%2?-3:3)+'deg',offset:.35},{rotate:'0deg'}],

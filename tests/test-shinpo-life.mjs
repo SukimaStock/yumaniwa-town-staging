@@ -16,6 +16,10 @@ async function exercise(reduced) {
         await page.clock.setFixedTime(new Date(2026,11,20,hour,minute));
         await page.evaluate(() => document.querySelector('iframe[data-articles]')?.contentDocument.dispatchEvent(new Event('visibilitychange')));
     };
+    // Model the portrait home indicator even on headless Chromium.
+    const device = await page.context().newCDPSession(page);
+    const insets = (top,bottom) => device.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom}});
+    if (!reduced) await insets(47,34);
     await setHour(12);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -41,6 +45,13 @@ async function exercise(reduced) {
     await board.locator('button#bird1').waitFor();
     await pose('idle');
     assert.equal(await board.locator('#rack .note').count(), 4);
+    if (!reduced) {
+        const street = await board.locator('#street').boundingBox();
+        assert.equal(street.y,47);
+        assert.ok(street.y+street.height>=844, 'paving must reach the screen edge');
+        const binRect = await board.locator('#bin').boundingBox();
+        assert.ok(binRect.y+binRect.height<=810, 'keep the crate above the gesture area');
+    }
 
     if (reduced) {
         const pixels = () => wildlife.evaluate(c => c.toDataURL());
@@ -76,6 +87,7 @@ async function exercise(reduced) {
     await paperCorner.tap();
     await board.locator('#plaza:not([inert])').waitFor();
 
+    if (!reduced) await insets(0,21);
     await page.setViewportSize({ width: 844, height: 390 });
     await cat.scrollIntoViewIfNeeded();
     const bin = board.locator('#bin');
@@ -89,6 +101,11 @@ async function exercise(reduced) {
     const frozen = await background();
     await page.touchscreen.tap(4, 80);
     await page.waitForTimeout(550);
+    const gutter = await board.locator('#sheets').evaluate(list => {
+        const edge = list.getBoundingClientRect().right;
+        return Math.min(...Array.from(list.querySelectorAll('canvas'), icon=>edge-icon.getBoundingClientRect().right));
+    });
+    assert.ok(Number.isFinite(gutter) && gutter>=12, 'icons leave room for the overlay scrollbar');
     await board.locator('#sheets button').first().tap();
     await board.locator('#scroll h1').first().waitFor();
     await paperCorner.tap();
@@ -107,6 +124,7 @@ async function exercise(reduced) {
     if (!reduced) assert.ok(await plaza.evaluate(() => window.sawCrease), 'catalogue turns before returning');
     assert.deepEqual(await geometry(), position, 'opening the catalogue must not move the plaza');
     await cat.tap({ trial: true });
+    if (!reduced) await insets(47,34);
     await page.setViewportSize({ width: 390, height: 844 });
     await bird.tap({ trial: true });
     await setHour(16,59);

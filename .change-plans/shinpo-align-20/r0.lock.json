@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "54ef88a6b4eb3e487b714e8325c892a349ef8caea95539f65c783511f0dae0d4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-align-20",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "新報の画面下端とスクロール余白を直し町共通の遷移に戻す",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5df2e5aa1eb7e21f16f050179a7db64d0dead096",
+    "canonicalSources": [
+      "town-pixel.js",
+      "YUMANIWA-PIXEL-STANDARD.md",
+      "TOWN-EXPERIENCE.md",
+      "main.js",
+      "index.html",
+      "shinpo/board.js",
+      "shinpo/board.css",
+      "shinpo/board.html",
+      "engine/town-lighting.js",
+      "shinpo/life.js",
+      "shinpo/animals.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "shinpo/board.html",
+      "shinpo/board.css",
+      "shinpo/board.js",
+      "shinpo/life.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-align-20/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "shinpo/*/index.html",
+      "tools/**",
+      "works/**"
+    ],
+    "expectedChanges": [
+      "新報の石畳だけ下端まで延長、一覧アイコンとスクロールの間隔を確保",
+      "掲示板独自の画面変形を取り除き町共通遷移へ戻す。端末再現試験"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "下端、アイコン余白、記事・一覧の折り目、駅前への復帰、日英と低モーション"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "黒い帯、スクロールバーとアイコンの重なりを解消。町の画面遷移を統一"
+    ],
+    "hqDecisions": [
+      "町側の既存の共通処理へ戻し、紙面内部のC3だけ維持"
+    ],
+    "alternativesRejected": [
+      "毎フレーム風景を描き直す",
+      "拡縮や滑らかな変形でドット絵を動かす"
+    ],
+    "boundaryCases": [
+      "横画面と回転、連打、読書の前後、時間帯の境界、画面非表示、動作軽減、言語設定"
+    ],
+    "testPlan": [
+      "iPhone相当の下余白、縦横、スクロール、読書と共通遷移、Scope Risk Impact CI"
+    ],
+    "problem": "iPhone下端に帯が残り一覧がスクロールバーに重なる。新報専用退出処理がある",
+    "currentContract": "親が安全領域分の余白を取り、掲示板だけ縮小する",
+    "whyExistingIsInsufficient": "背景と操作が同じ領域に制限され、共通遷移から外れている",
+    "design": "背景は画面端まで、操作は安全領域に収める。新報独自の縮小を廃止",
+    "migration": "新報iframeと関連スクリプト、CSSの参照版を更新",
+    "compatibility": "背景位置とスクロール、C3、51件とnoteリンク、戻り先を維持",
+    "rollback": "このPRのみ戻す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}

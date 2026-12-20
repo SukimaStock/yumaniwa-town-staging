@@ -59,15 +59,19 @@ function createBoardLife($, motion, english, redraw){
   fillRect(x,y,w,h){view.front.fillRect(x,y,w,h)}
  };
  function prepare(){
-  const width=$('vista').clientWidth,height=$('vista').clientHeight;
+  // The iframe fills the pavement. Lay out taps above the home indicator.
+  const inset=parseFloat(parent.getComputedStyle(window.frameElement).getPropertyValue('--board-bottom'))||0;
+  $('app').style.setProperty('--safe-bottom',px(inset));
+  const width=$('vista').clientWidth,fullHeight=$('vista').clientHeight;
+  const height=fullHeight-inset;
   if(width<40||height<40)return;
   if(!inReader||minute<0)light(time());
   const dpr=window.devicePixelRatio||1, raw=Math.min(width/200,height/344);
   const snap=Math.max(1,round(raw*dpr))/dpr;
   // Follow the town's 8% tolerance, without cropping the eaves on narrow screens.
   const scale=Math.abs(snap/raw-1)<=.08&&snap*192<=width&&snap*340<=height?snap:raw;
-  const w=Math.ceil(width/scale),h=Math.ceil(height/scale);
-  const X=Math.floor((w-200)/2),Y=Math.floor((h-344)/2);
+  const w=Math.ceil(width/scale),h=Math.ceil(fullHeight/scale);
+  const X=Math.floor((w-200)/2),Y=Math.floor((Math.ceil(height/scale)-344)/2);
   for(const c of [sky,floor,wildlife]){
    c.width=w;c.height=h;
    c.style.width=px(w*scale);c.style.height=px(h*scale);
