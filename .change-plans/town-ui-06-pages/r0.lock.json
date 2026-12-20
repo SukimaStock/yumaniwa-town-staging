@@ -1,0 +1,107 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "09675c75d9265d1a7e1de780833921fc18735fb3d27a9628561eb54b3e1ad195",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-ui-06-pages",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町共通の窓と動作を比較Lab01〜06の採用仕様に統一",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "22f3fb83e6e0cfc88f7072809510ef7662d058dd",
+    "canonicalSources": [
+      "main.js",
+      "town-window.css",
+      "style.css",
+      "town-window.js",
+      "town-pixel.js",
+      "town-interaction-flow.js",
+      "share-bridge.js",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      "town-update-sign.js",
+      "index.html",
+      "main.js",
+      "town-window.css",
+      "town-english.js",
+      "share-bridge.js",
+      "town-interaction-flow.js",
+      "tests/test-town-language.mjs",
+      "town-pixel.js",
+      "town-window.js",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-window-fit.mjs",
+      "tests/test-town-windows-06.mjs",
+      ".change-plans/town-ui-06-pages/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "施設の退出を分離し選択・決定・ページ送りの表示を統一",
+      "会話、確認、散歩表示、地区名24px、停止、画像共有と案内を採用版にする",
+      "日英の表示と回帰検査、参照版更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "日英のメニュー、地図、確認、会話、共有、狭い画面"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "窓01作品枠深緑透過10%・退出B、02B、03AB、04会話B案内確認A、05AAA、06AAAB地区名拡大。staging反映と確認"
+    ],
+    "hqDecisions": [
+      "共通CSSと既存のイベントを使い、保存と経路を維持"
+    ],
+    "alternativesRejected": [
+      "掲示板の道標を置換",
+      "作品の中身を一括変更"
+    ],
+    "boundaryCases": [
+      "横画面、長文、モーション軽減、共有できない端末、終了確認"
+    ],
+    "testPlan": [
+      "日英切替、地図、窓、案内、共有、掲示板回帰、CIと配信確認"
+    ],
+    "problem": "画面ごとに出口の位置や操作の強調が異なる",
+    "currentContract": "作品は町の縁、施設は一覧内で退出、共有専用パネル",
+    "whyExistingIsInsufficient": "内側の操作と退出が区別しづらい",
+    "design": "退出だけを独立させ、決定には山吹色を使用。通知と散歩の表示を役割別に調整",
+    "migration": "参照版の更新のみ",
+    "compatibility": "既存の移動、入力、読書、データ、共有処理を維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
