@@ -1,0 +1,89 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "759b6bd828cba9c0f37156c3fb9d9f754f08e93bae239fb39a8103be888bc6e9",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-notice-03",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前の更新記録をラボ03の改にする",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "35493ad007315ea7aa23713df19efd47cee52459",
+    "canonicalSources": [
+      "town-update-sign.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-update-sign.js",
+      "index.html",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/station-notice-03/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "一枚に三件の立て看板と本文、ページ移動",
+      "参照版と表示回帰テスト"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "一覧・本文・戻る・ページ送り・日英"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "改をstagingに反映"
+    ],
+    "hqDecisions": [
+      "既存の駅前看板のみ。比較UIや装飾を増やさない"
+    ],
+    "alternativesRejected": [
+      "瓦屋根"
+    ],
+    "boundaryCases": [
+      "狭い画面、英語、動きの軽減"
+    ],
+    "testPlan": [
+      "駅前で日英表示、本文と復帰、CIと配信確認"
+    ],
+    "problem": "更新記録が町の看板と異なる",
+    "currentContract": "駅前の看板から一覧、本文、駅前へ戻る",
+    "whyExistingIsInsufficient": "大きな窓が景色を覆う",
+    "design": "細い木枠と一枚の紙、三件ずつ表示",
+    "migration": "参照版の更新のみ",
+    "compatibility": "町の歩行、他の案内、英語と音声読み上げを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
