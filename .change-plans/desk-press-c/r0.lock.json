@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "309bc1d2a75062ad9effb5af3886362c5e4cae4d95145ad837dcfd6948777f9b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "desk-press-c",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Tourist office postcard rack C opens press room from staging town",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "aff7824561d3859e89a61bb6ad61888ab6cb2bd0",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "press/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/desk-press-c/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "press/**",
+      "main.js",
+      "index.html",
+      "data/**",
+      "engine/**",
+      "town-pixel.js",
+      ".github/**",
+      "tools/**"
+    ],
+    "expectedChanges": [
+      "Use approved C native shelf, room hit test and JP/EN accessible press dialog with staging-relative link"
+    ],
+    "ownerDecisions": [
+      "Install revised C and connect staging only"
+    ],
+    "hqDecisions": [
+      "No town-wide controls or live releases"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md OPERATIONS.md",
+      "EXPRESSION-AUDIT.md preserve approved copy and appearance without lab UI"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Test both cards, contact sheet, exit, neighboring brochure and EN"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Press Entrance Lab 02 C and staging press/"
+    ],
+    "rollback": "Revert desk press C PR",
+    "outOfScope": [
+      "Production, external announcement, unrelated works and press contents"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "iPhone Safari hardware"
+    ],
+    "alternativesRejected": [
+      "Screen overlay instead of native furniture"
+    ],
+    "boundaryCases": [
+      "Touch zoom, scene restoration, language, relative navigation"
+    ],
+    "testPlan": [
+      "Desktop and phone sizes, inspect popup URL and download, tests and gates"
+    ],
+    "problem": "No in-town route from tourist desk to press room",
+    "currentContract": "Static press page already deployed. Desk uses scene furniture.",
+    "whyExistingIsInsufficient": "Owner-approved rack is only in Lab",
+    "design": "Native room shelf and modal anchor preserving town session",
+    "migration": "No saved state or route migration.",
+    "compatibility": "Keep legacy visitor furniture, exit and saved layouts intact.",
+    "promotionRisk": "Separate later authorization needed for live URLs, indexing and announcements."
+  }
+}
