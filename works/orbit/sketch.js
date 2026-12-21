@@ -439,12 +439,6 @@
     directionStepDeg: Object.freeze([0, 90, 60, 45, 22.5, 0]),
   });
 
-  // Phase 8 / STORY FIRST: each Echo now has a fixed narrative position.
-  // The planet only decides whether an Echo is new; discovery order decides
-  // which memory opens, so the story remains coherent no matter which way
-  // the player drifts through the deterministic atlas.
-  const ECHO_MEMORIES = txValue("echo.memories");
-
   // v2.5 OPEN UNIVERSE: the deterministic atlas once again contains real
   // resource worlds. Authored planets remain as guaranteed landmarks, but they
   // are no longer the only correct route. The player can drift in any direction
@@ -508,21 +502,7 @@
     Object.freeze({ id: 6, x: 11276,  y: -4104, relayTier: 5 }),
   ]);
 
-  // Runtime dialogue now lives in text/<locale>.json. The Japanese file
-  // preserves the current five-stage language recovery exactly; other locales
-  // can author an equivalent recovery curve without changing game logic.
-  const EVE_PHASE_LINES = txValue("eve.phase");
-  const EVE_IDLE_LINES = txValue("eve.idle");
-  const EVE_ASTRA_IDLE_LINES = txValue("eve.astraIdle");
-  const EVE_RESCUE_RETURN_LINES = txValue("eve.rescueReturn");
-  const EVE_LANDING_LINES = txValue("eve.landing");
-  const INCIDENT_LOGS = txValue("incident.logs");
-  const EVE_COLLISION_LINES = txValue("eve.collision");
-  const ECHO_ANALYSIS_LINES = txValue("eve.echoAnalysis");
-  const ECHO_REACTIONS = txValue("eve.echoReactions");
-  const ECHO_RETURN_LINES = txValue("eve.echoReturn");
-  const RESTORE_DEPARTURE_LINES = txValue("eve.restoreDeparture");
-  const CREDITS_LINES = txValue("credits.lines");
+  // Read dialogue at use time so title language changes also reach saved games.
 
   // ------------------------------------------------------------
   // Audio cue routing
@@ -2504,6 +2484,7 @@
       this.incident.pendingLogTimer = 0;
       this.incident.activeLogIndex = i;
 
+      const INCIDENT_LOGS = txValue("incident.logs");
       const item = Array.isArray(INCIDENT_LOGS) ? INCIDENT_LOGS[i - 1] : null;
       const lineCount = item && Array.isArray(item.lines) ? item.lines.length : 4;
       this.incident.activeLogTimer =
@@ -3069,6 +3050,7 @@
           this.scheduleCredits();
         } else {
           const restoredLevel = Math.floor(Number(this.eve && this.eve.departureLineLevel || 0));
+          const RESTORE_DEPARTURE_LINES = txValue("eve.restoreDeparture");
           const restoredLine = RESTORE_DEPARTURE_LINES[restoredLevel];
           this.eve.departureLineLevel = 0;
           if (restoredLine) this.sayEve(restoredLine, restoredLevel === 5 ? 4.0 : 3.4);
@@ -3255,11 +3237,13 @@
 
     evePhaseLines() {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const EVE_PHASE_LINES = txValue("eve.phase");
       return EVE_PHASE_LINES[level] || EVE_PHASE_LINES[1];
     }
 
     eveRescueReturnLine() {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const EVE_RESCUE_RETURN_LINES = txValue("eve.rescueReturn");
       return (
         (EVE_RESCUE_RETURN_LINES && (EVE_RESCUE_RETURN_LINES[level] || EVE_RESCUE_RETURN_LINES[1])) ||
         this.evePhaseLines().short
@@ -3268,12 +3252,14 @@
 
     eveIdleLines(includeAstra = false) {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const EVE_IDLE_LINES = txValue("eve.idle");
       const baseLines = EVE_IDLE_LINES[level] || EVE_IDLE_LINES[1] || [];
       if (!includeAstra) return baseLines;
 
       // ASTRA has its own tiny vocabulary. Do not mix ordinary cruising chatter
       // into the quiet-world pool: lingering here should create space, not a
       // denser version of normal conversation.
+      const EVE_ASTRA_IDLE_LINES = txValue("eve.astraIdle");
       return (
         (EVE_ASTRA_IDLE_LINES && (EVE_ASTRA_IDLE_LINES[level] || EVE_ASTRA_IDLE_LINES[1])) ||
         []
@@ -3383,6 +3369,7 @@
 
     eveLandingLines(kind) {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const EVE_LANDING_LINES = txValue("eve.landing");
       const phase = EVE_LANDING_LINES[level] || EVE_LANDING_LINES[1];
       return phase[kind] || null;
     }
@@ -3423,6 +3410,7 @@
       if (this.simTime - Number(this.eve.collisionLastAt ?? -Infinity) < 4.0) return "";
 
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const EVE_COLLISION_LINES = txValue("eve.collision");
       const lines = EVE_COLLISION_LINES[level] || EVE_COLLISION_LINES[1];
       if (!lines.length) return "";
 
@@ -3464,12 +3452,14 @@
       if (![1, 12].includes(index)) return "";
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
       const band = this.echoBand(index);
+      const ECHO_REACTIONS = txValue("eve.echoReactions");
       const rows = ECHO_REACTIONS[level] || ECHO_REACTIONS[1];
       return rows[band] || rows[0] || "";
     }
 
     echoReturnLine() {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const ECHO_RETURN_LINES = txValue("eve.echoReturn");
       return ECHO_RETURN_LINES[level] || ECHO_RETURN_LINES[1];
     }
 
@@ -3482,6 +3472,7 @@
 
     echoAnalysisLine() {
       const level = clamp(Math.floor((this.base && this.base.level) || 1), 1, 5);
+      const ECHO_ANALYSIS_LINES = txValue("eve.echoAnalysis");
       return ECHO_ANALYSIS_LINES[level] || ECHO_ANALYSIS_LINES[1];
     }
 
@@ -6275,6 +6266,7 @@
 
     drawEchoMemory() {
       if (!this.echoStory || !this.echoStory.active) return;
+      const ECHO_MEMORIES = txValue("echo.memories");
       const item = ECHO_MEMORIES[this.echoStory.index - 1];
       if (!item) return;
       const q = clamp(this.echoStory.timer / Math.max(0.001, ECHO_TUNE.memorySec), 0, 1);
@@ -6346,6 +6338,7 @@
 
     drawIncidentArchive() {
       if (!this.incident || this.incident.activeLogIndex <= 0 || this.incident.activeLogTimer <= 0) return;
+      const INCIDENT_LOGS = txValue("incident.logs");
       const item = Array.isArray(INCIDENT_LOGS)
         ? INCIDENT_LOGS[this.incident.activeLogIndex - 1]
         : null;
@@ -6451,6 +6444,7 @@
 
     drawCredits() {
       if (!this.credits || !this.credits.active) return;
+      const CREDITS_LINES = txValue("credits.lines");
       if (!Array.isArray(CREDITS_LINES) || CREDITS_LINES.length === 0) return;
 
       // Keep the live universe visible, but dim it like a film ending rather
@@ -7857,7 +7851,7 @@
       }
 
       // Quiet title-only locale switch. Saves are shared between languages;
-      // switching simply reloads the text runtime before the game module boots.
+      // switching leaves the current document and its exit adapter in place.
       const locale = (window.OrbitText && OrbitText.locale) || "ja";
       const activeJa = locale === "ja";
       const activeEn = locale === "en";
@@ -7922,12 +7916,12 @@
         this.pressedButton = null;
 
         if (pressed === "lang-ja" && SSE.ui.hit(touch, this.languageJaButton)) {
-          if (OrbitText.locale !== "ja") OrbitText.setLocale("ja");
+          OrbitText.setLocale("ja");
           return true;
         }
 
         if (pressed === "lang-en" && SSE.ui.hit(touch, this.languageEnButton)) {
-          if (OrbitText.locale !== "en") OrbitText.setLocale("en");
+          OrbitText.setLocale("en");
           return true;
         }
 
