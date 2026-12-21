@@ -353,7 +353,7 @@
         function render() {
             if (cabinetPending && state.screen === "home") {
                 return '<dialog data-patavision aria-label="パタビジョン" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
-                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html?v=hall-a-1#terminal"></iframe></dialog>';
+                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html?v=pv-runtime-1#terminal"></iframe></dialog>';
             }
             var data = getRuntimeData();
 
@@ -504,6 +504,7 @@
                     root.removeEventListener("message", receive);
                     observer.disconnect();
                     cabinetPending = false;
+                    root.patavisionHall?.cover?.(panel,false);
                     root.patavisionHall?.release();
                     panel.close();
                     panel.remove();
@@ -512,6 +513,8 @@
                 }
                 function receive(e) {
                     if (e.origin !== root.location.origin || e.source !== screen.contentWindow) return;
+                    if (e.data === "pv20:opaque") root.patavisionHall?.cover?.(panel,true);
+                    if (e.data === "pv20:peel") root.patavisionHall?.cover?.(panel,false);
                     if (e.data === "pv20:ready") root.clearTimeout(timer);
                     if (e.data === "pv20:exit") closePanel(false);
                     if (e.data === "pv20:error") closePanel(true);
