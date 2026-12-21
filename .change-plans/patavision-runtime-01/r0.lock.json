@@ -1,0 +1,98 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1169685a5b428f0b5aecf9b8128acec01583f1dc6226662e3efe0c860758b678",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "patavision-runtime-01",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "パタビジョンの起動確認、休止、素材準備、復帰",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "fa23f9b9ed2843a4fa650fca6744c1509363b9ce",
+    "canonicalSources": [
+      "main.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/hall-a.js"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/hall-a.js",
+      ".change-plans/patavision-runtime-01/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "作品の起動判定と再試行、読み込みの分散",
+      "館内背景の休止と復帰、端末の描画と映像保持を最適化"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホのめくり途中の表示"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "見た目、音、操作感を維持して監査結果をstagingへ反映"
+    ],
+    "hqDecisions": [
+      "作品の保存契約は変更しない。演出中の背景描画は維持"
+    ],
+    "alternativesRejected": [
+      "本番の直接変更"
+    ],
+    "boundaryCases": [
+      "画面回転、再入場、読込遅延、外部作品"
+    ],
+    "testPlan": [
+      "JS構文、15経路、起動失敗・保存拒否・回転、復帰と負荷、CI"
+    ],
+    "problem": "404の誤判定、重複描画と入場時の読み込み集中",
+    "currentContract": "leisure_catalog の入退出と既存作品への導線",
+    "whyExistingIsInsufficient": "iframe loadだけでは失敗時にも遷移する。作品起動中も町が描画される。",
+    "design": "館内で画像を順次準備。端末開閉時に背景を制御し、作品の起動と終了を検証する",
+    "migration": "保存データの移行なし",
+    "compatibility": "町の移動や他施設の入口を維持。旧ガイドを障害時に保持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
