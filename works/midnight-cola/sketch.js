@@ -203,6 +203,16 @@ function setupCore() {
     applyFactoryLineBoardLayout();
     initCapPowerConfig();
     initGameState();
+    // Town launches directly or through the Patavision frame. Standalone keeps its own preference.
+    let townLanguage;
+    try {
+        const town = window.parent.TownLanguage || window.parent.parent.TownLanguage;
+        townLanguage = town?.current?.();
+    } catch (_) { /* Cross-origin embed */ }
+    if (townLanguage === 'ja' || townLanguage === 'en') {
+        gameState.language = townLanguage;
+        document.documentElement.lang = townLanguage;
+    }
     updateLayout(true);
     installBottleGarnishTrayPlacement();
 

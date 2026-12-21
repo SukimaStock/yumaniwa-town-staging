@@ -87,7 +87,13 @@
         document.body.appendChild(script);
       });
 
-      await OrbitText.load();
+      // Town launches directly or through the Patavision frame. Standalone keeps its own preference.
+      let townLanguage;
+      try {
+        const town = window.parent.TownLanguage || window.parent.parent.TownLanguage;
+        townLanguage = town?.current?.();
+      } catch (_) { /* Cross-origin embed */ }
+      await OrbitText.load(townLanguage);
       await loadScript("orbit-sound-config.js?t=" + Date.now());
       await loadScript("restore-ritual-inline.js?v=2.7.27");
       await loadScript("sketch.js?v=2.9.35-window1-viewport37");
