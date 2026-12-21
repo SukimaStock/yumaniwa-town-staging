@@ -15,7 +15,10 @@ const cards=[...cardSource.matchAll(/^\s*'([a-z-]+)':\{/gm)].map(m=>m[1]);
 function routeFunctions(base){
  const loc=new URL(base+'works/yumaniwa-tourist-desk/');
  const context=vm.createContext({location:loc,URL,WORK_CARDS:Object.fromEntries(cards.map(id=>[id,{}]))});
- for(const name of ['townUrl','workUrl'])vm.runInContext(html.split('\n').find(l=>l.startsWith('function '+name+'(')),context);
+ const town=html.split('\n').find(l=>l.startsWith('function townUrl('));
+ const work=html.match(/^function workUrl\([^\n]*\{\n[\s\S]*?^\}/m);
+ assert(town && work,'extract both route functions');
+ vm.runInContext(town+'\n'+work[0],context);
  return context;
 }
 test('six diorama districts are actual existing town scene ids; no prototype destination',()=>{
@@ -31,7 +34,7 @@ test('production and staging stay within their own town; shares use canonical in
  for(const repo of ['yumaniwa-town','yumaniwa-town-staging']){
   const base='https://sukimastock.github.io/'+repo+'/', c=routeFunctions(base);
   for(const id of places)assert.equal(c.townUrl({place:id}),base+'?place='+id);
-  for(const id of cards){assert.equal(c.workUrl(id),base+'w/'+id+'/');assert.equal(c.workUrl(id,true),'https://sukimastock.github.io/yumaniwa-town/w/'+id+'/');}
+  for(const id of cards){assert.equal(c.workUrl(id),base+'w/'+id+'/');assert.equal(c.workUrl(id,true),'https://yumaniwa.town/w/'+id+'/');}
  }
 });
 test('accepted v36 art and furniture are unchanged exactly',()=>{

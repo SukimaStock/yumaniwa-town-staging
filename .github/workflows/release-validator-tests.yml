@@ -30,6 +30,9 @@ on:
       - "tools/release-validator.cjs"
       - "tools/generate-work-search-pages.cjs"
       - "tests/test-release-validator.cjs"
+      - "tests/test-town-walk.mjs"
+      - "tests/test-town-direct-routes.cjs"
+      - "tests/test-work-search-campaigns.cjs"
       - "tests/fixtures/release/**"
       - "RELEASE-WORKFLOW.md"
       - "OPERATIONS.md"
@@ -62,19 +65,22 @@ jobs:
       - name: Run release validator and guide regression tests
         run: node --test tests/test-release-validator.cjs tests/test-work-guide.cjs
 
+      - name: Check direct routes and language-aware introduction links
+        run: node --test tests/test-town-direct-routes.cjs tests/test-work-search-campaigns.cjs
+
       - name: Verify generated Search / Share v2 pages
         run: >
           node tools/generate-work-search-pages.cjs
           --env staging
-          --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko
+          --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko,coffee-factory,oden,by-the-way,ambertime
           --check
 
       - name: Validate current published Search / Share release set
         run: >
           node tools/release-validator.cjs
           --env staging
-          --ids orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko
-          --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko
+          --ids orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko,coffee-factory,oden,by-the-way,ambertime
+          --published orbit,diorama-calendar,rojiura-masala,steamclock,dotweather,junkissa-dive,midnight-cola,yakitori-wars,pumpoko,coffee-factory,oden,by-the-way,ambertime
 
       - name: Validate town awareness for all open staging works
         run: |
@@ -131,3 +137,25 @@ jobs:
             'Town awareness OK: ' + works.map((work) => work.id).join(', ')
           );
           NODE
+
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Walk the town with the cabinet and its fallback
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/town-walk"
+          npm install --prefix "$runtime" --no-save --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          export NODE_PATH="$runtime/node_modules"
+          node "$NODE_PATH/playwright/cli.js" install --with-deps chromium
+          python3 -m http.server 8044 --bind 127.0.0.1 >"$RUNNER_TEMP/town-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          base=http://127.0.0.1:8044/
+          curl --retry 5 --retry-connrefused --fail --silent --output /dev/null "$base"
+          node tests/test-town-walk.mjs "$base"
+          PATAVISION_FALLBACK=1 node tests/test-town-walk.mjs "$base"

@@ -13,9 +13,9 @@ try {
     page.setDefaultTimeout(10000);
     await page.route('**/*', r=>new URL(r.request().url()).origin===base.origin ? r.continue() : r.abort());
     // Test the town's player handoff without running the embedded game.
-    await page.route('**/works/by-the-way/index.html*', r=>r.fulfill({contentType:'text/html', body:'<!doctype html><main>By the Way.</main>'}));
+    await page.route('**/works/by-the-way/index.html*', r=>r.fulfill({contentType:'text/html', body:'<!doctype html><main>By the Way.</main><script>window.townWindowAdapter={state:()=>"title"}</script>'}));
     await page.goto(new URL('?lang=ja', base).href);
-    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art);
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art && !document.querySelector('#town-opening'));
     if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer());
     await page.evaluate(()=>document.getElementById('artwork').contentWindow.prepareDistrict('leisure_center_map'));
