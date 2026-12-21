@@ -1,0 +1,166 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "7f854393d61bdbd222af7be0d283e42686d1f392e10ab36e5be1a38cba375d09",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "yunowa-icons-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Use the town opening seal as favicon and home-screen identity",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3bd291bda281a8465e5fee88c5fdc93e3deac046",
+    "canonicalSources": [
+      "index.html",
+      "work-install-meta.js",
+      "tools/generate-work-search-pages.cjs",
+      "tools/shinpo-template.html",
+      "tools/shinpo-index-template.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/yunowa-icons-20261221/r0.lock.json",
+      "index.html",
+      "work-install-meta.js",
+      "tools/generate-work-search-pages.cjs",
+      "tools/shinpo-template.html",
+      "tools/shinpo-index-template.html",
+      "favicon.ico",
+      "manifest.webmanifest",
+      "apple-touch-icon.png",
+      "tests/test-town-icons.cjs",
+      "tests/test-work-install-meta.cjs",
+      "tests/test-work-routes.mjs",
+      "assets/icons/yunowa-32.png",
+      "assets/icons/yunowa-96.png",
+      "assets/icons/yunowa-192.png",
+      "assets/icons/yunowa-512.png",
+      "assets/icons/yunowa-maskable.png",
+      "en/w/ambertime/index.html",
+      "en/w/by-the-way/index.html",
+      "en/w/coffee-factory/index.html",
+      "en/w/diorama-calendar/index.html",
+      "en/w/dotweather/index.html",
+      "en/w/junkissa-dive/index.html",
+      "en/w/midnight-cola/index.html",
+      "en/w/oden/index.html",
+      "en/w/orbit/index.html",
+      "en/w/pumpoko/index.html",
+      "en/w/rojiura-masala/index.html",
+      "en/w/steamclock/index.html",
+      "en/w/yakitori-wars/index.html",
+      "shinpo/board-game-making/index.html",
+      "shinpo/coffee-factory/index.html",
+      "shinpo/curry-delivery/index.html",
+      "shinpo/first-public-app/index.html",
+      "shinpo/game-app-in-between/index.html",
+      "shinpo/index.html",
+      "shinpo/leftover-details/index.html",
+      "shinpo/making-like-craft/index.html",
+      "shinpo/no-right-answer/index.html",
+      "shinpo/orbit-remaking/index.html",
+      "shinpo/pumpkin-jam/index.html",
+      "shinpo/touch-doodles/index.html",
+      "shinpo/town-beginning/index.html",
+      "shinpo/weather-air/index.html",
+      "shinpo/yakitori-remake/index.html",
+      "w/ambertime/index.html",
+      "w/by-the-way/index.html",
+      "w/coffee-factory/index.html",
+      "w/diorama-calendar/index.html",
+      "w/dotweather/index.html",
+      "w/junkissa-dive/index.html",
+      "w/midnight-cola/index.html",
+      "w/oden/index.html",
+      "w/orbit/index.html",
+      "w/pumpoko/index.html",
+      "w/rojiura-masala/index.html",
+      "w/steamclock/index.html",
+      "w/yakitori-wars/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/**",
+      "works/**",
+      "data/**",
+      "sitemap.xml",
+      ".github/**",
+      "tools/change-**"
+    ],
+    "expectedChanges": [
+      "Town icon assets, manifest, install metadata and generated page links",
+      "Test direct installs and restoration"
+    ],
+    "ownerDecisions": [
+      "2026-12-21 request 04 through verified live delivery, no announcements"
+    ],
+    "hqDecisions": [
+      "Reuse original daytime pixel stamp, preserve per-work install identity"
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression",
+      "risk.high-risk-review",
+      "runtime.regression",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Original seal in opening",
+      "Existing install route selection"
+    ],
+    "rollback": "Revert scoped icon PR keeping campaign attribution",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Physical installs and search crawler recache"
+    ],
+    "alternativesRejected": [
+      "No global manifest overriding work identities"
+    ],
+    "boundaryCases": [
+      "Nested language and news pages, direct work, town return, staging subpath, maskable safe circle"
+    ],
+    "testPlan": [
+      "Check PNGs and link resolution, generator checks, validators and route tests"
+    ],
+    "problem": "Town lacks a dedicated favicon and home screen metadata.",
+    "currentContract": "Work installs are selected on direct routes.",
+    "whyExistingIsInsufficient": "No town fallback when there is no work.",
+    "design": "Static favicon plus route-aware install links. Keep existing work selectors and campaign scripts intact.",
+    "migration": "Regenerate existing pages only. No save changes.",
+    "compatibility": "Preserve works, standalone desk icon, branding, routing and tracking.",
+    "promotionRisk": "Separate live PR after checks, only production output changes."
+  }
+}
