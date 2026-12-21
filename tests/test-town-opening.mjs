@@ -154,6 +154,60 @@ try {
         await fresh.close();
     }
 
+    // The document must offer recovery even if main.js never executes.
+    for (const lang of ['ja', 'en']) {
+        const entry = await browser.newPage({viewport:page.viewportSize(), isMobile:true, hasTouch:true,
+            locale:lang === 'ja' ? 'en-US' : 'ja-JP', serviceWorkers:'block'});
+        await entry.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+        const retry = entry.locator('#town-boot-retry');
+        const layer = entry.locator('#town-loading-layer');
+        const main = '**/main.js*';
+        const station = new URL('?lang='+lang, base).href;
+        await entry.route(main, r => r.abort('failed'), {times:1});
+        await entry.goto(station, {waitUntil:'domcontentloaded'});
+        await retry.waitFor({timeout:4000});
+        assert.equal(await retry.innerText(), lang === 'en' ? 'Reload' : '再読込');
+        assert.equal(await layer.evaluate(el => el.classList.contains('failed')), true);
+        await entry.context().setOffline(true);
+        await entry.context().setOffline(false);
+        await retry.tap();
+        await entry.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
+        await entry.locator('#town-opening').waitFor({state:'detached'});
+        assert.equal(await retry.count(), 0);
+        assert.equal(await entry.evaluate(() => currentScene), 'station_plaza');
+        await entry.locator('#speech').tap();
+        await entry.waitForFunction(() => canControlTownPlayer());
+        const before = await entry.evaluate(() => player.x);
+        await entry.keyboard.down('ArrowLeft');
+        try { await entry.waitForFunction(x => player.x < x, before); }
+        finally { await entry.keyboard.up('ArrowLeft'); }
+
+        // Let a genuinely slow request complete. Do not navigate or replay the first guide.
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        await entry.route(main, async r => { await gate; await r.continue(); }, {times:1});
+        await entry.goto(station, {waitUntil:'commit'});
+        try {
+            await retry.waitFor({timeout:22000});
+            assert.equal(await layer.evaluate(el => el.classList.contains('failed')), false);
+            assert.match(await entry.locator('#town-loading-label').innerText(),
+                lang === 'en' ? /Still loading/ : /時間がかかっています/);
+        } finally { release(); }
+        await entry.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && canControlTownPlayer());
+        assert.equal(await retry.count(), 0);
+        assert.equal(await entry.evaluate(() => isMessageOpen), false);
+
+        // A retry of a direct link must still go straight to the work.
+        await entry.route(main, r => r.abort('failed'), {times:1});
+        await entry.goto(new URL('?work=oden&lang='+lang,base).href, {waitUntil:'domcontentloaded'});
+        await retry.tap();
+        await entry.locator('#work-player.tw-ready[data-window="oden"]').waitFor();
+        assert.equal(await entry.evaluate(() => document.documentElement.lang), lang);
+        assert.equal(await entry.locator('#town-opening, #town-boot-retry').count(), 0);
+        assert.equal(await entry.evaluate(() => isMessageOpen), false);
+        await entry.close();
+    }
+
     // Exercise the error path with an invalid scene before window.onload validates the registry.
     await page.addInitScript(() => {
         if (window === top) document.addEventListener('DOMContentLoaded', () => {
@@ -166,5 +220,5 @@ try {
     assert.equal(await opening.isVisible(), false);
     assert.equal(await page.evaluate(() => window.YUMANIWA_ARRIVAL_READY), false);
     assert.deepEqual(errors, []);
-    console.log('PASS station paper, 1px edges, timing, direct routes, guide, input and boot failure');
+    console.log('PASS station paper, 1px edges, timing, direct routes, guide, input, delayed loading and boot recovery');
 } finally { await browser.close(); }

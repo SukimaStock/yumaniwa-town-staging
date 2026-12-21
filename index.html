@@ -43,11 +43,20 @@
 #town-loading-layer.yunowa:not(.failed) {
     visibility:visible; opacity:1; background:transparent;
 }
-#town-loading-layer.yunowa:not(.failed) .town-loading-card {
+#town-loading-layer.yunowa:not(.failed):not(.delayed) .town-loading-card {
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
 #town-loading-layer.yunowa #town-loading-label::after { content:none; animation:none }
 #town-opening { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#town-loading-layer.delayed:not(.failed) .town-loading-card {
+    position:absolute; z-index:1; bottom:max(5%,env(safe-area-inset-bottom)); max-width:92%;
+}
+#town-loading-layer.delayed #town-loading-label::after { content:none; animation:none }
+#town-boot-retry {
+    display:block; margin:8px auto 0; min-height:44px; padding:0 22px;
+    font:inherit; color:inherit; background:var(--select); border:1px solid currentColor;
+    touch-action:manipulation; cursor:pointer;
+}
 #town-loading-layer.failed #town-opening { display:none }
 #outskirts:not([hidden]) ~ #town-loading-layer.yunowa ~ :is(#town-screen,#btn-debug-toggle) {
     opacity:var(--arrival-controls,0);
@@ -959,6 +968,56 @@
 </script>
 <script src="./town-english.js?rev=map-return-01"></script>
 <script src="./town-language.js?rev=fold-01"></script>
+<script>
+/* Keep recovery independent of the town script it is waiting for. */
+(() => {
+    const layer = document.getElementById('town-loading-layer');
+    const label = document.getElementById('town-loading-label');
+    const card = label.parentElement;
+    const original = label.textContent;
+    const wasHidden = card.hidden;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.id = 'town-boot-retry';
+    retry.addEventListener('click', () => {
+        if (retry.disabled || window.YUMANIWA_ARRIVAL_READY) return;
+        retry.disabled = true;
+        location.reload();
+    });
+
+    function offerReload(failed) {
+        if (window.YUMANIWA_ARRIVAL_READY || layer.classList.contains('failed')) return;
+        const en = document.documentElement.lang === 'en';
+        layer.classList.toggle('delayed', !failed);
+        if (failed) layer.classList.add('failed');
+        label.textContent = failed
+            ? (en ? 'Could not load the town.' : '町を読み込めませんでした')
+            : (en ? 'Still loading the town…' : '町の読み込みに時間がかかっています');
+        retry.textContent = en ? 'Reload' : '再読込';
+        if (!retry.isConnected) card.append(retry);
+        card.hidden = false;
+    }
+
+    // Elapsed time alone never cancels the request or marks it as failed.
+    const wait = setTimeout(() => offerReload(false), 12000);
+    function scriptError(event) {
+        if (event.target.id !== 'town-main') return;
+        clearTimeout(wait);
+        document.removeEventListener('error', scriptError, true);
+        offerReload(true);
+    }
+    document.addEventListener('error', scriptError, true);
+    addEventListener('yumaniwa:arrival-ready', () => {
+        clearTimeout(wait);
+        document.removeEventListener('error', scriptError, true);
+        if (!retry.isConnected) return;
+        retry.remove();
+        label.textContent = original;
+        card.hidden = wasHidden;
+        layer.classList.remove('delayed');
+    }, {once:true});
+})();
+</script>
 <script src="./data/world-objects.js?rev=auto-b7f5a72d"></script>
 <script src="./data/station-plaza.js?rev=auto-d5fae1b0"></script>
 <script>document.write('<script src="./data/notes.js?rev=' + Date.now() + '"><\/script>');</script>
@@ -982,7 +1041,7 @@ dialog[data-patavision][open]{visibility:visible!important}
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
 <script src="./town-window.js?v=yunowa-14"></script>
-<script src="./main.js?rev=map-return-01"></script>
+<script id="town-main" src="./main.js?rev=map-return-01"></script>
 <script src="./developer-access.js?rev=dev-opt-in-1"></script>
 <script src="./town-editor-upgrade.js?rev=20261001-editor-metadata02"></script>
 <script src="./data/station-plaza-props.js?rev=noon-contact-1"></script>
