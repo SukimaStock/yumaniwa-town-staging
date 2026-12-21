@@ -1,0 +1,80 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "702bb718222e9abf5db4a01f53884c41a2aa6bc74f345505d6664e53c7cc07a1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "oden-personal-best-20261221",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 01: protect ODEN personal best on failed reads and failed writes. Offer a retry on the result screen only when needed. Cover stall and Patavision 001.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "0162a03d85515b41a0b844951bc93e92415b9e40",
+    "canonicalSources": [
+      "works/oden/index.html",
+      "works/oden/tests/rotation.test.cjs",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      ".change-plans/oden-personal-best-20261221/r0.lock.json",
+      "works/oden/index.html",
+      "works/oden/tests/personal-best.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "assets/**",
+      "works/oden/assets/**",
+      "main.js",
+      "index.html",
+      "share-bridge.js",
+      "town-window.js"
+    ],
+    "expectedChanges": [
+      "Keep existing environment and mode keys and integer scores. Only save a higher score after reading the current value. Keep the highest failed score in memory to retry.",
+      "Show concise failure-only guidance with a retry. Keep normal results, card, copy and record analytics consistent with confirmed scores.",
+      "Add work-local storage regression tests."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce the original failure using isolated storage. Verify stall and exhibit 001 score persistence, unknown previous record, retry, share preview and exit in touch Chromium."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging fix through a scoped PR. No save format change or stored data removal.",
+    "outOfScope": [
+      "No migration or new key, game rules, other works, town routing, language propagation fixes, production or DNS changes."
+    ],
+    "promotion": "Staging only. Production requires a separate release instruction.",
+    "unverified": [
+      "Physical iPhone and iPad Safari, real OS storage pressure and production."
+    ],
+    "ownerDecisions": [],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Author requested Repair 01 from the agreed repair sequence. Existing ODEN work-local storage contract and UI. Only display actionable save text on failure. No new persistent controls."
+    ],
+    "testPlan": [
+      "Plan, scope, risk, impact and trusted checks at exact revisions.",
+      "Run ODEN rotation and personal-best regressions. Verify 9 to 10 with quota failure, same score retry, read denied with best 7 and score 2, higher competing score, mode isolation, reload and result sharing."
+    ]
+  }
+}
