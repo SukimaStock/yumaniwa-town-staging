@@ -1,0 +1,96 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6cb19973c6b45680ee8f88ab553d83f4fbeaaf255445a497b9c9e7208bdfdcbd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "pv-analytics-relay-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Forward existing in-work analytics from the six affected local Patavision games",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "9b4f1dbc35b7a92692af62ca18f765fef28024a3",
+    "canonicalSources": [
+      "assets/patavision-20/index.html",
+      "town-analytics.js",
+      "engine/sukimastock-engine.v0.2.0.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/pv-analytics-relay-20261221/r0.lock.json",
+      "assets/patavision-20/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "index.html",
+      "town-analytics.js",
+      "main.js",
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**"
+    ],
+    "expectedChanges": [
+      "Bind an immediate-parent analytics adapter only for affected same-origin games and disconnect at exit"
+    ],
+    "ownerDecisions": [
+      "Phase 03-C repair forwarding with no changes to play or presentation"
+    ],
+    "hqDecisions": [
+      "Reuse existing town analytics safeguards and prevent forwarding pageviews, stale or remote events"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md",
+      "No visual or user-facing changes"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check local and remote launch paths, close and stale calls, disabled host and no new transport"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "The host owns event delivery and staging suppression. The six games already call a parent tracker or SSE."
+    ],
+    "rollback": "Revert only this Patavision relay PR",
+    "outOfScope": [
+      "Goals, live deployment, saved data, work source, production traffic, winter archive"
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS and live dashboard traffic"
+    ],
+    "alternativesRejected": [
+      "Loading another analytics script or changing each work"
+    ],
+    "boundaryCases": [
+      "Remote parent and work, direct cabinet, debug staging, old frame, rejected events"
+    ],
+    "testPlan": [
+      "Check inline JS syntax and compare callbacks across cabinet routing cases without network. Verify PR gates."
+    ],
+    "problem": "The intermediate frame breaks game event delivery.",
+    "currentContract": "The town tracker normalizes events and suppresses staging traffic. The terminal forwards work lifecycle separately.",
+    "whyExistingIsInsufficient": "Games call only their immediate parent, the terminal.",
+    "design": "Scope the parent interface to each active local frame. Keep remote and lifecycle handling intact.",
+    "migration": "No saved or persistent data change.",
+    "compatibility": "Keep standalone and remote play, controls, visits, audio and rendering untouched.",
+    "promotionRisk": "Verify that production uses the same host interface and local frame paths."
+  }
+}
