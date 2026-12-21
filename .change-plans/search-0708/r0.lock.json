@@ -1,0 +1,124 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "9fabb897f65068375ac4ed2b42cc57178127702fa47c073ec29799c2d98f42dd",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "search-0708",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Search readiness, accessible discovery and structured metadata",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "e3619b8e1f1f6b360032cb5623ff510662f5daa6",
+    "canonicalSources": [
+      "index.html",
+      "tools/shinpo-migrate.cjs",
+      "tools/shinpo-index-template.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "data/work-search-meta.js",
+      "data/notes.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/search-0708/r0.lock.json",
+      "index.html",
+      "tools/shinpo-migrate.cjs",
+      "tools/shinpo-index-template.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-search-discovery.cjs",
+      "shinpo/board-game-making/index.html",
+      "shinpo/coffee-factory/index.html",
+      "shinpo/curry-delivery/index.html",
+      "shinpo/first-public-app/index.html",
+      "shinpo/game-app-in-between/index.html",
+      "shinpo/index.html",
+      "shinpo/leftover-details/index.html",
+      "shinpo/making-like-craft/index.html",
+      "shinpo/no-right-answer/index.html",
+      "shinpo/orbit-remaking/index.html",
+      "shinpo/pumpkin-jam/index.html",
+      "shinpo/touch-doodles/index.html",
+      "shinpo/town-beginning/index.html",
+      "shinpo/weather-air/index.html",
+      "shinpo/yakitori-remake/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/**",
+      "data/works.js",
+      "data/notes.js",
+      "sitemap.xml",
+      ".github/**",
+      "tools/change-**",
+      "assets/**"
+    ],
+    "expectedChanges": [
+      "Link news and desk from the existing keyboard navigation and expose website identity.",
+      "Improve search descriptions, standalone structured data and traversal checks."
+    ],
+    "ownerDecisions": [
+      "07 and 08 through verified new production delivery. No external announcement."
+    ],
+    "hqDecisions": [
+      "Preserve staging noindex, gameplay, article bodies, work routes and tracking."
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing searchable pages and article metadata"
+    ],
+    "rollback": "Revert search PR to retain 05 and 06.",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Search engine processing and indexing"
+    ],
+    "alternativesRejected": [
+      "No new domains, hidden keyword lists or legacy redirects"
+    ],
+    "boundaryCases": [
+      "Staging isolation, static paths, hostile script delimiters, bilingual links"
+    ],
+    "testPlan": [
+      "Check discovery graph, hreflang, canonical, metadata, JSON-LD and robots. Run validators and routes"
+    ],
+    "problem": "Standalone town directory omits news archive and tourist desk. News descriptions often repeat titles.",
+    "currentContract": "Keyboard nav links to 13 introductions, each with static language counterpart.",
+    "whyExistingIsInsufficient": "No corresponding static entry to the complete newspaper and desk from town.",
+    "design": "Reuse focusable navigation, published summaries and validated canonical URLs. Preserve article fragments.",
+    "migration": "Regenerate news only. No state changes.",
+    "compatibility": "Existing page addresses, direct play, language changes, noindex and campaign handling remain intact.",
+    "promotionRisk": "Separate live PR after checks, only production output changes."
+  }
+}

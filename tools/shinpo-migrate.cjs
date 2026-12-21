@@ -107,9 +107,12 @@ function articleCatalog(options = {}) {
 }
 // The article fragments remain inert. Only the standalone production shell
 // measures a view; the in-town reader already belongs to the town visit.
-function newspaperHead(env) {
+function newspaperHead(env, schema) {
   if (env !== 'production') return '</head>';
-  return `<script>
+  // Encode HTML delimiters before inserting JSON into the standalone head.
+  const json = JSON.stringify({'@context':'https://schema.org',inLanguage:'ja',...schema})
+    .replace(/</g,'\\u003c').replace(/{/g,(c,i,t)=>t[i+1]==='{'?'\\u007b':c);
+  return `<script type="application/ld+json">${json}</script>\n<script>
 (function () {
   const loc = window.location;
   if (window !== window.parent || loc.origin !== 'https://yumaniwa.town' ||
@@ -152,7 +155,10 @@ function renderIndex(catalog, env = 'staging') {
   const site = siteEnvironment(env);
   const entries = catalog.map(a=>'<li><time datetime="'+escape(a.date)+'">'+escape(a.date)+'</time><a href="./'+escape(a.slug)+'/">'+escape(a.title)+'</a></li>').join('\n');
   const values={robots:site.robots,canonical:site.base+'/shinpo/',ogImage:site.base+'/assets/ogp/yumaniwa-town.jpg?v=60c9825d',entries};
-  return read('tools/shinpo-index-template.html').replace('</head>', () => newspaperHead(env)).replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown index field '+k);return values[k];});
+  return read('tools/shinpo-index-template.html').replace('</head>', () => newspaperHead(env,{
+    '@type':'CollectionPage',name:'バックナンバー｜湯間庭新報',url:values.canonical,
+    hasPart:catalog.map(a=>({'@type':'Article',url:values.canonical+a.slug+'/',headline:a.title}))
+  })).replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown index field '+k);return values[k];});
 }
 function render(a, m, env = 'staging') {
   a = edition(a,env);
@@ -160,8 +166,12 @@ function render(a, m, env = 'staging') {
   const site = siteEnvironment(env);
   const img = a.cover.match(/src="\.\.\/\.\.\/(assets\/shinpo\/[^"?]+)"/);
   assert(img,'Cover must use an acquired local assets/shinpo image');
-  const values = {title:escape(m.title), date:escape(m.publishedAt || m.publish_date), description:escape(a.description || m.title), ogDescription:escape(a.ogDescription || m.title), robots:site.robots, canonical:site.base+'/shinpo/'+a.slug+'/', ogImage:site.base+'/'+img[1], ogAlt:a.cover.match(/\balt="([^"]*)"/)?.[1] || escape(m.title), navDate:escape(a.navDate), displayDate:escape(a.displayDate), cover:a.cover, body:a.blocks.map(b=>b.html).join('\n'), afterword:a.afterword};
-  return read('tools/shinpo-template.html').replace('</head>', () => newspaperHead(env)).replace(/\{\{#backnumber\}\}([\s\S]*?)\{\{\/backnumber\}\}/g,(_,css)=>a.backnumber ? css : '').replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown template field '+k);return values[k];});
+  const values = {title:escape(m.title), date:escape(m.publishedAt || m.publish_date), description:escape(a.description || a.ogDescription || m.title), ogDescription:escape(a.ogDescription || m.title), robots:site.robots, canonical:site.base+'/shinpo/'+a.slug+'/', ogImage:site.base+'/'+img[1], ogAlt:a.cover.match(/\balt="([^"]*)"/)?.[1] || escape(m.title), navDate:escape(a.navDate), displayDate:escape(a.displayDate), cover:a.cover, body:a.blocks.map(b=>b.html).join('\n'), afterword:a.afterword};
+  return read('tools/shinpo-template.html').replace('</head>', () => newspaperHead(env,{
+    '@type':'Article',headline:m.title,url:values.canonical,mainEntityOfPage:values.canonical,
+    datePublished:m.publishedAt || m.publish_date,image:values.ogImage,
+    description:a.description || a.ogDescription || m.title,author:{'@type':'Person',name:'はままぁ'}
+  })).replace(/\{\{#backnumber\}\}([\s\S]*?)\{\{\/backnumber\}\}/g,(_,css)=>a.backnumber ? css : '').replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown template field '+k);return values[k];});
 }
 function prospective(o) {
   const m = metadata(o.id), id = slug(o.id), name = slug(o.slug);
