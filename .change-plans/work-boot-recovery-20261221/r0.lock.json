@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "0e70d536812183d6030c6623fa3811dd662b26f71aadc63cbe19ee941e09b77a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-boot-recovery-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 05: confirm work readiness before recording visits and recover SteamClock offline.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b2ed288d9038aa1fa70f87ad1108bac99765ff14",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "town-window.js",
+      "town-window.css",
+      "town-memory.js",
+      "assets/patavision-20/index.html",
+      "work-guide-terminal.js",
+      "works/steamclock/index.html",
+      "works/steamclock/sw.js",
+      "CHANGE-PLAN.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-window.js",
+      "town-window.css",
+      "town-memory.js",
+      "assets/patavision-20/index.html",
+      "work-guide-terminal.js",
+      "works/steamclock/index.html",
+      "works/steamclock/sw.js",
+      "tests/test-work-recovery.mjs",
+      ".change-plans/work-boot-recovery-20261221/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "tools/**",
+      "engine/**",
+      "data/**"
+    ],
+    "expectedChanges": [
+      "Require a working adapter and existing entry gates, defer visit counts and enable retry and exit.",
+      "Align clock precache URL, validate startup and preserve production caches.",
+      "Refresh touched town revisions and add recovery regressions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise phone touch failure and retry for 11 scripts and 13 HTML documents from town and terminal. Check clock offline, reconnection and desktop."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "Staging only. No production authorization.",
+    "ownerDecisions": [
+      "Author requested repair 05 for the eleven work scripts in staging."
+    ],
+    "hqDecisions": [
+      "Keep existing work save and exit hooks and use local state checks. Retain cabinet return and replay."
+    ],
+    "alternativesRejected": [
+      "Trusting document load alone.",
+      "Deleting shared caches or reloading the whole town."
+    ],
+    "boundaryCases": [
+      "Blocked scripts, delayed adapters, invalid HTML, retries, offline cache cold HTTP, late attach after close."
+    ],
+    "testPlan": [
+      "Run browser failure matrix, normal work entry, clock offline recovery and syntax, risk, impact, scope and trusted checks."
+    ],
+    "problem": "Missing game scripts look like successful visits.",
+    "currentContract": "HTML load begins work presentation. Adapters control pause and exit.",
+    "whyExistingIsInsufficient": "An adapter can exist even when a script is missing and its state cannot be read.",
+    "design": "Validate live document and adapter state before reveal and recording. Preserve normal entry gates. Allow safe retries. Match SteamClock cache to its versioned script.",
+    "migration": "No data migration.",
+    "compatibility": "No save schema, game balance, external embeds or production cache changes.",
+    "rollback": "Revert the staging change as a unit by PR, without modifying visit data.",
+    "promotionRisk": "Check all embedded works, cached clock startup and mobile exits before production."
+  }
+}
