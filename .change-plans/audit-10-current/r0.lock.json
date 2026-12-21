@@ -1,0 +1,164 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "99a6d5256ddd913cc752ad69812663bc1e5748adc7f12bcac5e095c74cceedd1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "audit-10-current",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Keep campaign tags on the press exit, exclude staging HTML from search and verify UI regressions",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "ee5e97f397546f7f69a7858343187a924b959039",
+    "canonicalSources": [
+      "press/press.js",
+      "press/index.html",
+      "tests/test-town-lighting.cjs",
+      "works/by-the-way/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/audit-10-current/r0.lock.json",
+      "press/press.js",
+      "tests/test-town-lighting.cjs",
+      "tests/test-press-campaign.cjs",
+      "tests/test-staging-html-search.cjs",
+      "assets/patavision-20/index.html",
+      "tools/audio-factory/index.html",
+      "tools/map-factory/index.html",
+      "tools/nudge/index.html",
+      "works/ambertime-cut-lab/audit/index.html",
+      "works/ambertime-cut-lab/index.html",
+      "works/ambertime-strategy-lab/internal/index.html",
+      "works/ambertime-strategy-lab/internal/stage5/index.html",
+      "works/ambertime/checkpoint-idb-research/harness.html",
+      "works/ambertime/design/cut-pixel/render/compare.html",
+      "works/ambertime/design/distiller/phone-plan.html",
+      "works/ambertime/design/v081/browser-check.html",
+      "works/ambertime/experiments/continuous-trade/v01/index.html",
+      "works/ambertime/reputation-dedup-research/harness.html",
+      "works/ambertime/save-practicality/harness.html",
+      "works/by-the-way/index.html",
+      "works/coffee-factory/sound-lab.html",
+      "works/feel-studio/builds/boat-a/index.html",
+      "works/feel-studio/builds/boat-b/index.html",
+      "works/feel-studio/builds/boat-c/index.html",
+      "works/feel-studio/builds/boat-d/index.html",
+      "works/feel-studio/builds/boat-e/index.html",
+      "works/feel-studio/builds/light-a/index.html",
+      "works/feel-studio/builds/light-b/index.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-a/index.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-a/play.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-b/index.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-b/play.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-c/index.html",
+      "works/feel-studio/prototypes/ametsugi/ametsugi-c/play.html",
+      "works/feel-studio/prototypes/dom/dom-a/index.html",
+      "works/feel-studio/prototypes/dom/dom-b/index.html",
+      "works/feel-studio/prototypes/drawer/drawer-a/index.html",
+      "works/feel-studio/prototypes/drawer/drawer-a/play.html",
+      "works/feel-studio/prototypes/drawer/drawer-b/index.html",
+      "works/feel-studio/prototypes/drawer/drawer-b/play.html",
+      "works/feel-studio/prototypes/drawer/drawer-c/index.html",
+      "works/feel-studio/prototypes/drawer/drawer-c/play.html",
+      "works/feel-studio/prototypes/drawer/drawer-d/index.html",
+      "works/feel-studio/prototypes/drawer/drawer-d/play.html",
+      "works/feel-studio/prototypes/paper/paper-a/index.html",
+      "works/feel-studio/prototypes/paper/paper-a/play.html",
+      "works/feel-studio/prototypes/paper/paper-b/index.html",
+      "works/feel-studio/prototypes/paper/paper-b/play.html",
+      "works/feel-studio/prototypes/paper/paper-c/index.html",
+      "works/feel-studio/prototypes/paper/paper-c/play.html",
+      "works/orbit-02/index.demo.html",
+      "works/orbit-02/index.html",
+      "works/orbit-02/restore-ritual.html",
+      "works/orbit-02/sound-lab.html",
+      "works/orbit/index.demo.html",
+      "works/orbit/restore-ritual.html",
+      "works/orbit/sound-lab.html",
+      "works/oyasumi-ito-no-hashi/index.html",
+      "works/pumpoko-feel-lab/index.html",
+      "works/steamclock/index.image-test.html",
+      "works/sukima-3d-lab/index.html",
+      "works/tabletop-generator/review/index.html",
+      "works/tabletop-generator/review/meals.html",
+      "works/tabletop-generator/review/variants.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/**",
+      "data/**",
+      "sitemap.xml",
+      ".github/**",
+      "tools/change-**"
+    ],
+    "expectedChanges": [
+      "Only add noindex metadata on staging pages. Preserve all scripts, work state, pixels, timing and sound.",
+      "Carry five campaign keys to town only and supply DOM lookup to lighting fixtures."
+    ],
+    "ownerDecisions": [
+      "Audit 10 corrections and live promotion if verified. No announcements or changes to mail."
+    ],
+    "hqDecisions": [
+      "No staging exclusions in live. No changes to assertions or runtime timing."
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing press exit link, work HTML files, editor DOM lookup"
+    ],
+    "rollback": "Revert this PR for staging only.",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Crawler refresh time"
+    ],
+    "alternativesRejected": [
+      "No blanket query forwarding, no redirect, no delayed assertions"
+    ],
+    "boundaryCases": [
+      "Empty and duplicate keys, encoded content, nested staging path, implicit heads"
+    ],
+    "testPlan": [
+      "Diff every modified HTML, verify UTM filtering and all three regression files, run existing release checks."
+    ],
+    "problem": "The press link drops campaign fields, staging pages lack noindex and the lighting fixture lacks DOM lookup.",
+    "currentContract": "Static link to parent town and isolated development pages.",
+    "whyExistingIsInsufficient": "Direct link loses campaign attribution and crawler visibility is inconsistent.",
+    "design": "Append only allowlisted keys and add static robots metadata in staging only. Match current browser API.",
+    "migration": "No storage or game changes.",
+    "compatibility": "Preserve direct paths, privacy, test conditions and artwork.",
+    "promotionRisk": "Separate live PR after checks, only production output changes."
+  }
+}
