@@ -1,0 +1,108 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f9f0cfc46b5e5c7ca8a9dbc7884a627469633a4bba982f0e9666512635e8718b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "intro-analytics-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Measure real JA and EN introduction views with existing Plausible on the live host only",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "a932e5d51f22820e2bc978f9e8df852547b0d141",
+    "canonicalSources": [
+      "tools/generate-work-search-pages.cjs",
+      "data/works.js",
+      "data/work-search-meta.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/intro-analytics-20261221/r0.lock.json",
+      "tools/generate-work-search-pages.cjs",
+      "tests/test-intro-analytics.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "index.html",
+      "engine/**",
+      "works/**",
+      "data/**",
+      "sitemap.xml",
+      "assets/**",
+      ".github/**",
+      "tools/change-**"
+    ],
+    "expectedChanges": [
+      "Generate production-only tracking for standalone introductions. Keep staging output unchanged.",
+      "Test allowed and excluded routes with a mock script loader."
+    ],
+    "ownerDecisions": [
+      "User requested all introduction pages and no impact on legacy site or other works. Staging and testing only in this PR."
+    ],
+    "hqDecisions": [
+      "Reuse the existing production tracker and default pageview, no extra events, no visible changes."
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Production origin and public work IDs from the existing generator",
+      "Existing Plausible script used by town-analytics.js"
+    ],
+    "rollback": "Revert generator and test together. Keep the old production version available.",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Physical iPhone and SNS in-app browsers",
+      "External Plausible campaign reporting until separate production publication"
+    ],
+    "alternativesRejected": [
+      "Avoid global tracker and dual ODEN initialization"
+    ],
+    "boundaryCases": [
+      "JA/EN, all generated pages, absent/empty/duplicate/Unicode UTMs, arbitrary work/open/place overrides, open=1 shortcut, no JavaScript"
+    ],
+    "testPlan": [
+      "Use VM and isolated Chromium with no real measurement",
+      "Run search campaigns, release validator and staging gates"
+    ],
+    "problem": "Only ODEN landing pages currently measure visits.",
+    "currentContract": "Generated localized pages have fixed play/town/language links and opt-in open=1 redirect.",
+    "whyExistingIsInsufficient": "Other works miss traffic before starting play.",
+    "design": "Only production output adds a guarded loader after the standard routing script. Reject noncanonical locations, frames, shortcuts, and repeated initialization.",
+    "migration": "Replace the separate ODEN introduction loader when preparing the production PR.",
+    "compatibility": "Keep JS-free links functional, existing redirect semantics, fixed work ID and existing anchors.",
+    "promotionRisk": "No production change. Later promotion requires separate instruction."
+  }
+}
