@@ -99,9 +99,9 @@
   let stars = [];
 
   const WAKE = {
-    name:tx("ritual.wake.name"),
-    response:tx("ritual.wake.response"),
-    instruction:tx("ritual.wake.instruction"),
+    get name(){ return tx("ritual.wake.name"); },
+    get response(){ return tx("ritual.wake.response"); },
+    get instruction(){ return tx("ritual.wake.instruction"); },
     initExtra(s){
       s.currentTaps = 0;
       s.targetTaps = 12;
@@ -113,9 +113,9 @@
   };
 
   const LINK = {
-    name:tx("ritual.link.name"),
-    response:tx("ritual.link.response"),
-    instruction:tx("ritual.link.instruction"),
+    get name(){ return tx("ritual.link.name"); },
+    get response(){ return tx("ritual.link.response"); },
+    get instruction(){ return tx("ritual.link.instruction"); },
     initExtra(s){
       s.turnsNeeded = 3.0;
       s.totalTurns = 0;
@@ -137,9 +137,9 @@
   };
 
   const MEMORY = {
-    name:tx("ritual.memory.name"),
-    response:tx("ritual.memory.response"),
-    instruction:tx("ritual.memory.instruction"),
+    get name(){ return tx("ritual.memory.name"); },
+    get response(){ return tx("ritual.memory.response"); },
+    get instruction(){ return tx("ritual.memory.instruction"); },
     initExtra(s){
       s.activePointer = null;
       s.lastPt = null;
@@ -170,9 +170,9 @@
   };
 
   const RESONANCE = {
-    name:tx("ritual.resonance.name"),
-    response:tx("ritual.resonance.response"),
-    instruction:tx("ritual.resonance.instruction"),
+    get name(){ return tx("ritual.resonance.name"); },
+    get response(){ return tx("ritual.resonance.response"); },
+    get instruction(){ return tx("ritual.resonance.instruction"); },
     initExtra(s){
       s.activePointer = null;
       s.activeFrom = null;
@@ -203,9 +203,9 @@
   };
 
   const REBIRTH = {
-    name:tx("ritual.rebirth.name"),
-    response:tx("ritual.rebirth.response"),
-    instruction:tx("ritual.rebirth.instruction"),
+    get name(){ return tx("ritual.rebirth.name"); },
+    get response(){ return tx("ritual.rebirth.response"); },
+    get instruction(){ return tx("ritual.rebirth.instruction"); },
     initExtra(s){
       s.activePointer = null;
       s.isCharging = false;
@@ -326,6 +326,14 @@
   };
 
   function reset(){
+    // The title can switch languages after this shadow root is created.
+    shadow.querySelector('.pill').textContent = tx("ritual.shellLabel");
+    shadow.querySelector('.responseHint').textContent = tx("ritual.responseHint");
+    btnWake.textContent = WAKE.name;
+    btnLink.textContent = LINK.name;
+    btnMemory.textContent = MEMORY.name;
+    btnResonance.textContent = RESONANCE.name;
+    btnRebirth.textContent = REBIRTH.name;
     const def = getDef();
     state = {
       mode:'RUNNING',          // RUNNING / SUCCESS_WAIT / RESPONSE
