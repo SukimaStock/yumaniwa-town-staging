@@ -167,6 +167,7 @@ async function map(page) {
         assert.equal(await page.locator('.station-guide-map-confirm-title').innerText(), await spot.getAttribute('aria-label'));
         await page.getByRole('button', {name:'Back to map', exact:true}).click();
     }
+    assert.equal(await page.locator('.station-guide-map-close').innerText(), '← Station');
     await page.locator('.station-guide-map-close').click();
     await checkMissing(page);
 }
@@ -206,7 +207,7 @@ async function walk() {
     await switchTown(page);
     await page.evaluate(() => openStationGuideMap());
     await page.locator('#station-guide-map-layer.map-ready').waitFor();
-    assert.equal(await page.locator('.station-guide-map-close').innerText(), '閉じる');
+    assert.equal(await page.locator('.station-guide-map-close').innerText(), '← 駅前へ');
     await page.locator('.station-guide-map-close').click();
     await page.evaluate(() => showMessage(YUMANIWA_GHOST_NPC.prepareActivation({}).text));
     const original = await page.locator('#speech').innerText();

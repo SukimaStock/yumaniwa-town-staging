@@ -489,6 +489,7 @@ window.YUMANIWA_EN = Object.freeze({
     "町の奥へ": "Further into town",
     "読み込み中": "Loading",
     "地図を閉じる": "Close map",
+    "← 駅前へ": "← Station",
     "地図の紙が少し湿っているようです。": "The map feels damp.",
     "もう一度開いてみてください。": "Try opening it again.",
     "駅前案内図": "Station map",

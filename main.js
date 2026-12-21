@@ -2033,17 +2033,17 @@ function getOrCreateStationGuideMapLayer() {
         '<div class="station-guide-map-loading-card town-loading-sign" role="status" aria-live="polite">' +
         '<div class="town-loading-name">駅前案内図</div>' +
         '<div id="station-guide-map-loading-label" class="town-loading-caption"></div></div>' +
-        '<button class="station-guide-map-loading-close" type="button">地図を閉じる</button></div>' +
+        '<button class="station-guide-map-loading-close" type="button">← 駅前へ</button></div>' +
         '<div class="station-guide-map-window" role="dialog" aria-modal="true" aria-label="駅前案内図" inert>' +
         '<div class="station-guide-map-toolbar">' +
         '<div class="station-guide-map-hint" role="status" aria-live="polite">行き先をタップ</div>' +
-        '<button class="station-guide-map-close" type="button" aria-label="地図を閉じる">閉じる</button>' +
         '</div>' +
         '<div class="station-guide-map-image-wrap">' +
         '<img class="station-guide-map-image" alt="湯間庭町 駅前案内図">' +
         '<div class="station-guide-map-hotspots" aria-label="行き先"></div>' +
         '<div class="station-guide-map-labels" aria-hidden="true"></div>' +
         '</div>' +
+        '<button class="station-guide-map-close" type="button">← 駅前へ</button>' +
         '</div>';
 
     var container = document.getElementById("game-container") || document.body;

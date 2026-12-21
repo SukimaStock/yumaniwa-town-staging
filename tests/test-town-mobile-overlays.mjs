@@ -62,6 +62,10 @@ async function checkMap(width, height) {
             assert.ok(target.visible && target.hit && target.imageError < 1, JSON.stringify({ width, height, target }));
         }
         const close = page.locator('.station-guide-map-close');
+        assert.equal(await page.locator('.station-guide-map-toolbar button').count(), 0);
+        const image = await page.locator('.station-guide-map-image').boundingBox();
+        const exit = await close.boundingBox();
+        assert.ok(exit.y >= image.y + image.height && exit.height >= 44 && exit.y + exit.height <= height);
         const assertCloseReachable = async () => assert.ok(await close.evaluate(button => {
             const r = button.getBoundingClientRect();
             return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));

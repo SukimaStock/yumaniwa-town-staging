@@ -1427,20 +1427,6 @@ body,
     background: rgba(49, 34, 24, 0.95);
 }
 
-.station-guide-map-close {
-    position: static;
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 7px 11px;
-    border: 1px solid rgba(255, 245, 220, 0.7);
-    border-radius: 999px;
-    background: rgba(255, 244, 223, 0.10);
-    color: #fff4df;
-    font-weight: 700;
-    font-size: 12px;
-    line-height: 1;
-    box-shadow: none;
-}
 
 .station-guide-map-hint {
     position: static;
@@ -1494,10 +1480,6 @@ body,
         height: 15px;
     }
 
-    .station-guide-map-close {
-        padding: 6px 9px;
-        font-size: 11px;
-    }
 
     .station-guide-map-hint {
         font-size: 10px;
@@ -1787,14 +1769,14 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 .rpg-title,.shinpo-rack-title,.work-guide-machine-label,.station-guide-map-confirm-title{color:var(--emphasis);letter-spacing:.07em}
 .rpg-flavor,.rpg-subtitle,.shinpo-rack-lead,.shinpo-rack-subtitle{color:var(--muted);font-style:normal}
 .rpg-window-header{border-color:var(--rule)}
-.rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-close,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:rgb(var(--town-panel));border:1px solid var(--rule);font-family:inherit;min-height:42px}
+.rpg-window .rpg-menu-item,.shinpo-rack-back,#station-guide-map-layer .station-guide-map-confirm-actions button{border-radius:1px;color:var(--ink);background:rgb(var(--town-panel));border:1px solid var(--rule);font-family:inherit;min-height:42px}
 .rpg-window .rpg-menu-selected,.rpg-window .rpg-menu-item:active,#station-guide-map-layer button[data-action=confirm]{border-color:var(--line);background:var(--select);color:var(--accent)}
 .shinpo-rack-header{padding:6px;align-items:center;gap:4px}
 .shinpo-rack-title{font-size:19px}.shinpo-rack-back{padding:5px 9px;font-size:13px;min-height:44px}.shinpo-rack-subtitle{font-size:11px}
 .shinpo-rack .shinpo-archive-card{border-radius:1px;box-shadow:0 3px #050f16a8}
 #station-guide-map-layer .station-guide-map-window{width:min(100%,560px,calc((var(--map-available-height) - 85px)*1.185));--map-toolbar-height:50px}
 #station-guide-map-layer .station-guide-map-toolbar{background:var(--fill);padding:0 3px 6px;height:52px}
-#station-guide-map-layer .station-guide-map-hint{color:var(--ink);font-size:14px}#station-guide-map-layer .station-guide-map-close{padding:0 15px;font-size:14px}
+#station-guide-map-layer .station-guide-map-hint{color:var(--ink);font-size:14px}
 .station-guide-map-image{image-rendering:pixelated}
 #station-guide-map-layer .station-guide-map-label{border:1px solid var(--line);outline:2px solid var(--edge);background:#10332ff5;border-radius:0;color:var(--ink);padding:4px;min-width:0;box-shadow:0 3px #08191f77}
 #station-guide-map-layer .station-guide-map-label-main{font-size:var(--town-caption);color:inherit;letter-spacing:0}
@@ -1865,7 +1847,7 @@ body{--fill:#10332f;--ink:#fff3d6;--line:#e2b870;--edge:#08191f;--inner:#487564;
 :is(#scene-container,.menu-afterimage) .work-guide-arrow,:is(#scene-container,.menu-afterimage) .work-guide-thumb-frame,:is(#scene-container,.menu-afterimage) .note-rack-card,:is(#scene-container,.menu-afterimage) .work-guide-thumb,:is(#scene-container,.menu-afterimage) .work-guide-thumb-fallback{border-radius:0}
 :is(#scene-container,.menu-afterimage) .work-guide-intro,:is(#scene-container,.menu-afterimage) .work-guide-position{font-size:14px;color:var(--muted)}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-title{font:700 var(--town-headline)/1.45 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em}
-:is(#scene-container,.menu-afterimage) .shinpo-rack-back,#station-guide-map-layer .station-guide-map-close{color:var(--accent);border-color:var(--line);background:rgb(var(--town-panel))}
+:is(#scene-container,.menu-afterimage) .shinpo-rack-back{color:var(--accent);border-color:var(--line);background:rgb(var(--town-panel))}
 :is(#scene-container,.menu-afterimage) .shinpo-rack-lead{font-size:14px;line-height:1.6;color:var(--muted)}
 #town-loading-layer .town-loading-card{border:12px solid transparent!important;border-image:var(--frame) 12 fill / 12px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
 #work-player #work-player-controls{background:#10332f;color:var(--ink);border-bottom:2px solid var(--line)}
@@ -2255,7 +2237,6 @@ body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2
 
 /* Keep the same face when a sign expands. Only the description is reading text. */
 #town-screen #interaction-hint :is(#interaction-label, #interaction-action),
-#station-guide-map-layer .station-guide-map-close,
 #station-guide-map-layer .station-guide-map-confirm-actions button,
 #station-guide-map-layer .station-guide-map-confirm-title,
 :is(#scene-container,.menu-afterimage) .shinpo-rack-back {
@@ -2282,3 +2263,37 @@ body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2
 .work-guide-terminal :is(.work-guide-work-title,.work-guide-thumb-fallback) {font-size:var(--town-body)}
 /* The archive link is generated with an inline font shorthand. */
 .shinpo-rack a[href="./shinpo/"] {font:var(--town-caption)/1.6 var(--town-text) !important}
+
+/* Keep the return action clear of the map and its seven percentage targets. */
+body[data-mode=C] #station-guide-map-layer .station-guide-map-window {
+    overflow:visible;
+    margin-bottom:60px;
+    width:min(100%,560px,calc((var(--map-available-height) - 110px) * 1.30));
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar {
+    justify-content:center;
+    height:32px;
+    padding:0;
+}
+body[data-mode=C] #station-guide-map-layer :is(.station-guide-map-close,.station-guide-map-loading-close) {
+    min-width:108px;
+    height:48px;
+    cursor:pointer;
+    border:none;
+    background:none;
+    font:400 16px/1 TownMisaki,monospace;
+    color:#fff2ce;
+    text-shadow:2px 2px #171524,0 0 5px #171524;
+}
+#station-guide-map-layer .station-guide-map-close {
+    position:absolute;
+    top:calc(100% + 14px);
+    left:50%;
+    transform:translateX(-50%);
+}
+/* Programmatic focus on opening should not draw a button frame. */
+#station-guide-map-layer :is(.station-guide-map-close,.station-guide-map-loading-close):focus-visible {
+    outline:none;
+    text-decoration:underline;
+    text-underline-offset:4px;
+}
