@@ -6431,6 +6431,8 @@ function townDrawInterval(now, moving) {
 
 function gameLoop(now) {
     townClock.frame = null;
+    // The terminal owns its own animation loop. Resume for the first peel frame.
+    if (currentScene === 'leisure_catalog' && window.patavisionHall?.covered?.()) return;
     if (document.hidden || townClock.away) return;
 
     // Both work fades need a live town. The opaque work sleeps until close.
@@ -7034,6 +7036,7 @@ function changeTownScene(sceneId, spawnKey, transitionToken) {
 
     prepareSceneUiForChange();
     currentScene = sceneId;
+    window.patavisionHall?.visit?.(sceneId === 'leisure_center_map');
     if (window.YUMANIWA_CREATION_UI) window.YUMANIWA_CREATION_UI.refresh();
     resetDestinationState();
     closeDestinationScene();

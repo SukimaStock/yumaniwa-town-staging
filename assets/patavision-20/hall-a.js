@@ -109,5 +109,37 @@ window.patavisionHall=(()=>{
   held=false;last=null;
   if(Number.isInteger(i)&&i>=0&&i<15){first=current=i;ms=INTERVAL-2450}
  }
- return {paint,release,hold(){held=true;return current}}
+ // Use the same image URLs as the iframe. No film sheets or games are prefetched.
+ const parts=['part6.png','part1.webp','part4.jpeg','part5.jpeg','part7.png','part3.png','part8.png','part9.png','part10.png'];
+ const warmed=new Set();
+ let inHall=false,task=0,loading=false,owner=null;
+ function visit(active){
+  inHall=active;
+  clearTimeout(task);
+  if(active)task=setTimeout(warm,850);
+ }
+ function warm(){
+  if(!inHall||loading||held||document.hidden||navigator.connection?.saveData)return;
+  const name=parts.find(n=>!warmed.has(n));
+  if(!name)return;
+  const im=new Image();
+  loading=true;
+  im.fetchPriority='low';
+  im.onload=im.onerror=()=>{
+   loading=false;
+   if(!im.naturalWidth)return;
+   warmed.add(name);
+   if(inHall)task=setTimeout(warm,120);
+  };
+  im.src='./assets/patavision-20/'+name;
+ }
+ document.addEventListener('visibilitychange',()=>{if(inHall&&!document.hidden)visit(true)});
+ function cover(panel,opaque){
+  if(opaque){if(panel.isConnected&&panel.open)owner=panel;return}
+  if(owner!==panel)return;
+  owner=null;
+  window.resumeTownLoop?.();
+ }
+ return {paint,release,visit,cover,covered:()=>!!(owner?.open&&owner.isConnected),
+  hold(){visit(false);held=true;return current}}
 })();
