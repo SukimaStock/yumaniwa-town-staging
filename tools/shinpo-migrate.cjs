@@ -105,11 +105,54 @@ function articleCatalog(options = {}) {
   }
   return rows.filter(a=>env==='staging' || selected.includes(a.id)).sort((a,b)=>b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
+// The article fragments remain inert. Only the standalone production shell
+// measures a view; the in-town reader already belongs to the town visit.
+function newspaperHead(env) {
+  if (env !== 'production') return '</head>';
+  return `<script>
+(function () {
+  const loc = window.location;
+  if (window !== window.parent || loc.origin !== 'https://yumaniwa.town' ||
+      !/^[/]shinpo[/](?:[a-z0-9-]+[/])?(?:index[.]html)?$/.test(loc.pathname)) return;
+  const incoming = new URLSearchParams(loc.search);
+  const tags = new URLSearchParams();
+  for (const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']) {
+    const value = incoming.get(key);
+    if (value) tags.set(key, value);
+  }
+  if (tags.toString()) document.addEventListener('DOMContentLoaded', function () {
+    for (const link of document.querySelectorAll('a[href]:not([download])')) {
+      const href = link.getAttribute('href');
+      if (!href || href.startsWith('#')) continue;
+      let dest;
+      try { dest = new URL(href, loc.href); } catch { continue; }
+      if (dest.origin !== loc.origin ||
+          !/^[/](?:(?:en[/])?w[/][a-z0-9-]+[/]|shinpo[/](?:[a-z0-9-]+[/])?)?$/.test(dest.pathname)) continue;
+      tags.forEach((value,key) => {
+        if (!dest.searchParams.has(key)) dest.searchParams.set(key,value);
+      });
+      link.setAttribute('href', dest.href);
+    }
+  });
+  if (window.plausible) return;
+  const tracker = window.plausible = function () {
+    (tracker.q = tracker.q || []).push(arguments);
+  };
+  tracker.init = options => { tracker.o = options || {}; };
+  tracker.init();
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://plausible.io/js/pa-sYe-y0PqpZapFe6FJVlK2.js';
+  document.head.appendChild(script);
+})();
+</script></head>`;
+}
+
 function renderIndex(catalog, env = 'staging') {
   const site = siteEnvironment(env);
   const entries = catalog.map(a=>'<li><time datetime="'+escape(a.date)+'">'+escape(a.date)+'</time><a href="./'+escape(a.slug)+'/">'+escape(a.title)+'</a></li>').join('\n');
   const values={robots:site.robots,canonical:site.base+'/shinpo/',entries};
-  return read('tools/shinpo-index-template.html').replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown index field '+k);return values[k];});
+  return read('tools/shinpo-index-template.html').replace('</head>', () => newspaperHead(env)).replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown index field '+k);return values[k];});
 }
 function render(a, m, env = 'staging') {
   a = edition(a,env);
@@ -118,7 +161,7 @@ function render(a, m, env = 'staging') {
   const img = a.cover.match(/src="\.\.\/\.\.\/(assets\/shinpo\/[^"?]+)"/);
   assert(img,'Cover must use an acquired local assets/shinpo image');
   const values = {title:escape(m.title), date:escape(m.publishedAt || m.publish_date), description:escape(a.description || m.title), ogDescription:escape(a.ogDescription || m.title), robots:site.robots, canonical:site.base+'/shinpo/'+a.slug+'/', ogImage:site.base+'/'+img[1], navDate:escape(a.navDate), displayDate:escape(a.displayDate), cover:a.cover, body:a.blocks.map(b=>b.html).join('\n'), afterword:a.afterword};
-  return read('tools/shinpo-template.html').replace(/\{\{#backnumber\}\}([\s\S]*?)\{\{\/backnumber\}\}/g,(_,css)=>a.backnumber ? css : '').replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown template field '+k);return values[k];});
+  return read('tools/shinpo-template.html').replace('</head>', () => newspaperHead(env)).replace(/\{\{#backnumber\}\}([\s\S]*?)\{\{\/backnumber\}\}/g,(_,css)=>a.backnumber ? css : '').replace(/\{\{(\w+)\}\}/g,(_,k)=>{assert(k in values,'Unknown template field '+k);return values[k];});
 }
 function prospective(o) {
   const m = metadata(o.id), id = slug(o.id), name = slug(o.slug);
