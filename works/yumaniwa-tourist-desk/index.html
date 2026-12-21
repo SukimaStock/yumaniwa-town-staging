@@ -147,6 +147,18 @@ body.document-journey #visitor-tools{visibility:hidden}
 </style>
   
 <style>html[data-tourist-author="false"] #visitor-edit{display:none!important}</style>
+<style>
+#press-card{padding:16px;width:min(90vw,352px);border:1px solid #8d8262;border-radius:0;color:#21483e;background:#fcfaf1;line-height:1.6;font-size:14px}
+#press-card::backdrop{background:#142c27a1}
+#press-card img{width:100%;height:clamp(75px,23dvh,145px);object-fit:cover;image-rendering:pixelated;display:block;margin-bottom:14px}
+#press-card small{font:bold 11px monospace;letter-spacing:.1em;color:#a5462c}
+#press-card h2{font: bold 24px "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.07em;margin:5px 0}
+#press-card p{margin:0;font-size:13px}
+#press-card a{padding:12px;display:block;text-align:center;text-decoration:none;font-weight:bold;margin-top:15px;background:#214d41;color:#fff9e7}
+#press-card button{width:100%;margin-top:6px;font:inherit;color:inherit;cursor:pointer;border:none;background:none;min-height:44px}
+#press-key:not(:focus){position:absolute;width:1px;height:1px;clip-path:inset(100%);padding:0;overflow:hidden}
+#press-key:focus{position:fixed;top:12px;left:12px;z-index:30;background:#fcfaf1;color:#21483e;padding:10px}
+</style>
 </head>
 <body class="viewing">
   <div class="app">
@@ -197,6 +209,15 @@ body.document-journey #visitor-tools{visibility:hidden}
   <dialog id="file-dialog" aria-labelledby="file-title"><div class="dialog-head"><h2 id="file-title">配置を残す</h2><button class="icon-button close-dialog" aria-label="閉じる">×</button></div><p>編集中の配置は、このブラウザに自動保存されます。別の端末へ渡すときは、配置ファイルを使えます。</p><div class="file-actions"><button id="export-json"><strong>配置ファイルを書き出す</strong><span>続きの編集に使える JSON</span></button><button id="import-json"><strong>配置ファイルを読み込む</strong><span>保存した部屋を復元</span></button><button id="export-png"><strong>部屋の画像を書き出す</strong><span>枠やグリッドのない PNG</span></button></div><input type="file" id="file-input" accept=".json,application/json" hidden><div class="reset-row"><button id="reset-layout" class="text-button">最初の配置に戻す</button><button id="empty-layout" class="text-button">空の部屋にする</button></div><p class="dialog-note">読み込み・初期化も「戻す」で取り消せます。</p></dialog>
   <dialog id="replacement-dialog" aria-labelledby="replacement-title" aria-describedby="replacement-current"><div class="dialog-head"><h2 id="replacement-title">飾る作品を選ぶ</h2><button class="icon-button close-dialog" aria-label="閉じる">×</button></div><p id="replacement-current"></p><div id="replacement-grid" class="replacement-grid"></div><p class="dialog-note">同じ台の上で入れ替えます。「戻す」で元の置物に戻せます。</p></dialog>
   <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-head"><h2 id="help-title">小さな部屋のつくり方</h2><button class="icon-button close-dialog" aria-label="閉じる">×</button></div><dl class="help-list"><dt>置く</dt><dd>道具箱の物を選んでから、床や壁をタップします。名前での検索や「追加分のみ」で、置きたい物を探せます。</dd><dt>動かす</dt><dd>物をドラッグ。または物を選び、空いている場所をタップします。「少しずつ動かす」でも調整できます。</dd><dt>小物を載せる</dt><dd>電話・カップなどの小物は、受付や机の天板をタップすると載せられます。台を動かすと一緒に動きます。丸い天板では、端からはみ出さない位置に収まります。</dd><dt>飾る作品を替える</dt><dd>小物を選び、「入れ替える」から作品を選びます。同じ台・向きのまま、近くの空いた位置に収まります。入らない作品は選べません。「戻す」で元の置物に戻せます。</dd><dt>小さな物を選ぶ</dt><dd>「置いたもの」の一覧からも選べます。拡大中は、空いている場所のドラッグで見渡せます。</dd><dt>外す・やり直す</dt><dd>選んだ物を「外す」で片づけます。台の上の小物も一緒に外れ、「戻す」で戻せます。</dd><dt>壁を飾る</dt><dd>ドアは床に接して動きます。窓やカーテンは好きな高さへ。壁のパーツは重ねて置けます。</dd><dt>触れる</dt><dd>窓・ランプ・引き出し・傘はタップで切り替え。ノートや植物は触れると反応します。黒電話は横にドラッグしてダイヤルを回し、離すと戻ります。タップでも回せます。時計と雲は自然に動きます。</dd><dt>見渡す</dt><dd>鑑賞中は二本指で拡大・縮小。拡大中は一指で見渡せます。片方の指を離しても、そのまま移動できます。ダブルタップで部屋全体へ戻ります。PCではホイールで拡大・縮小、ダブルクリックで全景へ戻れます。</dd></dl><p class="dialog-note">キーボード：矢印キーで移動、Rで向き変更、Deleteで外す、Escで選択解除。⌘ / Ctrl + Zで取り消し。</p></dialog>
+  <button id="press-key" aria-haspopup="dialog" aria-controls="press-card">報道資料室</button>
+  <dialog id="press-card" aria-labelledby="press-heading">
+    <img alt="夕暮れの駅前広場" src="../../press/thumbs/03-Dusk.webp">
+    <small>湯間庭町観光協会　／　PRESS</small>
+    <h2 id="press-heading">報道資料室</h2>
+    <p>取材・掲載にお使いいただける町の写真や映像、報道発表をご用意しています。</p>
+    <a href="../../press/" target="_blank" rel="noopener">報道資料室を開く ↗</a>
+    <button class="close-dialog">観光協会に戻る</button>
+  </dialog>
   <div id="visitor-tools"><button id="visitor-exit" aria-label="駅前広場へ戻る" title="駅前広場へ戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h9v12H3z"/><path fill="#edf0e8" d="M5 4h5v8H5z"/><path fill="currentColor" d="M7 7h7V5l2 3-2 3V9H7z"/></svg></button><div><button id="visitor-edit" aria-label="配置編集" title="配置編集"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11 1h3v2h1v3l-7 7-5 2 1-5z"/><path fill="#edf0e8" d="M10 4l2 2-6 6-2 1 1-3z"/></svg></button></div></div>
 <canvas id="journey-art" aria-hidden="true" hidden></canvas>
 <div id="paper-modal" tabindex="-1" role="dialog" aria-modal="true" hidden><section id="poster-stage" tabindex="-1" hidden inert aria-label="観光ポスター">
@@ -1448,6 +1469,7 @@ const C=PALETTE;
 const BASE_CATALOG = Object.freeze([
   {type:'counter', name:'受付カウンター', category:'furniture', w:3.4, d:1.5, h:29, surface:29},
   {type:'shelf', name:'本と小物の棚', category:'furniture', w:2.8, d:1.2, h:48, surface:48},
+  {type:'pressRack',name:'報道用絵はがき台',category:'furniture',w:2,d:1,h:28},
   {type:'brochure', name:'パンフレット台', category:'furniture', w:1.4, d:1, h:28},
   {type:'chair', name:'緑の椅子', category:'furniture', w:1.3, d:1.3, h:25},
   {type:'plant', name:'葉っぱの鉢', category:'furniture', w:1.3, d:1.3, h:34},
@@ -1733,7 +1755,41 @@ function books(a) {
   edge([.37,.21,6],[.68,.21,6],C.cream);
 }
 
-const DRAWERS={counter,shelf,brochure,chair,plant,table,rug,stool,sign,crate,lamp,stamp,bell,books,...__modules['miniature-core'].DRAWERS,...__modules['miniature-other'].DRAWERS,...__modules['miniature-recommendations'].DRAWERS,...__modules['miniature-yakitori'].DRAWERS,...FURNITURE_DRAWERS,...SMALL_DRAWERS};
+// Same local axes, pigment set, depth order and floor shadow as the adjacent brochure stand.
+function pressRack(a) {
+  const {box,plane,edge,front,px,p}=a;
+  box(.06,.05,0,1.88,.88,2,C.woodTop,C.wood,C.woodDark);
+  for (const u of [.10,1.77]) box(u,.08,2,.13,.14,26,C.woodTop,C.wood,C.woodDark);
+  box(.10,.12,6,1.8,.12,19,C.woodTop,C.wood,C.woodDark);
+  edge([.10,.10,28],[1.90,.10,28],C.cream);
+  // Two small pictorial cards leaning on the backboard.
+  function card(u,sky,sun,hill,roof) {
+    const q=(x,y)=>[u+x/12,.28+y*.042,27-y];
+    function patch(x,y,w,h,k) {plane([q(x,y),q(x+w,y),q(x+w,y+h),q(x,y+h)],k)}
+    patch(0,0,10,11,C.paper);
+    patch(1,1,8,7,sky);
+    patch(2,2,2,2,sun);
+    plane([q(1,6),q(4,4),q(6,5),q(8,3),q(9,5),q(9,8),q(1,8)],hill);
+    patch(4,6,3,2,C.cream);
+    patch(5,6,1,2,C.woodDark);
+    edge(q(3,6),q(5,4),roof);edge(q(5,4),q(7,6),roof);
+    patch(2,9,6,1,C.woodLight);
+  }
+  card(.12,C.blue,C.paper,C.green,C.terra);
+  card(1.05,C.coral,C.paper,C.green,C.woodShade);
+  box(.04,.76,14,1.92,.20,3,C.woodTop,C.woodLight,C.wood);
+  box(.08,.45,3,1.84,.40,11,C.woodTop,C.woodLight,C.wood);
+  front(.09,1.91,.86,4,13,C.paper);
+  // Rasterise left to right in screen space, accounting for the room's mirrored furniture.
+  const word=['75744','75655','74747','74717','74717'];
+  word.forEach((rows,i)=>{
+    const [cx,cy]=p(1+(2-i)/3,.86,8.5);
+    [...rows].forEach((n,j)=>{ for(let t=0;t<3;t++) if(n&(4>>t))px(cx+1-t,cy+j-2,C.greenShade) });
+  });
+  box(.04,.78,2,1.92,.18,2,C.woodTop,C.woodLight,C.wood);
+}
+
+const DRAWERS={counter,shelf,brochure,pressRack,chair,plant,table,rug,stool,sign,crate,lamp,stamp,bell,books,...__modules['miniature-core'].DRAWERS,...__modules['miniature-other'].DRAWERS,...__modules['miniature-recommendations'].DRAWERS,...__modules['miniature-yakitori'].DRAWERS,...FURNITURE_DRAWERS,...SMALL_DRAWERS};
 function drawFurniture(ctx,type,rotation=0,frame=0) {
   const draw=DRAWERS[type];
   if(!draw)throw new Error(`Unknown furniture type: ${type}`);
@@ -2928,7 +2984,11 @@ function migrateApps(old){
 function baseItems(){return [{"id":"window-1","type":"window","wall":"left","t":8.75,"z":31,"rotation":0},{"id":"map-1","type":"map","wall":"right","t":3,"z":39,"rotation":0},{"id":"poster-1","type":"poster","wall":"right","t":7,"z":40,"rotation":0},{"id":"clock-1","type":"clock","wall":"left","t":1.5,"z":56,"rotation":0},{"id":"shelf-1","type":"shelf","x":9.2,"y":0,"rotation":0},{"id":"counter-1","type":"counter","x":8.6,"y":4.25,"rotation":0},{"id":"brochure-1","type":"brochure","x":5.25,"y":10.6,"rotation":1},{"id":"plant-1","type":"plant","x":0,"y":10.7,"rotation":0},{"id":"rug-1","type":"rug","x":6.75,"y":9.8,"rotation":0},{"id":"sign-1","type":"sign","x":10.7,"y":11.2,"rotation":0},{"id":"lamp-1","type":"lamp","x":0.35,"y":0.2,"rotation":0,"parentId":"counter-1"},{"id":"object-mx2870rq-23i92xz","type":"roundtable","x":1.5,"y":8.5,"rotation":0},{"id":"object-mx287jcv-2lw52cu","type":"roundstool","x":1.75,"y":7.25,"rotation":0},{"id":"object-mx287ya3-9f80nur","type":"roundstool","x":2,"y":10.5,"rotation":0},{"id":"object-mx289aa1-ut41525","type":"counter","x":0,"y":4,"rotation":0},{"id":"object-mx28b9cf-sdk58b4","type":"drawers","x":3,"y":0,"rotation":0},{"id":"object-mx28bpi8-bdxoh4u","type":"wastebasket","x":5.5,"y":0,"rotation":0},{"id":"object-mx28c2hi-72tbivk","type":"notebook","x":1,"y":0.7,"rotation":0,"parentId":"object-mx289aa1-ut41525"},{"id":"object-mx28cg6y-6z7t3u7","type":"chair","x":0.75,"y":2.25,"rotation":0},{"id":"object-mx28d8np-c12vafd","type":"books","x":2.5,"y":0.75,"rotation":0,"parentId":"object-mx289aa1-ut41525"},{"id":"object-mx28et5w-njigtb0","type":"vase","x":1.25,"y":0.25,"rotation":0,"parentId":"object-mx28b9cf-sdk58b4"},{"id":"object-mx28frkt-5ri1249","type":"phone","x":2.45,"y":0.25,"rotation":0,"parentId":"counter-1"},{"id":"object-mx28hxkt-wim48r6","type":"cactus","x":0.75,"y":0.75,"rotation":0,"parentId":"object-mx2870rq-23i92xz"},{"id":"object-mx28kdgs-ze4meuq","type":"umbrella","x":0,"y":0,"rotation":0},{"id":"visitor-stamp-1","type":"stamp","x":1.35,"y":0.2,"rotation":0,"parentId":"counter-1"}].concat(copy(FIRST_EXHIBITS),copy(APP_EXHIBITS));}
 // Author's 29-item layout from yumaniwa-room-layout (1).json.
 const AUTHOR_LAYOUT={"format":"yumaniwa-miniature-layout","version":1,"room":{"width":12,"depth":12},"items":[{"id":"window-1","type":"window","wall":"left","t":8.75,"z":31,"rotation":0},{"id":"map-1","type":"map","wall":"right","t":3,"z":39,"rotation":0},{"id":"poster-1","type":"poster","wall":"right","t":7.25,"z":40,"rotation":0},{"id":"clock-1","type":"clock","wall":"left","t":1.5,"z":56,"rotation":0},{"id":"shelf-1","type":"shelf","x":9.2,"y":0,"rotation":0},{"id":"counter-1","type":"counter","x":8.6,"y":4,"rotation":0},{"id":"brochure-1","type":"brochure","x":5.5,"y":9.75,"rotation":1},{"id":"plant-1","type":"plant","x":0,"y":10.7,"rotation":0},{"id":"rug-1","type":"rug","x":6.75,"y":9.8,"rotation":0},{"id":"lamp-1","type":"lamp","x":1,"y":0,"rotation":0,"parentId":"object-mx289aa1-ut41525"},{"id":"object-mx2870rq-23i92xz","type":"roundtable","x":1.5,"y":8.5,"rotation":0},{"id":"object-mx287jcv-2lw52cu","type":"roundstool","x":1.75,"y":7.25,"rotation":0},{"id":"object-mx287ya3-9f80nur","type":"roundstool","x":2,"y":10.5,"rotation":0},{"id":"object-mx289aa1-ut41525","type":"counter","x":0,"y":4,"rotation":0},{"id":"object-mx28b9cf-sdk58b4","type":"drawers","x":4,"y":0,"rotation":0},{"id":"object-mx28bpi8-bdxoh4u","type":"wastebasket","x":6.5,"y":0,"rotation":0},{"id":"object-mx28c2hi-72tbivk","type":"notebook","x":1.75,"y":0.25,"rotation":0,"parentId":"object-mx289aa1-ut41525"},{"id":"object-mx28cg6y-6z7t3u7","type":"chair","x":0.75,"y":2.25,"rotation":0},{"id":"object-mx28d8np-c12vafd","type":"exhibit-calendar","x":10.5,"y":10.75,"rotation":0},{"id":"object-mx28frkt-5ri1249","type":"phone","x":2.45,"y":0.5,"rotation":0,"parentId":"counter-1"},{"id":"object-mx28kdgs-ze4meuq","type":"umbrella","x":0,"y":0,"rotation":0},{"id":"visitor-stamp-1","type":"stamp","x":0.5,"y":0.75,"rotation":0,"parentId":"counter-1"},{"id":"souvenir-oden-1","type":"exhibit-oden","x":1.2999999999999998,"y":0,"rotation":0,"parentId":"shelf-1"},{"id":"souvenir-cola-1","type":"exhibit-cola","x":0.25,"y":0.25,"rotation":0,"parentId":"object-mx28b9cf-sdk58b4"},{"id":"souvenir-coffee-1","type":"exhibit-coffee","x":0.5,"y":0.5,"rotation":0,"parentId":"object-mx2870rq-23i92xz"},{"id":"souvenir-weather-1","type":"exhibit-weather","wall":"left","t":4.65,"z":39,"rotation":0},{"id":"souvenir-steamclock-1","type":"exhibit-steamclock","x":1.3499999999999999,"y":0,"rotation":0,"parentId":"object-mx28b9cf-sdk58b4"},{"id":"47019e59-36c6-4b74-8406-348159c547cb","type":"table","x":4.75,"y":4.25,"rotation":0},{"id":"81354fdc-e85c-41ee-a010-fa60fd8a5def","type":"pencils","x":1,"y":0.75,"rotation":0,"parentId":"object-mx289aa1-ut41525"}]};
-function initialItems(){return parseLayout(copy(AUTHOR_LAYOUT));}
+function initialItems(){
+  const layout=copy(AUTHOR_LAYOUT);
+  layout.items.push({type:'pressRack',id:'postcard-stand',rotation:1,x:5.50,y:7.10});
+  return parseLayout(layout);
+}
 
 function migrateExhibits(old){let next=copy(old);for(const e of FIRST_EXHIBITS){if(!next.some(i=>i.id===e.id||i.type===e.type)&&next.some(i=>i.id===e.parentId)&&canPlace(e,next).ok&&next.length<80)next.push(copy(e));}return next;}
 // A curator changes the object, keeping the support, identity and orientation.
@@ -4347,10 +4407,26 @@ function moveTo(candidate,announce=true){
   const isNew=!items.some(i=>i.id===candidate.id),next=isNew?[...items,candidate]:items.map(i=>i.id===candidate.id?candidate:i);
   commit(next,candidate.id);if(announce)status(`${definitions[candidate.type].name}を${isNew?'置きました':'動かしました'}。`);return true;
 }
+const pressCard=$('press-card');
+if(deskEnglish){
+  pressCard.lang='en';
+  pressCard.querySelector('img').alt='Station plaza at dusk';
+  pressCard.querySelector('small').textContent='Yumaniwa Tourist Office / PRESS';
+  $('press-heading').textContent=$('press-key').textContent='Press room';
+  pressCard.querySelector('p').textContent='Photos, video and press releases for media coverage.';
+  pressCard.querySelector('a').textContent='Open press room (Japanese) ↗';
+  pressCard.querySelector('button').textContent='Back to the tourist office';
+}
+function openPressCard(){
+  if(mode!=='view'||panel||pressCard.open)return;
+  clearQueuedTap();stopView();clearTimer();pressCard.showModal();
+}
+$('press-key').addEventListener('click',openPressCard);
 function tapAt(p,event,resolved){
   if(mode==='view'){
     const obj=resolved===undefined?hitTest(items,p.x,p.y,event.pointerType==='touch'?4:1,frames):resolved;
     if(obj)window.trackTouristDeskTouch?.();
+    if(obj?.type==='pressRack'){openPressCard();return;}
     if(obj?.id==='rug-1'){exitDesk();return;}
     if(obj&&DOCUMENT_TYPES.has(obj.type)){openPaper(obj);return;}
     approachObject(obj);touchObject(obj);return;
@@ -4905,7 +4981,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearOpenin
 paper.addEventListener('pointerdown',()=>{paperPointerReady=journey?.phase==='open';},true);
 paper.addEventListener('click',e=>{const keyboard=e.detail===0&&document.activeElement===e.target&&e.target.matches('button,a[href]');if(journey?.phase!=='open'||!paperPointerReady&&!keyboard){e.preventDefault();e.stopImmediatePropagation();}paperPointerReady=false;},true);
 paper.addEventListener('click',e=>{if(e.target===paper)closePaper();});
-window.addEventListener('keydown',e=>{if($('front-editor').open)return;if(panel&&e.key==='Escape'){e.preventDefault();closePaper();}else if(panel&&e.key==='Tab'){if(journey?.phase!=='open'){e.preventDefault();return;}const focusRoot=panel==='map'?$('town-stage'):panel==='poster'?posterStage:hotspots;const bs=[...focusRoot.querySelectorAll('button:not(:disabled):not([tabindex="-1"]):not([hidden]),a[href]')];const i=bs.indexOf(document.activeElement);if(bs.length&&(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1))){e.preventDefault();(e.shiftKey?bs.at(-1):bs[0]).focus();}}else if(e.key==='Escape'&&mode==='view'&&camera.zoom>1){e.preventDefault();returnToOverview();}else if(e.key==='Escape'&&cameraMove){clearQueuedTap();manualView();}});
+window.addEventListener('keydown',e=>{if(pressCard.open||$('front-editor').open)return;if(panel&&e.key==='Escape'){e.preventDefault();closePaper();}else if(panel&&e.key==='Tab'){if(journey?.phase!=='open'){e.preventDefault();return;}const focusRoot=panel==='map'?$('town-stage'):panel==='poster'?posterStage:hotspots;const bs=[...focusRoot.querySelectorAll('button:not(:disabled):not([tabindex="-1"]):not([hidden]),a[href]')];const i=bs.indexOf(document.activeElement);if(bs.length&&(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1))){e.preventDefault();(e.shiftKey?bs.at(-1):bs[0]).focus();}}else if(e.key==='Escape'&&mode==='view'&&camera.zoom>1){e.preventDefault();returnToOverview();}else if(e.key==='Escape'&&cameraMove){clearQueuedTap();manualView();}});
 
 // v32 local authoring UI: nine editable props with all nine approved defaults.
 const frontEditor=(()=>{
