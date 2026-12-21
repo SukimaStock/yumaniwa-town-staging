@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "a7bff330d724a51a3e68f2e5d5429d5889672e5c41ea4e6cc0c384fa440b5659",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-patavision-hall-a-resume",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "パタビジョンAの館内待機動作と実景への紙めくり復帰",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "dbf61801072405cb779dbcb581a4ed18271323a9",
+    "canonicalSources": [
+      "town-pixel.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html"
+    ],
+    "allowedPaths": [
+      "town-pixel.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/hall-a.js",
+      "assets/patavision-20/films-mini.png",
+      "assets/patavision-20/cards-mini.png",
+      "assets/patavision-20/part2.png",
+      ".change-plans/town-patavision-hall-a-resume/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "館内端末をAの待機動作へ変更",
+      "仮絵の代わりに背後の町をそのまま見せる"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "スマホのめくり途中の表示"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Aの待機動作と仮絵修正をstagingに反映"
+    ],
+    "hqDecisions": [
+      "カードと小型映像は館内で読み込み、館内の配置と当たり判定を維持"
+    ],
+    "alternativesRejected": [
+      "本番の直接変更"
+    ],
+    "boundaryCases": [
+      "画面回転、再入場、読込遅延、外部作品"
+    ],
+    "testPlan": [
+      "構文、15作品巡回、昼夜の描画、入退出、CI"
+    ],
+    "problem": "紙めくりに仮の館内絵が残り、町の端末も木製のまま",
+    "currentContract": "leisure_catalog の入退出と既存作品への導線",
+    "whyExistingIsInsufficient": "現在地・照明・端末の絵が一致しない",
+    "design": "既存描画にAの小型映像を重ね、紙の開閉では親画面を透過表示する",
+    "migration": "保存データの移行なし",
+    "compatibility": "町の移動や他施設の入口を維持。旧ガイドを障害時に保持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
