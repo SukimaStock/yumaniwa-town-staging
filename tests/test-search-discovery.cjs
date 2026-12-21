@@ -8,7 +8,7 @@ while(queue.length){
  const url=queue.shift();if(pages.has(url))continue;
  const html=read(url.slice(base.length)+'index.html'), head=html.split('</head>')[0];
  const links=[...html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(m=>new URL(m[1],url).href);
- const schema=[...head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
+ const schema=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
  pages.set(url,{head,links,schema});
  for(const u of links)if(u.startsWith(base)&&/^(?:(?:en\/)?w\/[a-z0-9-]+\/|shinpo\/(?:[a-z0-9-]+\/)?|works\/yumaniwa-tourist-desk\/)$/.test(u.slice(base.length)))queue.push(u);
 }
