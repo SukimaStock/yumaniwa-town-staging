@@ -1,0 +1,101 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "70c8da16057c839c2a92eb4211c83d0c5068f037c73b1d9d3301fb8163b8230d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "patavision-en-07",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町の選択言語に従ってパタビジョンの承認済み英語版を表示",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "30952588acd3d892986fb6978e9f2c1f06aca262",
+    "canonicalSources": [
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "town-language.js"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      ".change-plans/patavision-en-07/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "操作盤・貼り紙・全15作紹介・操作案内・音表示・読み上げと通知の英語対応",
+      "入口と端末のキャッシュ識別子更新"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "町の選択、日英再入場、カードと作品の起動・復帰"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Phase 02・04・06採用。カードと映像は日英共通、stagingのみ"
+    ],
+    "hqDecisions": [
+      "町を言語の正本とし追加設定なし。既存の5作の参照経路を保持"
+    ],
+    "alternativesRejected": [
+      "本番の直接変更"
+    ],
+    "boundaryCases": [
+      "画面回転、再入場、読込遅延、外部作品"
+    ],
+    "testPlan": [
+      "Scope Risk Impact、日英の筐体と5作の引継ぎ・復帰、15面の確認、CIと配信"
+    ],
+    "problem": "町が英語でも筐体の案内が日本語",
+    "currentContract": "leisure_catalog の入退出と既存作品への導線",
+    "whyExistingIsInsufficient": "町のDOM翻訳はiframeのCanvasを翻訳できない",
+    "design": "起動時に町の言語を取得し英語の印字と紹介を必要時に生成して再利用する",
+    "migration": "保存データの移行なし",
+    "compatibility": "町の移動や他施設の入口を維持。旧ガイドを障害時に保持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。",
+    "outOfScope": [
+      "カード・映像・本編・本番"
+    ],
+    "unverified": [
+      "実機の発熱と外部作品内の言語"
+    ]
+  }
+}
