@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "837e9ebd3731aa2e180cda495a061e73f092bb7218a7bcde829fb778efd9fa2e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "map-station-return",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "観光案内板の上部の閉じるを削除し、地図下に駅前へ戻る導線を統一",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5bc13b1890e59765a7e6f32d58e49c0b42e4243c",
+    "canonicalSources": [
+      "main.js",
+      "style.css",
+      "index.html",
+      "town-english.js"
+    ],
+    "allowedPaths": [
+      "main.js",
+      "style.css",
+      "index.html",
+      "town-english.js",
+      "tests/test-town-language.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      ".change-plans/map-station-return/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "案内図と読込時の戻り先表示を日英で統一",
+      "表示位置の回帰検査と参照版"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "地図7地点、駅前復帰、読み込み、日英、縦横"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "観光案内板の閉じるを削除し、おしらせとおたよりに揃える"
+    ],
+    "hqDecisions": [
+      "案内板だけを変更。地図と行先は維持"
+    ],
+    "alternativesRejected": [
+      "ヘッダーに閉じるを残す"
+    ],
+    "boundaryCases": [
+      "狭い画面、英語、動きの軽減"
+    ],
+    "testPlan": [
+      "縦横、駅前への復帰と地図の選択、日英、CIと配信確認"
+    ],
+    "problem": "観光案内板だけ閉じ方が異なる",
+    "currentContract": "地図右上で閉じる。駅前へ戻る",
+    "whyExistingIsInsufficient": "駅前の他の小物と戻る位置と表現が異なる",
+    "design": "案内図下の枠なしの駅前へ。タップとキー操作を維持",
+    "migration": "参照版の更新のみ",
+    "compatibility": "町の歩行、他の案内、英語と音声読み上げを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
