@@ -198,11 +198,11 @@ body #work-player #work-player-loading.visible {transition:none}
     top:50%;pointer-events:auto;font:400 var(--town-body)/1.55 var(--town-text);letter-spacing:normal;
 }
 #board-loading.board-recovery div {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#board-loading.board-recovery button {
+#tw-retry, #board-loading.board-recovery button {
     min-height:44px;padding:0 12px;border:1px solid currentColor;background:transparent;color:inherit;
     font:inherit;cursor:pointer;touch-action:manipulation;
 }
-#board-loading.board-recovery button:is(:active,:focus-visible) {background:var(--select)}
+#tw-retry:is(:active,:focus-visible), #board-loading.board-recovery button:is(:active,:focus-visible) {background:var(--select)}
 #board-loading .town-loading-caption::after,
 #town-loading-layer:not(.failed) #town-loading-label::after,
 #station-guide-map-layer.visible.map-loading .town-loading-caption::after,
@@ -215,7 +215,7 @@ body #work-player #work-player-loading.visible {transition:none}
     33% {box-shadow:9px 0 currentColor,18px 0 rgb(var(--ink-rgb) / 27%)}
     66% {box-shadow:9px 0 currentColor,18px 0 currentColor}
 }
-#work-player[data-window].tw-pending:not(.tw-visible) #tw-close {animation:tw-wait .8s step-end!important}
+#work-player[data-window].tw-pending:not(.tw-visible):not(:has(.tw-error)) #tw-close {animation:tw-wait .8s step-end!important}
 @keyframes tw-wait {from {visibility:hidden} to {visibility:visible}}
 body #work-player:not(.is-loading) #work-player-loading {display:none}
 [data-window] #tw-edge i{position:absolute;touch-action:none;pointer-events:auto;user-select:none}

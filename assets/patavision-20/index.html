@@ -1014,6 +1014,8 @@ function checkWork(state){
     state.probe=setTimeout(()=>checkWork(state),100)
     return
    }
+   // Some runtime shells install an adapter even without their game script.
+   if(!a.state())return unavailable(state)
   }catch{return unavailable(state)}
  }
  clearTimeout(state.deadline)
@@ -1090,7 +1092,11 @@ async function requestExit(state){
  let adapter,pausedHere=false,approved=false
  try{
   if(!state.remote&&state.frame.contentDocument)adapter=state.frame.contentWindow.townWindowAdapter
-  const mode=adapter?.state?.()
+  let mode
+  try{mode=adapter?.state?.()}catch(error){
+   if(state.loaded)throw error
+   // An empty shell has no playable session. Still run any save hook below.
+  }
   const canPause=mode==='play'&&adapter.canPause?.()
   if(mode==='pause'||canPause||(mode==='play'&&adapter.mustConfirmClose?.())){
    if(canPause)pausedHere=adapter.pause()!==false
