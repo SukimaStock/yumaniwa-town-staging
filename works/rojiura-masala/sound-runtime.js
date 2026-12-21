@@ -8,6 +8,7 @@
   const definitions = root.ROJIURA_SOUND_DEFS || {};
   const bgmDefinitions = root.ROJIURA_BGM_DEFS || {};
   const fileSounds = {};
+  const blocked = () => root.CodeaLite?.state?.audioBlocked?.() || root.document?.hidden;
 
   // Normal BGM is intentionally registered first so SSE's sequential decoder
   // makes it available as early as possible. It can begin the moment gameplay
@@ -100,7 +101,7 @@
 
   function playBgmTone(frequency, type, volume, duration) {
     if (!frequency || !root.SSE || !root.SSE.audio || typeof root.SSE.audio.tone !== "function") return;
-    if (!root.SSE.audio.enabled || root.document?.hidden) return;
+    if (!root.SSE.audio.enabled || blocked()) return;
     root.SSE.audio.tone({ frequency, duration, type, volume });
   }
 
@@ -200,6 +201,7 @@
   }
 
   function setBgmMode(mode) {
+    if (blocked()) return bgmMode;
     const validMode = !!(BGM_PATTERNS[mode] || bgmDefinitions[mode]);
     const next = validMode ? mode : "off";
 
@@ -243,7 +245,7 @@
     if (!parts.length) return false;
     const volumeScale = Number.isFinite(Number(opts.volumeScale)) ? Number(opts.volumeScale) : 1;
     for (const part of parts) {
-      const fire = () => root.SSE.audio.tone({
+      const fire = () => !blocked() && root.SSE.audio.tone({
         frequency: part.frequency,
         endFrequency: part.endFrequency,
         duration: part.duration,
@@ -258,6 +260,7 @@
   }
 
   function play(name, options) {
+    if (blocked()) return false;
     const def = definitions[name];
     if (!def || !root.SSE || !root.SSE.audio) return false;
 

@@ -4019,7 +4019,14 @@ window.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("resize", resize);
     resize();
     let lastTouchTime = 0;
-    canvas.addEventListener("touchstart", (e) => { e.preventDefault(); lastTouchTime = Date.now(); handleCanvasClick({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }, canvas); }, { passive: false });
+    canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        lastTouchTime = Date.now();
+        // The previous player may still be touching the board. Only a new
+        // contact can choose an action, at most once for this event.
+        const contact = e.changedTouches[0];
+        if (contact) handleCanvasClick(contact, canvas);
+    }, { passive: false });
     canvas.addEventListener("click", (e) => { if (Date.now() - lastTouchTime < 500) return; handleCanvasClick(e, canvas); });
     function loop() {
         if (townPausedAt !== null) { requestAnimationFrame(loop); return; }

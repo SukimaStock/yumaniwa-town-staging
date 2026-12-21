@@ -857,7 +857,7 @@ function waitForBoard(node,frame,fade){
   const retry=document.createElement('button'),exit=document.createElement('button');
   retry.type=exit.type='button';
   retry.textContent=en?'Try again':'もう一度';
-  exit.textContent=en?'Station Plaza':'駅前へ';
+  exit.textContent=en?'Station Square':'駅前へ';
   retry.addEventListener('click',()=>{
    if(!active())return;
    // A new frame isolates late load events without adding a history entry.
@@ -4637,16 +4637,19 @@ let returnedAt=null;
 function suppressReturnPreview(id){
  returnedAt={id,scene:currentScene,x:player.x,y:player.y};
 }
-function returnFromWork(id){
- if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map')refreshMiniatures();
- if(currentScene==='leisure_center_map'){
-   // An exhibit can first appear while the visitor is still in this room.
-   refreshDetails();
+function avoidMiniCabinet(){
    const cabinet=miniCabinetRect();
    if(cabinet&&usesPixelMap()&&isColliding(getPlayerHitbox(player.x,player.y),cabinet)){
      const y=cabinet.y-player.h;
      if(!checkCollision(player.x,y))player.y=y;
    }
+}
+function returnFromWork(id){
+ if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map')refreshMiniatures();
+ if(currentScene==='leisure_center_map'){
+   // An exhibit can first appear while the visitor is still in this room.
+   refreshDetails();
+   avoidMiniCabinet();
  }
  if(!portable.has(id)||motion.matches)return;
  clearStop();
@@ -4829,7 +4832,7 @@ function step(now){
 }
 window.townStillness={mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
   age:ageOf,
-  returnFromWork, suppressReturnPreview,
+  returnFromWork, avoidMiniCabinet, suppressReturnPreview,
   markSeated(){if(idle.reactions.has('bench'))idle.seated=true},
   get hand(){return !motion.matches?hand:null},
   get canReact(){return !motion.matches&&idle.reactions.size>0},

@@ -642,6 +642,8 @@ function restoreTownWindowReturnPoint(fallbackSceneId) {
     }
     player.x = point.x;
     player.y = point.y;
+    // A first play at the terminal can unlock a cabinet at the saved position.
+    if (currentScene === 'leisure_center_map') window.townStillness?.avoidMiniCabinet?.();
     player.dir = point.dir || "down";
     player.isMoving = false;
     player.walkDistance = 0;
@@ -651,6 +653,7 @@ function restoreTownWindowReturnPoint(fallbackSceneId) {
     window.YUMANIWA_TOWN_INTERACTION.cancel();
     updateInteractionHint();
     updateCurrentArea();
+    restoreTownHintFocus();
     // The town ticks slowly behind menus. Paint the final doorstep, not the
     // station's default spawn, under the very first frame of the pullback.
     if (board && (pixelDistrictReady(currentScene) || bgLoaded)) draw();
@@ -1694,6 +1697,18 @@ function setupStationGuideMapEvents() {
     window.addEventListener("keydown", function(e) {
         if (!isStationGuideMapOpen) return;
 
+        if (e.key === "Tab") {
+            // The loading sign, map and confirmation each own different controls.
+            const layer = document.getElementById("station-guide-map-layer");
+            const scope = layer.querySelector(".station-guide-map-confirm.visible") ||
+                layer.querySelector(layer.classList.contains("map-ready")
+                    ? ".station-guide-map-window" : ".station-guide-map-loading");
+            const buttons = [...scope.querySelectorAll("button:not(:disabled)")].filter(b=>b.getClientRects().length);
+            e.preventDefault();
+            const i = buttons.indexOf(document.activeElement);
+            const next = i < 0 ? (e.shiftKey ? buttons.length - 1 : 0) : i + (e.shiftKey ? -1 : 1);
+            buttons[(next + buttons.length) % buttons.length]?.focus({preventScroll:true});
+        }
         if (e.key === "Escape") {
             e.preventDefault();
             closeStationGuideMap();
@@ -1995,6 +2010,7 @@ function appendStationGuideMapLabels(layer) {
 
         var badge = document.createElement("div");
         badge.className = "station-guide-map-label";
+        badge.dataset.mapLabel = spot.id;
         badge.style.left = spot.badge.left + "%";
         badge.style.top = spot.badge.top + "%";
         // English labels can wrap to two lines. Center them inside their tap targets.
@@ -2144,6 +2160,7 @@ function closeStationGuideMap() {
 
     clearDpadInput();
     updateControlVisibility();
+    restoreTownHintFocus();
 }
 
 
@@ -2258,7 +2275,9 @@ function getOrCreateStationGuideMapConfirmPanel() {
         cancelButton.addEventListener("click", function(e) {
             e.preventDefault();
             e.stopPropagation();
+            const spot = window.pendingStationGuideMapSpot;
             hideStationGuideMapConfirm();
+            if (spot) layer.querySelector('[data-hotspot-id="' + spot.id + '"]')?.focus({preventScroll:true});
         });
     }
 
@@ -2349,6 +2368,7 @@ function showStationGuideMapConfirm(spot) {
     panel.setAttribute("aria-hidden", "false");
 
     window.setTimeout(function() {
+        if (!isStationGuideMapOpen || window.pendingStationGuideMapSpot !== spot) return;
         if (confirmButton && !confirmButton.hidden) {
             confirmButton.focus();
         } else if (cancelButton) {
@@ -2591,7 +2611,10 @@ function updateWorkPlayerLayoutSize() {
 }
 
 
+// Native button activation may finish before the next simulation tick.
+var dpadStep = null;
 function clearDpadInput() {
+    dpadStep = null;
     dpad.up = false;
     dpad.down = false;
     dpad.left = false;
@@ -2608,7 +2631,8 @@ function updateControlVisibility() {
     var controls = document.getElementById("mobile-controls");
     if (!controls) return;
 
-    if (!canControlTownPlayer() || debugMode) {
+    controls.inert = !canControlTownPlayer() || debugMode;
+    if (controls.inert) {
         controls.classList.add("disabled");
     } else {
         controls.classList.remove("disabled");
@@ -3437,7 +3461,8 @@ function setRpgMenuCursorIndex(nextIndex, shouldFocus) {
 function resetRpgMenuCursor() {
     rpgMenuCursorIndex = 0;
     window.requestAnimationFrame(function() {
-        setRpgMenuCursorIndex(0, false);
+        setRpgMenuCursorIndex(0, townKeyboardNavigation && isDestinationSceneOpen() &&
+            destinationViewMode !== 'note_rack');
     });
 }
 
@@ -3702,8 +3727,21 @@ function setupCompactTownController() {
     }
 }
 
+var townKeyboardNavigation = false;
+function restoreTownHintFocus() {
+    if (!townKeyboardNavigation || !canControlTownPlayer()) return;
+    const hint = document.getElementById('interaction-hint');
+    if (hint?.classList.contains('visible') && !hint.inert) hint.focus({preventScroll:true});
+}
+
 function setupEvents() {
+    document.addEventListener('keydown', () => { townKeyboardNavigation = true; }, true);
+    document.addEventListener('pointerdown', () => { townKeyboardNavigation = false; }, true);
     window.addEventListener('keydown', function(e) {
+        if (e.defaultPrevented || isStationGuideMapOpen) return;
+        const activate = e.key === 'Enter' || e.key === ' ';
+        // Native activation belongs to the focused control, never the street behind it.
+        if (activate && e.target.closest?.('button,a,input,textarea,select,[contenteditable]')) return;
         if (handleRpgMenuKeyboard(e)) return;
         if (window.YUMANIWA_CREATION_DRAFT && window.YUMANIWA_CREATION_DRAFT.handleKeyboard(e)) return;
         if (
@@ -3746,11 +3784,9 @@ function setupEvents() {
             pendingWarp = null;
         }
 
-        if (
-            e.key === 'Enter' ||
-            e.key === ' '
-        ) {
-            window.YUMANIWA_TOWN_INTERACTION.handleAction();
+        if (activate && window.YUMANIWA_TOWN_INTERACTION.handleAction()) {
+            // The action may already have moved focus onto a new button.
+            e.preventDefault();
         }
     });
 
@@ -3819,6 +3855,12 @@ function setupEvents() {
                 } catch (err) {}
             }
         }
+
+        el.addEventListener("click", function(e) {
+            if (e.detail !== 0 || !canControlTownPlayer() || debugMode) return;
+            window.YUMANIWA_TOWN_INTERACTION.cancel();
+            if (!tryTownEdgeWarp(dir)) dpadStep = dir;
+        });
 
         el.addEventListener(
             "pointerdown",
@@ -6480,11 +6522,12 @@ function update() {
     var manualInput = false;
     var movedDistance = 0;
 
-    if (keys['ArrowUp'] || keys['w'] || keys['W'] || dpad.up) { dy -= player.speed; manualInput = true; }
-    if (keys['ArrowDown'] || keys['s'] || keys['S'] || dpad.down) { dy += player.speed; manualInput = true; }
-    if (keys['ArrowLeft'] || keys['a'] || keys['A'] || dpad.left) { dx -= player.speed; manualInput = true; }
-    if (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right) { dx += player.speed; manualInput = true; }
+    if (keys['ArrowUp'] || keys['w'] || keys['W'] || dpad.up || dpadStep === 'up') { dy -= player.speed; manualInput = true; }
+    if (keys['ArrowDown'] || keys['s'] || keys['S'] || dpad.down || dpadStep === 'down') { dy += player.speed; manualInput = true; }
+    if (keys['ArrowLeft'] || keys['a'] || keys['A'] || dpad.left || dpadStep === 'left') { dx -= player.speed; manualInput = true; }
+    if (keys['ArrowRight'] || keys['d'] || keys['D'] || dpad.right || dpadStep === 'right') { dx += player.speed; manualInput = true; }
 
+    dpadStep = null;
     if (manualInput) {
         var beforeManualX = player.x;
         var beforeManualY = player.y;
@@ -6822,7 +6865,7 @@ function updateInteractionHint() {
         hintEl.setAttribute("aria-hidden", "false");
         hintEl.setAttribute(
             "aria-label",
-            !label ? actionLabel : document.documentElement?.lang === "en" ? actionLabel + ": " + label : label + "を" + actionLabel
+            !label ? actionLabel : document.documentElement?.lang === "en" ? actionLabel + ": " + label : label + (actionLabel === "入る" ? "に" : "を") + actionLabel
         );
 
         refreshInteractionHintTextLayout(hintEl);
@@ -7011,7 +7054,10 @@ function prepareSceneUiForChange() {
 
     clearTimeout(areaRevealTimer);
     if (areaTitle) areaTitle.classList.remove('visible');
-    if (interactionHint) interactionHint.classList.remove('visible');
+    if (interactionHint) {
+        interactionHint.classList.remove('visible');
+        interactionHint.inert = true;
+    }
 
     var btnAction = document.getElementById('btn-action');
     if (btnAction) {
@@ -7788,7 +7834,7 @@ window.renderNoteCardRack = function(dest) {
         const ids = slots.map(slot => getNoteRackArticleId(slot.article));
         return `<div style="position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);background:#142b2a;--board-bottom:env(safe-area-inset-bottom,0px);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)">
             <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
-                src="./shinpo/board.html?v=10" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
+                src="./shinpo/board.html?v=11" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
         </div>`;
     }
     var html = '<div class="shinpo-rack">';
@@ -8185,6 +8231,7 @@ function finishWorkClose(){
 
     clearDpadInput();
     updateControlVisibility();
+    restoreTownHintFocus();
     if (readerAfterClose) {
         const article = readerAfterClose;
         readerAfterClose = null;

@@ -30,7 +30,8 @@ function harness(options = {}) {
             for (const match of html.matchAll(/id="([^"]+)"/g)) nodes.set(match[1], new Target(match[1]));
             this.card = new Target('card');
         }
-        querySelector() { return this.card; }
+        querySelector(selector) { return selector.startsWith('#') ? nodes.get(selector.slice(1)) : this.card; }
+        focus() { document.activeElement = this; }
         click() { if (this.download) downloads.push(this.download); this.dispatch('click'); }
     }
     const player = new Target('work-player');
@@ -40,7 +41,7 @@ function harness(options = {}) {
     nodes.set(player.id, player); nodes.set(frame.id, frame);
     const document = new Target('document');
     Object.assign(document, { getElementById: id => nodes.get(id), createElement: () => new Target(),
-        head: new Target(), body: new Target() });
+        documentElement: { lang: options.lang || 'ja' }, head: new Target(), body: new Target() });
     const window = new Target('window');
     Object.assign(window, { currentWorkId: options.workId || 'midnight-cola', setTimeout() {}, atob });
     let observe;
@@ -81,6 +82,20 @@ for (const device of [{ ua: 'iPhone' }, { ua: 'iPad' }, { ua: 'Macintosh', touch
         assert.equal(h.statuses.some(s => s.status === 'saved'), false);
     });
 }
+test('focus wraps in the translated image panel, skipping unavailable sharing, then returns to the work', () => {
+    const h = harness({lang:'en'});
+    h.open();
+    const active = () => h.document.activeElement.id;
+    assert.equal(active(), 'yumaniwa-share-dismiss');
+    assert.equal(h.document.activeElement.ariaLabel, 'Back to work');
+    for (const [shiftKey, id] of [[true,'close'],[false,'dismiss'],[false,'save']]) {
+        const e = h.document.dispatch('keydown', {key:'Tab', shiftKey});
+        assert.ok(e.defaultPrevented);
+        assert.equal(active(), 'yumaniwa-share-' + id);
+    }
+    h.document.dispatch('keydown', {key:'Escape'});
+    assert.equal(h.document.activeElement, h.frame);
+});
 test('Escape dismisses image before town exit; next Escape keeps normal town behavior', () => {
     const h = harness(); h.open(); h.document.dispatch('keydown', { key: 'Escape' });
     assert.equal(h.exits(), 0); assert.equal(h.player.open, true);

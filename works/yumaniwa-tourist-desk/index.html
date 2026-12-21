@@ -219,6 +219,29 @@ const inTownWindow=window.frameElement?.id==='work-player-frame' &&
     window.frameElement.closest('#work-player')?.dataset.window==='yumaniwa-tourist-desk';
 const authorMode=!hostedTown||new URLSearchParams(location.search).get('dev')==='1';
 document.documentElement.dataset.touristAuthor=String(authorMode);
+// Follow the host's active language, including a temporary ?lang= override.
+const deskLanguage=inTownWindow&&window.parent.TownLanguage?.current?.()==='en'?'en':'ja';
+const deskEnglish=deskLanguage==='en';
+const deskTerms=new Map(Object.entries({
+  '観光協会の部屋':'Tourist Office','湯間庭町のジオラマ':'Yumaniwa town map','部屋へ戻る':'Back to the room',
+  '観光ポスター':'Travel poster','湯間庭町の観光ポスター':'Yumaniwa travel poster','町内案内図':'Town map',
+  '作品の種類':'Categories','町の案内':'Town guide','ゲームとアプリの案内':'Games and apps',
+  '作品のミニチュア':'Miniature','作品案内':'Guide','ゲーム':'Games','アプリ':'Apps',
+  '紹介を見る':'Details','紹介ページを共有':'Share introduction','一覧へ':'List','閉じる':'Close','前へ':'Prev','次へ':'Next',
+  'コピーしました':'Copied','コピーできません':'Copy failed','共有できません':'Share failed',
+  '記念スタンプ':'Souvenir stamp','ここに':'Stamp','押す':'Stamp','もう一度':'Again','湯間庭町':'Yumaniwa','来訪記念':'Visit'
+}));
+const deskText=text=>deskEnglish?(deskTerms.get(text)??text):text;
+const districtName=place=>deskEnglish?window.parent.TownLanguage.text(place.name):place.name;
+if(deskEnglish){
+  document.documentElement.lang='en';
+  document.title='Yumaniwa Tourist Office';
+  for(const el of document.querySelectorAll('.workbench,#town-stage,#town-viewport,#town-close,#poster-stage,#poster-art,#poster-close')){
+    el.setAttribute('aria-label',deskText(el.getAttribute('aria-label')));
+  }
+  document.getElementById('room').setAttribute('aria-label','Tourist Office. Tap an object to explore. Pinch to zoom and drag to look around.');
+  document.getElementById('town-controls-help').textContent='Tap a district to zoom in. Pinch to zoom, drag to move, or double-tap to zoom out. Use the arrow keys to choose a district and Home to see the whole town.';
+}
 const __modules=Object.create(null);
 
 // ===== src/pixel.js =====
@@ -3702,13 +3725,13 @@ __modules['town-diorama-view'] = (() => {
       if(!place){
         destination.hidden=true;destination.inert=true;travel.removeAttribute('href');travel.tabIndex=-1;return;
       }
-      label(name,place.label||place.name);label(travel,'ここへ行く','#fff4d8');
-      travel.href=placeUrl(place.key);travel.setAttribute('aria-label',place.name+'へ行く');travel.tabIndex=0;
+      label(name,deskEnglish?districtName(place):(place.label||place.name));label(travel,deskEnglish?'Go here':'ここへ行く','#fff4d8');
+      travel.href=placeUrl(place.key);travel.setAttribute('aria-label',deskEnglish?'Go to '+districtName(place):place.name+'へ行く');travel.tabIndex=0;
       destination.hidden=false;destination.inert=false;
     }
     function clearSelection(){
       if(selected<0)return;selected=-1;onSelect(-1);
-      viewport.setAttribute('aria-label','湯間庭町のジオラマ');refreshLabels();
+      viewport.setAttribute('aria-label',deskText('湯間庭町のジオラマ'));refreshLabels();
     }
     function positionHits(){
       const t=transform(),rx=cssW/canvas.width,ry=cssH/canvas.height;
@@ -3751,11 +3774,11 @@ __modules['town-diorama-view'] = (() => {
       const fit=Math.min((canvas.width-24)/p.bounds.w,Math.max(1,canvas.height-top-bottom)/p.bounds.h);
       const zoom=Math.max(1.25,Math.min(p.zoom||2.5,fit,3.2));
       animate({x:p.x,y:p.y+(bottom-top)/2/zoom,zoom});
-      viewport.setAttribute('aria-label',p.name+'の模型。ダブルタップで全体へ戻ります。');
+      viewport.setAttribute('aria-label',deskEnglish?districtName(p)+'. Double-tap to zoom out.':p.name+'の模型。ダブルタップで全体へ戻ります。');
     }
     function overview(){
       clearTap();clearSelection();animate(home());
-      viewport.setAttribute('aria-label','湯間庭町のジオラマ');
+      viewport.setAttribute('aria-label',deskText('湯間庭町のジオラマ'));
     }
     function screen(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
     function world(p){const t=transform();return {x:(p.x-t.x)/camera.zoom,y:(p.y-t.y)/camera.zoom};}
@@ -3813,7 +3836,9 @@ __modules['town-diorama-view'] = (() => {
     });
     function abort(e){if(points.has(e.pointerId)){points.delete(e.pointerId);clearTap();single=null;pinch=null;consumed=points.size>0;refreshLabels();}}
     viewport.addEventListener('pointercancel',abort);viewport.addEventListener('lostpointercapture',abort);
-    viewport.addEventListener('click',e=>{if(e.detail>0){e.preventDefault();e.stopPropagation();}},true);
+    // A captured touch can generate a second click with detail 0 on an
+    // overlapping button. Only keyboard and assistive clicks use the button.
+    viewport.addEventListener('click',e=>{if(e.detail>0||e.pointerType||e.sourceCapabilities?.firesTouchEvents){e.preventDefault();e.stopPropagation();}},true);
     viewport.addEventListener('dblclick',e=>e.preventDefault());viewport.addEventListener('contextmenu',e=>e.preventDefault());
     viewport.addEventListener('wheel',e=>{
       if(!isOpen())return;e.preventDefault();clearTap();stop();clearSelection();
@@ -3833,7 +3858,7 @@ __modules['town-diorama-view'] = (() => {
       }
     });
     for(const p of A.places){
-      const button=document.createElement('button');button.type='button';button.className='town-place';button.setAttribute('aria-label',p.name+'に寄る');button.dataset.place=p.id;
+      const button=document.createElement('button');button.type='button';button.className='town-place';button.setAttribute('aria-label',deskEnglish?'Zoom in on '+districtName(p):p.name+'に寄る');button.dataset.place=p.id;
       button.addEventListener('click',e=>{if(e.detail===0&&isOpen())select(p.id);});hits.append(button);buttons.push(button);
     }
     travel.addEventListener('click',e=>{if(!destinationPlace()){e.preventDefault();e.stopPropagation();}});
@@ -4578,9 +4603,10 @@ function paintPaperText(t){
 }
 function refreshPaperText(){paperText.dataset.fontStatus=paperFontStatus;for(const t of paperText.children)paintPaperText(t);town.refreshLabels();}
 function T(s,x,y,c=ink,align='left'){
+  s=deskText(s);
   const t=document.createElement('span');t.className='paper-text-line';t.dataset.text=String(s);t.dataset.x=x;t.dataset.y=y;t.dataset.color=c;t.dataset.align=align;t.setAttribute('role','img');t.setAttribute('aria-label',String(s));paperText.append(t);paintPaperText(t);
 }
-const town=__modules['town-diorama-view'].create({isOpen:()=>panel==='map'&&journey?.phase==='open',reduced:()=>reduced.matches,onSelect:id=>{choice=id;},onClose:closePaper,fontReady:()=>paperFontStatus==='ready',rasterText:rasterPaperText,placeUrl:key=>townUrl({place:key})});
+const town=__modules['town-diorama-view'].create({isOpen:()=>panel==='map'&&journey?.phase==='open',reduced:()=>reduced.matches,onSelect:id=>{choice=id;},onClose:closePaper,fontReady:()=>paperFontStatus==='ready',rasterText:rasterPaperText,placeUrl:key=>townUrl(inTownWindow?{place:key,lang:deskLanguage}:{place:key})});
 function fontTimeout(p,ms){let id;return Promise.race([p,new Promise((_,rej)=>{id=setTimeout(()=>rej(new Error('Font timeout')),ms);})]).finally(()=>clearTimeout(id));}
 async function loadPaperFont(){
   // Do not rasterize an unrelated fallback at 8px: keep it readable until Misaki loads.
@@ -4596,7 +4622,7 @@ function frame(x,y,w,h,bg=cream,border=edge){R(x+2,y+3,w,h,'#574b3940');R(x+2,y,
 function action(x,y,w,h,label,fn,{fill=green,color=light,disabled=false,draw=true,href=null,key=label}={}){
  if(draw){frame(x,y,w,h,disabled?'#d7c9ab':fill,disabled?'#b6a88a':edge);T(label,x+w/2,y+Math.floor((h-16)/2),disabled?muted:color,'center');}
  const b=document.createElement(href?'a':'button');if(href)b.href=href;else{b.type='button';b.disabled=disabled;}
- b.setAttribute('aria-label',label);b.dataset.focusKey=key;b.className='paper-hit';b.style.cssText=`left:${x/PW*100}%;top:${y/PH*100}%;width:${w/PW*100}%;height:${h/PH*100}%`;
+ b.setAttribute('aria-label',deskText(label));b.dataset.focusKey=key;b.className='paper-hit';b.style.cssText=`left:${x/PW*100}%;top:${y/PH*100}%;width:${w/PW*100}%;height:${h/PH*100}%`;
  if(fn)b.addEventListener('click',fn);hotspots.append(b);return b;
 }
 function paperBase(title){
@@ -4664,7 +4690,7 @@ function drawBrochure(){
  const section=brochures[brochurePage];
  if(choice>=0){drawWorkCard(section.ids[choice],()=>chooseCard(-1));return;}
  frame(8,8,240,284,cream);R(14,14,228,2,light);
- const tabs=document.createElement('div');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','作品の種類');hotspots.append(tabs);
+ const tabs=document.createElement('div');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',deskText('作品の種類'));hotspots.append(tabs);
  brochures.forEach((group,index)=>{
   const tab=action(18+index*95,19,89,34,group.title,()=>turnBrochure(index),{fill:brochurePage===index?green:'#e6d5b2',color:brochurePage===index?light:ink,key:'category-'+index});
   tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(index===brochurePage));tab.tabIndex=index===brochurePage?0:-1;
@@ -4705,7 +4731,7 @@ function drawPoster(){
   posterArt.style.left=Math.round((fit.width-width)/2/pitch)*pitch+'px';
   posterArt.style.top=Math.round((fit.height-height)/2/pitch)*pitch+'px';
   posterArt.dataset.posterId=posterSession.id;
-  posterArt.setAttribute('aria-label',__modules['poster-art'].NAMES[posterSession.id]+'・湯間庭町の観光ポスター');
+  posterArt.setAttribute('aria-label',__modules['poster-art'].NAMES[posterSession.id]+'・'+deskText('湯間庭町の観光ポスター'));
 }
 const posterCloseContext=$('poster-close').querySelector('canvas').getContext('2d');
 posterCloseContext.fillStyle='#657e69';
@@ -4725,7 +4751,7 @@ function drawStamp(){
   for(const [x,y,sx,sy] of [[48,94,1,1],[110,94,-1,1],[48,156,1,-1],[110,156,-1,-1]]){
    R(sx>0?x:x-6,y,8,2,'#d9c9a8');R(x,sy>0?y:y-6,2,8,'#d9c9a8');
   }
-  if(!stampPressed){T('ここに',80,109,muted,'center');T('押す',80,130,muted,'center');}
+  if(!stampPressed){T('ここに',80,109,muted,'center');T(deskEnglish?'here':'押す',80,130,muted,'center');}
  }
  T('湯間庭町',177,103,green,'center');T('来訪記念',177,130,ink,'center');
  if(stampPressed)paintStampTool(pc,[-14,-24,-10,0,0,-10,0][stampStep]||0);
@@ -4745,11 +4771,11 @@ function pressStamp(){
 function renderPaper(){
  const active=hotspots.contains(document.activeElement)?document.activeElement.dataset.focusKey:null;
  pc.clearRect(0,0,PW,PH);hotspots.replaceChildren();paperText.replaceChildren();workHero=null;
- if(panel==='poster'){paper.dataset.surface='poster';paper.dataset.presentation='front';paper.setAttribute('aria-label','湯間庭町の観光ポスター');posterStage.hidden=false;posterStage.inert=journey?.phase!=='open';drawPoster();return;}
- if(panel==='map'){paper.dataset.surface='town';paper.dataset.presentation=presentationFor('map');paper.setAttribute('aria-label','湯間庭町のジオラマ');town.open();return;}
+ if(panel==='poster'){paper.dataset.surface='poster';paper.dataset.presentation='front';paper.setAttribute('aria-label',deskText('湯間庭町の観光ポスター'));posterStage.hidden=false;posterStage.inert=journey?.phase!=='open';drawPoster();return;}
+ if(panel==='map'){paper.dataset.surface='town';paper.dataset.presentation=presentationFor('map');paper.setAttribute('aria-label',deskText('湯間庭町のジオラマ'));town.open();return;}
  const id=currentWorkId();paper.dataset.surface=id?'work':'paper';paper.dataset.presentation=presentationFor(id?WORK_PARTS[id]:panel);
- if(id)paper.setAttribute('aria-label',(WORK_CARDS[id].fullTitle||WORK_CARDS[id].title)+'・'+WORK_CARDS[id].kind);
- else paper.setAttribute('aria-label',{map:'町内案内図',brochure:'ゲームとアプリの案内',poster:'観光ポスター',stamp:'記念スタンプ'}[panel]||'作品案内');
+ if(id)paper.setAttribute('aria-label',(WORK_CARDS[id].fullTitle||WORK_CARDS[id].title)+'・'+deskText(WORK_CARDS[id].kind));
+ else paper.setAttribute('aria-label',deskText({map:'町内案内図',brochure:'ゲームとアプリの案内',poster:'観光ポスター',stamp:'記念スタンプ'}[panel]||'作品案内'));
  if(panel==='map')drawMap();if(panel==='brochure')drawBrochure();if(panel==='stamp')drawStamp();if(panel==='exhibit'&&exhibitId)drawWorkCard(exhibitId);closeMark();
  if(active&&journey?.phase==='open'){
   const controls=[...hotspots.querySelectorAll('button:not(:disabled),a[href]')];
@@ -4764,7 +4790,7 @@ function openPaper(item){
   const before={...camera},focus=reduced.matches?before:focusCamera(item,true);
   journey={kind:panel,sourceId:item.id,posterId:panel==='poster'?posterSession.id:null,artFrame:exhibitId==='yakitori-wars'?(frames.get(item.id)||0):0,before,focus,phase:'opening',start:performance.now(),duration:VIEW_TIMING.open,objectT:0};
   clearTimer();pauseTransient();paper.dataset.phase='opening';paper.dataset.kind=panel;paper.hidden=false;paper.scrollTop=0;
-  paper.setAttribute('aria-label',{map:'町内案内図',brochure:'町の案内',poster:'観光ポスター',stamp:'記念スタンプ',exhibit:'作品のミニチュア'}[panel]);
+  paper.setAttribute('aria-label',deskText({map:'町内案内図',brochure:'町の案内',poster:'観光ポスター',stamp:'記念スタンプ',exhibit:'作品のミニチュア'}[panel]));
   paper.setAttribute('aria-hidden','true');paper.setAttribute('aria-modal','false');hotspots.inert=true;
   document.body.classList.add('document-journey');renderPaper();journeyArt.hidden=false;sizeJourneyCanvas();journeyCtx.clearRect(0,0,journeyArt.width,journeyArt.height);
   if(reduced.matches){journey.objectT=1;activatePaper();}else queueView();

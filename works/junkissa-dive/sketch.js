@@ -181,8 +181,8 @@ function setup() {
   } catch (_) { /* Cross-origin embed */ }
   if (townLanguage === 'ja' || townLanguage === 'en') {
     JD.lang = jdNormalizeLanguage(townLanguage);
-    document.documentElement.lang = townLanguage;
   }
+  jdSyncDocumentLanguage();
   jdInstallRuntimeErrorHandlers();
   jdResetAll();
 
@@ -2020,6 +2020,8 @@ function jdEnsureAudio() {
   ) {
     return null;
   }
+
+  if (window.CodeaLite?.state?.audioBlocked?.()) return null;
 
   const AudioContextClass =
     window.AudioContext ||
@@ -3951,11 +3953,20 @@ function jdNormalizeLanguage(value) {
     : "jp";
 }
 
+function jdSyncDocumentLanguage() {
+  if (typeof document === "undefined") return;
+  const english = jdIsEnglish();
+  document.documentElement.lang = english ? "en" : "ja";
+  document.getElementById("gameCanvas")?.setAttribute("aria-label",
+    english ? "Junkissa Dive game canvas" : "純喫茶ダイヴ ゲーム画面");
+}
+
 function jdSetLanguage(language) {
   const nextLanguage = jdNormalizeLanguage(language);
   if (JD.lang === nextLanguage) return false;
 
   JD.lang = nextLanguage;
+  jdSyncDocumentLanguage();
 
   try {
     if (typeof window !== "undefined" && window.localStorage) {

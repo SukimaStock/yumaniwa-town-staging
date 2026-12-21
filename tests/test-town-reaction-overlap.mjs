@@ -11,8 +11,10 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+    // The tabby sleeps beside the oden cart at night, not at the daytime board.
+    await page.clock.setFixedTime(new Date(2026,11,21,21,0));
     await page.goto(new URL('?lang=ja',base).href);
-    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art);
+    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art && !document.querySelector('#town-opening'));
     if (await page.evaluate(() => isMessageOpen)) await page.locator('#message-window').tap();
     await page.waitForFunction(() => canControlTownPlayer() && playerSprites.stand.right.naturalWidth &&
         ['up','down','left','right'].every(dir=>townMotionCells(dir,0)));

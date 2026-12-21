@@ -242,7 +242,15 @@ async function walk() {
     await page.locator('.town-update-entries button').first().click();
     await page.getByRole('button', {name:'Back to menu'}).click();
     assert.match(await page.locator('.town-update-nav-page').innerText(), /^2 /);
-    await page.evaluate(() => changeScene('leisure_catalog'));
+    await page.evaluate(() => openTownPlaceFromRoute('leisure_catalog'));
+    const cabinet = page.frameLocator('dialog[data-patavision][open] iframe');
+    await cabinet.locator('#selected').filter({hasText:/^001/}).waitFor({state:'attached'});
+    assert.equal(await cabinet.locator('#go:not(:disabled)').getAttribute('aria-label'), 'Play');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => currentScene === 'leisure_center_map' && canControlTownPlayer());
+    // The text catalogue remains available when the cabinet cannot load its artwork.
+    await page.route('**/patavision-20/part6.png*', r => r.abort());
+    await page.evaluate(() => openTownPlaceFromRoute('leisure_catalog'));
     await page.locator('[data-guide-action=all]').click();
     const count = await page.evaluate(() => WORKS.filter(w => w.status === 'open').length);
     for (let i=0; i<count; i++) {

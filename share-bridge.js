@@ -87,6 +87,7 @@
             message: document.getElementById("yumaniwa-share-message"),
             shareButton: document.getElementById("yumaniwa-share-native"),
             saveButton: document.getElementById("yumaniwa-share-save"),
+            dismissButton: document.getElementById("yumaniwa-share-dismiss"),
             closeButton: document.getElementById("yumaniwa-share-close")
         };
 
@@ -95,7 +96,7 @@
             event.stopPropagation();
             closeSharePanel("closed");
         };
-        document.getElementById("yumaniwa-share-dismiss").addEventListener("click", dismiss);
+        result.dismissButton.addEventListener("click", dismiss);
 
         result.card.addEventListener("click", function (event) {
             event.stopPropagation();
@@ -112,7 +113,17 @@
         // The town's Escape handler exits the entire player. An open image
         // panel owns this key first, just like its own X control.
         document.addEventListener("keydown", function (event) {
-            if (event.key !== "Escape" || result.panel.hidden) return;
+            if (result.panel.hidden) return;
+            if (event.key === "Tab") {
+                const buttons = [result.dismissButton, result.shareButton, result.saveButton, result.closeButton]
+                    .filter(button => !button.hidden && !button.disabled);
+                const i = buttons.indexOf(document.activeElement);
+                event.preventDefault();
+                const next = i < 0 ? (event.shiftKey ? buttons.length - 1 : 0) : i + (event.shiftKey ? -1 : 1);
+                buttons[(next + buttons.length) % buttons.length].focus({preventScroll:true});
+                return;
+            }
+            if (event.key !== "Escape") return;
             event.preventDefault();
             event.stopImmediatePropagation();
             closeSharePanel("closed");
@@ -268,6 +279,7 @@
         ui.shareButton.disabled = false;
         ui.panel.hidden = false;
         ui.panel.setAttribute("aria-hidden", "false");
+        ui.dismissButton.focus({preventScroll:true});
 
         sendStatus("ready");
     }
@@ -278,6 +290,7 @@
         pendingSource = null;
         ui.preview.removeAttribute("src");
         if (hidePanel !== false) {
+            if (!ui.panel.hidden && isPlayerOpen() && !playerLayer.inert) frame.focus({preventScroll:true});
             ui.panel.hidden = true;
             ui.panel.setAttribute("aria-hidden", "true");
         }

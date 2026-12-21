@@ -6,7 +6,20 @@
     "verification": "Public original HTML received 2026-10-18; original prose/order/references retained. All original images visually inspected and SHA256/dimensions/single frames verified against supplied originals. Vimeo/X retained as visible external references, not embedded players; playback unverified. Migrated related-note hrefs point to local articles; canonical note attribution retained. Current Web guidance is outside historical prose.",
     "missingMedia": [
       "Video binaries not supplied; original external references retained, playback unverified"
-    ]
+    ],
+    "connectionAuditCorrection": {
+      "scope": "Preserve the printed September URL as an inactive historical reference. Use environment-relative links for the current DotWeather page.",
+      "changes": [
+        {
+          "from": "https://sukimastock.github.io/yumaniwa-town/?work=dotweather",
+          "to": "../../w/dotweather/"
+        },
+        {
+          "from": "https://sukimastock.github.io/yumaniwa-town/w/dotweather/",
+          "to": "../../w/dotweather/"
+        }
+      ]
+    }
   },
   "cover": "<figure><img src=\"../../assets/shinpo/first-public-app/cover.jpg\" alt=\"星空の下に並ぶDotWeatherの街並み\" width=\"1280\" height=\"670\" fetchpriority=\"high\"></figure>",
   "navDate": "2026年09月04日",
@@ -79,7 +92,7 @@
     },
     {
       "origin": "source",
-      "html": "<figure id=\"46aa47d0-7796-45d2-8c78-766607171a43\"><blockquote><p id=\"17cfdd97-4909-4675-b7bd-773f563c8faf\">アプリへのアクセスはこちらから<br/><a href=\"https://sukimastock.github.io/yumaniwa-town/?work=dotweather\" rel=\"noopener nofollow\" target=\"_blank\">https://sukimastock.github.io/yumaniwa-town/?work=dotweather</a></p></blockquote><figcaption></figcaption></figure>"
+      "html": "<figure id=\"46aa47d0-7796-45d2-8c78-766607171a43\"><blockquote><p id=\"17cfdd97-4909-4675-b7bd-773f563c8faf\">アプリへのアクセスはこちらから<br/>https://sukimastock.github.io/yumaniwa-town/?work=dotweather（掲載当時のURL）</p></blockquote><figcaption></figcaption></figure>"
     },
     {
       "origin": "source",
@@ -127,12 +140,12 @@
     },
     {
       "origin": "source",
-      "html": "<figure id=\"bda3b874-e6bb-4457-82c0-6640ef20144a\"><div><div><span><div><a href=\"https://sukimastock.github.io/yumaniwa-town/w/dotweather/\" rel=\"noopener nofollow\" target=\"_blank\"><strong>DotWeather｜湯間庭町</strong><em>世界の空を、静かなドットで眺める天気アプリ。天気や時間の変化をピクセルの景色で楽しめます。</em><em>sukimastock.github.io</em></a></div></span></div></div></figure>"
+      "html": "<figure id=\"bda3b874-e6bb-4457-82c0-6640ef20144a\"><div><div><span><div><a href=\"../../w/dotweather/\" rel=\"noopener nofollow\" target=\"_blank\"><strong>DotWeather｜湯間庭町</strong><em>世界の空を、静かなドットで眺める天気アプリ。天気や時間の変化をピクセルの景色で楽しめます。</em><em>町の作品紹介 ↗</em></a></div></span></div></div></figure>"
     },
     {
       "origin": "source",
       "html": "<p id=\"8b8f86d1-3db4-4a19-8d13-b8172b33829a\"><br/></p>"
     }
   ],
-  "afterword": "<aside class=\"afterword\" aria-label=\"記事本文の外側にある町内案内\"><h2>この町をもう少し歩く</h2><div class=\"links\"><a href=\"../../w/coffee-factory/\">CoffeeFactory（現在のWeb版）↗</a><a href=\"../../?place=shinpo_board\">ほかの新聞を読む ↗</a><a href=\"../../\">町を歩く ↗</a></div><div class=\"source\">原典：はままぁ「自分専用だったアプリを、初めて外に出した」（note、2026-09-04）。<a href=\"https://note.com/hamamah/n/n4e18da793516\" target=\"_blank\" rel=\"noopener noreferrer\">note版を開く ↗</a></div></aside>"
+  "afterword": "<aside class=\"afterword\" aria-label=\"記事本文の外側にある町内案内\"><h2>この町をもう少し歩く</h2><div class=\"links\"><a href=\"../../w/dotweather/\">DotWeather（現在のWeb版）↗</a><a href=\"../../w/coffee-factory/\">CoffeeFactory（現在のWeb版）↗</a><a href=\"../../?place=shinpo_board\">ほかの新聞を読む ↗</a><a href=\"../../\">町を歩く ↗</a></div><div class=\"source\">原典：はままぁ「自分専用だったアプリを、初めて外に出した」（note、2026-09-04）。<a href=\"https://note.com/hamamah/n/n4e18da793516\" target=\"_blank\" rel=\"noopener noreferrer\">note版を開く ↗</a></div></aside>"
 }

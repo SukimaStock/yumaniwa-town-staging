@@ -843,6 +843,31 @@ function withClip(
   // Only the town window can stop this clock. Standalone and third-party
   // embeds retain the original frame, tween and pointer handling.
   let townPaused = false;
+
+  // Suspend the existing graph, preserving its loop positions and mixer.
+  // Only resume a context this page actually interrupted. A manual town
+  // pause survives the foreground event until the player presses Resume.
+  let pageAway = false;
+  let heldAudio = null;
+  C.audioBlocked = () => pageAway || document.hidden || !!heldAudio;
+  function syncAudio() {
+    if (pageAway || document.hidden) {
+      const ctx = window.SSE?.audio?.ctx;
+      if (ctx?.state === "running" && !heldAudio) {
+        heldAudio = ctx;
+        ctx.suspend().catch(() => {});
+      }
+    } else if (heldAudio && !townPaused) {
+      const ctx = heldAudio;
+      heldAudio = null;
+      // A second hide can race a pending resume; recheck once it settles.
+      ctx.resume().then(syncAudio, () => {});
+    }
+  }
+  document.addEventListener("visibilitychange", syncAudio);
+  window.addEventListener("pagehide", () => { pageAway = true; syncAudio(); });
+  window.addEventListener("pageshow", () => { pageAway = false; syncAudio(); });
+
   function installTownPause() {
     try {
       if (window.parent === window || !window.parent.TownWindow) return;
@@ -863,6 +888,7 @@ function withClip(
         C.startTime = performance.now() / 1000 - C.elapsedTime;
         C.lastTime = 0;
         townPaused = false;
+        syncAudio();
         if (resizePending) resize();
       }
     };

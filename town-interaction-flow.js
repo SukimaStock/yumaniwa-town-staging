@@ -29,12 +29,38 @@
         var path = findPath(start.x, start.y, x, y);
         return path ? begin(path, {x:x, y:y}, {type:'none'}) : missGroundTap();
     }
+    // The adjoining shopfronts share their approach margins. End on the
+    // selected frontage so the normal feet/facing check still works on return.
+    function isAlleyShop(id) {
+        return currentScene === 'tomogushi_alley_map' &&
+            (id === 'midnight_cola_booth' || id === 'junkissa_dive_booth' || id === 'rojiura_masala_booth');
+    }
+    function alleyFront(trigger) {
+        var area = trigger.area, start = getPlayerTile(), best = null;
+        var y = area.y + area.h;
+        for (var x = area.x; x < area.x + area.w; x++) {
+            var path = findPath(start.x, start.y, x, y);
+            if (!path || (best && path.length >= best.path.length)) continue;
+            var tile = {x:x, y:y};
+            if (!path.length) {
+                // A traveller stopped between tiles can still overlap the next shop.
+                var feet = getPlayerHitbox(player.x, player.y);
+                if (feet.x < area.x * TILE_SIZE || feet.x + feet.w > (area.x + area.w) * TILE_SIZE) {
+                    path = [tile];
+                }
+                return {tile:tile, path:path};
+            }
+            best = {tile:tile, path:path};
+        }
+        return best;
+    }
     function requestTrigger(id) {
         cancel();
         if (!canInteract()) return false;
         var trigger = getTownTriggerById(id);
         if (!trigger || trigger.enabled === false) return false;
-        var approach = isPlayerNearTrigger(trigger) ? {tile:getPlayerTile(), path:[]} : findApproachTileForTrigger(trigger);
+        var approach = isAlleyShop(id) ? alleyFront(trigger) :
+            isPlayerNearTrigger(trigger) ? {tile:getPlayerTile(), path:[]} : findApproachTileForTrigger(trigger);
         return approach ? begin(approach.path, approach.tile, {type:'trigger', triggerId:id}) : false;
     }
     function requestEdgeWarp(candidate) {
@@ -49,6 +75,12 @@
         if (!canInteract()) { cancel(); return false; }
         var trigger = getTapPartTriggerAtTile(x, y) ||
             getDirectTapTriggerCandidate(x, y, getTapManagedTriggerIds());
+        // In the fallback map only the mailbox's extra padding overlaps the north exit.
+        if (currentScene === 'station_plaza' && trigger?.id === 'town_feedback_box_trigger' &&
+            !isTileInsideRectWithPadding(x, y, trigger.area, 0)) {
+            var north = getEdgeWarpTapCandidate(x, y);
+            if (north?.side === 'up') return requestEdgeWarp(north);
+        }
         // A selected but unreachable trigger must not fall through to another action.
         if (trigger) return requestTrigger(trigger.id);
         var edge = getEdgeWarpTapCandidate(x, y);
@@ -96,6 +128,8 @@
         if (!trigger || trigger.enabled === false || !isPlayerNearTrigger(trigger)) return false;
         var sceneId = currentScene;
         faceTrigger(trigger);
+        // Opening the work suspends the movement loop before its final hint refresh.
+        if (isAlleyShop(id)) updateInteractionHint();
         if (sceneId==='leisure_center_map' && usesPixelMap()) window.townPixel.wake(id);
         var payload = trigger;
         if (trigger.id === 'station_ghost_npc_trigger' && window.YUMANIWA_GHOST_NPC) {

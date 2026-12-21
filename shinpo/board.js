@@ -562,7 +562,7 @@ else{
  var articles=JSON.parse(host.dataset.articles).map(id=>parent.getNoteArticleById(id)).filter(Boolean);
  const archiveLink=$('bin');
  if(english){
-  $('way').setAttribute('aria-label','Return to Station Plaza');
+  $('way').setAttribute('aria-label','Return to Station Square');
   archiveLink.setAttribute('aria-label','Back issues · Articles in Japanese');
   rack.setAttribute('aria-label','Town Bulletin · Articles in Japanese')
  }

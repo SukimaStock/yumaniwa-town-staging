@@ -867,7 +867,10 @@
 
   function syncDocumentLanguage() {
     if (typeof document === "undefined" || !document.documentElement) return;
-    document.documentElement.lang = SSE.i18n.language === "en" ? "en" : "ja";
+    const english = SSE.i18n.language === "en";
+    document.documentElement.lang = english ? "en" : "ja";
+    document.getElementById("gameCanvas")?.setAttribute("aria-label",
+      english ? "Rojiura Masala game screen" : "路地裏マサラ ゲーム画面");
   }
 
   // ----------------------------------------------------------

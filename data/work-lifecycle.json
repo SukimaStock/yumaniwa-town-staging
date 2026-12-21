@@ -614,7 +614,9 @@
     {
       "id": "by-the-way",
       "path": "works/by-the-way",
-      "status": "candidate",
+      "status": "released",
+      "productionInstruction": "2026-12-08 作者指示（旧本番PR #97）「By the way. Itch 投稿完了！ 湯間庭町の本番環境にも反映をお願いします。」",
+      "releaseEvidence": "Existing release: SukimaStock/yumaniwa-town#97 merged df516273efee5511dfdeea9f38a9d18614317a17 on 2026-12-08. Retained in SukimaStock/yumaniwa-town-live#1 (53468341cd3d8de34e5a5b88fc28f9cad622f760). No new promotion.",
       "candidateDecision": "2026-11-27 作者指示：By the wayも公開に向けてstagingへの接続を進めてください。",
       "title": "By the Way."
     },

@@ -10,8 +10,12 @@ try {
     page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(process.argv[2]);
-    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
+    const fallback = process.env.PATAVISION_FALLBACK === '1';
+    const base = new URL(process.argv[2]);
+    await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+    if (fallback) await page.route('**/patavision-20/part6.png*', r => r.abort());
+    await page.goto(base.href);
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen && !document.querySelector('#town-opening'));
     await page.locator('#message-window').tap();
     async function enter(id) {
         await page.evaluate(async id=>{
@@ -54,7 +58,16 @@ try {
         return [r.left+(x-cam.cameraX)*r.width/cam.viewW,r.top+(y-cam.cameraY)*r.height/cam.viewH];
     });
     await page.touchscreen.tap(...point);
-    await page.locator('[data-guide-action="featured"]').waitFor();
+    if (fallback) {
+        await page.locator('[data-guide-action="featured"]').waitFor();
+        await page.locator('[data-guide-action="exit"]').tap();
+    } else {
+        const cabinet = page.frameLocator('dialog[data-patavision][open] iframe');
+        await cabinet.locator('#selected').filter({hasText:/^001/}).waitFor({state:'attached'});
+        await cabinet.locator('#go:not(:disabled)').waitFor();
+        await page.keyboard.press('Escape');
+    }
+    await page.waitForFunction(()=>currentScene==='leisure_center_map' && canControlTownPlayer());
     assert.deepEqual(errors,[]);
-    console.log('PASS first tap opens guide');
+    console.log('PASS first tap opens', fallback ? 'fallback guide' : 'Patavision');
 } finally { await browser.close(); }
