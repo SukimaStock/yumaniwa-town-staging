@@ -2381,6 +2381,7 @@ function jdInitSoundFileState() {
     loopTargets: {},
     bootRequested: false,
     warmupRequested: false,
+    deferredSounds: new Set(),
     warmupQueue: [],
     warmupTimer: null,
     debugLastError: ""
@@ -2424,6 +2425,14 @@ function jdDecodeSoundFileData(ctx, data) {
   });
 }
 
+function jdResumeDeferredSounds() {
+  const queue = JD.soundFileState?.deferredSounds;
+  if (!queue?.size) return;
+  const pending = Array.from(queue);
+  queue.clear();
+  for (const name of pending) jdPrepareSoundFile(name);
+}
+
 function jdPrepareSoundFile(name) {
   const state = jdInitSoundFileState();
   const filename = JD_SOUND_FILE_CONFIG.sources[name];
@@ -2444,6 +2453,11 @@ function jdPrepareSoundFile(name) {
     return Promise.resolve(null);
   }
 
+  // A hidden page is temporary, unlike a missing audio file.
+  if (typeof window !== "undefined" && window.CodeaLite?.state?.audioBlocked?.()) {
+    state.deferredSounds.add(name);
+    return Promise.resolve(null);
+  }
   const ctx = jdEnsureAudio();
 
   if (!ctx || typeof fetch !== "function") {

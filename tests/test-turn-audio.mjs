@@ -119,10 +119,23 @@ try {
             locale:'ja-JP',serviceWorkers:'block',reducedMotion:'reduce'});
         page.setDefaultTimeout(20000);
         await page.route('**/*',route=>new URL(route.request().url()).origin===base.origin?route.continue():route.abort());
+        if(id==='junkissa-dive') await page.addInitScript(()=>{
+            if(location.pathname.includes('/works/junkissa-dive/'))
+                Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        });
         await page.goto(new URL('?work='+id+'&lang=ja',base).href);
         await page.locator('#work-player.tw-ready:not(.tw-preview)').waitFor();
         const f=await (await page.locator('#work-player-frame').elementHandle()).contentFrame();
         await page.waitForTimeout(850);
+        if(id==='junkissa-dive') {
+            await f.waitForFunction(()=>jdInitSoundFileState().deferredSounds.has('open'));
+            assert.equal(await f.evaluate(()=>!!jdInitSoundFileState().failed.open),false);
+            await f.evaluate(()=>{
+                delete document.hidden;
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            await f.waitForFunction(()=>!!jdInitSoundFileState().buffers.open);
+        }
         if(id==='yakitori-wars') await grill(page,f);
         else await audio(page,f,id);
         console.log('PASS',id);

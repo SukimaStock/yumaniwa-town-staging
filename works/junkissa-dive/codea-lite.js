@@ -830,6 +830,9 @@ function withClip(
       // A second hide can race a pending resume; recheck once it settles.
       ctx.resume().then(syncAudio, () => {});
     }
+    if (!townPaused && !C.audioBlocked() && typeof jdResumeDeferredSounds === "function") {
+      jdResumeDeferredSounds();
+    }
   }
   document.addEventListener("visibilitychange", syncAudio);
   window.addEventListener("pagehide", () => { pageAway = true; syncAudio(); });
