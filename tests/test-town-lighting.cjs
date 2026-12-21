@@ -916,6 +916,8 @@ test('leisure center draws only loaded exhibit contacts before the original foot
 
 function recreationRoad(query) {
   const env = runtime(query);
+  // No editor controls are mounted on the simulated street.
+  env.document.getElementById = () => null;
   for (const file of ['data/station-plaza.js','data/town-maps.js','town-editor-session.js','main.js']) load(env,file);
   env.currentScene = 'recreation_road_map';
   env.activeTownSceneDef = env.TOWN_SCENE_MAPS[env.currentScene];
