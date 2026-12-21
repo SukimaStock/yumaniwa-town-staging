@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "210a063b714ce8c1a440cf9454d26a0d55728555bb253b64ebfeae29360e84fa",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "patavision-wait-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 06: show wait and return paths for the cabinet and game launch.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "59f97f4b200f7c100153b2e88735665ca0b3a6ac",
+    "canonicalSources": [
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/hall-a.js",
+      "main.js",
+      "town-window.css",
+      "EXPRESSION-AUDIT.md"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/hall-a.js",
+      "tests/test-patavision-recovery.mjs",
+      ".change-plans/patavision-wait-20261221/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "tools/**",
+      "engine/**",
+      "data/**"
+    ],
+    "expectedChanges": [
+      "Hide error documents and provide delayed fallback and exit in the hall.",
+      "Show delayed CRT loading and a cancel action, briefly explain the top edge for remote games and avoid false ready analytics.",
+      "Stop hall prefetch on exit and add browser regressions, refresh changed script revisions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Touch and keyboard, Japanese and English, blocked and delayed frames, external failure and back, clean reentry and prefetch cancellation."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache"
+    ],
+    "impactExclusions": [],
+    "promotion": "Staging only. No production authorization.",
+    "ownerDecisions": [
+      "Author requested repair 06 in staging following repair 05."
+    ],
+    "hqDecisions": [
+      "Keep ordinary cabinet appearance, timing, card selection and save guards. Parent owns failure UI."
+    ],
+    "alternativesRejected": [
+      "Trusting cross-origin load as evidence of gameplay.",
+      "Showing fallback during every normal launch."
+    ],
+    "boundaryCases": [
+      "Late events after exit, repeated taps, status 404, external frame unreachable, guide only on delay or failure."
+    ],
+    "testPlan": [
+      "Check scope risk impact and syntax, local mobile and desktop tests through the hall, retry and next game, graceful fallback, no false remote ready."
+    ],
+    "problem": "Cabinet and work loading can look like a frozen screen. Cross-origin frame loads cannot attest play.",
+    "currentContract": "Town owns a cabinet dialog. The cabinet owns the game frame with guarded exit and same-card return.",
+    "whyExistingIsInsufficient": "Only speech output mentions loading. Return controls are hidden during launch.",
+    "design": "Expose delayed localized controls in the correct parent, cancel through existing close paths, and hint at the top edge for remote launches without counting success.",
+    "migration": "No data migration.",
+    "compatibility": "Preserve controls, sound, saves, games and external links.",
+    "rollback": "Revert the staging change as a unit by PR, without modifying visit data.",
+    "promotionRisk": "Check visual fit, timing and touch input on real phones before production."
+  }
+}
