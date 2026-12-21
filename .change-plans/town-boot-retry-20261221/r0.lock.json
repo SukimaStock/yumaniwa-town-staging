@@ -1,0 +1,94 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3acf538e81f8be0050732683af18574624381567edeba8910a26c4311ee53dba",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-boot-retry-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 03: recover town entry if main.js does not arrive. Offer a manual reload on failure and distinguish a slow arrival.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "1e49acd2d0b7417acc89fbdde181a63c18300702",
+    "canonicalSources": [
+      "index.html",
+      "tests/test-town-opening.mjs",
+      "town-window.css",
+      "town-language.js",
+      "main.js",
+      "CHANGE-PLAN.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "tests/test-town-opening.mjs",
+      ".change-plans/town-boot-retry-20261221/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "data/**",
+      "engine/**",
+      "main.js",
+      "town-window.js",
+      "town-window.css",
+      "town-pixel.js",
+      "town-memory.js",
+      "tools/**",
+      ".github/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Reuse existing arrival card and language. Listen in entry HTML independently of main.js. Clear recovery on arrival.",
+      "Exercise failure, slow loads, return visits and direct routes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Block main.js, restore network and walk at station after a single reload. Check English and Japanese, desktop and touch, first and return visits, work launch and reduced motion."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.mobile-desktop",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "promotion": "Staging only. No production authorization.",
+    "ownerDecisions": [
+      "Author requested Repair 03 after Repair 02. Existing opening remains unchanged in normal conditions."
+    ],
+    "hqDecisions": [
+      "Local entry HTML fallback only. Preserve existing navigation, translations, opening timing, validation errors, arrival event, storage and work launch. No new runtime contract."
+    ],
+    "alternativesRejected": [
+      "Automatic reload loops and treating elapsed time as a failure."
+    ],
+    "boundaryCases": [
+      "Main script unavailable or delayed, scene validation failure, work direct visits, reduced motion, repeated inputs."
+    ],
+    "testPlan": [
+      "Scope, risk, impact, syntax and trusted checks. Run browser opening and work sign regressions plus isolated network tests."
+    ],
+    "problem": "The seal remains indefinitely if main.js cannot be received.",
+    "currentContract": "The shared arrival layer waits for yumaniwa:arrival-ready and uses failed on invalid town scenes.",
+    "whyExistingIsInsufficient": "The unavailable main script cannot report its own network failure.",
+    "design": "Provide an entry-local reload action on script failure or extended waiting. Keep timed waiting distinct and let loading finish. No automatic reload.",
+    "migration": "No data migration.",
+    "compatibility": "Keep URLs, save flags, scene validation and one arrival event.",
+    "rollback": "Revert the scoped staging change by PR without modifying visit data.",
+    "promotionRisk": "Check shared startup, first input, multilingual notices and work links before promotion."
+  }
+}
