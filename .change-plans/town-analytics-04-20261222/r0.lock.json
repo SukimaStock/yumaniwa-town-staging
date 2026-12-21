@@ -1,0 +1,115 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b8ffdc854fecc8eed310dfb0f0e17ee7ef56fe7fdb2d7616fd1283eb3d867397",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-analytics-04-20261222",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Phase 04 observe district arrivals, town exploration, shop visits, Patavision actions and tourist board usage via existing analytics",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3b734046ce4aa73195a77a0280582402fc0ab62b",
+    "canonicalSources": [
+      "town-analytics.js",
+      "assets/patavision-20/index.html",
+      "works/yumaniwa-tourist-desk/analytics.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "main.js",
+      "town-pixel.js",
+      "data/works.js",
+      "data/town-maps.js",
+      "shinpo/board.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/town-analytics-04-20261222/r0.lock.json",
+      "town-analytics.js",
+      "assets/patavision-20/index.html",
+      "works/yumaniwa-tourist-desk/analytics.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "main.js",
+      "town-pixel.js",
+      "shinpo/board.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "index.html",
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Fixed labels on existing town, terminal and visitor desk signals with staging suppression and no added personal data",
+      "Include event producer in the shared Shinpo bulletin board to identify intentional archive and article views."
+    ],
+    "ownerDecisions": [
+      "Phase 04 town, shop, Patavision and visitor desk analytics only"
+    ],
+    "hqDecisions": [
+      "Measure intentional interactions and actual arrivals without counting auto preview, passive rendering, or repeated identical callbacks. Reuse current analytics and respect staging gates."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md",
+      "No visual or user-facing changes"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Confirm map and shop visits, first exploration, manual terminal actions, visitor board, archive and article events. Verify staging suppression, stale state, no user-facing changes."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing tracker handles production activation and staging suppression. Town relays intentional Patavision activity; tourist desk has its own restricted analytics script."
+    ],
+    "rollback": "Revert this PR only; preserve Phase 03 forwarding.",
+    "outOfScope": [
+      "Live publication, winter archive, game logic, personal data, audio and UI redesign, provider configuration in this PR"
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS, production delivery and dashboard goal registration beyond this PR"
+    ],
+    "alternativesRejected": [
+      "Automatic interaction replay, separate trackers, per-user data, changes to game logic"
+    ],
+    "boundaryCases": [
+      "Direct and embedded visits, external or absent parent, auto advance, repeated render, room returns and stale state"
+    ],
+    "testPlan": [
+      "Parse changed JS and scripts. Simulate analytics with stubbed transports, test positive actions, automatic and duplicate cases. Require trusted and applicable CI checks."
+    ],
+    "problem": "Current observations conflate menu opens with physical area visits and omit intentional terminal and tourism board activity.",
+    "currentContract": "Existing analytics suppress staging traffic and already track generic launch, close and movement.",
+    "whyExistingIsInsufficient": "The current starter dashboard cannot infer destinations or distinct actions from generic events alone.",
+    "design": "Add strictly bounded fixed-name events using existing producer hooks, defensive guards and no visual or storage changes.",
+    "migration": "No saved or persistent data change.",
+    "compatibility": "Preserve current tracking, routes, artwork, touch controls, saves and timing.",
+    "promotionRisk": "Validate live hostname and release-specific configuration independently. Check exact external goal names separately."
+  }
+}
