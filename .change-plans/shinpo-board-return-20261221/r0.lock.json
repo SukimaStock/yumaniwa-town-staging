@@ -1,0 +1,102 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "0e91b876bb236d25c6fdb0b0ee291575d015763a2d432aba3523085a0298aa82",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shinpo-board-return-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 04: keep a town-owned exit and retry while the bulletin board is unavailable.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "d7e2df85fc7f0d7eca151cfed8e5c9869fb85f4c",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "town-window.css",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "tests/test-shinpo-life.mjs",
+      "CHANGE-PLAN.md",
+      "tools/change-risk-policy.cjs"
+    ],
+    "allowedPaths": [
+      "index.html",
+      "main.js",
+      "town-pixel.js",
+      "town-window.css",
+      "shinpo/board.html",
+      "shinpo/board.js",
+      "tests/test-shinpo-life.mjs",
+      ".change-plans/shinpo-board-return-20261221/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "tools/**",
+      "engine/**",
+      "works/**",
+      "data/**",
+      "shinpo/*/index.html"
+    ],
+    "expectedChanges": [
+      "Use explicit readiness after board setup. Show town-owned retry and station controls on failure or delay. Retire stale waits and frames.",
+      "Keep existing station return, paper turns and keyboard layers. Refresh only affected asset revisions.",
+      "Add touch, failure and late navigation regressions."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Touch recovery for board HTML 404, JS denied, slow requests, late delivery, retry, station walking and reopen. Test both languages, reduced motion, desktop, Escape and paper folds."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "Staging only. No production authorization.",
+    "ownerDecisions": [
+      "Author requested repair 04. Preserve the existing bulletin board and navigation in ordinary use."
+    ],
+    "hqDecisions": [
+      "Use a frame-local readiness signal from the existing board to its own town wrapper. Scope the loading, recovery and cancellation to the active frame. Keep article handling, other menus and URL history intact."
+    ],
+    "alternativesRejected": [
+      "Treating an iframe load event alone as proof of usable controls.",
+      "Reloading the whole town or automatically navigating after timeout."
+    ],
+    "boundaryCases": [
+      "HTML not found, missing scripts, slow and late responses, exit or retry in flight, Escape, reduced motion, direct visit."
+    ],
+    "testPlan": [
+      "Scope, risk, impact, syntax and trusted checks. Browser board lifecycle and recovery for ja/en, original town entry and touch walk."
+    ],
+    "problem": "A blank or error document can replace the only touch exit.",
+    "currentContract": "The town owns the reader and the station return point. The frame owns binder and paper navigation.",
+    "whyExistingIsInsufficient": "The frame load event fires for an error page and without board controls.",
+    "design": "Keep the scene inert and the street visible until the current frame finishes setup. Offer manual retry and the existing station return in the town. Discard old attempts.",
+    "migration": "No data migration.",
+    "compatibility": "No changes to saved articles, links, layout, map position contract, paper fold or animation timing.",
+    "rollback": "Revert the staging change as a unit by PR, without modifying visit data.",
+    "promotionRisk": "Check board and non-board routes, reduced motion, direct visits and mobile input before promotion."
+  }
+}
