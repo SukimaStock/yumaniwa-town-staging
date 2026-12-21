@@ -152,6 +152,9 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
 <html lang="${ja?'ja':'en'}">
 <head>
   <meta charset="utf-8">
+<link rel="icon" type="image/png" sizes="32x32" href="${prefix}/assets/icons/yunowa-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="${prefix}/assets/icons/yunowa-96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="${prefix}/apple-touch-icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="${theme.theme}">
   <meta name="description" content="${esc(data.metaDescription)}">

@@ -42,7 +42,7 @@ try {
         await dismiss();
         assert(!params().has('work') && params().get('place'));
         assert.equal(await p.evaluate(()=>history.length),historyLength);
-        assert.equal(await p.locator('link[rel=manifest],link[rel=apple-touch-icon]').count(),0);
+        assert.deepEqual(await p.locator('link[rel=manifest],link[rel=apple-touch-icon]').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['./apple-touch-icon.png','./manifest.webmanifest']);
         assert.equal(await p.evaluate(()=>{
             const t=getNearbyTrigger();
             return t?.id==='yumado_still'?'ambertime':t?.workId;
@@ -114,7 +114,7 @@ try {
     await dismiss();
     await visit('?work=not-in-the-catalogue');
     await p.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
-    assert.equal(await p.locator('link[rel=manifest]').count(),0);
+    assert.deepEqual(await p.locator('link[rel=manifest],link[rel=apple-touch-icon]').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['./apple-touch-icon.png','./manifest.webmanifest']);
     assert(!params().has('work'));
     events.length=0;
     const missing = '**/works/oden/index.html';

@@ -24,7 +24,11 @@
         if (current === key) return;
         current = key;
         while (owned.length) owned.pop().remove();
-        if (!key) return;
+        if (!key) {
+            link('apple-touch-icon', './apple-touch-icon.png');
+            link('manifest', './manifest.webmanifest');
+            return;
+        }
         const rev = key === 'steamclock' ? '?v=20261003-steamclock-icon' : '';
         link('apple-touch-icon', './assets/works/' + key + '/icon.png' + rev);
         link('manifest', './w/' + key + '/manifest.webmanifest');

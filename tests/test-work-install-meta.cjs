@@ -36,6 +36,7 @@ test('CoffeeFactory uses its existing icon on both work and spot links', () => {
 
 test('other work icons and invalid-route rejection remain unchanged', () => {
     assert.equal(links('?work=orbit')[0].href, './assets/works/orbit/icon.png');
-    assert.deepEqual(links(''), []);
-    assert.deepEqual(links('?work=../bad'), []);
+    const town = [{rel:'apple-touch-icon',href:'./apple-touch-icon.png'}, {rel:'manifest',href:'./manifest.webmanifest'}];
+    assert.deepEqual(links(''), town);
+    assert.deepEqual(links('?work=../bad'), town);
 });
