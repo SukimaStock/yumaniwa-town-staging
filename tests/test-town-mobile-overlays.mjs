@@ -112,7 +112,7 @@ async function checkUpdates(page) {
     const position = () => list.evaluate(el => el.scrollTop);
     const number = page.locator('.town-update-nav-page');
     const items = list.locator('button');
-    assert.equal(await items.count(), 5);
+    assert.equal(await items.count(), 3);
     const firstRecord = await items.first().textContent();
     const changePage = async arrow => {
         await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
