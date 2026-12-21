@@ -194,6 +194,15 @@ body #work-player #work-player-loading.visible {transition:none}
     position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);
     z-index:498;pointer-events:none;
 }
+#board-loading.board-recovery {
+    top:50%;pointer-events:auto;font:400 var(--town-body)/1.55 var(--town-text);letter-spacing:normal;
+}
+#board-loading.board-recovery div {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#board-loading.board-recovery button {
+    min-height:44px;padding:0 12px;border:1px solid currentColor;background:transparent;color:inherit;
+    font:inherit;cursor:pointer;touch-action:manipulation;
+}
+#board-loading.board-recovery button:is(:active,:focus-visible) {background:var(--select)}
 #board-loading .town-loading-caption::after,
 #town-loading-layer:not(.failed) #town-loading-label::after,
 #station-guide-map-layer.visible.map-loading .town-loading-caption::after,

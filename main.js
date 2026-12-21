@@ -3483,7 +3483,7 @@ function handleRpgMenuKeyboard(e) {
             e.preventDefault();
             e.stopPropagation();
             const board = document.querySelector('#scene-container iframe[data-articles]');
-            if (!board?.contentWindow?.closeShinpoLayer?.()) backToDestinationReturnScene(currentDestinationId);
+            if (board?.closest('[inert]') || !board?.contentWindow?.closeShinpoLayer?.()) backToDestinationReturnScene(currentDestinationId);
             return true;
         }
         return false;
@@ -7789,7 +7789,7 @@ window.renderNoteCardRack = function(dest) {
         const ids = slots.map(slot => getNoteRackArticleId(slot.article));
         return `<div style="position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);background:#142b2a;--board-bottom:env(safe-area-inset-bottom,0px);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)">
             <iframe title="湯間庭新報" data-articles="${escapeNoteRackHtml(JSON.stringify(ids))}"
-                src="./shinpo/board.html?v=9" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
+                src="./shinpo/board.html?v=10" style="grid-area:1/1;width:100%;height:100%;min-height:0;min-width:0;border:0"></iframe>
         </div>`;
     }
     var html = '<div class="shinpo-rack">';
