@@ -14,7 +14,7 @@
     var TRIGGER_ID = 'town_update_history_sign';
     var PROP_ID = 'station_update_history_signboard';
     var DESTINATION_ID = 'town_update_history';
-    var PAGE_SIZE = 5;
+    var PAGE_SIZE = 3;
     var listScrollTop = 0;
 
     function formatDate(date) {
@@ -88,19 +88,56 @@
         if (document.getElementById('town-update-pagination-style')) return;
         var style = document.createElement('style');
         style.id = 'town-update-pagination-style';
-        style.textContent =
-            '#scene-container.town-update-history .town-update-nav-row{' +
-                'display:flex;align-items:center;justify-content:center;gap:18px;margin:8px 0 4px;padding:2px 0;' +
-            '}' +
-            '#scene-container.town-update-history .town-update-nav-spacer{' +
-                'width:44px;height:44px;flex:0 0 44px;opacity:0;pointer-events:none;' +
-            '}' +
-            '#scene-container.town-update-history .town-update-nav-page{' +
-                'min-width:56px;text-align:center;font-size:.78em;letter-spacing:.12em;opacity:.82;' +
-            '}' +
-            '#scene-container.town-update-history .town-update-nav-arrow{' +
-                'width:44px;height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:1.05em;line-height:1;border-radius:12px;' +
-            '}';
+        style.textContent = `
+body[data-mode=C] #scene-container:has(> .town-records) {
+     flex-direction:column; align-items:center; justify-content:center;
+    gap:38px; padding: max(22px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+}
+html body[data-mode=C] #scene-container .town-records.rpg-window {
+    position:relative; touch-action:pan-y; overflow:visible!important; border-image:none!important; box-sizing:border-box; flex:none; margin:0;
+    width:min(75vw,292px); height:366px; max-height:calc(100% - 90px)!important;
+    border:none; padding:14px 17px 4px; color:#392e2e;
+    background:linear-gradient(135deg,transparent 50%,#cbc1ac 51%) bottom right/19px 19px no-repeat,#f1ecdc;
+    box-shadow:0 0 0 3px #493535,0 0 0 9px #705044,0 0 0 12px #281f2c,3px 17px #14152652;
+}
+html body[data-mode=C] #scene-container .town-records .post {
+    position:absolute; top:-15px; bottom:-47px; left:-13px; width:11px; background:#68493e;
+    box-shadow:inset 3px 3px #98715b,inset -3px -6px #49313a,0 0 0 3px #271e29; transform:skew(-1deg);
+}
+html body[data-mode=C] #scene-container .town-records .post:last-child {left:auto;right:-13px;transform:skew(1deg)}
+html body[data-mode=C] #scene-container .town-records :is(.rpg-menu-title,.rpg-subtitle,.town-page-dots),
+html body[data-mode=C] #scene-container .town-records button::before {display:none!important}
+html body[data-mode=C] #scene-container .town-records .rpg-window-header {
+    display:block; padding:0; margin:0; border:none; min-height:36px;
+    background:linear-gradient(#664d43,#664d43) left top/6px 6px no-repeat,linear-gradient(#664d43,#664d43) right top/6px 6px no-repeat;
+}
+html body[data-mode=C] #scene-container .town-records :is(.rpg-title,.rpg-description,button.rpg-menu-item) {
+    font:400 16px/1.48 TownMisaki,monospace; color:#392e2e; text-shadow:none;
+    background:none; border:none; box-shadow:none; letter-spacing:0; white-space:pre-line;
+    padding:6px; margin:0; text-align:center; width:auto; height:auto; overflow-wrap:anywhere;
+}
+html body[data-mode=C] #scene-container .town-records .rpg-description {text-align:left;line-height:1.8}
+html body[data-mode=C] #scene-container .town-records .rpg-menu-list {margin:0!important;padding:0;gap:0}
+html body[data-mode=C] #scene-container .town-records .town-update-entries {
+    background:linear-gradient(#b6a38840 0 0) 0 0/13px 24px no-repeat,linear-gradient(#b6a3883a 0 0) 13px 4px/5px 14px no-repeat;
+}
+html body[data-mode=C] #scene-container .town-records .town-update-entries button.rpg-menu-item {
+    display:block; text-align:left; padding:12px 4px 12px 8px; text-wrap:balance;
+}
+html body[data-mode=C] #scene-container .town-records .town-update-entries button:not(:last-child){border-bottom:1px solid #a99b8055}
+html body[data-mode=C] #scene-container .town-records time {display:block;font:13px TownMisaki,monospace;color:#816451;margin-bottom:5px}
+html body[data-mode=C] #scene-container .town-records .town-update-nav-row {display:flex;justify-content:space-between;align-items:center}
+html body[data-mode=C] #scene-container .town-records button.town-update-nav-arrow {font-size:14px;min-height:44px;color:#695345}
+html body[data-mode=C] #scene-container .town-records button:focus-visible {outline:2px solid #795335;outline-offset:-2px}
+body[data-mode=C] #scene-container .town-records ~ button.town-exit {
+    position:static; transform:none; background:none; border:none; color:#fff2ce; text-shadow:2px 2px #171524,0 0 5px #171524;
+}
+@media(max-height:450px){
+    body[data-mode=C] #scene-container:has(> .town-records){gap:8px}
+    #scene-container .town-records.rpg-window{max-height:calc(100% - 58px)!important;padding-top:6px}
+    #scene-container .town-records .post{bottom:-23px}
+}
+`;
         document.head.appendChild(style);
     }
 
@@ -108,7 +145,9 @@
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'rpg-menu-item town-update-nav-arrow';
-        button.textContent = direction === 'prev' ? '◀' : '▶';
+        var en = document.documentElement.lang === 'en';
+        button.textContent = direction === 'prev' ? (en ? '◀ Newer' : '◀ 新しい方へ') :
+            (en ? 'Older ▶' : '古い方へ ▶');
         button.setAttribute('aria-label', direction === 'prev' ? '前のページ' : '次のページ');
         window.TownLanguage?.render(button);
         button.addEventListener('click', function () {
@@ -155,19 +194,8 @@
         var pageLabel = document.createElement('div');
         pageLabel.className = 'town-update-nav-page';
         pageLabel.textContent = (page + 1) + ' / ' + pageCount;
-        // Retain the spoken page count and show one dot for each page.
         pageLabel.classList.add('town-spoken');
         row.appendChild(pageLabel);
-        var progress = document.createElement('span');
-        progress.className = 'town-page-dots';
-        progress.setAttribute('aria-hidden', 'true');
-        for (var n = 0; n < pageCount; n++) {
-            var dot = document.createElement('i');
-            if (n === page) dot.className = 'current';
-            progress.appendChild(dot);
-        }
-        row.appendChild(progress);
-
         if (page < pageCount - 1) row.appendChild(buildArrowButton('next', page + 1));
         else {
             var nextSpacer = document.createElement('div');
@@ -207,6 +235,36 @@
     }
 
     var originalRenderDestination = window.renderDestination;
+    function bindPaperSwipe(board) {
+        if (board.dataset.swipeBound) return;
+        board.dataset.swipeBound = "true";
+        var start;
+        board.addEventListener('touchstart', function (event) {
+            start = event.touches.length === 1 ? event.touches[0] : null;
+        }, {passive:true});
+        board.addEventListener('touchend', function (event) {
+            if (!start || event.touches.length) return;
+            var end = event.changedTouches[0];
+            var dx = end.clientX - start.clientX;
+            if (Math.abs(dx) < 44 || Math.abs(dx) < 1.4 * Math.abs(end.clientY - start.clientY)) return;
+            if (event.cancelable) event.preventDefault();
+            var dest = window.DESTINATIONS[DESTINATION_ID];
+            var step = dx < 0 ? 1 : -1;
+            var page = dest.updatePageIndex;
+            if (window.destinationViewMode === 'menu') {
+                if (page + step === clampPageIndex(page + step)) applyUpdatePage(page + step, true);
+            } else if (window.destinationViewMode === 'message') {
+                var index = dest.items.findIndex(function (item) {
+                    return item.label === window.currentDestinationMessageTitle;
+                });
+                var target = page * PAGE_SIZE + index + step;
+                if (index < 0 || target < 0 || target >= getUpdateSource().length) return;
+                if (Math.floor(target / PAGE_SIZE) !== page) applyUpdatePage(Math.floor(target / PAGE_SIZE), false);
+                window.handleDestinationMenuItem(DESTINATION_ID, target % PAGE_SIZE);
+            }
+        }, {passive:false});
+    }
+
     if (typeof originalRenderDestination === 'function') {
         window.renderDestination = function () {
             var scene = document.getElementById('scene-container');
@@ -219,6 +277,25 @@
 
             var result = originalRenderDestination.apply(this, arguments);
             decorateUpdateHistoryMenu();
+            var board = scene && scene.querySelector('.town-records');
+            if (board && !board.querySelector('.post')) {
+                var en = document.documentElement.lang === 'en';
+                var post = document.createElement('span');
+                post.className = 'post';
+                board.append(post, post.cloneNode());
+                bindPaperSwipe(board);
+                var title = board.querySelector(':scope > .rpg-window-header .rpg-title');
+                if (title) title.textContent = en ? 'Town notices' : '町のおしらせ';
+                var exit = scene.querySelector('.town-exit');
+                if (exit) exit.textContent = en ? '← Station' : '← 駅前へ';
+                if (!en) board.querySelectorAll('time').forEach(function (date) {
+                    var text = date.nextSibling;
+                    if (!text || text.nodeType !== Node.TEXT_NODE) return;
+                    text.data = text.data.replace('観光協会をリニューアル', '観光協会が新しくなりました')
+                        .replace('灯串横丁に『ODEN』を設置', '灯串横丁に\nおでん屋が開店しました')
+                        .replace(/レジャーセンターに『(.+)』を設置/, 'レジャーセンターに\n『$1』が仲間入り');
+                });
+            }
             if (scene && isUpdateSign) {
                 scene.scrollTop = 0;
             }
