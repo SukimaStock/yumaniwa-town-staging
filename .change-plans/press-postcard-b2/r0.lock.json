@@ -1,0 +1,100 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "117005363dac4e3c4e66d4c468ede56939a93cb72cce6af983c8e1dddcbe4d28",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "press-postcard-b2",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Standalone Japanese press room, approved postcard layout B2 and media kit",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "72eed0d1568268608341cfe1d5adc12976e8bd45",
+    "canonicalSources": [
+      "press/index.html",
+      "press/text/A.txt",
+      "press/README.txt"
+    ],
+    "allowedPaths": [
+      ".change-plans/press-postcard-b2/r0.lock.json",
+      "press/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "index.html",
+      "main.js",
+      "works/**",
+      "data/**",
+      "engine/**",
+      "shinpo/**",
+      ".github/**",
+      "tools/**",
+      "sitemap.xml",
+      "town-analytics.js"
+    ],
+    "expectedChanges": [
+      "Isolated /press/ page with approved A release and media assets",
+      "Defer downloads, preview original and July postcard; static staging metadata"
+    ],
+    "ownerDecisions": [
+      "B2 to staging only. No connection from tourism association."
+    ],
+    "hqDecisions": [
+      "Preserve game, town navigation and production; noindex and no production analytics"
+    ],
+    "rulesApplied": [
+      "AGENTS.md, CHANGE-PLAN.md, OPERATIONS.md; lock-only first",
+      "EXPRESSION-AUDIT.md: preserve approved text, no lab labels or extra copy"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Mobile and desktop: toggle months, hours, filters, dialog close, accessible links",
+      "Verify kit signatures and staging-only delivery"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Approved B2 Lab and press kit 03"
+    ],
+    "rollback": "Revert standalone press room PR",
+    "outOfScope": [
+      "Town and tourist desk entry points, production, announcements, measurement service changes"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "iOS Safari hardware, social previews"
+    ],
+    "alternativesRejected": [
+      "Avoid embedding large binary assets in a single lab document"
+    ],
+    "boundaryCases": [
+      "Relative deploy subpath, minimal payload, isolated downloads, motion preference"
+    ],
+    "testPlan": [
+      "Verify mobile and desktop, relative paths, article and ZIP contents, no initial media download, regression and trusted gates"
+    ],
+    "problem": "Press material has no standalone distribution point on staging.",
+    "currentContract": "The staging town has no press route.",
+    "whyExistingIsInsufficient": "Design lab has three variants and inlined assets.",
+    "design": "Static press page with original artwork, linked files and image previews.",
+    "migration": "No saved state or route migration.",
+    "compatibility": "No existing town or work files changed.",
+    "promotionRisk": "Separate later authorization needed for live URLs, indexing and announcements."
+  }
+}
