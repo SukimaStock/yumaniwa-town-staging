@@ -352,8 +352,8 @@
 
         function render() {
             if (cabinetPending && state.screen === "home") {
-                return '<dialog data-patavision aria-label="パタビジョン" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:#242431;overflow:hidden">' +
-                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html#terminal"></iframe></dialog>';
+                return '<dialog data-patavision aria-label="パタビジョン" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
+                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html?v=hall-a-1#terminal"></iframe></dialog>';
             }
             var data = getRuntimeData();
 
@@ -504,6 +504,7 @@
                     root.removeEventListener("message", receive);
                     observer.disconnect();
                     cabinetPending = false;
+                    root.patavisionHall?.release();
                     panel.close();
                     panel.remove();
                     if (fallback === true) requestRender();
