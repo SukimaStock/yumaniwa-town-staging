@@ -112,10 +112,15 @@ window.patavisionHall=(()=>{
  // Use the same image URLs as the iframe. No film sheets or games are prefetched.
  const parts=['part6.png','part1.webp','part4.jpeg','part5.jpeg','part7.png','part3.png','part8.png','part9.png','part10.png'];
  const warmed=new Set();
- let inHall=false,task=0,loading=false,owner=null;
+ let inHall=false,task=0,loading=null,owner=null;
  function visit(active){
   inHall=active;
   clearTimeout(task);
+  if(!active&&loading){
+   loading.onload=loading.onerror=null;
+   loading.removeAttribute('src');
+   loading=null;
+  }
   if(active)task=setTimeout(warm,850);
  }
  function warm(){
@@ -123,10 +128,11 @@ window.patavisionHall=(()=>{
   const name=parts.find(n=>!warmed.has(n));
   if(!name)return;
   const im=new Image();
-  loading=true;
+  loading=im;
   im.fetchPriority='low';
   im.onload=im.onerror=()=>{
-   loading=false;
+   if(loading!==im)return;
+   loading=null;
    if(!im.naturalWidth)return;
    warmed.add(name);
    if(inHall)task=setTimeout(warm,120);

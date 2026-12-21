@@ -50,6 +50,13 @@
 #player.live{transition:none}
 .starting #shell{transition:none;will-change:transform}
 .starting #rim{visibility:hidden}
+#cancelStart{position:absolute;left:50%;top:33%;transform:translateX(-50%);min-height:44px;
+ padding:0 12px;white-space:nowrap;font:600 clamp(12px,3.8vw,18px) monospace;
+ color:#ffefbc;border:1px solid #e9cf91;border-radius:4px;background:#162c30}
+#cancelStart:active{background:#35534b}
+#returnHint{position:absolute;top:env(safe-area-inset-top,0px);width:100%;text-align:center;
+ font:600 12px/var(--return-strip) system-ui;pointer-events:none;color:#ffefbc;background:#203533}
+@media(max-height:450px){#cancelStart{top:30%;font-size:12px;padding:0 5px}}
 
 html,body,#room{background:transparent}
 #room{display:none}
@@ -60,10 +67,10 @@ html,body,#room{background:transparent}
 <div id="field"><div id="shell">
 <div id="machine"><canvas width="780" height="1060" aria-label="展示端末"></canvas>
 <button id="glass" aria-label="ブラウン管の拡大切替"></button><button id="dial" aria-label="ダイヤル、タップで次へ"></button><button id="card" aria-label="カードを送る"></button><button id="info" aria-label="作品紹介"></button><button id="pick" aria-label="おすすめ"></button><button id="auto" aria-label="自動送り"></button><button id="go" aria-label="あそぶ"></button><button id="memo" aria-label="貼り紙のご利用案内"></button><button id="mute" aria-label="左スピーカーの音を切り替える" aria-pressed="true"></button><button id="speaker" aria-label="右スピーカーの音を切り替える" aria-pressed="true"></button></div>
-</div></div>
+<button id="cancelStart" hidden></button></div></div>
 
 <div class="sr"><span id="selected"></span><output id="status"></output></div>
-<div id="player" hidden><div id="slot"></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
+<div id="player" hidden><div id="slot"></div><div id="returnHint" aria-hidden="true" hidden></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
 <button class="sr" id="exit" aria-label="レジャーセンターに戻る"></button><span hidden id="zoom"></span><button id="freeze" class="sr">映像を止める</button>
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
 <script>// 09b: deep bloom, close framing, long switch, soft reflected light.
@@ -243,7 +250,12 @@ function keyRender(ctx,atlas,x,w,key,ui){
 function paint(ctx,img,data,q,active,age,sw,ui,screenOnly=false){
  const [base,cards,...reels]=img,mod=i=>(i%15+15)%15
  if(!screenOnly)ctx.drawImage(img[6],0,268);else ctx.drawImage(img[6],130,148,520,372,130,416,520,372);ctx.save();ctx.beginPath();ctx.moveTo(174,427);ctx.lineTo(606,427);ctx.quadraticCurveTo(643,427,641,465);ctx.lineTo(600,746);ctx.quadraticCurveTo(595,782,550,782);ctx.lineTo(230,782);ctx.quadraticCurveTo(185,782,180,746);ctx.lineTo(139,465);ctx.quadraticCurveTo(137,427,174,427);ctx.closePath();ctx.clip();ctx.drawImage(base,130,410,520,410,130,410,520,410)
- if(tip?.memo){intro(ctx,img,data,15,age);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}else if(!ui.info){if(ensureReel(active))titleScreen(ctx,img,age,sw,active);else{intro(ctx,img,data,active,age,ui.ready);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}}else{ctx.save()
+ if(ui.waiting){
+  ctx.fillStyle='#102328';ctx.fillRect(130,416,520,372)
+  ctx.save();ctx.textAlign='center';ctx.fillStyle='#dcffe2'
+  ctx.font='bold 38px monospace';ctx.fillText(english?'Loading…':'読み込み中…',390,551,382)
+  ctx.restore();optics(ctx,2);lightPass(ctx,img,130,418,520,375)
+ }else if(tip?.memo){intro(ctx,img,data,15,age);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}else if(!ui.info){if(ensureReel(active))titleScreen(ctx,img,age,sw,active);else{intro(ctx,img,data,active,age,ui.ready);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}}else{ctx.save()
  if(sw>=0)ctx.globalAlpha=sw<.24?1-sw/.24:Math.min(1,Math.pow((sw-.24)/.76,.68))
  intro(ctx,img,data,active,age,ui.ready)
  ctx.restore()
@@ -986,6 +998,10 @@ const townPaper = (() => {
 const handle=document.querySelector('[data-edge=top]')
 const player=$('player'),slot=$('slot')
 let playing=null,unveil=0
+const cancelStart=$('cancelStart'),returnHint=$('returnHint')
+cancelStart.textContent=english?'Back to card':'カードに戻る'
+cancelStart.onclick=()=>{if(playing&&!playing.loaded)turnBack()}
+returnHint.textContent=english?'Peel back the top edge to return to the card':'上端をめくるとカードに戻れます';
 function savePosition(i){
  const s={pv15:true,fromRoom:!!history.state?.pv15&&history.state.fromRoom!==false,card:i,guide:model.tick(time).info,quiet:mute,paused,age:lastAge}
  try{history.replaceState(s,'',location.pathname+location.search+'#terminal')}catch{}
@@ -1020,7 +1036,8 @@ function checkWork(state){
  }
  clearTimeout(state.deadline)
  state.loaded=true
- workEvent(state,'ready')
+ // Cross-origin load only means the frame can be shown, even for errors.
+ if(!state.remote)workEvent(state,'ready')
 }
 function unavailable(state){
  if(playing!==state||state.busy||state.failed)return
@@ -1051,7 +1068,7 @@ function startWork(url){
  try{history.pushState({...s,work:true},'','#play-'+(i+1));state.pushed=true}catch{}
  frame.onload=()=>checkWork(state)
  frame.onerror=()=>unavailable(state)
- $('field').inert=true;player.hidden=false
+ $('machine').inert=true;player.hidden=false
  $('status').textContent=english?'Loading game':'作品を読み込んでいます'
  state.deadline=setTimeout(()=>{if(!state.loaded)unavailable(state)},15000)
  runStart(state,u)
@@ -1063,14 +1080,14 @@ document.addEventListener('securitypolicyviolation',e=>{
 function endWork(){
  if(!playing)return
  const state=playing
- cancelAnimationFrame(unveil);clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
+ cancelAnimationFrame(unveil);clearTimeout(state.hint);returnHint.hidden=true;clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
  state.frame.onload=state.frame.onerror=null
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
  workEvent(state,'close')
  window.TownWindow=undefined
  playing=null;clearFold()
  handle.setAttribute('aria-label',english?'Peel back to return to the Leisure Center':'レジャーセンターへめくる');$('exit').setAttribute('aria-label',english?'Back to the Leisure Center':'レジャーセンターに戻る')
- $('field').inert=false
+ $('machine').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
 }
@@ -1162,6 +1179,7 @@ window.addEventListener('popstate',e=>{
 
 const shell=$('shell'),beam=$('tubeVeil')
 function cleanStart(){
+ cancelStart.hidden=true
  for(const el of [shell,beam,player])el.removeAttribute('style')
  document.body.classList.remove('starting')
  player.inert=false
@@ -1188,12 +1206,22 @@ function runStart(s,u){
   if(motionAt===null){
    if(s.loaded&&!document.hidden)readyFrames++
    else readyFrames=0
+   if(!s.loaded&&ms>=900&&!u.waiting){
+    u.waiting=true
+    cancelStart.hidden=false
+    cancelStart.focus({preventScroll:true})
+   }
    if(ms<lead||readyFrames<3){
     if(ms-lastDraw>=(ms<245?28:90))panel(ms)
     unveil=requestAnimationFrame(step)
     return
    }
    motionAt=now
+   if(u.waiting){
+    u.waiting=false
+    cancelStart.hidden=true
+    panel(ms)
+   }
    $('status').textContent=data.names[s.i]
   }
   const t=lead+now-motionAt
@@ -1205,6 +1233,11 @@ function runStart(s,u){
    for(const key of show.recent)if(key!==s.i)delete show.images[key]
    show.recent=show.recent.filter(key=>key===s.i)
    for(const key of requests.keys())if(key!==s.i)abandonReel(key)
+   if(s.remote){
+    returnHint.hidden=false
+    $('status').textContent=returnHint.textContent
+    s.hint=setTimeout(()=>{returnHint.hidden=true},4000)
+   }
    s.frame.focus({preventScroll:true})
    keysPanel.reset();Object.assign(u,keysPanel.sample(time,u.lit,-1))
    paint(g,imgs,data,u.q,s.i,lastAge,-1,u)
