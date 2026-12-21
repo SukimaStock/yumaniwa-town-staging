@@ -16,6 +16,13 @@ function createDOM(html) {
         setAttribute(k,v) { this.attributes[k] = String(v); if(k==='class') this.className=v; if(k==='value')this.value=v; }
         getAttribute(k) { return this.attributes[k] ?? null; }
         removeAttribute(k) { delete this.attributes[k]; }
+        append(...nodes) {
+            for (const item of nodes) {
+                const node = typeof item === 'string' ? document.createTextNode(item) : item;
+                if (node.parentNode) node.parentNode.children = node.parentNode.children.filter(child => child !== node);
+                this.appendChild(node);
+            }
+        }
         appendChild(v) { v.parentNode=this; this.children.push(v); return v; }
         insertBefore(v,b) { v.parentNode=this; const i=this.children.indexOf(b); if(i<0)this.children.push(v);else this.children.splice(i,0,v);return v; }
         insertAdjacentElement(where,v) { this.parentNode.appendChild(v); }

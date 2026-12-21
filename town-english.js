@@ -152,7 +152,7 @@ window.YUMANIWA_EN = Object.freeze({
     "拭いてもまた曇る窓を、何度もなぞる人がいる": "Some people keep tracing lines on the glass as it fogs up again.",
     "雨の日だけ、窓に小さな跡が増えるらしい": "They say new little marks appear on the window only on rainy days.",
     "窓の向こうより、ガラスの上を見ている人がいるらしい": "I hear some people look at the glass more than the view beyond it.",
-    "観光協会をリニューアル": "Tourist Association renovated",
+    "観光協会をリニューアル": "Tourist Office renovated",
     "町のジオラマや作品のミニチュアを展示しています。部屋の小物にも触れて遊べます。": "See a model of the town and miniature exhibits. You can play with the objects around the room, too.",
     "レジャーセンターに『By the Way.』を設置": "By the Way. at the Leisure Center",
     "一枚のビラから、三つの物語へ。16×16ドットのワンボタンゲーム。": "One flyer, three stories. Play with one button on a 16×16 screen.",

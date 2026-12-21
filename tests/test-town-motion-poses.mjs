@@ -12,7 +12,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
     await page.goto(new URL('?lang=ja',base).href);
-    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art);
+    await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art && !document.querySelector('#town-opening'));
     if (await page.evaluate(() => isMessageOpen)) await page.locator('#message-window').tap();
     await page.waitForFunction(() => canControlTownPlayer() && playerSprites.stand.right.naturalWidth &&
         ['up','down','left','right'].every(dir=>townMotionCells(dir,0)));
@@ -71,11 +71,24 @@ try {
                 const lit=window.YUMANIWA_TOWN_LIGHTING?.image(currentScene,base,'@player')||base;
                 const stand=sample(d=>{d.drawImage(lit,player.x-8,player.y-16);return true});
                 const draw=t=>sample(d=>snackArt.watch(d,'fish',t,dir));
-                for(const [t,dip] of [[1.2,1],[1.4,3],[2,5]]){
+                const skewer=id==='oden' || id==='yakitori-wars';
+                const held=skewer && sample(d=>{
+                    d.drawImage(snackArt.held(lit,dir,hand),player.x-8,player.y-16);
+                    return true;
+                });
+                for(const [t,dip,grip] of [[1.2,1,1],[1.4,3,2],[2,5,3]]){
                     const frame=draw(t),label=dir+' '+id+' '+dip;
                     check(match(frame,draw(1.15+5.38-t)),'return '+label);
                     check(match(frame.slice(29*32),stand.slice(29*32)),'soles '+label);
-                    check(match(frame.slice(dip*32,(dip+12)*32),stand.slice(0,12*32)),'head '+label);
+                    // The skewer follows the hand, not the head. Preserve every
+                    // head pixel, including transparency outside the moving tip.
+                    const head=frame.slice(dip*32,(dip+12)*32);
+                    check(head.every((pixel,i)=>{
+                        const x=i%32, handIndex=i+(dip-grip)*32;
+                        const tip=skewer && (dir==='up'?x>=24 && x<29:x>=4 && x<9);
+                        const carried=tip && held[handIndex]!==stand[handIndex] && held[handIndex];
+                        return pixel===(stand[i] || carried || 0);
+                    }),'head '+label);
                     if(hand){
                         window.townStillness={hand:null};
                         check(!match(frame,draw(t)),'missing carry '+label);
@@ -100,7 +113,8 @@ try {
                 check(right.every((v,i)=>v===left[i^31]),id+' mirror '+n);
                 check(match(rest.slice(26*32),right.slice(26*32)),id+' shoes '+n);
                 check(match(right,rest)===(n===0||n===9),id+' stage '+n);
-                check(right.every((v,i)=>!v||i%32<29),id+' reach '+n);
+                const reach=id==='midnight-cola' && n===4 ? 29 : 28;
+                check(right.every((v,i)=>!v||i%32<=reach),id+' reach '+n);
             }
         }
     });

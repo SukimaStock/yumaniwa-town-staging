@@ -20,6 +20,10 @@
 #machine #speaker{left:83%;right:auto}
 #machine.zoom button:not(#glass){visibility:hidden}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#exit:focus-visible{left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);
+ z-index:2;width:max-content;max-width:94%;height:auto;min-height:44px;padding:0 12px;
+ clip-path:none;overflow:visible;background:#162c30;color:#ffefbc;border-radius:4px}
+#exit:focus-visible::before{content:attr(aria-label)}
 #room{pointer-events:auto}.on #room{pointer-events:none}
 .opening #room{z-index:2}
 #paper,#grab{position:fixed;inset:0;width:100%;height:100dvh;z-index:3;pointer-events:none;transform:none;transition:none}
@@ -69,7 +73,7 @@ html,body,#room{background:transparent}
 <button id="glass" aria-label="ブラウン管の拡大切替"></button><button id="dial" aria-label="ダイヤル、タップで次へ"></button><button id="card" aria-label="カードを送る"></button><button id="info" aria-label="作品紹介"></button><button id="pick" aria-label="おすすめ"></button><button id="auto" aria-label="自動送り"></button><button id="go" aria-label="あそぶ"></button><button id="memo" aria-label="貼り紙のご利用案内"></button><button id="mute" aria-label="左スピーカーの音を切り替える" aria-pressed="true"></button><button id="speaker" aria-label="右スピーカーの音を切り替える" aria-pressed="true"></button></div>
 <button id="cancelStart" hidden></button></div></div>
 
-<div class="sr"><span id="selected"></span><output id="status"></output></div>
+<div class="sr"><span id="selected"></span><output id="status"></output><span id="tubeText" aria-live="polite" aria-atomic="true"></span></div>
 <div id="player" hidden><div id="slot"></div><div id="returnHint" aria-hidden="true" hidden></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
 <button class="sr" id="exit" aria-label="レジャーセンターに戻る"></button><span hidden id="zoom"></span><button id="freeze" class="sr">映像を止める</button>
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
@@ -709,7 +713,7 @@ function printPanel(ctx){
  ctx.drawImage(strip,219,1070)
  ctx.drawImage(labelArt(),116,958)
 }
-return {entries,tones,printPanel,plate:i=>i===15?helpArt():englishPlate(i)}
+return {entries,instructions,tones,printPanel,plate:i=>i===15?helpArt():englishPlate(i)}
 }
 const messages=english?{
  '再生中':'Playing','おすすめ':'Monthly picks','送り中':'Advancing','余転中':'Spinning','自動送り':'Auto advance',
@@ -831,6 +835,26 @@ keys.forEach((id,k)=>{$(id).onpointerdown=e=>{if(imgs&&!$(id).disabled&&!hand&&e
 for(let name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>{held=-1;old=''})
 document.addEventListener('visibilitychange',()=>{stamp=0;if(document.hidden){held=-1;if(hand){model.release(time);hand=null}old=''}})
 let tubePaintAt=-Infinity
+// The printed guides are bitmaps. Only announce a change of card or mode,
+// never the per-frame video, pulse or reel animation.
+let lastReading=''
+function describeTube(u){
+ const mode=tip?.memo?'memo':!u.ready?'moving':u.info||!show.images[u.active]?'info':'film'
+ const key=mode==='memo'?mode:mode+u.active
+ if(key===lastReading)return
+ lastReading=key
+ $('memo').setAttribute('aria-expanded',String(mode==='memo'))
+ const title=String(u.active+1).padStart(3,'0')+' '+data.names[u.active]
+ let text=''
+ if(mode==='memo')text=english?enArt.instructions.join('. '):
+  'ダイヤルで作品をえらぶ。作品紹介をみる。今月のおすすめをみる。自動でカードをおくる。あそぶ。作品紹介と自動送りで紹介を順にみる。画面はタップで拡大、長押しで停止。端をめくると戻る。'
+ if(mode==='film')text=title
+ if(mode==='info')text=title+' '+(english?enArt.entries[u.active].slice(1).join(' '):data.guide[u.active].guideLine)
+ $('tubeText').textContent=text
+}
+$('memo').setAttribute('aria-controls','tubeText')
+$('glass').setAttribute('aria-describedby','tubeText')
+$('go').setAttribute('aria-describedby','selected')
 function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hidden)return;
  const tubeDelta=stamp?now-stamp:0;time+=stamp&&!tip?.memo?Math.min(90,now-stamp):0;stamp=now
  let u=model.tick(time,held>=0||glassContact),{q,active,age,sw,info,state,depth,lit,i}=u
@@ -841,7 +865,12 @@ function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hid
   paint(g,imgs,data,q,active,age,sw,u,true);tubePaintAt=now
  }
  if(frame!==old){paint(g,imgs,data,q,active,age,sw,u);old=frame;tubePaintAt=now
- $('selected').textContent=String(i+1).padStart(3,'0')+'　'+data.names[i];$('status').textContent=localStatus(!info&&show.failed.has(active)?'映像読込失敗':paused&&!info&&u.ready?'一時停止':state); $('freeze').disabled=info||!u.ready; $('freeze').textContent=freezeLabel()
+ describeTube(u)
+ const selected=String(i+1).padStart(3,'0')+'　'+data.names[i]
+ const status=localStatus(!info&&show.failed.has(active)?'映像読込失敗':paused&&!info&&u.ready?'一時停止':state)
+ if($('selected').textContent!==selected)$('selected').textContent=selected
+ if($('status').textContent!==status)$('status').textContent=status
+ $('freeze').disabled=info||!u.ready; $('freeze').textContent=freezeLabel()
  $('auto').setAttribute('aria-pressed',u.auto);$('info').setAttribute('aria-pressed',info)
  $('info').disabled=$('go').disabled=!u.ready}
  schedule()
@@ -1099,8 +1128,12 @@ function workEvent(state,phase){
   if(phase==='open'){
    town.trackYumaniwaEvent?.('Work Open',{work_id:id,launch:state.remote?'itch_embed':'embedded',source:'guide',entry:'town'})
    town.TownVisits?.opened()
-  }else if(phase==='ready')town.TownVisits?.loaded(id)
-  else town.TownVisits?.closed(id,false)
+  }else if(phase==='ready'){
+   // Only the local game's verified startup reaches this branch. Re-entering
+   // the hall rebuilds miniature art, touch targets and collision from memory.
+   town.YumaniwaMemory?.recordWorkOpen(id)
+   town.TownVisits?.loaded(id)
+  }else town.TownVisits?.closed(id,false)
  }catch{}
 }
 async function requestExit(state){

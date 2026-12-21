@@ -180,6 +180,12 @@ colaRollDispatchTouchHandler =
 
 let colaRollFactoryStartupFadeHandler = null;
 
+function syncColaLanguage() {
+    const en = gameState.language === "en";
+    document.documentElement.lang = en ? "en" : "ja";
+    document.getElementById("screen")?.setAttribute("aria-label", en ? "Midnight Cola" : "真夜中コーラ");
+}
+
 function setupCore() {
     rectMode(CORNER);
     ellipseMode(CENTER);
@@ -211,8 +217,8 @@ function setupCore() {
     } catch (_) { /* Cross-origin embed */ }
     if (townLanguage === 'ja' || townLanguage === 'en') {
         gameState.language = townLanguage;
-        document.documentElement.lang = townLanguage;
     }
+    syncColaLanguage();
     updateLayout(true);
     installBottleGarnishTrayPlacement();
 
@@ -52547,6 +52553,7 @@ function colaRollHandleLanguagePlateTouch(
     ) {
         gameState.language =
             nextLanguage;
+        syncColaLanguage();
 
         if (
             typeof colaRollPlayCriticalSound ===

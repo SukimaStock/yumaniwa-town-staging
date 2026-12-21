@@ -23,6 +23,7 @@ async function overlayPage(width, height, test) {
     const mobile = width < 1000;
     const page = await browser.newPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
     try {
+        await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
         await test(page);
     } finally {
         await page.close();
@@ -147,9 +148,10 @@ async function checkUpdates(page) {
     console.log('PASS pagination in both directions and detail return');
 }
 
+const boardExit = page => page.frameLocator('#scene-container iframe[data-articles]').locator('#way');
 async function checkReturnTargets(page) {
     await town(page, 'shinpo_board');
-    const rackBack = page.locator('#scene-container .shinpo-rack-back');
+    const rackBack = boardExit(page);
     assert.ok((await rackBack.boundingBox()).height >= 44, 'newspaper rack return height');
     await page.evaluate(() => openNoteReader({ title: 'Reader fixture', embedUrl: 'about:blank' }));
     const reader = page.locator('#work-player.visible[data-frame-mode="reader"]');
@@ -166,13 +168,14 @@ async function checkReturnTargets(page) {
 
 async function checkRackWithDeveloper(page) {
     const developer = page.locator('#btn-debug-toggle');
-    const back = page.locator('#scene-container .shinpo-rack-back');
+    const back = boardExit(page);
     await town(page, null, true);
     await developer.waitFor({ state: 'visible' });
     await town(page, 'shinpo_board', true);
     for (const [width, height] of [[320, 568], [568, 320]]) {
         await page.setViewportSize({ width, height });
         await developer.waitFor({ state: 'hidden' });
+        await back.tap({trial:true});
         assert.ok(await back.evaluate(button => {
             const r = button.getBoundingClientRect();
             return r.height >= 44 && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
@@ -191,11 +194,11 @@ async function checkNoTapThrough(page) {
     const card = page.locator('#scene-container .rpg-work-shelf-item').filter({ hasText: 'ODEN' });
     for (const mode of ['ready', 'cached', 'pending']) {
         await card.evaluate(button => {
-            const list = document.getElementById('scene-container');
+            const list = button.closest('.rpg-window');
             list.scrollTop += button.getBoundingClientRect().top - 18;
         });
         const cardBox = await card.boundingBox();
-        assert.ok(cardBox.y < 28 && cardBox.y + cardBox.height > 28, 'a shelf button must be behind Return');
+        assert.ok(cardBox.y < 28 && cardBox.y + cardBox.height > 28, 'a shelf button must sit under the upper rim');
         // Simulate an old cached child without the town adapter and delay its response.
         let release;
         const response = new Promise(resolve => { release = resolve; });
@@ -233,14 +236,27 @@ async function checkNoTapThrough(page) {
         if (mode !== 'ready') {
             await page.locator('#work-player-loading').waitFor();
             await singleWindow();
-            if (mode === 'cached') release();
+            if (mode === 'cached') {
+                release();
+                // An HTML response alone no longer reveals the work. A delayed
+                // adapter must open the existing window, not replace the frame.
+                await page.waitForFunction(() => {
+                    const doc = document.getElementById('work-player-frame').contentDocument;
+                    return doc?.title === 'ODEN' && doc.readyState === 'complete';
+                });
+                assert.equal(await page.locator('#work-player.tw-pending').count(), 1);
+                assert.equal(await page.evaluate(() => displayedWork), null);
+                await page.evaluate(() => {
+                    document.getElementById('work-player-frame').contentWindow.townWindowAdapter={state:()=> 'title'};
+                });
+            }
         }
         if (mode !== 'pending') {
             await page.waitForFunction(() => !document.getElementById('work-player-loading').classList.contains('visible'));
             await singleWindow();
         }
         if(mode==='cached') {
-            // Binding a late adapter must not replace the shell, resize the
+            // Replacing the adapter must not replace the shell, resize the
             // work, dismiss an open sign, or restart the intro.
             // Let the user-initiated corner settle before checking that
             // installing the adapter neither restarts nor shifts the paper.
@@ -254,7 +270,14 @@ async function checkNoTapThrough(page) {
             assert.equal(await page.locator('.tw-preview').count(),0);
             assert.deepEqual(await page.locator('#work-player-frame').boundingBox(),before);
         }
-        await page.locator('#tw-close').tap();
+        // The current bottom return button sits directly over the shelf's own exit.
+        const shelfExit = await page.locator('#scene-container .town-exit').boundingBox();
+        const close = page.locator('#tw-close');
+        const box = await close.boundingBox();
+        const x = box.x + box.width/2, y = box.y + box.height/2;
+        assert.ok(x > shelfExit.x && x < shelfExit.x+shelfExit.width &&
+            y > shelfExit.y && y < shelfExit.y+shelfExit.height, 'shelf exit must be behind Return');
+        await close.tap();
         // A compatibility click is delivered after pointerup on some touch browsers.
         await page.locator('#work-player.visible').waitFor({state:'hidden'});
         if (mode === 'pending') {

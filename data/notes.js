@@ -230,7 +230,7 @@ var NOTE_ARTICLES = [
         id: "f9ba30f8110642bfb09793ce4a6efea2",
         title: "時間を「確認」しないために作った、SteamClockという時計（自作アプリ）",
         url: "https://note.com/hamamah/n/n55f12e684c13",
-        publish_date: "2026-02-25"
+        publish_date: "2026-02-05"
     },
     {
         id: "1951c6aa3a48495e85eef3b6352ad560",
@@ -354,7 +354,7 @@ var NOTE_ARTICLES = [
         id: "19fab0ad6cc44093b9d0301223bb9723",
         title: "公開するつもりもなく、なんとなく触っていた",
         url: "https://note.com/hamamah/n/n5bc807adf374",
-        publish_date: "2026-04-18"
+        publish_date: "2026-04-17"
     },
     {
         id: "d2b3e1e412d04844a015c5bc30cce2c4",

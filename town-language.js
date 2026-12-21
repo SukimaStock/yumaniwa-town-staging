@@ -103,16 +103,23 @@
         if (message) new MutationObserver(() => render(message)).observe(message, { childList: true });
     });
 
-    function selectLanguage(next) {
-        language = next;
-        try { localStorage.setItem(storageKey, language); } catch (_) { /* Use in memory */ }
+    // Back/Forward can restore an older explicit link in this same document.
+    // Keep the current choice without turning a temporary link into a preference.
+    function syncLinkLanguage() {
         try {
             const url = new URL(location.href);
-            if (url.searchParams.has('lang')) {
+            if (url.searchParams.has('lang') && url.searchParams.get('lang') !== language) {
                 url.searchParams.set('lang', language);
                 history.replaceState(history.state, '', url);
             }
         } catch (_) { /* Embedded pages may restrict history. */ }
+    }
+    window.addEventListener('popstate', syncLinkLanguage);
+
+    function selectLanguage(next) {
+        language = next;
+        try { localStorage.setItem(storageKey, language); } catch (_) { /* Use in memory */ }
+        syncLinkLanguage();
         apply();
     }
     const style=document.createElement("style");
