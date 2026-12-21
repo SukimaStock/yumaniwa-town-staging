@@ -1093,6 +1093,7 @@ function startWork(url){
  const id=remote?(i===13?'dreamstravaganza':'a-giants-amusement'):url.split('/').at(-2)
  const state=playing={frame,i,s,url,pushed:false,id,remote}
  window.TownWindow=!remote?Object.freeze({attach(){}}):undefined
+ bindWorkAnalytics(state)
  workEvent(state,'open')
  try{history.pushState({...s,work:true},'','#play-'+(i+1));state.pushed=true}catch{}
  frame.onload=()=>checkWork(state)
@@ -1113,12 +1114,30 @@ function endWork(){
  state.frame.onload=state.frame.onerror=null
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
  workEvent(state,'close')
+ bindWorkAnalytics(null)
  window.TownWindow=undefined
  playing=null;clearFold()
  handle.setAttribute('aria-label',english?'Peel back to return to the Leisure Center':'レジャーセンターへめくる');$('exit').setAttribute('aria-label',english?'Back to the Leisure Center':'レジャーセンターに戻る')
  $('machine').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
+}
+// Local games call their immediate parent. Only the town owns the tracker.
+function bindWorkAnalytics(state){
+ delete window.trackYumaniwaEvent
+ delete window.__YUMANIWA_ANALYTICS_READY__
+ if(!state||state.remote||inLab||window.parent===window)return
+ if(!['oden','ambertime','coffee-factory','diorama-calendar','junkissa-dive','midnight-cola'].includes(state.id))return
+ try{
+  const town=window.parent
+  if(town.location.origin!==location.origin||new URL(state.url,location.href).origin!==location.origin)return
+  if(town.__YUMANIWA_ANALYTICS_READY__!==true||typeof town.trackYumaniwaEvent!=='function')return
+  window.trackYumaniwaEvent=(name,props,options)=>{
+   if(playing!==state||state.failed||!name||name==='pageview')return false
+   try{return town.trackYumaniwaEvent(name,props,options)}catch{return false}
+  }
+  window.__YUMANIWA_ANALYTICS_READY__=true
+ }catch{} // Standalone and cross-origin hosts cannot provide a town tracker.
 }
 // The cabinet is the games' immediate parent. Read the adapter at exit,
 // including when a game installs it after its language pack has loaded.
