@@ -15,8 +15,8 @@
         return {
             play: new URL('?work=' + id, root).href,
             introduction: new URL(intro, root).href,
-            // A staging-only candidate has no public discovery page yet.
-            share: new URL(intro + '?open=1', id === 'by-the-way' ? root : publicRoot).href,
+            // Result links retain instant play. Catalogue shares use publicIntroduction.
+            share: new URL(intro + '?open=1', publicRoot).href,
             publicIntroduction: new URL(intro, publicRoot).href
         };
     }

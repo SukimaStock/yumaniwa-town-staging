@@ -1,0 +1,142 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e447bafcff761a7b02544597edefd83ac8ca29f71e1ef471d86ad3828c632a74",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "share-icons-0506",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "05-06 verify install identities and standardize sharing and news preview metadata",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "07b78fe458709694c650e69db28a6ccf01ef8772",
+    "canonicalSources": [
+      "index.html",
+      "work-routes.js",
+      "share-bridge.js",
+      "tools/shinpo-migrate.cjs",
+      "tools/shinpo-template.html",
+      "tools/shinpo-index-template.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "work-install-meta.js",
+      "w/oden/manifest.webmanifest",
+      "w/coffee-factory/manifest.webmanifest"
+    ],
+    "allowedPaths": [
+      ".change-plans/share-icons-0506/r0.lock.json",
+      "index.html",
+      "work-routes.js",
+      "share-bridge.js",
+      "tools/shinpo-migrate.cjs",
+      "tools/shinpo-template.html",
+      "tools/shinpo-index-template.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-public-cards.cjs",
+      "data/shinpo/3fbab1d8a9b14123bfdb1461a94e8098.json",
+      "data/shinpo/5b5f9715572b4d8a894c06b220c9139c.json",
+      "data/shinpo/a6e80d044f734d4693d0926541fcba22.json",
+      "data/shinpo/ea784083edc146d298ba5b7c33a1b7f1.json",
+      "data/shinpo/fac8492827054dd8a3922c8b8396198a.json",
+      "data/shinpo/note-20260731-n6565e030d711.json",
+      "data/shinpo/note-20260807-n845da26b1b0b.json",
+      "data/shinpo/note-20260904-ddca9fa0.json",
+      "data/shinpo/note-20260917-c12ade65.json",
+      "data/shinpo/note-20261009-n308001a6a00a.json",
+      "data/shinpo/note-n21f2389ac91d.json",
+      "shinpo/board-game-making/index.html",
+      "shinpo/coffee-factory/index.html",
+      "shinpo/curry-delivery/index.html",
+      "shinpo/first-public-app/index.html",
+      "shinpo/game-app-in-between/index.html",
+      "shinpo/index.html",
+      "shinpo/leftover-details/index.html",
+      "shinpo/making-like-craft/index.html",
+      "shinpo/no-right-answer/index.html",
+      "shinpo/orbit-remaking/index.html",
+      "shinpo/pumpkin-jam/index.html",
+      "shinpo/touch-doodles/index.html",
+      "shinpo/town-beginning/index.html",
+      "shinpo/weather-air/index.html",
+      "shinpo/yakitori-remake/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "engine/**",
+      "data/works.js",
+      "data/notes.js",
+      "sitemap.xml",
+      ".github/**",
+      "tools/change-**",
+      "assets/**"
+    ],
+    "expectedChanges": [
+      "Social metadata and public share destinations; test 13 work installs and all published cards.",
+      "Respect local work launches and existing explicit ODEN result exception"
+    ],
+    "ownerDecisions": [
+      "2026-12-21 05 and 06 approved through production delivery; no announcement"
+    ],
+    "hqDecisions": [
+      "No edits to game logic, appearance, legacy site, telemetry or article body"
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Town routes and existing images"
+    ],
+    "rollback": "Revert scoped sharing PR keeping town icons",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Physical installs and external platform caches"
+    ],
+    "alternativesRejected": [
+      "No global redirects or auto-posts"
+    ],
+    "boundaryCases": [
+      "All public routes, language variants, local vs public links, empty and file-only shares"
+    ],
+    "testPlan": [
+      "Inspect metadata, manifests, target URLs and dimensions. Run browser regression, generators and release validators."
+    ],
+    "problem": "Missing archive and desk cards, exceptions for install and share destinations.",
+    "currentContract": "Direct work links, canonical intros, article pages and image sharing retain separate roles.",
+    "whyExistingIsInsufficient": "Production CoffeeFactory excluded, ODEN size mismatch and By the Way uses a local share root.",
+    "design": "Use shared public URL builder and verified image dimensions. Port only corrected manifests to production.",
+    "migration": "Regenerate public news only. No save changes.",
+    "compatibility": "Preserve all work gameplay, identity, navigation and attribution.",
+    "promotionRisk": "Separate live PR after checks, only production output changes."
+  }
+}

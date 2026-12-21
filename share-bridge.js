@@ -307,6 +307,14 @@
             text: result.text
         };
 
+        // Keep file-only saves and explicit game links intact.
+        var routes = window.TownRoutes;
+        if (result.text.trim() && !/https?:\/\//i.test(result.text) &&
+            result.workId && result.workId === window.currentWorkId && routes?.lookup(result.workId)) {
+            var links = routes.links(result.workId, document.documentElement.lang === "en");
+            if (links) shareData.text += "\n\n" + links.publicIntroduction;
+        }
+
         var canShareFile = false;
         try {
             canShareFile =
