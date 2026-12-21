@@ -1,0 +1,87 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e1036b45f03b92618ab765f558ff4a83df3ca547391e875b293e6c47a611c948",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "orbit-visit-language-20261221",
+    "revision": 0,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Repair 02: switch ORBIT title language in place and preserve one-step exit in town and exhibit 006.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "ab9667a80600f5f849507354581cd935b67d1b71",
+    "canonicalSources": [
+      "works/orbit/index.html",
+      "works/orbit/orbit-text.js",
+      "works/orbit/sketch.js",
+      "works/orbit/tests/save.test.cjs",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "CHANGE-OPERATIONS.md",
+      "tools/change-risk-policy.cjs",
+      "works/orbit/restore-ritual-inline.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/orbit-visit-language-20261221/r0.lock.json",
+      "works/orbit/index.html",
+      "works/orbit/orbit-text.js",
+      "works/orbit/sketch.js",
+      "works/orbit/tests/language.test.cjs",
+      "works/orbit/restore-ritual-inline.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      ".github/**",
+      "engine/**",
+      "data/**",
+      "assets/**",
+      "works/oden/assets/**",
+      "main.js",
+      "index.html",
+      "share-bridge.js",
+      "town-window.js"
+    ],
+    "expectedChanges": [
+      "Swap title and dialogue locale without iframe navigation. Keep standalone preference and town-first entry.",
+      "Refresh local script versions and add regressions.",
+      "Address #1220 review by refreshing all five RESTORE rituals and response hints."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Both directions via globe, exhibit 006 and direct work URL. Exit and reopen. Check save protection.",
+      "Switch language then open RESTORE and verify instructions and response language."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "rollback": "Revert this staging fix through a scoped PR. No save format change or stored data removal.",
+    "outOfScope": [
+      "No parent, shared runtime, game rules, save format, production or DNS changes."
+    ],
+    "promotion": "Staging only. Production requires a separate release instruction.",
+    "unverified": [
+      "Physical iPhone and iPad Safari, real OS storage pressure and production."
+    ],
+    "ownerDecisions": [],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Author requested Repair 02. Preserve existing title controls, save keys, town exit contract and routing."
+    ],
+    "testPlan": [
+      "Scope, risk, impact, trusted checks and ORBIT regression suite.",
+      "Touch Chromium language, history, exit, cancellation, retry and re-entry."
+    ]
+  }
+}
