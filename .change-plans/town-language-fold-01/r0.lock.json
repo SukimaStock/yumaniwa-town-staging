@@ -1,0 +1,105 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "191c35b6ed1cf8e1eb420f71f74f2fc32d6ffb94ee6a4bcd28b2bc77782759f9",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "town-language-fold-01",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "町のJP/ENを展開式にし既存の日英対応5作品へ初期言語を渡す",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "672f4760885f66472e9be9df211acc14f77f71ce",
+    "canonicalSources": [
+      "town-language.js",
+      "data/works.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      "town-language.js",
+      "index.html",
+      "tests/test-town-language.mjs",
+      "works/orbit/index.html",
+      "works/coffee-factory/index.html",
+      "works/rojiura-masala/index.html",
+      "works/junkissa-dive/index.html",
+      "works/midnight-cola/index.html",
+      "works/junkissa-dive/sketch.js",
+      "works/midnight-cola/sketch.js",
+      ".change-plans/town-language-fold-01/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "言語選択の開閉と日英の選択、町のテスト",
+      "対応5作のみ起動時に町の言語を参照。単体は従来どおり"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "言語開閉、日英の起動、本編と単体、他の作品への影響"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "ラボの選択操作と全対応作への連動をstagingに反映"
+    ],
+    "hqDecisions": [
+      "設定の書き戻しなし。既存の翻訳を使い個別操作を維持"
+    ],
+    "alternativesRejected": [
+      "全作品の設定を書き換える"
+    ],
+    "boundaryCases": [
+      "狭い画面、英語、動きの軽減"
+    ],
+    "testPlan": [
+      "日英起動・選択・単体・保存と回帰確認、CIと配信確認"
+    ],
+    "problem": "町と作品の言語が一致せず切替操作も目立つ",
+    "currentContract": "町はJP/EN直接切替、各作品は独立した初期言語",
+    "whyExistingIsInsufficient": "入るたびに言語を選ぶ必要がある",
+    "design": "小さい選択表示を展開し明示的に選択。起動時に親の言語を読む",
+    "migration": "起動時の言語選択のみ。保存変更なし",
+    "compatibility": "町の歩行、他の案内、英語と音声読み上げを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}

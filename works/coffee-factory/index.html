@@ -53,6 +53,17 @@
   <script src="sketch.js?v=20260922-soundlab-window2"></script>
 
   <script>
+    // Town launches directly or through the Patavision frame. Standalone keeps its own preference.
+    let townLanguage;
+    try {
+      const town = window.parent.TownLanguage || window.parent.parent.TownLanguage;
+      townLanguage = town?.current?.();
+    } catch (_) { /* Cross-origin embed */ }
+    if (townLanguage === 'ja' || townLanguage === 'en') {
+      // Set only this visit; i18n.set would persist over the standalone setting.
+      SSE.i18n.language = townLanguage === 'en' ? 'en' : 'jp';
+      document.documentElement.lang = townLanguage;
+    }
     CodeaLite.start("gameCanvas");
   </script>
 </body>

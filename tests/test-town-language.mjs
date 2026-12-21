@@ -34,6 +34,51 @@ const lang = page => page.locator('html').getAttribute('lang');
 const position = page => page.evaluate(() => [currentScene, player.x, player.y, player.dir, performance.timeOrigin]);
 const checkMissing = async page => assert.deepEqual(await page.evaluate(() => TownLanguage.missing()), []);
 
+async function switchTown(page) {
+    const before = await lang(page);
+    const picker = page.locator('#town-language');
+    await picker.locator('.active').click();
+    assert.equal(await lang(page), before);
+    await picker.locator('button:not(.active)').click();
+    assert.equal(await picker.locator('.active').getAttribute('aria-expanded'), 'false');
+}
+
+// Exercise the work's own locale, including the extra iframe used by Patavision.
+async function bilingualWorks() {
+    const page = await browser.newPage({ locale: 'ja-JP' });
+    await page.goto(new URL('?lang=ja', base).href, {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => window.TownLanguage?.current() === 'ja');
+    const works = {
+        orbit: 'window.OrbitText?.locale',
+        'coffee-factory': 'window.SSE?.i18n.language',
+        'rojiura-masala': 'window.SSE?.i18n.language',
+        'junkissa-dive': 'typeof JD !== "undefined" && JD.lang',
+        'midnight-cola': 'typeof gameState !== "undefined" && gameState?.language'
+    };
+    for (const expected of ['en', 'ja']) {
+        await switchTown(page);
+        for (const nested of [false, true]) {
+            for (const [id, expression] of Object.entries(works)) {
+                const outer = await page.evaluateHandle(({nested, id}) => {
+                    const host = document.body.appendChild(document.createElement('iframe'));
+                    const frame = nested ? host.contentDocument.body.appendChild(document.createElement('iframe')) : host;
+                    frame.src = './works/' + id + '/index.html';
+                    return host;
+                }, {nested, id});
+                const host = await outer.asElement().contentFrame();
+                const work = nested ? host.childFrames()[0] : host;
+                await work.waitForURL('**/works/' + id + '/index.html', {waitUntil:'domcontentloaded'});
+                // The sketch can initialize on the first animation frame.
+                await work.waitForFunction('(' + expression + ') === "' + expected + '"' +
+                    (expected === 'ja' ? ' || (' + expression + ') === "jp"' : ''), null, {timeout:8000});
+                await outer.evaluate(el => el.remove());
+                await outer.dispose();
+            }
+        }
+    }
+    await page.close();
+    console.log('PASS town language in all five bilingual works, direct and nested');
+}
 async function languages() {
     const page = await visit('ja-JP', '?lang=en&test=1#walk', 390, 844);
     const toggle = page.locator('#town-language');
@@ -52,13 +97,15 @@ async function languages() {
     assert.equal(await page.evaluate(() => TownLanguage.text('湯間庭新報のバックナンバー')),
         'Yumaniwa Shinpo archives (in Japanese)');
     await checkSwitch('en');
-    await toggle.tap();
+    await switchTown(page);
     await checkSwitch('ja');
     assert.match(await speech.innerText(), /駅前広場/);
     assert.equal(await lang(page), 'ja');
     assert.deepEqual(await position(page), initial);
     assert.match(page.url(), /lang=ja&test=1#walk/);
-    await toggle.focus();
+    await toggle.locator('.active').focus();
+    await page.keyboard.press('Enter');
+    await toggle.locator('button[data-key="en"]').focus();
     await page.keyboard.press('Enter');
     await checkSwitch('en');
     assert.equal(await lang(page), 'en');
@@ -78,7 +125,7 @@ async function languages() {
 
     const blocked = await visit('ja', '?lang=invalid', 1280, 800, true);
     assert.equal(await lang(blocked), 'ja');
-    await blocked.locator('#town-language').click();
+    await switchTown(blocked);
     assert.equal(await lang(blocked), 'en');
     await blocked.keyboard.press('Enter');
     assert.equal(await blocked.evaluate(() => isMessageOpen), false);
@@ -142,9 +189,9 @@ async function walk() {
         const title = page.locator('#area-title-main');
         const name = await title.textContent();
         assert.match(name, /^[A-Za-z \n]+$/);
-        await page.locator('#town-language').tap();
+        await switchTown(page);
         assert.match(await title.textContent(), /[ぁ-ヿ一-龯]/u);
-        await page.locator('#town-language').tap();
+        await switchTown(page);
         assert.equal(await title.textContent(), name);
         assert.deepEqual(await position(page), before);
     }
@@ -156,7 +203,7 @@ async function walk() {
         await map(page);
     }
     await page.setViewportSize({width:320,height:568});
-    await page.locator('#town-language').tap();
+    await switchTown(page);
     await page.evaluate(() => openStationGuideMap());
     await page.locator('#station-guide-map-layer.map-ready').waitFor();
     assert.equal(await page.locator('.station-guide-map-close').innerText(), '閉じる');
@@ -164,12 +211,12 @@ async function walk() {
     await page.evaluate(() => showMessage(YUMANIWA_GHOST_NPC.prepareActivation({}).text));
     const original = await page.locator('#speech').innerText();
     const memory = await page.evaluate(() => JSON.stringify(localStorage));
-    await page.locator('#town-language').tap();
+    await switchTown(page);
     assert.notEqual(await page.locator('#speech').innerText(), original);
-    await page.locator('#town-language').tap();
+    await switchTown(page);
     assert.equal(await page.locator('#speech').innerText(), original);
     assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), memory);
-    await page.locator('#town-language').tap();
+    await switchTown(page);
     await page.locator('#message-window').tap();
     await page.evaluate(() => {
         const scan = value => {
@@ -228,6 +275,7 @@ async function walk() {
 
 try {
     await languages();
+    await bilingualWorks();
     await walk();
     assert.deepEqual(errors, []);
 } finally {

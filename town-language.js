@@ -1,4 +1,4 @@
-// Localize town presentation only. Scene IDs, editor data and iframe documents stay intact.
+// Translate the town and expose its current locale to bilingual works at startup.
 (function () {
     'use strict';
     const button = document.getElementById('town-language');
@@ -69,7 +69,7 @@
             return;
         }
         if (root.nodeType !== Node.ELEMENT_NODE) return;
-        if (root === button || root.id === 'debug-info' || root.id === 'interaction-hint' || root.id === 'field-note' || root.id === 'response') return;
+        if (root.id === 'town-language' || root.id === 'debug-info' || root.id === 'interaction-hint' || root.id === 'field-note' || root.id === 'response') return;
         if (root.matches('.shinpo-archive-headline,.note-rack-fallback-title')) {
             root.lang = 'ja';
             return;
@@ -85,9 +85,6 @@
     function apply() {
         document.documentElement.lang = language;
         document.title = language === 'en' ? 'Yumaniwa Town | Browser games and interactive art | SukimaStock' : originalTitle;
-        button.setAttribute('aria-label', language === 'en' ? '日本語に切り替え' : 'Switch to English');
-        button.lang = language === 'en' ? 'ja' : 'en';
-        button.hidden = false;
         document.querySelectorAll('.work-search-links, #town-screen, #work-player, #station-guide-map-layer, #town-loading-layer').forEach(render);
         for (const link of document.querySelectorAll('.work-search-links a')) {
             const path = link.getAttribute('href').replace(/^\.\/(en\/)?w\//, './w/');
@@ -106,18 +103,8 @@
         if (message) new MutationObserver(() => render(message)).observe(message, { childList: true });
     });
 
-    button.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.stopPropagation();
-            if (event.repeat) event.preventDefault();
-        } else if (/^(Arrow(Up|Down|Right|Left)|[wasd])$/i.test(event.key)) {
-            button.blur();
-        }
-    });
-    button.addEventListener('click', event => {
-        event.stopPropagation();
-        if (event.detail) button.blur();
-        language = language === 'en' ? 'ja' : 'en';
+    function selectLanguage(next) {
+        language = next;
         try { localStorage.setItem(storageKey, language); } catch (_) { /* Use in memory */ }
         try {
             const url = new URL(location.href);
@@ -127,8 +114,73 @@
             }
         } catch (_) { /* Embedded pages may restrict history. */ }
         apply();
+    }
+    const style=document.createElement("style");
+    style.textContent = `
+#town-language{width:44px;height:44px;isolation:isolate;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left))}
+#town-language.expanded{width:100px}
+#town-language:before{content:'';position:absolute;top:11px;left:4px;width:36px;height:22px;clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);background:#132526bd;transition:width .23s ease,background .2s}
+#town-language.expanded:before{width:92px;background:#132526fa}
+#town-language button{position:absolute;inset:0 auto auto 0;width:44px;height:44px;background:none;border:none;color:inherit;display:grid;place-items:center;padding:0;transition:transform .23s ease,opacity .12s;opacity:0;pointer-events:none;touch-action:manipulation}
+#town-language button.active,#town-language.expanded button{opacity:1;pointer-events:auto}
+#town-language.expanded button:not(.active){transform:translateX(56px)}
+#town-language.expanded:after{content:'';position:absolute;left:49px;top:16px;height:12px;width:2px;background:#688075}
+#town-language button svg{width:16.5px;height:13.5px;opacity:.88;translate:0 1px}
+#town-language.expanded button svg{width:22px;height:18px;opacity:1}
+#town-language:not(.expanded) rect{display:none}
+#town-language button:focus-visible{outline:2px solid wheat}
+@media(prefers-reduced-motion:reduce){#town-language button,#town-language:before{transition:none}}
+`;
+    document.head.append(style);
+    const picker=document.createElement('div');
+    picker.id='town-language';
+    button.removeAttribute('id');
+    button.replaceWith(picker);
+    picker.setAttribute('role','group');
+    const keys=['ja','en'];
+    const choices=keys.map(key=>{
+        const b=document.createElement('button');
+        b.type='button';b.dataset.key=key;b.lang=key;
+        const svg=button.querySelector('svg').cloneNode(false);
+        svg.setAttribute('viewBox','0 0 11 9');
+        svg.setAttribute('width',22);svg.setAttribute('height',18);
+        const glyph=button.querySelector('[data-lang='+key+']').cloneNode(true);
+        glyph.removeAttribute('transform');svg.append(glyph);b.append(svg);picker.append(b);
+        b.onclick=e=>{e.stopPropagation();if(!expanded){toggle(true);return}
+          selectLanguage(key);toggle(false);if(!e.detail)b.focus();else b.blur()};
+        return b
     });
+    let expanded=false;
+    function toggle(open){
+        picker.setAttribute('aria-label',language==='en'?'Language':'言語');
+        expanded=open;picker.classList.toggle('expanded',open);
+        choices.forEach((b,i)=>{
+            const current=keys[i]===language;
+            b.classList.toggle('active',current);
+            b.tabIndex=open||current?0:-1;
+            b.setAttribute('aria-hidden',String(!open&&!current));
+            b.setAttribute('aria-label',open?(i?'English':'日本語'):(i?'Choose language':'言語を選ぶ'));
+            b.setAttribute('aria-expanded',String(open));
+            b.setAttribute('aria-pressed',String(current));
+        });
+    }
+    toggle(false);
+    picker.addEventListener('keydown', e => {
+        if (/^(Arrow(Up|Down|Right|Left)|[wasd])$/i.test(e.key)) {
+            toggle(false);
+            e.target.blur();
+            return;
+        }
+        e.stopPropagation();
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+        if (e.key === 'Escape') {
+            toggle(false);
+            picker.querySelector('.active').focus();
+        }
+    });
+    document.addEventListener('pointerdown',e=>{if(expanded&&!picker.contains(e.target))toggle(false)},true);
+    picker.addEventListener('focusout',e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))toggle(false)});
 
-    window.TownLanguage = Object.freeze({ text, render, missing: () => Array.from(missing) });
+    window.TownLanguage = Object.freeze({ text, render, current: () => language, missing: () => Array.from(missing) });
     apply();
 })();
