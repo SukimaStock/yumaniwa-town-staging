@@ -50,8 +50,12 @@
 #player.live{transition:none}
 .starting #shell{transition:none;will-change:transform}
 .starting #rim{visibility:hidden}
+
+html,body,#room{background:transparent}
+#room{display:none}
+#stage{visibility:hidden}
 </style>
-<main id="room"><div id="map"><img alt="湯間庭レジャーセンターの展示室" src="part2.png"><button id="entrance" aria-label="ガイド端末を開く"></button></div></main>
+<main id="room"><div id="map"><button id="entrance" aria-label="ガイド端末を開く"></button></div></main>
 <article id="stage" aria-label="パタビジョン" inert>
 <div id="field"><div id="shell">
 <div id="machine"><canvas width="780" height="1060" aria-label="展示端末"></canvas>
@@ -769,8 +773,8 @@ const townPaper = (() => {
 
         function drawUnfold(g,w,h,a,u,night) {
             g.clearRect(0,0,w,h);
-            if (u <= 0 || w < 1 || h < 2) return 'none';
-            if (u >= 1) return 'inset(50%)';
+            if (u <= 0 || w < 1 || h < 2) return 'inset(50%)';
+            if (u >= 1) return 'none';
             const ax = clamp(Math.round(a.x),0,w), y0 = clamp(Math.round(a.y),1,h-1);
             const at = clamp(ax/w,.035,.965), length = Math.min(w,h/1.7);
             const span = Math.max(1, Math.round(Math.max(ax,w-ax)*smooth(0,.255,u)));
@@ -799,7 +803,7 @@ const townPaper = (() => {
             const high = paintEdge(g,top,x1,rise,night,true);
             const hole = high.concat(low.reverse().map(([x,y]) => [x,h-y]), [high[0]]);
             const path = hole.map(([x,y]) => x+'px '+y+'px').join(',');
-            return 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+path+')';
+            return 'polygon('+path+')';
         }
 
         function lip(length, across, at, x, p) {
@@ -1068,17 +1072,19 @@ function tween(ms,frame,done){
  tick(start)
 }
 function finishOpening(){
- opening=false;room.style.clipPath='';document.body.classList.remove('opening');size()
+ opening=false;stage.style.clipPath='';document.body.classList.remove('opening');size()
 }
 function notifyTown(event){if(parent!==window)parent.postMessage('pv20:'+event,location.origin)}
+const hall=(()=>{try{return parent!==window?parent.patavisionHall:null}catch{return null}})()
 function openCabinet(){
  if(inside)return
+ room.style.display='none';if(hall)model.restore(hall.hold(),true,time,0);
  model.welcome(time);paused=false;skip=0;keysPanel.reset()
  inside=true;stamp=0;old='';stage.inert=false;room.inert=true
- let r=$('entrance').getBoundingClientRect(),a={x:r.left+r.width/2,y:r.top+r.height/2}
+ const a={x:innerWidth/2,y:innerHeight*.38}
  opening=true;document.body.classList.add('on','opening');size()
  if(!loaded){loaded=true;loadAssets()}else schedule()
- tween(seen?320:510,u=>room.style.clipPath=townPaper.drawUnfold(ink,paper.width,paper.height,a,u,false),finishOpening)
+ tween(seen?320:510,u=>stage.style.clipPath=townPaper.drawUnfold(ink,paper.width,paper.height,a,u,false),finishOpening)
  seen=true
 }
 function clearFold(){
@@ -1092,7 +1098,7 @@ function leave(){
  held=-1
  if($('machine').classList.contains('zoom'))zoom()
  room.inert=false;stage.inert=true;document.body.classList.remove('on')
- notifyTown('exit');$('entrance').focus({preventScroll:true})
+ hall?.release(screenId);notifyTown('exit');if(window===parent){room.style.display='grid';$('entrance').textContent='パタビジョン';$('entrance').style.cssText='position:relative;inset:auto;width:auto;background:#205651;padding:8px';}
 }
 $('entrance').onclick=()=>{
  if(!mute)unlock()
@@ -1199,7 +1205,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(fold)settle(0);else if(tip)closeGuide();else if($('machine').classList.contains('zoom'))zoom();else $('exit').click()}
 })
 document.addEventListener('contextmenu',e=>{if(inside)e.preventDefault()})
-if(tourStart||inLab||location.hash==='#terminal'||history.state?.work){
+{
  openCabinet()
  if(history.state?.pv15)remember(history.state)
  if(history.state?.work)history.replaceState({...history.state,work:false},'','#terminal')
