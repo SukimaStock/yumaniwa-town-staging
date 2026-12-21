@@ -125,6 +125,28 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
   const related=articles.filter(article=>(meta.articleIds || []).includes(article.id));
   const articleLinks=related.length ? '<p class="articles">'+(ja?'制作記事':'Japanese articles')+'： '+related.map(article=>'<a lang="ja" href="'+esc(prefix+'/'+article.url.replace(/^\.?\//,''))+'">'+esc(article.title)+'</a>').join(' / ')+'</p>' : '';
 
+  // Keep previews offline. Direct-play links are counted by the destination town.
+  const analytics = env === 'production' ? `
+  <script>
+    (function () {
+      var loc = window.location;
+      var path = "${ja ? '/' : '/en/'}w/${id}/";
+      if (loc.origin !== "https://yumaniwa.town" || window.parent !== window ||
+          (loc.pathname !== path && loc.pathname !== path + "index.html") ||
+          new URLSearchParams(loc.search).get("open") === "1" ||
+          window.plausible || !document.head) return;
+      var tracker = window.plausible = function () {
+        (tracker.q = tracker.q || []).push(arguments);
+      };
+      tracker.init = function (options) { tracker.o = options || {}; };
+      tracker.init();
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = "https://plausible.io/js/pa-sYe-y0PqpZapFe6FJVlK2.js";
+      document.head.appendChild(script);
+    })();
+  </script>` : '';
+
   return `<!doctype html>
 <html lang="${ja?'ja':'en'}">
 <head>
@@ -189,7 +211,7 @@ ${jsonScript(schema)}
       if (window.location.hash) target+=window.location.hash;
       window.location.replace(target);
     })();
-  </script>
+  </script>${analytics}
 </head>
 <body>
   <main class="card">
