@@ -214,7 +214,7 @@ async function recovery(fault, action, lang) {
     const sign = page.locator('#board-loading');
     try {
         await page.goto(new URL('?place=shinpo_board&lang='+lang,base).href, {waitUntil:'commit'});
-        const exit = sign.getByRole('button', {name:lang==='ja'?'駅前へ':'Station Plaza'});
+        const exit = sign.getByRole('button', {name:lang==='ja'?'駅前へ':'Station Square'});
         await exit.waitFor();
         assert.equal(await sign.locator('button').count(), 2);
         assert.equal(await page.locator('#scene-container').evaluate(n=>n.inert), true);

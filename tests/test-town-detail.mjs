@@ -11,7 +11,7 @@ try {
         hasTouch:true,isMobile:true,reducedMotion:'reduce'});
     await page.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
     await page.goto(new URL('?lang=ja',base).href);
-    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen && document.body.dataset.art);
+    await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen && document.body.dataset.art && !document.querySelector('#town-opening'));
     await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer() && ['up','down','left','right'].every(d=>townMotionCells(d,3)));
     // Standing, alternate foot and four motion frames per profile, from e722f727.
@@ -55,7 +55,11 @@ try {
     });
     console.log('PASS unchanged profiles, matching walking hair, native ghost and both bench outlines');
     for(const lang of ['ja','en']){
-        if(lang==='en')await page.locator('#town-language').tap();
+        if(lang==='en'){
+            await page.locator('#town-language .active').tap();
+            await page.locator('#town-language button:not(.active)').tap();
+        }
+        assert.equal(await page.locator('html').getAttribute('lang'),lang);
         await page.evaluate(()=>openStationGuideMap());
         await page.locator('.map-ready .station-guide-map-close').waitFor();
         for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1280,800]]){
@@ -83,7 +87,8 @@ try {
     }
     console.log('PASS landmark axes and hit targets across both languages and five sizes');
     await page.setViewportSize({width:390,height:844});
-    await page.locator('#town-language').tap();
+    await page.locator('#town-language .active').tap();
+    await page.locator('#town-language button:not(.active)').tap();
     await page.evaluate(async()=>{
         await document.querySelector('#artwork').contentWindow.prepareDistrict('tomogushi_alley_map');
         changeScene('tomogushi_alley_map');

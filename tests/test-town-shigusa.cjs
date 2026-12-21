@@ -87,11 +87,14 @@ ctx.currentWorkId='midnight-cola';
 const src='https://example.org/works/midnight-cola/index.html';
 const doc={readyState:'complete',body:{childElementCount:1},title:'Game'};
 for(const url of ['about:blank',src+'-previous']) {
-    ctx.rememberWorkFrame({src,contentDocument:{...doc,URL:url}});
+    assert(!ctx.validWorkFrame({src,contentDocument:{...doc,URL:url}}));
     assert.equal(ctx.displayedWork,null);
 }
-ctx.rememberWorkFrame({src,contentDocument:{...doc,URL:src}});
-stop.returnFromWork(ctx.displayedWork);
+assert(ctx.validWorkFrame({src,contentDocument:{...doc,URL:src}}));
+// HTML alone cannot grant a carried item. The window reports a playable adapter
+// before the town calls returnFromWork (covered by test-work-recovery.mjs).
+assert.equal(ctx.displayedWork,null);
+stop.returnFromWork(ctx.currentWorkId);
 assert.equal(stop.hand.id,'midnight-cola');
 // Returning from an open work leaves its item in hand. Stop for one taste,
 // or leave immediately and carry the item to the next shop or the bench.

@@ -22,6 +22,7 @@ test('existing three articles preserve ordered content, links, images, metadata 
   // Current owner instruction restores this one town card to its environment-relative URL.
   // Explicit owner correction on 2026-10-18 is limited to these source links.
   if(a.slug==='town-beginning') {
+   old=old.replace('歩ける場所にしました。<br>sukimastock.github.io ↗</small>','歩ける場所にしました。<br>湯間庭町へ ↗</small>');
    old=old.replace(/<a href="https:\/\/sukimastock\.itch\.io\/[^"]+">([^<]+)<\/a>/g,'$1');
    old=old.replace(/<a class="source-preview" href="https:\/\/sukimastock\.itch\.io\/[^"]+" target="_blank" rel="noopener noreferrer">(.*?)<\/a>/g,'<div class="source-preview">$1</div>');
   }
@@ -147,7 +148,7 @@ test('backnumbers expose every registered local article once, in publication ord
  assert(stage.includes('content="https://sukimastock.github.io/yumaniwa-town-staging/assets/shinpo/orbit-remaking/cover.png"'));
 });
 
-test('connection edit preserves all source prose and asset references; only the five authorized hrefs change',()=>{
+test('connection edit preserves all source prose and asset references; only the authorized hrefs and the current town label change',()=>{
  const before='3a50c4852af0422cc028a6c007d04182cd5c5a26';
  const expected={
   'leftover-details':[['https://note.com/hamamah/n/ndd00e6f70f55','../coffee-factory/']],
@@ -163,6 +164,8 @@ test('connection edit preserves all source prose and asset references; only the 
   // 2026-10-18 owner requested connection to the now-published CoffeeFactory Web edition.
   const expectedGuidance=row.slug==='leftover-details'
    ? old.afterword.replace('<div class="links">','<div class="links"><a href="../../w/coffee-factory/">CoffeeFactory（現在のWeb版）↗</a>')
+   : row.slug==='touch-doodles'
+   ? old.afterword.replace('<a href="../../w/rainy-window/">雨の日の窓（現在のWeb版）↗</a>','<span>雨の日の窓（公開終了）</span>')
    : old.afterword;
   assert.equal(a.afterword,expectedGuidance,row.slug+' attribution and guidance');
   assert.equal(imageAttributes(a.cover),imageAttributes(old.cover),row.slug+' cover');
@@ -170,6 +173,7 @@ test('connection edit preserves all source prose and asset references; only the 
   a.blocks.forEach((b,i)=>{
    let prior=old.blocks[i].html;
    for(const [from,to] of expected[row.slug]||[])prior=prior.replaceAll('href="'+from+'"','href="'+to+'"');
+   if(row.slug==='town-beginning')prior=prior.replace('歩ける場所にしました。<br>sukimastock.github.io ↗</small>','歩ける場所にしました。<br>湯間庭町へ ↗</small>');
    assert.equal(imageAttributes(b.html),imageAttributes(prior),row.slug+' block '+i);
    assert.equal(b.origin,old.blocks[i].origin);
   });
