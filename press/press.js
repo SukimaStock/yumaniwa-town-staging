@@ -310,3 +310,16 @@ document.addEventListener("click", (ev) => {
   if (link)
     window.trackYumaniwaEvent?.("Press Download", { file: link.download });
 });
+
+// Only the walk link carries campaign attribution. Keep the static fallback.
+(function carryPressCampaign() {
+  const walk = document.querySelector('.mast .out a[href="../"]');
+  if (!walk) return;
+  const params = new URLSearchParams(window.location.search);
+  const tags = new URLSearchParams();
+  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
+    const value = params.get(key);
+    if (value) tags.set(key, value);
+  }
+  if (tags.size) walk.setAttribute("href", "../?" + tags.toString());
+})();
