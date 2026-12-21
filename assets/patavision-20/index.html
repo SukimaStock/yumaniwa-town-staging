@@ -304,7 +304,10 @@ function paint(ctx,img,data,q,active,age,sw,ui,screenOnly=false){
  ctx.fillStyle=shade;ctx.fillRect(294,1009,192,14)
  ctx.restore()
  ctx.save();ctx.beginPath();ctx.rect(302,899,176,113);ctx.clip();lightPass(ctx,img,302,899,176,113);ctx.restore()
- readerLight(ctx,ui.scan);ctx.drawImage(img[6],448,804,87,28,218,1072,87,28);ctx.drawImage(img[6],218,804,87,28,448,1072,87,28);const cuts=[201,318,431,549,705]
+ readerLight(ctx,ui.scan);
+ if(english)enArt.printPanel(ctx)
+ else {ctx.drawImage(img[6],448,804,87,28,218,1072,87,28);ctx.drawImage(img[6],218,804,87,28,448,1072,87,28)}
+ const cuts=[201,318,431,549,705]
  for(let j=0;j<4;j++){
  let x=cuts[j],w=cuts[j+1]-x,key=[2,1,0,3][j];keyRender(ctx,img[7],x,w,key,ui)
  }
@@ -552,12 +555,12 @@ raster.width=432;raster.height=336
 const soundArt=new Image()
 soundArt.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAYCAYAAAAVpXQNAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAECSURBVGiB7ZnhDYQgDEbhcgu4o2Pdjo7g/WpCiEARlTa+l5gooUCg+VpsCABv5rfte/6dt2nsru5fsz9a88jYM/nOXkAvR5stbesS47rEKG3yrh2v1F87Vm2OEXu4kTNKkj6tca5UnlIbCjSJno0XFdAq1B2OA4aQAzqb75TUR6tMtbl67XG2B+k5oFpCrT20u5XIu/O4C2Fp2Gk5Rytxze2fTHS1awQAAAAAALCF5VqY9heC56u8u2u89VpYyTm4rhvFci3sDQr0mb2AEXprYSFTqVYtzPPBPoW7ECZIWNHmOy1nSUNfSJxrNFc6CpGEs4lQC7OFOwWiFgYAAAAAs/kDbAF+sk9RnGEAAAAASUVORK5CYII='
 function soundLine(g){
- if(!tip?.sound||!soundArt.naturalWidth)return
+ if(!tip?.sound||(!english&&!soundArt.naturalWidth))return
  g.save();g.imageSmoothingEnabled=false
  g.fillStyle='rgba(6,9,14,.85)';g.fillRect(202,711,376,35)
  g.globalCompositeOperation='screen'
- g.drawImage(soundArt,0,tip.quiet?12:0,144,12,197,713,386,32)
- g.globalAlpha=.22;g.drawImage(soundArt,0,tip.quiet?12:0,144,12,198,713,386,32)
+ g.drawImage(english?enArt.tones:soundArt,0,tip.quiet?12:0,144,12,197,713,386,32)
+ g.globalAlpha=.22;g.drawImage(english?enArt.tones:soundArt,0,tip.quiet?12:0,144,12,198,713,386,32)
  g.restore()
 }
 const tubeArt=new Image()
@@ -577,14 +580,142 @@ function advanceTube(visible,dt){
  glow=amp*(.012*s(t*2.63)+.009*s(t*13.6)+.005*s(t*37.1))
  return true
 }
+
+// The modal owns focus until exit. Read the town setting again on every entry.
+const english=(()=>{
+ try{return parent!==window && (parent.TownLanguage?.current?.() ?? parent.document.documentElement.lang)==='en'}
+ catch{return false}
+})()
+const enArt=english?makeEnglishArt():null
+function makeEnglishArt(){
+const fontBits={
+I:[31,4,4,4,4,4,31],N:[17,25,25,21,19,19,17],F:[31,16,16,30,16,16,16],O:[14,17,17,17,17,17,14],
+P:[30,17,17,30,16,16,16],C:[14,17,16,16,16,17,14],K:[17,18,20,24,20,18,17],S:[15,16,16,14,1,1,30],
+A:[14,17,17,31,17,17,17],U:[17,17,17,17,17,17,14],T:[31,4,4,4,4,4,4],L:[16,16,16,16,16,16,31],Y:[17,17,10,4,4,4,4],
+n:[0,0,30,17,17,17,17],f:[6,8,30,8,8,8,8],o:[0,0,14,17,17,17,14],i:[4,0,12,4,4,4,14],c:[0,0,15,16,16,16,15],k:[16,16,18,20,24,20,18],s:[0,0,15,16,14,1,30],u:[0,0,17,17,17,17,15],t:[8,8,30,8,8,8,6],l:[12,4,4,4,4,4,14],a:[0,0,14,1,15,17,15],y:[0,0,17,17,17,15,1,14]
+}
+const entries=[
+["ODEN","Line up the falling","ingredients. Once a","row soaks up the","broth, it's ready!"],
+["AmberTime","Distill whisky.","Age it in barrels,","then deliver it to","the shops in town."],
+["DotWeather","Peek at the sky","in a faraway city,","one pixel at a time."],
+["By the Way.","One flyer leads to","three little tales.","One button.","16 x 16 pixels."],
+["PUMPOKO","A pumpkin rolls","above ground.","A rutabaga bounces","below. Off they go!"],
+["ORBIT - Silent Reboot","Take your time.","Drift a little longer","in the quiet of space."],
+["Diorama Calendar","Tilt the scene a bit.","See the seasons","in miniature."],
+["CoffeeFactory","Brew a cup and watch","the little factory","at work."],
+["ROJIURA MASALA","Race down the back","alleys after dark.","There's hot curry","to deliver!"],
+["SteamClock","Stay a minute.","Watch the gears turn","and the steam rise."],
+["JUNKISSA DIVE","It's midnight at","the cafe. Send the","toppings flying!"],
+["Midnight Cola","Gather tonight's","ingredients and make","a bottle of cola."],
+["Yakitori Wars","Two players. One grill.","Who can grab the","skewers just as","they turn golden?"],
+["Dreamstravaganza","Pull the edge of","a shadow. Drag inside","to move it."],
+["A Giant's Amusement","A giant flicks a pebble.","A river finds its way.","Somewhere in the","valley, a light glows."]
+]
+Object.assign(fontBits,{
+B:[30,17,17,30,17,17,30],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],J:[7,2,2,2,2,18,12],M:[17,27,21,21,17,17,17],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Z:[31,1,2,4,8,16,31],
+b:[16,16,22,25,17,17,30],d:[1,1,13,19,17,17,15],e:[0,0,14,17,31,16,14],g:[0,0,15,17,17,15,1,14],h:[16,16,22,25,17,17,17],j:[2,0,6,2,2,2,18,12],m:[0,0,26,21,21,21,17],p:[0,0,30,17,17,30,16,16],q:[0,0,15,17,17,15,1,1],r:[0,0,22,25,16,16,16],v:[0,0,17,17,17,10,4],w:[0,0,17,17,21,21,10],x:[0,0,17,10,4,10,17],z:[0,0,31,2,4,8,31],
+' ' :[],'.':[0,0,0,0,0,6,6],',':[0,0,0,0,0,6,6,4],"'":[4,4,8],'-':[0,0,0,31],'?':[14,17,1,2,4,0,4],'!':[4,4,4,4,4,0,4],1:[4,12,4,4,4,4,14],6:[6,8,16,30,17,17,14]
+})
+
+const guides=[]
+function glyphLine(c,str,y,color){
+ if(str.length>24)throw Error(str)
+ const x=Math.round((144-(str.length*6-1))/2)
+ c.fillStyle=color
+ ;[...str].forEach((ch,i)=>fontBits[ch].forEach((row,j)=>{
+   for(let k=0;k<5;k++)if(row&(16>>k))c.fillRect(x+i*6+k,y+j,1,1)
+ }))
+}
+function englishPlate(i){
+ if(guides[i])return guides[i]
+ const plate=document.createElement('canvas');plate.width=144;plate.height=112
+ const c=plate.getContext('2d')
+ c.drawImage(tubeArt,144,112*i,144,36,0,0,144,36)
+ c.clearRect(134,0,10,11)
+ let [title,...lines]=entries[i]
+ glyphLine(c,title,40,'#aeeaff')
+ c.fillStyle='#76d9bc';c.fillRect(10,50,124,1)
+ lines.forEach((line,j)=>glyphLine(c,line,54+5*(4-lines.length)+j*11,'#ffedac'))
+ glyphLine(c,'PRESS PLAY',101,'#70ffd0')
+ return guides[i]=plate
+}
+Object.assign(fontBits,{':':[0,6,6,0,6,6,0]})
+const instructions=['Turn dial to browse','Read about a game',"This month's picks",'Auto advance','Play this game','Cycle game info','Tap: zoom  Hold: pause','Peel back to return']
+const tones=document.createElement('canvas')
+tones.width=144;tones.height=24
+glyphLine(tones.getContext('2d'),'SOUND ON',2,'#86ffd1')
+glyphLine(tones.getContext('2d'),'SOUND OFF',14,'#ffdb95')
+let ticket,diagram
+function labelArt(){
+ if(ticket)return ticket
+ const t=document.createElement('canvas');t.width=127;t.height=35
+ const c=t.getContext('2d');c.imageSmoothingEnabled=false
+
+ for(let y=0;y<35;y+=2)c.drawImage(imgs[6],116,706,127,2,0,y,127,2)
+ c.fillStyle='#475b58'
+ ;['TURN DIAL','TO BROWSE'].forEach((s,r)=>[...s].forEach((ch,i)=>fontBits[ch].forEach((row,y)=>{
+  for(let x=0;x<5;x++)if(row&(16>>x))c.fillRect(10+i*12+x*2,1+r*18+y*2,2,2)
+ })))
+ return ticket=t
+}
+function helpArt(){
+ if(diagram)return diagram
+ const d=document.createElement('canvas');d.width=144;d.height=112
+ const c=d.getContext('2d')
+ c.drawImage(tubeArt,0,1680,144,32,0,0,144,32)
+ for(let i=0;i<6;i++){
+   const w=i===5?26:9
+   c.drawImage(tubeArt,10,1680+34+i*10,w,i===5?11:10,7,34+i*10,w,i===5?11:10)
+ }
+ instructions.forEach((str,i)=>{
+   c.save()
+   let left=i<5?21:i===5?35:7
+   c.translate(left-Math.round((144-(str.length*6-1))/2),0)
+   glyphLine(c,str,35+10*i,i===4?'#72ffbf':i>=6?'#92e7fa':'#ffeb9d');c.restore()
+ })
+ return diagram=d
+}
+
+// Cache the four printed legends separately from the moving keys.
+let strip
+function printPanel(ctx){
+ if(!strip){
+  strip=document.createElement('canvas')
+  strip.width=459;strip.height=33
+  const c=strip.getContext('2d')
+  for(let x=0;x<459;x+=9)c.drawImage(imgs[6],307,802,9,33,x,0,9,33)
+  ;['INFO','PICKS','AUTO','PLAY'].forEach((word,j)=>{
+   c.save()
+   c.translate([260,375,491,626][j]-219-Math.floor((word.length*6-1)*1.5),5)
+   c.scale(3,3)
+   c.translate(-Math.round((144-(word.length*6-1))/2),0)
+   glyphLine(c,word,1,'#142f37')
+   glyphLine(c,word,0,'#fff1d3')
+   c.restore()
+  })
+ }
+ ctx.drawImage(strip,219,1070)
+ ctx.drawImage(labelArt(),116,958)
+}
+return {entries,tones,printPanel,plate:i=>i===15?helpArt():englishPlate(i)}
+}
+const messages=english?{
+ '再生中':'Playing','おすすめ':'Monthly picks','送り中':'Advancing','余転中':'Spinning','自動送り':'Auto advance',
+ '停止待ち':'Stopping','読取中':'Reading card','再読待ち':'Waiting to retry','再読中':'Retrying','読取不可':'Card unreadable',
+ '映像検索':'Finding video','切替中':'Switching','作品紹介':'Game info','作品紹介 自動送り':'Cycling game info',
+ '映像読込失敗':'Video unavailable','一時停止':'Paused'
+}:null
+function localStatus(value){return messages?.[value]||value}
+function freezeLabel(){return english?(paused?'Resume video':'Pause video'):(paused?'映像を再開':'映像を止める')}
 function intro(g,img,data,i,age,ready=true){
  const help=i===15, column=help?0:inLab?layout:1
- if(!tubeArt.naturalWidth){if(!help)guideScreen(g,data,i);return}
+ if(!tubeArt.naturalWidth){if(!help&&!english)guideScreen(g,data,i);return}
  const m=raster.getContext('2d'),id=i*3+column
  if(raster.key!==id){
   m.clearRect(0,0,432,336)
   m.imageSmoothingEnabled=false
-  m.drawImage(tubeArt,144*column,112*i,144,112,0,0,432,336)
+  if(english)m.drawImage(enArt.plate(i),0,0,432,336)
+  else m.drawImage(tubeArt,144*column,112*i,144,112,0,0,432,336)
   if(!inLab&&!help)m.clearRect(134*3,0,30,33)
   raster.key=id
  }
@@ -623,9 +754,9 @@ $('mute').onclick=()=>{mute=!mute;unlock();$('mute').setAttribute('aria-pressed'
 
 let elapsed=0,skip=0;let paused=false,frozen=0,lastAge=0,screenId=0
 const phosphor=document.createElement('canvas');phosphor.width=320;phosphor.height=408;const titleCanvas=document.createElement('canvas');titleCanvas.width=576;titleCanvas.height=432;const mini=document.createElement('canvas');mini.width=78;mini.height=56
-function zoom(){let z=$('machine').classList.toggle('zoom');$('shell').classList.toggle('closeup',z);$('zoom').textContent=z?'筐体に戻る':'画面を拡大';model.touch(time)}
+function zoom(){let z=$('machine').classList.toggle('zoom');$('shell').classList.toggle('closeup',z);$('zoom').textContent=english?(z?'Back to cabinet':'Zoom screen'):(z?'筐体に戻る':'画面を拡大');model.touch(time)}
 $('glass').onclick=zoom;$('zoom').onclick=()=>{closeGuide();zoom()}
-$('freeze').onclick=()=>{paused=!paused;if(paused)frozen=lastAge;else skip=elapsed-frozen;$('freeze').textContent=paused?'映像を再開':'映像を止める';model.touch(time);closeGuide()}
+$('freeze').onclick=()=>{paused=!paused;if(paused)frozen=lastAge;else skip=elapsed-frozen;$('freeze').textContent=freezeLabel();model.touch(time);closeGuide()}
 function step(n){
  if(hand||!imgs||tip?.memo)return
  unlock();model.grab(time,true);model.release(time,n)
@@ -698,12 +829,12 @@ function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hid
   paint(g,imgs,data,q,active,age,sw,u,true);tubePaintAt=now
  }
  if(frame!==old){paint(g,imgs,data,q,active,age,sw,u);old=frame;tubePaintAt=now
- $('selected').textContent=String(i+1).padStart(3,'0')+'　'+data.names[i];$('status').textContent=!info&&show.failed.has(active)?'映像読込失敗':paused&&!info&&u.ready?'一時停止':state; $('freeze').disabled=info||!u.ready; $('freeze').textContent=false?'静止画':paused?'映像を再開':'映像を止める'
+ $('selected').textContent=String(i+1).padStart(3,'0')+'　'+data.names[i];$('status').textContent=localStatus(!info&&show.failed.has(active)?'映像読込失敗':paused&&!info&&u.ready?'一時停止':state); $('freeze').disabled=info||!u.ready; $('freeze').textContent=freezeLabel()
  $('auto').setAttribute('aria-pressed',u.auto);$('info').setAttribute('aria-pressed',info)
  $('info').disabled=$('go').disabled=!u.ready}
  schedule()
 }
-function loadAssets(){Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(a=>{imgs=a;notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent='読み込み失敗';$('entrance').setAttribute('aria-label','再度開く');$('exit').click()})
+function loadAssets(){Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(a=>{imgs=a;notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
 
 
 }
@@ -900,10 +1031,10 @@ function startWork(url){
  const i=data.dest.indexOf(url)
  if(i<0)return
  closeGuide();const s=savePosition(i),frame=document.createElement('iframe')
- handle.setAttribute('aria-label','上端をめくってパタビジョンへ戻る')
- $('exit').setAttribute('aria-label','パタビジョンに戻る')
+ handle.setAttribute('aria-label',english?'Peel back the top edge to return to Patavision':'上端をめくってパタビジョンへ戻る')
+ $('exit').setAttribute('aria-label',english?'Back to Patavision':'パタビジョンに戻る')
  $('auto').setAttribute('aria-pressed',false)
- $('status').textContent=s.guide?'作品紹介':'再生中'
+ $('status').textContent=localStatus(s.guide?'作品紹介':'再生中')
  const u=model.tick(time)
  keysPanel.reset();Object.assign(u,keysPanel.sample(time,u.lit,-1))
  paint(g,imgs,data,u.q,i,lastAge,-1,u)
@@ -919,7 +1050,7 @@ function startWork(url){
  frame.onload=()=>checkWork(state)
  frame.onerror=()=>unavailable(state)
  $('field').inert=true;player.hidden=false
- $('status').textContent='作品を読み込んでいます'
+ $('status').textContent=english?'Loading game':'作品を読み込んでいます'
  state.deadline=setTimeout(()=>{if(!state.loaded)unavailable(state)},15000)
  runStart(state,u)
  slot.replaceChildren(frame)
@@ -936,7 +1067,7 @@ function endWork(){
  workEvent(state,'close')
  window.TownWindow=undefined
  playing=null;clearFold()
- handle.setAttribute('aria-label','レジャーセンターへめくる');$('exit').setAttribute('aria-label','レジャーセンターに戻る')
+ handle.setAttribute('aria-label',english?'Peel back to return to the Leisure Center':'レジャーセンターへめくる');$('exit').setAttribute('aria-label',english?'Back to the Leisure Center':'レジャーセンターに戻る')
  $('field').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
@@ -964,7 +1095,7 @@ async function requestExit(state){
   if(mode==='pause'||canPause||(mode==='play'&&adapter.mustConfirmClose?.())){
    if(canPause)pausedHere=adapter.pause()!==false
    else if(mode==='play')adapter.prepareClose?.()
-   const en=parent.document.documentElement.lang==='en'
+   const en=english
    const msg=state.id==='orbit'?(en?'Leave the flight? Progress and ore since the last save will be lost.':'最後の保存以降の航行と鉱石は失われます。終了しますか？'):
     state.id==='coffee-factory'?(en?'End the brew timer?':'抽出タイマーを終了しますか？'):(en?'End this session?':'今のプレイを終了しますか？')
    if(!window.confirm(msg))return
@@ -975,7 +1106,7 @@ async function requestExit(state){
   }
   approved=true
  }catch{
-  window.alert('保存を確認できませんでした。作品に戻ります。')
+  window.alert(english?'Could not confirm the save. Returning to the game.':'保存を確認できませんでした。作品に戻ります。')
  }finally{
   if(state===playing){
    state.busy=false
@@ -996,7 +1127,7 @@ async function requestExit(state){
     const back=state.pushed&&history.state?.work
     endWork()
     if(back)history.back()
-    if(state.failed)window.alert(parent.document.documentElement.lang==='en'?'Could not load the game. Press Play to try again.':'作品を読み込めませんでした。「あそぶ」で再試行できます。')
+    if(state.failed)window.alert(english?'Could not load the game. Press Play to try again.':'作品を読み込めませんでした。「あそぶ」で再試行できます。')
    }
   }
  }
@@ -1142,7 +1273,7 @@ function leave(){
  held=-1
  if($('machine').classList.contains('zoom'))zoom()
  room.inert=false;stage.inert=true;document.body.classList.remove('on')
- hall?.release(screenId);notifyTown('exit');if(window===parent){room.style.display='grid';$('entrance').textContent='パタビジョン';$('entrance').style.cssText='position:relative;inset:auto;width:auto;background:#205651;padding:8px';}
+ hall?.release(screenId);notifyTown('exit');if(window===parent){room.style.display='grid';$('entrance').textContent=english?'PATAVISION':'パタビジョン';$('entrance').style.cssText='position:relative;inset:auto;width:auto;background:#205651;padding:8px';}
 }
 $('entrance').onclick=()=>{
  if(!mute)unlock()
@@ -1249,6 +1380,16 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(fold)settle(0);else if(tip)closeGuide();else if($('machine').classList.contains('zoom'))zoom();else $('exit').click()}
 })
 document.addEventListener('contextmenu',e=>{if(inside)e.preventDefault()})
+if(english){
+ document.documentElement.lang='en'
+ document.title='PATAVISION | Leisure Center'
+ data.names=enArt.entries.map(entry=>entry[0])
+ const labels={entrance:'Open Patavision',stage:'Patavision',glass:'Tap to zoom, hold to pause video',dial:'Turn dial or tap for next card',card:'Flip card',info:'Game info',pick:'Monthly picks',auto:'Auto advance',go:'Play',memo:'How to use Patavision',mute:'Sound',speaker:'Sound',exit:'Back to the Leisure Center'}
+ for(const [id,label] of Object.entries(labels))$(id).setAttribute('aria-label',label)
+ g.canvas.setAttribute('aria-label','Exhibit terminal')
+ handle.setAttribute('aria-label','Peel back to return to the Leisure Center')
+ $('freeze').textContent=freezeLabel()
+}
 {
  openCabinet()
  if(history.state?.pv15)remember(history.state)

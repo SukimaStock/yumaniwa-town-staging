@@ -352,8 +352,9 @@
 
         function render() {
             if (cabinetPending && state.screen === "home") {
-                return '<dialog data-patavision aria-label="パタビジョン" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
-                    '<iframe title="パタビジョン" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html?v=pv-runtime-1#terminal"></iframe></dialog>';
+                var cabinetTitle = root.TownLanguage?.current?.() === "en" ? "PATAVISION" : "パタビジョン";
+                return '<dialog data-patavision aria-label="' + cabinetTitle + '" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
+                    '<iframe title="' + cabinetTitle + '" allow="autoplay; fullscreen; accelerometer; gyroscope" style="border:0;width:100%;height:100%;display:block" src="./assets/patavision-20/index.html?v=pv-en-07#terminal"></iframe></dialog>';
             }
             var data = getRuntimeData();
 
