@@ -1,0 +1,90 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d3d796d1bc7181bd80736b67d1c35db2c07219f5bf4e92996f478e7d96267a87",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-mail-b-01",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "駅前の町へのおたよりをラボBの絵はがきに変更",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "4fe7a4dc402c16dc2d6dc1be832cd9505dfe66d6",
+    "canonicalSources": [
+      "index.html",
+      "main.js",
+      "data/places.js"
+    ],
+    "allowedPaths": [
+      "town-mail.js",
+      "index.html",
+      ".change-plans/station-mail-b-01/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "shinpo/**"
+    ],
+    "expectedChanges": [
+      "駅舎の切手を添えた絵はがきをポストだけに表示",
+      "表示スクリプトを読み込む"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "日英、フォームの開き先、説明、駅前への復帰、他の窓"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route"
+    ],
+    "impactExclusions": [],
+    "promotion": "none",
+    "ownerDecisions": [
+      "Bをstagingに反映"
+    ],
+    "hqDecisions": [
+      "既存のポストと入力先を維持。ラボ用操作は含めない"
+    ],
+    "alternativesRejected": [
+      "封筒",
+      "投函口"
+    ],
+    "boundaryCases": [
+      "狭い画面、英語、動きの軽減"
+    ],
+    "testPlan": [
+      "駅前で日英表示、本文と復帰、CIと配信確認"
+    ],
+    "problem": "駅前のおたより窓が町の風景を大きく覆う",
+    "currentContract": "赤いポストから外部フォーム、箱の説明、駅前へ戻る",
+    "whyExistingIsInsufficient": "共通窓では手紙の手触りが伝わらない",
+    "design": "駅舎の切手を貼った小さな絵はがき。追加の説明は外部遷移の案内のみ",
+    "migration": "参照版の更新のみ",
+    "compatibility": "町の歩行、他の案内、英語と音声読み上げを維持",
+    "rollback": "本PRのみを取り消す。",
+    "promotionRisk": "Staging限定。本番への反映は別判断。"
+  }
+}
