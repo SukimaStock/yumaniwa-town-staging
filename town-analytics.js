@@ -6,6 +6,9 @@
 
    Events:
    - Map Open
+   - District Enter: <scene-id>
+   - After Work: <scene-id>
+   - Shop Visit: <work-id>
    - Venue Open: <venue>
    - Work Open: <work-id>
    - Work Close: <work-id>
@@ -171,8 +174,16 @@
         window.openStationGuideMap = wrappedOpenStationGuideMap;
     }
 
+    // Only accepted physical shop triggers qualify. Route opens and cabinet plays bypass them.
+    const alleyShops = new Set(['oden', 'yakitori-wars', 'midnight-cola', 'junkissa-dive', 'rojiura-masala']);
     window.YUMANIWA_TRIGGER_ANALYTICS = {
         onTriggerActivated: function (trigger, sceneId) {
+            const shop = sceneId === 'tomogushi_alley_map' && trigger.type === 'work' && alleyShops.has(trigger.workId)
+                ? trigger.workId
+                : sceneId === 'yumado_street_map' && trigger.id === 'yumado_still' ? 'ambertime' : '';
+            if (shop && window.isWorkPlayerOpen && window.currentWorkId === shop) {
+                track('Shop Visit: ' + shop, { scene:sceneId }, { interactive:false });
+            }
             var venueTargets = { tomogushi_game_board: 'tomogushi_alley', leisure_catalog: 'leisure_center' };
             if (trigger.type === 'menu' && venueTargets[trigger.target]) {
                 track('Venue Open', {
@@ -207,10 +218,26 @@
         window.handleDestinationMenuItem = wrappedHandleDestinationMenuItem;
     }
 
+    // Keep the last physical district across menus, overlays and same-map restores.
+    const districts = new Set(['station_plaza', 'tomogushi_alley_map', 'yumado_street_map',
+        'onsen_slope_map', 'recreation_road_map', 'leisure_center_map']);
+    let lastDistrict = '', afterWorkOrigin = '';
+    function district(scene) {
+        if (!districts.has(scene) || window.isWorkPlayerOpen || scene === lastDistrict) return;
+        lastDistrict = scene;
+        track('District Enter: ' + scene, {}, { interactive:false });
+        if (afterWorkOrigin && scene !== afterWorkOrigin) {
+            afterWorkOrigin = '';
+            track('After Work: ' + scene, {}, { interactive:false });
+        }
+    }
+    window.addEventListener?.('yumaniwa:arrival-ready', () => district(window.currentScene), { once:true });
+
     // A close is committed after the fade, not when the close button is tapped.
     let exploringFrom = '', readyId = '', lastReady = '';
     window.TownVisits = Object.freeze({
-        opened() { readyId = ''; exploringFrom = ''; },
+        district,
+        opened() { readyId = ''; exploringFrom = ''; afterWorkOrigin = ''; },
         loaded(id) {
             if (!getWork(id) || readyId === id) return;
             readyId = id;
@@ -228,6 +255,10 @@
                 source:currentWorkSource || (direct ? 'direct' : 'town')
             });
             exploringFrom = readyId === id ? id : '';
+            // A terminal's scene is a menu. Its underlying map is the departure point.
+            const origin = window.activeTownSceneDef?.id;
+            afterWorkOrigin = exploringFrom && districts.has(origin) ? origin : '';
+            if (window.YUMANIWA_ARRIVAL_READY) district(window.currentScene);
             readyId = '';
             currentWorkSource = '';
         },
