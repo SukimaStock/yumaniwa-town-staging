@@ -190,7 +190,76 @@ async function exercise(reduced) {
     console.log('PASS Shinpo animals, reader isolation and rotation', lang);
 }
 
+async function recovery(fault, action, lang) {
+    const page = await browser.newPage({
+        viewport: {width:lang === 'ja' ? 390 : 320, height:lang === 'ja' ? 844 : 568},
+        isMobile:true, hasTouch:true, serviceWorkers:'block',
+        reducedMotion:lang === 'ja' ? 'no-preference' : 'reduce'
+    });
+    page.setDefaultTimeout(16000);
+    let release, requests = 0;
+    const gate = new Promise(resolve => { release = resolve; });
+    const target = new URL(fault === 'script' ? 'shinpo/board.js' : 'shinpo/board.html', base);
+    await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== base.origin) return route.abort();
+        if (url.pathname === target.pathname && ++requests === 1) {
+            if (fault === 'html') return route.fulfill({status:404, contentType:'text/html', body:'Not found'});
+            if (fault === 'script') return route.abort();
+            await gate;
+        }
+        await route.continue();
+    });
+    const frame = page.frameLocator('iframe[data-articles]');
+    const sign = page.locator('#board-loading');
+    try {
+        await page.goto(new URL('?place=shinpo_board&lang='+lang,base).href, {waitUntil:'commit'});
+        const exit = sign.getByRole('button', {name:lang==='ja'?'駅前へ':'Station Plaza'});
+        await exit.waitFor();
+        assert.equal(await sign.locator('button').count(), 2);
+        assert.equal(await page.locator('#scene-container').evaluate(n=>n.inert), true);
+        assert.equal(await sign.getByRole('status').innerText(), fault === 'slow'
+            ? (lang==='ja'?'掲示板の読み込みに時間がかかっています':'Still loading the bulletin board…')
+            : (lang==='ja'?'掲示板を開けませんでした':'Could not open the bulletin board.'));
+        const historyLength = await page.evaluate(()=>history.length);
+        if (action === 'exit') {
+            await exit.tap();
+        } else {
+            if (action === 'retry') {
+                await sign.getByRole('button', {name:lang==='ja'?'もう一度':'Try again'}).tap();
+            } else release();
+            await page.waitForFunction(()=>!document.querySelector('#scene-container').inert);
+            await frame.locator('#rack .note').first().waitFor();
+            assert.equal(await page.locator('iframe[data-articles]').count(), 1);
+            assert.equal(await page.evaluate(()=>history.length), historyLength);
+            assert.equal(await sign.count(), 0);
+            await frame.locator('#way').tap();
+        }
+        await page.waitForFunction(()=>currentScene==='station_plaza' && canControlTownPlayer());
+        release();
+        await page.waitForTimeout(400);
+        assert.equal(await page.locator('#board-loading, iframe[data-articles]').count(), 0);
+        assert.equal(requests, action === 'retry' ? 2 : 1);
+        const start = await page.evaluate(()=>player.y);
+        const pad = await page.locator('#btn-down').boundingBox();
+        const input = await page.context().newCDPSession(page);
+        await input.send('Input.dispatchTouchEvent', {type:'touchStart',
+            touchPoints:[{x:pad.x+pad.width/2,y:pad.y+pad.height/2}]});
+        try { await page.waitForFunction(y=>player.y>y, start); }
+        finally { await input.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]}); }
+        assert.equal(await page.evaluate(()=>currentScene), 'station_plaza');
+        console.log('PASS board recovery',fault,action,lang);
+    } finally {
+        release();
+        await page.close();
+    }
+}
+
 try {
+    for (const fault of ['html','script','slow']) {
+        await Promise.all([recovery(fault,'exit','ja'), recovery(fault,'retry','en')]);
+    }
+    await recovery('slow','wait','ja');
     await exercise(false);
     await exercise(true);
 } finally { await browser.close(); }

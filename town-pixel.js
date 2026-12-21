@@ -808,41 +808,84 @@ function dissolve(node,show,ms,done,delay=0){
 }
 let cancelBoardWait;
 function waitForBoard(node,frame,fade){
- // Keep the street in view, including when motion is reduced.
+ // The town owns the only usable controls until the board has mounted.
  if(fade){fade.pause();fade.currentTime=0}
  else node.style.visibility='hidden';
  node.inert=true;
  const events=new AbortController();
  const once={once:true,signal:events.signal};
- let sign;
- const timer=setTimeout(()=>{
-  if(!node.contains(frame))return;
+ const active=()=>!events.signal.aborted&&node.contains(frame);
+ let sign,label,actions;
+ function loading(){
+  if(sign||!active())return;
   sign=document.createElement('div');
   sign.id='board-loading';
   sign.className='town-loading-sign';
-  sign.setAttribute('role','status');
-  const label=document.createElement('span');
+  label=document.createElement('span');
+  label.setAttribute('role','status');
   label.className='town-loading-caption';
   label.textContent=window.TownLanguage?.text('読み込み中')||'読み込み中';
   sign.append(label);
-  node.after(sign)
+  node.after(sign);
   dissolve(sign,true,140)
- },200);
- cancelBoardWait=()=>{
+ }
+ const timer=setTimeout(loading,200);
+ const slow=setTimeout(()=>offerRecovery(false),8000);
+ function stop(){
   events.abort();
   clearTimeout(timer);
+  clearTimeout(slow);
   sign?.remove();
   if(!fade)node.style.removeProperty('visibility');
   cancelBoardWait=null
+ }
+ cancelBoardWait=()=>{
+  stop();
+  frame.remove()
  };
+ function offerRecovery(failed){
+  if(!active())return;
+  loading();
+  const en=document.documentElement.lang==='en';
+  label.classList.remove('town-loading-caption');
+  label.textContent=failed
+   ?(en?'Could not open the bulletin board.':'掲示板を開けませんでした')
+   :(en?'Still loading the bulletin board…':'掲示板の読み込みに時間がかかっています');
+  if(actions)return;
+  sign.classList.add('board-recovery');
+  actions=document.createElement('div');
+  const retry=document.createElement('button'),exit=document.createElement('button');
+  retry.type=exit.type='button';
+  retry.textContent=en?'Try again':'もう一度';
+  exit.textContent=en?'Station Plaza':'駅前へ';
+  retry.addEventListener('click',()=>{
+   if(!active())return;
+   // A new frame isolates late load events without adding a history entry.
+   const next=frame.cloneNode(false);
+   stop();
+   frame.replaceWith(next);
+   waitForBoard(node,next,fade)
+  },once);
+  exit.addEventListener('click',()=>{
+   if(active())window.backToDestinationReturnScene('shinpo_board')
+  },{signal:events.signal});
+  actions.append(retry,exit);
+  sign.append(actions)
+ }
  function reveal(){
-  if(events.signal.aborted)return;
-  cancelBoardWait();
-  if(!node.contains(frame))return;
+  if(!active())return;
+  stop();
   node.inert=false;
   fade?.play()
  }
  frame.addEventListener('load',()=>{
+  if(!active())return;
+  // Error documents and pages with blocked scripts also dispatch load.
+  clearTimeout(slow);
+  if(frame.contentDocument?.documentElement?.dataset.shinpoReady!=='true'){
+   offerRecovery(true);
+   return
+  }
   if(window.YUMANIWA_ARRIVAL_READY)requestAnimationFrame(reveal);
   else window.addEventListener('yumaniwa:arrival-ready',reveal,once)
  },once)

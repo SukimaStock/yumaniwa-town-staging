@@ -593,4 +593,8 @@ else{
  viewport.observe($('desk'));
  window.addEventListener('blur',()=>{if(drag)reset()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
+ // Signal only after the paper controls, board and station exit are wired.
+ if(document.querySelector('link[rel="stylesheet"]')?.sheet){
+  document.documentElement.dataset.shinpoReady='true'
+ }
 }
