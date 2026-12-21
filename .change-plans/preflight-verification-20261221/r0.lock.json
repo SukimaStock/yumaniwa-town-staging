@@ -1,0 +1,112 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ab504dfd3d25c854413cf8944f90695864f748c3756ddc73649790a7df58d00f",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "preflight-verification-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Final stage 7: match town card label to relative town link, maintain regression checks, extend staging CI to the existing 13 published works, walks and direct routes.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK",
+      "ASSET"
+    ],
+    "authority": [
+      "Owner Decision",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f2c6f627aa6ea50ca78754807f4cf4ff9b1f52d9",
+    "canonicalSources": [
+      "data/shinpo/note-20260717-153a44e0.json",
+      "shinpo/town-beginning/index.html",
+      "tests/test-shinpo-migrate.cjs",
+      "tests/test-town-detail.mjs",
+      "tests/test-town-shigusa.cjs",
+      "tests/test-town-mini-cabinet.mjs",
+      "tests/test-shinpo-life.mjs",
+      "works/yumaniwa-tourist-desk/tests/guide.test.mjs",
+      ".github/workflows/release-validator-tests.yml"
+    ],
+    "allowedPaths": [
+      "data/shinpo/note-20260717-153a44e0.json",
+      "shinpo/town-beginning/index.html",
+      "tests/test-shinpo-migrate.cjs",
+      "tests/test-town-detail.mjs",
+      "tests/test-town-shigusa.cjs",
+      "tests/test-town-mini-cabinet.mjs",
+      "tests/test-shinpo-life.mjs",
+      "works/yumaniwa-tourist-desk/tests/guide.test.mjs",
+      ".github/workflows/release-validator-tests.yml",
+      ".change-plans/preflight-verification-20261221/r0.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "tools/**",
+      "engine/**",
+      "CNAME",
+      "robots.txt"
+    ],
+    "expectedChanges": [
+      "Article data and generated HTML, fixture and current controls assertions, extend staging release test workflow only."
+    ],
+    "staticChecks": [
+      "node-syntax",
+      "change-operations-regression"
+    ],
+    "manualChecks": [
+      "Check historic card link, fallback guide, present controls, mini cabinet and safe entry."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "surface.shared",
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression",
+      "works.direct-route",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance"
+    ],
+    "impactExclusions": [],
+    "promotion": "Staging only. No production authorization.",
+    "ownerDecisions": [
+      "Author approved stages 3–7 through safe staging merge and comprehensive re-audit. No production, DNS, publishing or new promotions."
+    ],
+    "hqDecisions": [
+      "Keep gameplay, visual assets and save schema. Verify release history before recording already published works."
+    ],
+    "alternativesRejected": [
+      "Changing intended overlaps or game rules.",
+      "Deploying staging wholesale to production."
+    ],
+    "boundaryCases": [
+      "Original source links and portfolio card untouched. Failure to start, normal and fallback guide, narrow and English screens."
+    ],
+    "testPlan": [
+      "Scope risk impact syntax and trusted checks plus targeted browser tests, candidate preflight and broad regression across the town."
+    ],
+    "problem": "Obsolete hostname on card, retired mock callbacks, renamed English exit and incomplete CI inventory.",
+    "currentContract": "Preserve existing work ownership, game saves, launch gates, artwork and return semantics.",
+    "whyExistingIsInsufficient": "Nine of thirteen works checked in CI, no regular walking and direct launch coverage, obsolete fixtures.",
+    "design": "Preserve article text except destination label. Test readiness via adapter and match the approved Station Square. Extend read-only staging tests with pinned Playwright and current generator inputs.",
+    "migration": "No data migration.",
+    "compatibility": "Preserve game rules, art, original article text, production cache and external endpoints.",
+    "rollback": "Revert the staging change as a unit by PR, without modifying visit data.",
+    "promotionRisk": "Retest on iOS, verify protected domain settings, production allowlist and recoverability separately before any deployment."
+  }
+}
