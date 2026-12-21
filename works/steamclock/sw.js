@@ -1,6 +1,6 @@
 // SteamClock PWA service worker
 // Bump CACHE_VERSION when shipping a new release that should replace cached files.
-const CACHE_VERSION = "steamclock-staging-v13";
+const CACHE_VERSION = "steamclock-staging-v14";
 
 // Keep installation light. Decorative images are cached by the fetch handler
 // when they are requested after the first screen has appeared.
@@ -10,7 +10,7 @@ const PRECACHE_URLS = [
   "./manifest.webmanifest",
   "./codea-lite.js",
   "../../engine/sukimastock-engine.v0.2.0.js",
-  "./sketch.js",
+  "./sketch.js?v=20261218-viewport",
 
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -58,17 +58,18 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!response.ok) return response;
           const copy = response.clone();
           caches.open(CACHE_VERSION).then((cache) => cache.put("./index.html", copy));
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.match("./index.html", {cacheName: CACHE_VERSION}))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, {cacheName: CACHE_VERSION}).then((cached) => {
       if (cached) return cached;
 
       return fetch(request).then((response) => {

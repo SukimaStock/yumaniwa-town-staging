@@ -536,7 +536,7 @@ function visitWorkFrame(frame, source) {
     frame.src = source;
     parent.insertBefore(frame, next);
 }
-function rememberWorkFrame(frame) {
+function validWorkFrame(frame) {
     const layer = document.getElementById('work-player');
     if (!currentWorkId || !layer || layer.inert || !layer.classList.contains('visible')) return;
     const doc = frame.contentDocument;
@@ -544,8 +544,7 @@ function rememberWorkFrame(frame) {
         !doc.body?.childElementCount || /^(404\b|Page not found\b)/i.test(doc.title) ||
         doc.defaultView?.performance?.getEntriesByType?.('navigation')[0]?.responseStatus >= 400) return;
     if (doc.URL.split('#')[0] !== frame.src.split('#')[0]) return;
-    displayedWork = currentWorkId;
-    window.TownVisits?.loaded(currentWorkId);
+    return true;
 }
 var workPlayerReturnDestinationId = null;
 
@@ -7954,12 +7953,16 @@ function setupWorkPlayerEvents() {
         });
         frame.addEventListener("load", function() {
             if (!isWorkPlayerOpen) return;
-            rememberWorkFrame(frame);
+            const valid = validWorkFrame(frame);
             // Only a validated document belonging to this visit can reveal a window.
             if (currentWorkId && document.getElementById("work-player").dataset.window === currentWorkId) {
-                if (displayedWork === currentWorkId) window.TownWindow.attach(currentWorkId);
+                if (valid) window.TownWindow.attach(currentWorkId, frame.contentDocument);
                 else if (frame.contentDocument?.URL !== 'about:blank') window.TownWindow.failed();
                 return;
+            }
+            if (valid) {
+                displayedWork = currentWorkId;
+                window.TownVisits?.loaded(currentWorkId);
             }
             // about:blank ではなく、指定した作品が読み込まれた時だけローディングを閉じる。
             const requested = frame.src;

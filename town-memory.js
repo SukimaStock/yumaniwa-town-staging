@@ -282,11 +282,11 @@
     // このページを開いた日を一度だけ町の訪問として残す。
     registerTownVisit();
 
-    // 作品を町の共通プレイヤーで開いた時だけ足取りを残す。
+    // 町内作品は起動を確認した時点で TownWindow が足取りを残す。
     if (!window.__YUMANIWA_MEMORY_WORK_WRAPPED__ && typeof window.launchWork === 'function') {
         var baseLaunchWork = window.launchWork;
         window.launchWork = function (work) {
-            if (work && work.id) recordWorkOpen(String(work.id));
+            if (work?.id && !window.TownRoutes?.lookup(work.id)) recordWorkOpen(String(work.id));
             return baseLaunchWork.apply(this, arguments);
         };
         window.__YUMANIWA_MEMORY_WORK_WRAPPED__ = true;

@@ -427,9 +427,25 @@
         sign.style.setProperty('--sign-y',Math.round(cy)+'px');
     }
     new ResizeObserver(placeSign).observe(sign);
+    const retry = get('tw-retry');
+    retry.onclick = () => {
+        const v = visit;
+        if (!v?.failed || v.busy || layer.inert) return;
+        const restart = () => {
+            if (visit !== v || !v.failed) return;
+            prepare(v.id, v.direct, v.prompt);
+            window.setWorkPlayerLoading(true);
+            window.visitWorkFrame(frame, frame.src);
+        };
+        if (!guard(restart)) restart();
+    };
     function failed() {
         if (!visit || !layer.classList.contains('tw-pending')) return;
+        clearTimeout(visit.probe);
+        visit.failed = true;
         liftSign(visit);
+        retry.textContent = lang('再試行','Try again');
+        retry.hidden = false;
         const label = get('work-player-loading-label');
         label.classList.add('tw-error');
         label.textContent = lang('読み込めませんでした','Could not load');
@@ -484,6 +500,8 @@
     function detach() {
         const v = visit;
         visit = null;
+        retry.hidden = true;
+        clearTimeout(v?.probe);
         panel.hidden = true;
         panel.classList.remove('tw-fading');
         layer.classList.remove('tw-ready','tw-preview','tw-visible','tw-leaving');
@@ -509,6 +527,7 @@
         if (!id) return;
         if (visit) detach();
         const v = visit = {id, lastEdge:null, keys:new AbortController(), href:location.href, history:history.state};
+        v.direct = direct;
         v.prompt = direct ? null : prompt;
         get('tw-work-name').textContent = get('work-player-title').textContent;
         layer.dataset.window = id;
@@ -818,13 +837,16 @@
         }
         return !v.entrySettled;
     }
-    function attach(id) {
+    function attach(id, validatedDoc) {
         const v = visit;
-        if (!v || v.id !== id || window.displayedWork !== id ||
+        if (!v || v.id !== id || v.failed ||
             !window.isWorkPlayerOpen || layer.inert) return;
         const doc = frame.contentDocument;
-        if (!doc) return;
+        // Early callbacks from child scripts cannot certify a navigation.
+        if (!doc || (v.doc !== doc && doc !== validatedDoc)) return;
+        clearTimeout(v.probe);
         if (v.doc !== doc) {
+            v.waitUntil = Date.now() + 8000;
             if (v.doc) {
                 if (v.loaded) {liftSign(v);clearPaper(v);}
                 // In-frame reload: do not retain pause/save hooks from the old document.
@@ -833,6 +855,8 @@
                 v.entryObserver = null;
                 v.entrySettled = false;
                 v.adapter = null;
+                v.loaded = false;
+                window.setWorkPlayerLoading(true);
                 layer.classList.remove('tw-ready');
                 pause.hidden = rest.hidden = true;
                 frame.inert = false;
@@ -842,9 +866,29 @@
             syncSurface(doc);
             v.observe(doc);
         }
+        const adapter = frame.contentWindow.townWindowAdapter;
         if (!v.loaded) {
-            if (opening(v, doc, frame.contentWindow.townWindowAdapter)) return;
+            const published = window.TownRoutes?.lookup(id);
+            if (published) {
+                if (typeof adapter?.state !== 'function') {
+                    if (Date.now() >= v.waitUntil) return failed();
+                    v.probe = setTimeout(() => {
+                        if (visit === v && frame.contentDocument === doc) attach(id);
+                    }, 100);
+                    return;
+                }
+                if (opening(v, doc, adapter)) return;
+                try {
+                    if (!adapter.state()) return failed();
+                } catch { return failed(); }
+            }
             v.loaded = true;
+            if (!v.recorded) {
+                v.recorded = true;
+                window.displayedWork = id;
+                window.TownVisits?.loaded(id);
+                if (published) window.YumaniwaMemory?.recordWorkOpen(id);
+            }
             window.setWorkPlayerLoading(false);
             window.prepareTownReturn?.();
             if (!v.show) {
@@ -853,7 +897,6 @@
                 if (v.paper) startSign(v);
             }
         }
-        const adapter = frame.contentWindow.townWindowAdapter;
         if (v.adapter === adapter || typeof adapter?.state !== 'function') return;
         v.adapter = adapter;
         v.stateFailed = false;
@@ -901,9 +944,13 @@
     // covers both the close button and its resulting history traversal.
     function guard(proceed) {
         const v = visit;
-        if (!v?.adapter || v.allowed) return false;
+        if (!v || v.allowed) return false;
         if (v.busy) return true;
-        const a = v.adapter;
+        // A save hook may appear during entry validation or after a timeout.
+        const pending = !v.loaded && v.doc && v.doc === frame.contentDocument &&
+            frame.contentWindow.townWindowAdapter;
+        const a = v.adapter || (pending?.beforeClose && pending);
+        if (!a) return false;
         let state = 'pause';
         if (!v.stateFailed) {
             try { state = a.state(); }

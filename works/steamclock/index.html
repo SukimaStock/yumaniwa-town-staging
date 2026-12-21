@@ -242,9 +242,22 @@
   <script src="sketch.js?v=20261218-viewport"></script>
 
   <script>
-    CodeaLite.start("gameCanvas");
+    // Without the sketch the engine starts its empty fallback scene.
+    let clockReady = false;
     try {
-      if (window.parent !== window && window.parent.TownWindow) {
+      CodeaLite.start("gameCanvas");
+      clockReady = SSE.app.current() === "clock";
+    } catch (error) { console.warn("SteamClock startup failed", error); }
+    if (!clockReady && window.parent === window) {
+      const retry = document.createElement("button");
+      retry.textContent = navigator.language.startsWith("ja") ? "読み込めませんでした。再試行" : "Could not load. Try again";
+      retry.style.cssText = "position:fixed;top:45%;left:10%;width:80%;min-height:48px;z-index:10";
+      retry.onclick = () => location.reload();
+      document.body.append(retry);
+      window.addEventListener("online", () => location.reload(), { once:true });
+    }
+    try {
+      if (clockReady && window.parent !== window && window.parent.TownWindow) {
         let start = null;
         const adapter = window.townWindowAdapter = {
           revealAt: 0,
