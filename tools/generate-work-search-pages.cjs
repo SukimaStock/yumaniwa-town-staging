@@ -123,6 +123,7 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
     : 'A work in Yumaniwa Town.';
 
   const related=articles.filter(article=>(meta.articleIds || []).includes(article.id));
+  const forwardArticles = env === 'production' && related.length > 0;
   const articleLinks=related.length ? '<p class="articles">'+(ja?'制作記事':'Japanese articles')+'： '+related.map(article=>'<a lang="ja" href="'+esc(prefix+'/'+article.url.replace(/^\.?\//,''))+'">'+esc(article.title)+'</a>').join(' / ')+'</p>' : '';
 
   // Keep previews offline. Direct-play links are counted by the destination town.
@@ -196,11 +197,11 @@ ${jsonScript(schema)}
       // Preserve the static hrefs for crawlers and script-free navigation.
       document.addEventListener("DOMContentLoaded", function () {
         if (!document.querySelectorAll) return;
-        var links=document.querySelectorAll(".actions a, .language a");
+        var links=document.querySelectorAll(".actions a, .language a${forwardArticles ? ', .articles a' : ''}");
         var town=new URL("${town}",window.location.href);
         for (var i=0;i<links.length;i++) {
           var target=new URL(links[i].getAttribute("href"),window.location.href);
-          if(target.pathname===town.pathname)target.searchParams.set("lang","${locale}");
+${forwardArticles ? '          if(target.origin!==town.origin)continue;\n' : ''}          if(target.pathname===town.pathname)target.searchParams.set("lang","${locale}");
           campaign.forEach(function(value,key){target.searchParams.set(key,value);});
           links[i].setAttribute("href",target.href);
         }

@@ -1,0 +1,109 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "0d943fe96d0b1f6d1286b2283f0d65b6968a84be7f023ef6162b62ba14f6b497",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "campaign-20261221",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Preserve inbound campaign attribution on local introduction and newspaper paths",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "Standard",
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "041b23ca2972d252e35445617747ba9bb75db19d",
+    "canonicalSources": [
+      "tools/generate-work-search-pages.cjs",
+      "tools/shinpo-migrate.cjs",
+      "data/notes.js",
+      "data/work-search-meta.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/campaign-20261221/r0.lock.json",
+      "tools/generate-work-search-pages.cjs",
+      "tools/shinpo-migrate.cjs",
+      "tests/test-campaign-news.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "main.js",
+      "index.html",
+      "engine/**",
+      "works/**",
+      "data/**",
+      "sitemap.xml",
+      "assets/**",
+      ".github/**",
+      "tools/change-**"
+    ],
+    "expectedChanges": [
+      "Include generated local article links in production campaign propagation. Measure standalone live newspaper views with the current tracker.",
+      "Keep staging HTML and article fragments unchanged; add isolated tests."
+    ],
+    "ownerDecisions": [
+      "2026-12-21 user requests 03 and production after successful validation. No announcement. Preserve old site and works."
+    ],
+    "hqDecisions": [
+      "Only the five existing UTM fields and existing site pageview. No new goals, storage, visible UI, or third party."
+    ],
+    "rulesApplied": [
+      "AGENTS.md and Plan Lock first commit",
+      "Only existing generated pages, staging noindex and production canonical retained"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check rendered output and direct redirects with network isolated",
+      "Regression and generator checks"
+    ],
+    "impactChecks": [
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing Plausible account and origin checks",
+      "Registered article slugs and work IDs"
+    ],
+    "rollback": "Revert this scoped PR, keeping 02.",
+    "outOfScope": [
+      "Changes to legacy, game runtime, goals, or visuals",
+      "Deploying to production from staging"
+    ],
+    "promotion": "staging only",
+    "unverified": [
+      "Physical Safari and end-to-end ingestion until release"
+    ],
+    "alternativesRejected": [
+      "No persistent tracking, extra goals, wholesale copying of search strings or tagging external links."
+    ],
+    "boundaryCases": [
+      "JA/EN, all generated pages, absent/empty/duplicate/Unicode UTMs, arbitrary work/open/place overrides, open=1 shortcut, no JavaScript"
+    ],
+    "testPlan": [
+      "Test allowed and rejected paths in isolation and browser, compare markup and direct launches",
+      "Run staging and production validators and gate checks"
+    ],
+    "problem": "Attribution drops on 18 links to newspaper; standalone article entry is not measured.",
+    "currentContract": "Generated localized pages have fixed play/town/language links and opt-in open=1 redirect.",
+    "whyExistingIsInsufficient": "Introduction script currently covers play, town and language only.",
+    "design": "Add links to generated local articles. In production newspaper head only, initialize a single top-level tracker and forward nonempty UTM fields only along safe internal routes.",
+    "migration": "Regenerate only selected pages after checks. No saved data changes.",
+    "compatibility": "Keep no-JS content, original copy, hashes, external URLs, embeds, canonical, old sites and existing campaigns.",
+    "promotionRisk": "Separate live PR after checks, only production output changes."
+  }
+}
