@@ -38,9 +38,13 @@
 #player[hidden]{display:none}#player{background:#13161b;opacity:0;pointer-events:none}
 #player.live{opacity:1;pointer-events:auto;transition:opacity .23s ease-out}
 /* Reserve the return strip outside the game's own input surface. */
-#stage{--return-strip:18px}
+#stage{--return-strip:28px}
+@media(max-height:450px){#stage{--return-strip:22px}}
 #slot{overflow:hidden;inset:calc(env(safe-area-inset-top,0px) + var(--return-strip)) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);width:auto;height:auto}
-#player:not([hidden])~#rim [data-edge=top]{height:var(--return-strip)}
+#player:not([hidden])~#rim [data-edge=top]{height:var(--return-strip);width:100%;left:0;transform:none}
+#player.live~#rim [data-edge=top]{font:600 12px/1 system-ui;color:#ead9ac;background:#203533}
+#player.live~#rim [data-edge=top]::before{content:attr(data-caption)}
+#player.live~#rim [data-edge=top]:active{background:#38534e}
 #player:not([hidden])~#rim [data-edge]:not([data-edge=top]){display:none}
 @media(min-aspect-ratio:5/4) and (max-height:540px){
  .on #shell.closeup{transform:translateY(18.5%) scale(2.2)}
@@ -896,7 +900,16 @@ function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hid
  $('info').disabled=$('go').disabled=!u.ready}
  schedule()
 }
-function loadAssets(){Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(a=>{imgs=a;if(!opening)notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
+function loadAssets(){
+ Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image()
+ im.decoding='async'
+ im.onload=()=>{
+  // Decode before first paint when supported. A loaded image remains usable
+  // on browsers that reject decode() under memory pressure.
+  if(!im.decode)return ok(im)
+  im.decode().then(()=>ok(im),()=>ok(im))
+ }
+ im.onerror=no;im.src=src}))).then(a=>{imgs=a;if(!opening)notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
 
 
 }
@@ -1051,7 +1064,10 @@ let playing=null,unveil=0
 const cancelStart=$('cancelStart'),returnHint=$('returnHint')
 cancelStart.textContent=english?'Back to card':'カードに戻る'
 cancelStart.onclick=()=>{if(playing&&!playing.loaded)turnBack()}
-returnHint.textContent=english?'Peel back the top edge to return to the card':'上端をめくるとカードに戻れます';
+returnHint.textContent=english?'Tap the top edge twice to return':'上端を2回タップで端末へ'
+function edgeLabel(again=false){
+ handle.dataset.caption=again?(english?'Tap again to return':'もう一度タップで端末へ'):returnHint.textContent
+}
 function savePosition(i){
  const s={pv15:true,fromRoom:!!history.state?.pv15&&history.state.fromRoom!==false,card:i,guide:model.tick(time).info,quiet:mute,paused,age:lastAge}
  try{history.replaceState(s,'',location.pathname+location.search+'#terminal')}catch{}
@@ -1100,7 +1116,8 @@ function startWork(url){
  const i=data.dest.indexOf(url)
  if(i<0)return
  closeGuide();const s=savePosition(i),frame=document.createElement('iframe')
- handle.setAttribute('aria-label',english?'Peel back the top edge to return to Patavision':'上端をめくってパタビジョンへ戻る')
+ edgeLabel()
+ handle.setAttribute('aria-label',returnHint.textContent)
  $('exit').setAttribute('aria-label',english?'Back to Patavision':'パタビジョンに戻る')
  $('auto').setAttribute('aria-pressed',false)
  $('status').textContent=localStatus(s.guide?'作品紹介':'再生中')
@@ -1358,7 +1375,12 @@ let inside=false,scheduled=false,loaded=false,tip=null,tipTimer,peekTimer,anim=0
 const room=$('room'),stage=$('stage'),paper=$('paper'),grab=$('grab'),ink=paper.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)')
 const modal={get open(){return !!fold}}
 function schedule(){if(!scheduled&&imgs&&inside&&!playing&&!fold&&!document.hidden){scheduled=true;requestAnimationFrame(loop)}}
-function size(){paper.width=stage.clientWidth;paper.height=stage.clientHeight}
+function size(){
+ const w=stage.clientWidth,h=stage.clientHeight
+ if(paper.width!==w)paper.width=w
+ if(paper.height!==h)paper.height=h
+ ink.clearRect(0,0,w,h)
+}
 function tween(ms,frame,done){
  cancelAnimationFrame(anim)
  const start=performance.now()
@@ -1381,10 +1403,16 @@ function openCabinet(){
  const a={x:innerWidth/2,y:innerHeight*.38}
  opening=true;document.body.classList.add('on','opening');size()
  if(!loaded){loaded=true;loadAssets()}else schedule()
- tween(seen?320:510,u=>stage.style.clipPath=townPaper.drawUnfold(ink,paper.width,paper.height,a,u,false),finishOpening)
+ // The town keeps this frame hidden until ready. Keep the input gate and
+ // first cabinet paint, without rebuilding an invisible paper edge every frame.
+ const hiddenEntry=hall&&window.frameElement?.style.visibility==='hidden'
+ tween(seen?320:510,u=>{
+  if(!hiddenEntry)stage.style.clipPath=townPaper.drawUnfold(ink,paper.width,paper.height,a,u,false)
+ },finishOpening)
  seen=true
 }
 function clearFold(){
+ if(playing)edgeLabel()
  clearTimeout(peekTimer);cancelAnimationFrame(anim);drag=fold=null;grab.hidden=true
  player.style.clipPath='';slot.style.transform='';stage.style.clipPath='';$('field').style.transform='';size();stamp=0;old='';syncBackdrop();schedule()
 }
@@ -1412,11 +1440,16 @@ function paintFold(p){
 function settle(to){
  if(!fold)return
  clearTimeout(peekTimer)
+ if(playing){
+  fold.closing=to===1
+  fold.preview=to>0&&to<1
+  edgeLabel(fold.preview)
+ }
  let from=fold.p
  tween(to===1?250:320,k=>paintFold(from+(to-from)*(1-(1-k)**3)),()=>{
   if(to===1){turnBack();return}
   if(!to){clearFold();return}
-  fold.armed=performance.now()+180
+  fold.armed=performance.now()+(playing?0:180)
   peekTimer=setTimeout(()=>settle(0),5000)
  })
 }
@@ -1425,19 +1458,21 @@ function begin(e){
  if(playing&&(!playing.shown||playing.busy))return
  if(playing&&!fold&&e.currentTarget.dataset.edge!=='top')return
  let x=e.clientX,y=e.clientY,w=paper.width,h=paper.height
+ if(playing&&fold?.closing)return
+ const repeat=playing&&fold?.preview&&y<=handle.getBoundingClientRect().bottom
  if(!fold){
  let edge=e.currentTarget.dataset.edge
  fold={edge,at:edge==='top'?x/w:y/h,p:0};syncBackdrop()
  grab.hidden=false
  }
  clearTimeout(peekTimer);cancelAnimationFrame(anim)
- drag={id:e.pointerId,x,y,p:fold.p,street:townPaper.onTownSide(w,h,fold.edge,fold.at,fold.p,x,y)}
+ drag={id:e.pointerId,x,y,p:fold.p,repeat,street:townPaper.onTownSide(w,h,fold.edge,fold.at,fold.p,x,y)}
  e.currentTarget.setPointerCapture(e.pointerId)
 }
 function moveFold(e){
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(!drag.moved&&Math.hypot(dx,dy)<7)return
+ if(!drag.moved&&Math.hypot(dx,dy)<(playing?12:7))return
  drag.moved=true
  paintFold(drag.p+(fold.edge==='top'?dy/paper.height:(fold.edge==='left'?dx:-dx)/paper.width))
 }
@@ -1445,14 +1480,25 @@ function endFold(e){
  if(drag?.id!==e.pointerId)return
  const d=drag;drag=null
  if(e.type!=='pointerup')return settle(0)
+ if(d.moved&&playing){
+  // A short downward pull reveals the card. Horizontal movement never exits.
+  const dy=e.clientY-d.y
+  if(dy>=Math.min(120,paper.height*.30)&&dy>Math.abs(e.clientX-d.x))return settle(1)
+  return settle(dy>=20&&dy>Math.abs(e.clientX-d.x) ? .66 : 0)
+ }
  if(d.moved)return settle(fold.p>=.60&&fold.p>d.p?1:fold.p<.11||fold.p<d.p-.14?0:Math.min(.78,fold.p))
+ if(playing){
+  if(d.repeat||d.street&&performance.now()>=(fold.armed??Infinity))return settle(1)
+  if(!d.p)return settle(.66)
+  return settle(0)
+ }
  if(!d.p)return settle(.66)
  settle(d.street&&performance.now()>=(fold.armed??Infinity)?1:0)
 }
 for(const el of [...document.querySelectorAll('[data-edge]'),grab]){
  el.onpointerdown=begin;el.onpointermove=moveFold;el.onpointerup=el.onpointercancel=el.onlostpointercapture=endFold
 }
-document.querySelector('[data-edge=top]').onclick=e=>{if(e.detail===0&&!fold){fold={edge:'top',at:.5,p:0};syncBackdrop();grab.hidden=false;settle(.66)}}
+document.querySelector('[data-edge=top]').onclick=e=>{if(e.detail===0&&playing&&fold?.preview)return settle(1);if(e.detail===0&&!fold){fold={edge:'top',at:.5,p:0};syncBackdrop();grab.hidden=false;settle(.66)}}
 function cancelTouch(){releasePick();
  clearTimeout(holdTimer);glassContact=false;heldGlass=false;held=-1
  if(hand){model.release(time);hand=null}
