@@ -1,0 +1,107 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8737f8998bdb5db155e36796e5d47b222d9bee23c4a20ce73b8d0683e1adecf3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "patavision-entry-fade",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show the existing loading sign immediately and fade in the ready Patavision cabinet",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "cd3ec3544e6ca1a14c617baee1574110dea3b017",
+    "canonicalSources": [
+      "index.html",
+      "work-guide-terminal.js",
+      "town-window.css"
+    ],
+    "allowedPaths": [
+      ".change-plans/patavision-entry-fade/r0.lock.json",
+      "index.html",
+      "work-guide-terminal.js",
+      "tests/test-patavision-fade.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Keep the existing town sign and controls, animate the ready cabinet."
+    ],
+    "ownerDecisions": [
+      "Immediate waiting feedback and fade on entry. Staging only."
+    ],
+    "hqDecisions": [
+      "Keep existing UI, gestures, ticket mechanism, saves and game adapters."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify immediate sign, slow loading options, fade and reduced motion, cancellation."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Town guide iframe, cabinet, townPaper and game exit adapters."
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Changing game rules, saved data or the archived town."
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Adding a fixed waiting period."
+    ],
+    "boundaryCases": [
+      "Cold start, slow image decode, reduced motion, canceled entry, missing asset and warm restart."
+    ],
+    "testPlan": [
+      "Test sign and fade through real hall input in both languages, plus existing entry and recovery checks."
+    ],
+    "problem": "First 900ms lack feedback and ready cabinet appears abruptly.",
+    "currentContract": "Wait for ready after first paint.",
+    "whyExistingIsInsufficient": "The parent hides feedback and toggles visibility without a transition.",
+    "design": "Paint the town loading sign immediately. Keep slow connection actions separate. Fade the painted cabinet with the established 360ms timing.",
+    "migration": "No data migration.",
+    "compatibility": "Retain storage keys, routes, artwork and audio.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
