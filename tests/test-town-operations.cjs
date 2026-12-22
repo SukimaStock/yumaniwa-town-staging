@@ -4,6 +4,17 @@ const section=(p,a,b)=>{const s=read(p),i=s.indexOf(a),j=s.indexOf(b,i);assert(i
 test('display window in JST, end exclusive, invalid dates fail closed, newest first',()=>{
  const t=vm.createContext({}); t.window=t;
  vm.runInContext(read('data/updates.js')+section('town-update-sign.js','function getUpdateSource','function getPageCount'),t);
+ const launch=t.TOWN_UPDATES.filter(x=>x.date==='2026-12-24'&&x.tags?.includes('move'));
+ assert.equal(launch.length,1);
+ for(const [at,count] of [['2026-12-23T14:59:59.999Z',0],['2026-12-23T15:00:00Z',1],['2026-12-31T15:00:00Z',1]]){
+  vm.runInContext('Date.now=()=>Date.parse("'+at+'")',t);
+  const visible=t.getUpdateSource();
+  assert.equal(visible.filter(x=>x===launch[0]).length,count);
+  assert.equal(t.buildTownUpdateHistoryText(1).includes(launch[0].title),!!count);
+  if(count)assert.equal(visible[0],launch[0]);
+ }
+ // Keep the synthetic 09:00 expiry fixture independent of the real midnight post.
+ t.TOWN_UPDATES=t.TOWN_UPDATES.filter(x=>x!==launch[0]);
  const original=t.TOWN_UPDATES.slice();
  const record={date:'2026-12-24',publishAt:'2026-12-24T09:00:00+09:00',expiresAt:'2027-01-01T00:00:00+09:00'};
  t.TOWN_UPDATES.push(record,{date:'2040-01-01'},{date:'2026-12-23',draft:true},{date:'2026-02-30'});
