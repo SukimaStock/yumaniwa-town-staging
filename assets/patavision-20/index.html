@@ -66,7 +66,7 @@ html,body,#room{background:transparent}
 #room{display:none}
 #stage{visibility:hidden}
 </style>
-<link rel="stylesheet" href="ticket.css?v=08">
+<link rel="stylesheet" href="ticket.css?v=dot-11">
 <main id="room"><div id="map"><button id="entrance" aria-label="ガイド端末を開く"></button></div></main>
 <article id="stage" aria-label="パタビジョン" inert>
 <div id="field"><div id="shell">
@@ -80,7 +80,7 @@ html,body,#room{background:transparent}
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
 <div id="veil" hidden><button id="ticketExit" class="sr" aria-label="端末へ戻る">×</button><section id="press"><div id="group"><div id="feed"><div id="head"><div id="stub"></div></div><div id="body" role="button" tabindex="0"><div id="face"></div><div id="reverse"></div></div></div>
 </div></section><input id="manual" readonly hidden aria-label="作品の住所"><span id="sign" role="status" class="sr"></span></div>
-<script src="ticket.js?v=08"></script>
+<script src="ticket.js?v=dot-11"></script>
 <script>// 09b: deep bloom, close framing, long switch, soft reflected light.
 function duration(){return 530}
 const program='BBABCABBCABCCCB'
@@ -607,13 +607,23 @@ const english=(()=>{
  catch{return false}
 })()
 const enArt=english?makeEnglishArt():null
-function makeEnglishArt(){
+function makeCabinetFont(){
 const fontBits={
 I:[31,4,4,4,4,4,31],N:[17,25,25,21,19,19,17],F:[31,16,16,30,16,16,16],O:[14,17,17,17,17,17,14],
 P:[30,17,17,30,16,16,16],C:[14,17,16,16,16,17,14],K:[17,18,20,24,20,18,17],S:[15,16,16,14,1,1,30],
 A:[14,17,17,31,17,17,17],U:[17,17,17,17,17,17,14],T:[31,4,4,4,4,4,4],L:[16,16,16,16,16,16,31],Y:[17,17,10,4,4,4,4],
 n:[0,0,30,17,17,17,17],f:[6,8,30,8,8,8,8],o:[0,0,14,17,17,17,14],i:[4,0,12,4,4,4,14],c:[0,0,15,16,16,16,15],k:[16,16,18,20,24,20,18],s:[0,0,15,16,14,1,30],u:[0,0,17,17,17,17,15],t:[8,8,30,8,8,8,6],l:[12,4,4,4,4,4,14],a:[0,0,14,1,15,17,15],y:[0,0,17,17,17,15,1,14]
 }
+Object.assign(fontBits,{
+B:[30,17,17,30,17,17,30],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],J:[7,2,2,2,2,18,12],M:[17,27,21,21,17,17,17],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Z:[31,1,2,4,8,16,31],
+b:[16,16,22,25,17,17,30],d:[1,1,13,19,17,17,15],e:[0,0,14,17,31,16,14],g:[0,0,15,17,17,15,1,14],h:[16,16,22,25,17,17,17],j:[2,0,6,2,2,2,18,12],m:[0,0,26,21,21,21,17],p:[0,0,30,17,17,30,16,16],q:[0,0,15,17,17,15,1,1],r:[0,0,22,25,16,16,16],v:[0,0,17,17,17,10,4],w:[0,0,17,17,21,21,10],x:[0,0,17,10,4,10,17],z:[0,0,31,2,4,8,31],
+' ' :[],'.':[0,0,0,0,0,6,6],',':[0,0,0,0,0,6,6,4],"'":[4,4,8],'-':[0,0,0,31],'?':[14,17,1,2,4,0,4],'!':[4,4,4,4,4,0,4],1:[4,12,4,4,4,4,14],6:[6,8,16,30,17,17,14]
+})
+
+return fontBits
+}
+function makeEnglishArt(){
+const fontBits=makeCabinetFont()
 const entries=[
 ["ODEN","Line up the falling","ingredients. Once a","row soaks up the","broth, it's ready!"],
 ["AmberTime","Distill whisky.","Age it in barrels,","then deliver it to","the shops in town."],
@@ -631,12 +641,6 @@ const entries=[
 ["Dreamstravaganza","Pull the edge of","a shadow. Drag inside","to move it."],
 ["A Giant's Amusement","A giant flicks a pebble.","A river finds its way.","Somewhere in the","valley, a light glows."]
 ]
-Object.assign(fontBits,{
-B:[30,17,17,30,17,17,30],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],J:[7,2,2,2,2,18,12],M:[17,27,21,21,17,17,17],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Z:[31,1,2,4,8,16,31],
-b:[16,16,22,25,17,17,30],d:[1,1,13,19,17,17,15],e:[0,0,14,17,31,16,14],g:[0,0,15,17,17,15,1,14],h:[16,16,22,25,17,17,17],j:[2,0,6,2,2,2,18,12],m:[0,0,26,21,21,21,17],p:[0,0,30,17,17,30,16,16],q:[0,0,15,17,17,15,1,1],r:[0,0,22,25,16,16,16],v:[0,0,17,17,17,10,4],w:[0,0,17,17,21,21,10],x:[0,0,17,10,4,10,17],z:[0,0,31,2,4,8,31],
-' ' :[],'.':[0,0,0,0,0,6,6],',':[0,0,0,0,0,6,6,4],"'":[4,4,8],'-':[0,0,0,31],'?':[14,17,1,2,4,0,4],'!':[4,4,4,4,4,0,4],1:[4,12,4,4,4,4,14],6:[6,8,16,30,17,17,14]
-})
-
 const guides=[]
 function glyphLine(c,str,y,color){
  if(str.length>24)throw Error(str)
@@ -1674,7 +1678,7 @@ if(english){
  $('freeze').textContent=freezeLabel()
 }
 const printer=window.createPatavisionPrinter?.({
- audio:()=>ac,muted:()=>mute,atlas:tubeArt,english,schedule,
+ audio:()=>ac,muted:()=>mute,atlas:tubeArt,english,latin:enArt?.fontBits||makeCabinetFont(),schedule,
  available:()=>inside&&!playing&&!opening&&!fold&&!hand&&held<0&&!glassContact&&!$('machine').classList.contains('zoom'),
  W:data.dest.map((path,i)=>({
   name:data.names[i],
