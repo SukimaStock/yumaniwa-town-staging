@@ -4645,8 +4645,9 @@ function forgetShop(){
 function shopHere(item){
  if(!item||item!==shopOffer||item.scene!==currentScene||isWorkPlayerOpen||
     item.x!==player.x||item.y!==player.y||player.isMoving||YUMANIWA_TOWN_INTERACTION.isMoving())return false
- const t=getNearbyTrigger()
- return !!t&&(workKey(t)===item.id||(item.id==='ambertime'&&t.id==='yumado_still'))
+ const matches=t=>t&&t.enabled!==false&&(workKey(t)===item.id||(item.id==='ambertime'&&t.id==='yumado_still'))
+ // A tap can open the shop from a diagonal or two tiles away, beyond the facing hint.
+ return matches(getNearbyTrigger()) || (item.walkIn && triggers.some(t=>matches(t)&&isPlayerNearTrigger(t)))
 }
 function shopAnchor(){
  const a=canvas.getBoundingClientRect(),cam=getCamera()
@@ -4668,7 +4669,7 @@ window.addEventListener('yumaniwa:played-return',({detail})=>{
  if(!detail?.played||detail.external||!['town','direct'].includes(detail.source))return
  const record=window.TownRecords?.record(detail.id)
  if(!record?.played||record.url!==detail.url)return
- shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
+ shopOffer={id:detail.id,walkIn:detail.source==='town',scene:currentScene,x:player.x,y:player.y}
  if(!shopHere(shopOffer))forgetShop()
 })
 function offerAtRest(){
