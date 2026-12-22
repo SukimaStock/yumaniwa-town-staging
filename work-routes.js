@@ -166,6 +166,128 @@
         updateCurrentArea();
         return true;
     }
-    const routes = {resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
+    // Public addresses are distinct from navigation, previews and catalogue shares.
+    const outside = new Map([
+        ['dreamstravaganza', 'https://itch.io/embed-upload/20583219?color=242431'],
+        ['a-giants-amusement', 'https://itch.io/embed-upload/21369048?color=242431']
+    ]);
+    function publicPlay(id) {
+        if (typeof id !== 'string' || !idPattern.test(id)) return null;
+        if (outside.has(id)) return 'https://sukimastock.itch.io/' + id;
+        return lookup(id) ? new URL('?work=' + id, publicRoot).href : null;
+    }
+    function publicPlace(id) {
+        if (!['leisure_catalog','tomogushi_alley_map'].includes(id)) return null;
+        return new URL('?place=' + id, publicRoot).href;
+    }
+    function idForEntry(url) {
+        for (const [id, embed] of outside) if (url === embed) return id;
+        return window.WORKS?.find(w => w.status === 'open' && w.entry &&
+            new URL(w.entry, root).href === url)?.id || null;
+    }
+
+    // One bit per ID. Never turn opens, recent destinations or saved games into plays.
+    // Keep the old, read-only list intact. Separate keys avoid cross-tab lost updates.
+    const legacy = 'yumaniwa.patavision.played.v1';
+    const prefix = 'yumaniwa.played.v1.';
+    const volatile = new Set();
+    function hasPlayed(id) {
+        if (!publicPlay(id)) return false;
+        if (volatile.has(id)) return true;
+        try {
+            if (localStorage.getItem(prefix + id) === '1') return true;
+            const old = JSON.parse(localStorage.getItem(legacy) || '[]');
+            return Array.isArray(old) && old.includes(id);
+        } catch { return false; }
+    }
+    function rememberPlay(id) {
+        if (!publicPlay(id)) return;
+        try {
+            if (localStorage.getItem(prefix + id) !== '1') localStorage.setItem(prefix + id, '1');
+            volatile.delete(id);
+        } catch { volatile.add(id); }
+    }
+    function record(id) {
+        const url = publicPlay(id);
+        return url ? Object.freeze({id, url, played:hasPlayed(id), external:outside.has(id)}) : null;
+    }
+
+    // New games can expose a synchronous, read-only adapter.hasPlayed() for this launch.
+    function evidence(id, win, mode, adapter) {
+        const doc = win.document, a = adapter || win.townWindowAdapter;
+        if (typeof a?.hasPlayed === 'function') return a.hasPlayed() === true;
+        const scene = () => win.SSE?.app?.current?.();
+        const view = () => mode ?? a?.state?.();
+        switch (id) {
+            case 'oden': {
+                const title = doc.getElementById('titleScreen');
+                return !!(title?.hidden || title?.classList.contains('soaking'));
+            }
+            case 'ambertime': return doc.body.dataset.entry === 'false';
+            case 'by-the-way': return ['intro','playing','choose','beat','loss','cut','ending','still','paused'].includes(doc.getElementById('act')?.dataset.mode);
+            case 'dotweather': return view() === 'play';
+            case 'steamclock': return view() === 'clock';
+            case 'diorama-calendar': return ['clock','play'].includes(view());
+            case 'pumpoko': return ['play','pause'].includes(view());
+            case 'orbit': return scene() === 'drift';
+            case 'coffee-factory': return ['prep','brew','finish'].includes(scene());
+            case 'rojiura-masala': return ['briefing','play','makanaiLeadin','result'].includes(scene());
+            case 'midnight-cola': case 'junkissa-dive': case 'yakitori-wars':
+                return !!a?.canPause?.() || ['pause','end'].includes(view());
+            default: return false;
+        }
+    }
+    // Hosts start only after validating and revealing a document. A completed
+    // visit is distinct from cumulative history, including on a repeat visit.
+    function observe(id, frame, valid, onPlay, persist = true) {
+        if (!publicPlay(id)) return;
+        const remote = outside.has(id), host = frame.ownerDocument;
+        const doc = remote ? null : frame.contentDocument;
+        if (!remote && !doc) return;
+        let timer, stopped = false, interacted = false, played = false;
+        const events = ['pointerup','click','keydown'];
+        function sample(mode, adapter) {
+            if (stopped || played || !valid()) return;
+            try {
+                if (remote) {
+                    // Cross-origin proxy only: a transfer of focus into the embed.
+                    if (host.hidden || host.activeElement !== frame) return;
+                } else if (!interacted || frame.contentDocument !== doc ||
+                           !evidence(id, frame.contentWindow, mode, adapter)) return;
+                played = true;
+                if (persist) rememberPlay(id);
+                onPlay?.();
+            } catch { /* Optional evidence must never block saving or leaving. */ }
+        }
+        function defer() {
+            clearTimeout(timer);
+            timer = setTimeout(sample, remote ? 0 : 90);
+        }
+        function input(e) {
+            if (!e.isTrusted || played || stopped || !valid()) return;
+            if (e.type === 'keydown' && ['Tab','Escape','Shift','Control','Meta','Alt'].includes(e.key)) return;
+            interacted = true;
+            defer();
+        }
+        if (remote) host.defaultView.addEventListener('blur', defer);
+        else for (const type of events) doc.addEventListener(type, input, {capture:true, passive:true});
+        function stop() {
+            if (stopped) return;
+            stopped = true;
+            clearTimeout(timer);
+            if (remote) host.defaultView.removeEventListener('blur', defer);
+            else for (const type of events) doc.removeEventListener(type, input, true);
+        }
+        function finish() {
+            if (stopped) return null;
+            sample();
+            stop();
+            return played && valid() ? record(id) : null;
+        }
+        return Object.freeze({sample, stop, finish});
+    }
+    window.TownRecords = Object.freeze({record, hasPlayed, observe, idForEntry,
+        embed: id => outside.get(id) || null});
+    const routes = {publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
     window.TownRoutes = Object.freeze(routes);
 })();

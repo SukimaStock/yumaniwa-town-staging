@@ -499,6 +499,7 @@
     }
     function detach() {
         const v = visit;
+        v?.playSession?.stop();
         visit = null;
         retry.hidden = true;
         clearTimeout(v?.probe);
@@ -855,6 +856,7 @@
                 v.entryObserver = null;
                 v.entrySettled = false;
                 v.adapter = null;
+                v.playSession?.stop();
                 v.loaded = false;
                 window.setWorkPlayerLoading(true);
                 layer.classList.remove('tw-ready');
@@ -883,6 +885,10 @@
                 } catch { return failed(); }
             }
             v.loaded = true;
+            if (published) {
+                v.playSession = window.TownRecords?.observe(id, frame,
+                    () => visit === v && v.loaded && !v.failed && v.doc === doc && frame.contentDocument === doc);
+            }
             if (!v.recorded) {
                 v.recorded = true;
                 window.displayedWork = id;
@@ -956,6 +962,7 @@
             try { state = a.state(); }
             catch { v.stateFailed = true; }
         }
+        v.playSession?.sample(state, a);
         const traversing = TownRoutes.requested() !== v.id;
         const warn = state === 'pause' || (state === 'play' && (a.canPause?.() || a.mustConfirmClose?.()));
         if (dialog.open) {
@@ -1022,5 +1029,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({promptPosition,prepare,attach,detach,guard,depart,failed});
+    window.TownWindow = Object.freeze({finishPlay: () => visit?.playSession?.finish(), promptPosition,prepare,attach,detach,guard,depart,failed});
 })();
