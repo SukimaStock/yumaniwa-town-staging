@@ -121,7 +121,7 @@ window.patavisionHall=(()=>{
    loading.removeAttribute('src');
    loading=null;
   }
-  if(active)task=setTimeout(warm,850);
+  if(active)warm();
  }
  function warm(){
   if(!inHall||loading||held||document.hidden||navigator.connection?.saveData)return;
@@ -147,5 +147,10 @@ window.patavisionHall=(()=>{
   window.resumeTownLoop?.();
  }
  return {paint,release,visit,cover,covered:()=>!!(owner?.open&&owner.isConnected),
-  hold(){visit(false);held=true;return current}}
+  // Hand the in-flight part to the same-origin cabinet. Stop the queue
+  // without aborting the image that the first frame is about to use.
+  pendingPart(name){
+   return held&&loading?.src===new URL('./assets/patavision-20/'+name,document.baseURI).href?loading:null
+  },
+  hold(){inHall=false;clearTimeout(task);held=true;return current}}
 })();
