@@ -92,6 +92,15 @@ async function run(lang) {
         const cancel = f.locator('#cancelStart');
         await cancel.waitFor();
         assert.equal(await cancel.textContent(),lang==='en'?'Back to card':'カードに戻る');
+        await f.waitForFunction(()=>!!waitingArt);
+        assert(await cancel.evaluate(button=>{
+            const box=button.getBoundingClientRect(),ctx=waitingArt.getContext('2d');
+            const ink=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data.some((v,i)=>i%4===3&&v);
+            return document.activeElement===button&&box.height>=44&&
+                getComputedStyle(button).color==='rgba(0, 0, 0, 0)'&&
+                ink(20,79,392,50)&&ink(60,205,312,48)&&
+                document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===button;
+        }));
         for(let i=0;i<3;i++)await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
         assert.equal(launches,1);
         await cancel.tap();
