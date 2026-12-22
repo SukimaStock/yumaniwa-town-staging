@@ -584,9 +584,8 @@ function soundLine(g){
  g.globalAlpha=.22;g.drawImage(english?enArt.tones:soundArt,0,tip.quiet?12:0,144,12,198,713,386,32)
  g.restore()
 }
-const tubeArt=new Image()
-tubeArt.onload=()=>{old=''}
-tubeArt.src='part3.png'
+const hall=(()=>{try{return parent!==window?parent.patavisionHall:null}catch{return null}})()
+const tubeArt=hall?.pendingPart?.('part3.png')||new Image()
 // Same phosphor motion as Tube Lab A. The memo pauses mechanical time only.
 const stillTube=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
 let phase=0,power=0,amp=0,drift=0,glow=0
@@ -912,7 +911,14 @@ function describeTube(u){
 $('memo').setAttribute('aria-controls','tubeText')
 $('glass').setAttribute('aria-describedby','tubeText')
 $('go').setAttribute('aria-describedby','selected')
+let entryPainted=false,entryPending=false
 function loop(now){scheduled=false;if(printer?.open||!inside||playing||modal.open||document.hidden)return;
+ // A prior full draw must have populated the CRT, card and controls.
+ // Keep both the hall and the input gate until the next animation frame.
+ if(entryPending&&entryPainted&&!opening){
+  entryPending=false;stage.inert=false
+  notifyTown('ready');syncBackdrop()
+ }
  const tubeDelta=stamp?now-stamp:0;time+=stamp&&!tip?.memo?Math.min(90,now-stamp):0;stamp=now
  let u=model.tick(time,held>=0||glassContact),{q,active,age,sw,info,state,depth,lit,i}=u
  elapsed=age;if(active!==screenId){paused=false;screenId=active;skip=0;frozen=0}age=paused?frozen:elapsed-skip;lastAge=age;let motion=keysPanel.sample(time,lit,held);u.depth=motion.depth;u.heat=motion.heat;let frame=[q,active,u.scan,u.ready,paused,info?0:Math.floor(age*(active===8?15:10)/1000),sw,state,...motion.depth,...motion.heat,...lit].join('/')
@@ -929,19 +935,38 @@ function loop(now){scheduled=false;if(printer?.open||!inside||playing||modal.ope
  if($('status').textContent!==status)$('status').textContent=status
  $('freeze').disabled=info||!u.ready; $('freeze').textContent=freezeLabel()
  $('auto').setAttribute('aria-pressed',u.auto);$('info').setAttribute('aria-pressed',info)
- $('info').disabled=$('go').disabled=!u.ready}
+ $('info').disabled=$('go').disabled=!u.ready
+ if(entryPending&&u.ready)entryPainted=true
+ }
  schedule()
 }
-function loadAssets(){
- Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image()
+// Wait for the shell background and CRT atlas as well as the canvas layers.
+function loadPart(src,target){
+ const pending=hall?.pendingPart?.(src)
+ const im=target||pending||new Image()
  im.decoding='async'
- im.onload=()=>{
-  // Decode before first paint when supported. A loaded image remains usable
-  // on browsers that reject decode() under memory pressure.
-  if(!im.decode)return ok(im)
-  im.decode().then(()=>ok(im),()=>ok(im))
- }
- im.onerror=no;im.src=src}))).then(a=>{imgs=a;if(!opening)notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
+ if(pending)pending.fetchPriority='high'
+ return new Promise((resolve,reject)=>{
+  function done(){
+   im.removeEventListener('load',done)
+   im.removeEventListener('error',done)
+   if(!im.naturalWidth)return reject(new Error(src))
+   if(!im.decode)return resolve(im)
+   im.decode().then(()=>resolve(im),()=>resolve(im))
+  }
+  im.addEventListener('load',done)
+  im.addEventListener('error',done)
+  if(im!==pending)im.src=src
+  else if(im.complete)done()
+ })
+}
+function loadAssets(){
+ const layers=urls.map(src=>src?loadPart(src):null)
+ Promise.all([...layers,loadPart('part1.webp'),loadPart('part3.png',tubeArt)]).then(a=>{
+  imgs=a.slice(0,urls.length)
+  if(inLab)model.command(2,time)
+  schedule()
+ }).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
 
 
 }
@@ -1477,18 +1502,18 @@ function tween(ms,frame,done){
  tick(start)
 }
 function syncBackdrop(){
- if(inside&&!opening&&imgs)notifyTown(fold&&!playing?'peel':'opaque')
+ if(inside&&!opening&&!entryPending&&imgs)notifyTown(fold&&!playing?'peel':'opaque')
 }
 function finishOpening(){
- opening=false;stage.inert=!inside;stage.style.clipPath='';document.body.classList.remove('opening');size();if(imgs&&inside)notifyTown('ready');syncBackdrop()
+ opening=false;stage.style.clipPath='';document.body.classList.remove('opening');size()
+ if(inside)schedule()
 }
 function notifyTown(event){if(parent!==window)parent.postMessage('pv20:'+event,location.origin)}
-const hall=(()=>{try{return parent!==window?parent.patavisionHall:null}catch{return null}})()
 function openCabinet(){
  if(inside)return
  room.style.display='none';if(hall)model.restore(hall.hold(),true,time,0);
  model.welcome(time);paused=false;skip=0;keysPanel.reset()
- inside=true;stamp=0;old='';stage.inert=true;room.inert=true
+ entryPending=true;entryPainted=false;inside=true;stamp=0;old='';stage.inert=true;room.inert=true
  const a={x:innerWidth/2,y:innerHeight*.38}
  opening=true;document.body.classList.add('on','opening');size()
  if(!loaded){loaded=true;loadAssets()}else schedule()
@@ -1507,7 +1532,7 @@ function clearFold(){
 function leave(){
  if(!inside)return
  printer?.close()
- glassContact=false;clearTimeout(holdTimer);inside=false;finishOpening();clearFold();closeGuide()
+ glassContact=false;clearTimeout(holdTimer);inside=false;entryPending=entryPainted=false;finishOpening();clearFold();closeGuide()
  if(hand){model.release(time);hand=null}
  held=-1
  if($('machine').classList.contains('zoom'))zoom()
