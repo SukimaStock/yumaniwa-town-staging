@@ -22,7 +22,7 @@
     }
 
     function getUpdateSource() {
-        return Array.isArray(window.TOWN_UPDATES) ? window.TOWN_UPDATES : [];
+        return getPublicTownUpdates();
     }
 
     function getPageCount() {

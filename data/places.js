@@ -118,7 +118,7 @@ function shuffleCopy(items) {
 
 function buildShinpoBoardItems(count) {
     var maxCount = count || 5;
-    var articles = sortNotesNewestFirst(getVisibleNoteArticles());
+    var articles = sortNotesNewestFirst(getVisibleNoteArticles().filter(a => a.showInShinpo === true));
     var featured = [];
     var newest = [];
     var remaining = [];

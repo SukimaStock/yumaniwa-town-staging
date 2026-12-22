@@ -4686,7 +4686,7 @@ function showEntry(t){
      line=(en()?'Latest · ':'最新号　')+(en()&&first.id==='note-n21f2389ac91d'?'Rolling a Pumpkin at a Game Jam':first.title);
     }
  }else if(t.id==='town_update_history_sign'){
-    const u=TOWN_UPDATES[0];
+    const u=getPublicTownUpdates()[0];
     if(u)line=u.date.replaceAll('-','.')+'　'+TownLanguage.text(u.title);
  }
  note.textContent=line||notes[t.id][en()?1:0];

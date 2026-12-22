@@ -291,6 +291,7 @@ window.YUMANIWA_EN = Object.freeze({
     "3〜10分": "3–10 min",
     "前に打った玉と協力する、三球のビリヤードパズル。": "A billiards puzzle where three shots work together.",
     "5〜15分": "5–15 min",
+    "地上でころころ、地下でぽよん。ふたりの野菜の旅へ。": "Two vegetables roll above ground and bounce below.",
     "地上でころころ、地下でぽよん。ふたつの野菜の旅へ。": "Two vegetables roll above ground and bounce below.",
     "10〜20分": "10–20 min",
     "静かな宇宙を、少し長めに漂いたいときに。": "Take a longer drift through quiet space.",

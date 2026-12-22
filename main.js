@@ -2430,7 +2430,7 @@ function confirmStationGuideMapMove() {
 
             // 専用画面へ移る場合だけ、施設説明より行き先一覧を先に見せる。
             // 湯間庭新報は既存仕様の新聞ラックをそのまま開く。
-            if (spot.target !== "shinpo_board") {
+            if (spot.target !== "shinpo_board" && spot.target !== "leisure_catalog") {
                 destinationViewMode = getDestinationListViewMode(spot.target);
                 renderDestination();
             }
@@ -2497,7 +2497,7 @@ function openTownPlaceFromRoute(placeId) {
         if (!changeScene(placeId)) return false;
     }
 
-    if (!isTownScene(placeId) && placeId !== "shinpo_board") {
+    if (!isTownScene(placeId) && placeId !== "shinpo_board" && placeId !== "leisure_catalog") {
         destinationViewMode = getDestinationListViewMode(placeId);
         renderDestination();
         // A direct visit opens the menu without firing the physical post trigger.
@@ -2525,7 +2525,7 @@ function openTownWorkFromRoute(workId) {
     if (destinationId && (DESTINATIONS[destinationId] || isTownScene(destinationId))) {
         if (!changeScene(destinationId)) { isDirectWorkVisit = false; return false; }
 
-        if (!isTownScene(destinationId)) {
+        if (!isTownScene(destinationId) && destinationId !== "leisure_catalog") {
             destinationViewMode = getDestinationListViewMode(destinationId);
             renderDestination();
         }
@@ -7636,6 +7636,7 @@ function getNoteArticleThemes(article) {
         return article.themes.slice();
     }
 
+    if (Array.isArray(article?.tags) && article.tags.length) return article.tags.slice();
     // 日々の更新時にタグ入力を必須にしないため、まずはタイトルから軽く推定する。
     // 将来 notes.js に themes: ["game", "making"] を付ければ、そちらを優先できる。
     var text = String((article && article.title) || "").toLowerCase();
@@ -7722,7 +7723,10 @@ function pickRecommendedNoteRackArticle(articles, usedIds) {
 }
 
 function buildNoteRackSelection() {
-    var articles = getSortedNoteArticlesForRack();
+    // The archive keeps all public issues. Only opted-in issues enter the rack.
+    var articles = getSortedNoteArticlesForRack().filter(function(article) {
+        return typeof SHINPO_RACK === "undefined" ? article.showInShinpo !== false : article.showInShinpo === true;
+    });
     var slots = [];
     var usedIds = {};
 
@@ -7752,6 +7756,9 @@ function buildNoteRackSelection() {
             featuredPool.push(articles[i]);
         }
     }
+    var fixedId = typeof SHINPO_RACK !== "undefined" && SHINPO_RACK.slots?.find(slot => slot.mode === "fixed")?.articleId;
+    var fixed = articles.find(article => fixedId && article.id === fixedId && !usedIds[fixedId]);
+    if (fixed) localPool = [fixed];
     var recentPool = articles.slice(1, Math.min(articles.length, 10));
     add(pickRandomNoteRackArticle(localPool.length ? localPool : (featuredPool.length ? featuredPool : recentPool), usedIds), "今のピックアップ", "pickup");
 

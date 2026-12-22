@@ -157,9 +157,28 @@ var TOWN_UPDATES = [
     }
 ];
 
+function getPublicTownUpdates() {
+    // Date-only notices start at midnight in Japan. Explicit bounds need a zone.
+    // Only ship public copy. This display window does not conceal a draft.
+    var now = Date.now();
+    function instant(value) {
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
+        var day = Date.parse(value.slice(0, 10));
+        if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== value.slice(0, 10)) return NaN;
+        return Date.parse(value);
+    }
+    return (Array.isArray(TOWN_UPDATES) ? TOWN_UPDATES : []).filter(function(entry) {
+        if (!entry || entry.draft || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return false;
+        var day = instant(entry.date + 'T00:00:00+09:00');
+        var start = entry.publishAt == null ? day : instant(entry.publishAt);
+        var end = entry.expiresAt == null ? Infinity : instant(entry.expiresAt);
+        return day <= now && start <= now && now < end;
+    }).sort(function(a,b) { return b.date.localeCompare(a.date); });
+}
+
 function buildTownUpdateHistoryText(limit) {
     var maxCount = typeof limit === "number" ? limit : 6;
-    var entries = TOWN_UPDATES.slice(0, maxCount);
+    var entries = getPublicTownUpdates().slice(0, maxCount);
 
     if (entries.length === 0) {
         return "まだ更新履歴はありません。町は、静かに次の準備をしています。";
