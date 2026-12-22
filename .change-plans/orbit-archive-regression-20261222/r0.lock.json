@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6f368295413a753ac0f2270d3415fc2233ea39794ae93603d0532bd915ebdbf3",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "orbit-archive-regression-20261222",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Align the ORBIT archive regression fixture with the current title save binding and runtime localization differences",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "1029fe3d118d727c48ba96887d8d71a4bcbf969a",
+    "canonicalSources": [
+      "works/orbit-02/tests/archive.test.cjs",
+      "works/orbit/sketch.js",
+      "works/orbit-02/sketch.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/orbit-archive-regression-20261222/r0.lock.json",
+      "works/orbit-02/tests/archive.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "index.html",
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Only the ORBIT comparison tests: assert exact release-specific text and ritual versions and initialize a fresh game before checking persistence"
+    ],
+    "ownerDecisions": [
+      "Phase 06 staging validation, technical correction of two existing failures blocking PR 1239"
+    ],
+    "hqDecisions": [
+      "Preserve all other equality checks and additionally verify the serialized level. No game or storage implementation changes."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md",
+      "No visual or user-facing changes"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Reproduce both failures on unchanged staging. Check both the base and milestone candidate."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "VM harness and title start contract for ORBIT"
+    ],
+    "rollback": "Revert the test-only PR.",
+    "outOfScope": [
+      "Live publication, winter archive, game logic, personal data, audio and UI redesign, provider configuration in this PR"
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS, production delivery and dashboard goal registration beyond this PR"
+    ],
+    "alternativesRejected": [
+      "Automatic interaction replay, separate trackers, per-user data, changes to game logic"
+    ],
+    "boundaryCases": [
+      "Both locales, both games, all level transitions"
+    ],
+    "testPlan": [
+      "Run archive tests with base and candidate, assert differences explicitly and preserve engine comparison."
+    ],
+    "problem": "Two archive assertions fail on existing main before analytics changes.",
+    "currentContract": "The current game binds saves on title start and resolves ritual labels dynamically.",
+    "whyExistingIsInsufficient": "Old fixture bypasses the storage session and expects current game and archive to have identical localization capabilities.",
+    "design": "Assert exact known localization additions, freeze both ritual versions, enter the current title flow before restore.",
+    "migration": "No saved or persistent data change.",
+    "compatibility": "Preserve current tracking, routes, artwork, touch controls, saves and timing.",
+    "promotionRisk": "Staging regression only. No production files."
+  }
+}

@@ -105,8 +105,52 @@ test('copied flight simulation and RESTORE costs/caps match Game Jam edition',()
  for(let l=1;l<=5;l++) {for(const a of [original,copy]){a.world.base.level=l;a.world.applyRestoreCaps(l,false)};assert.equal(JSON.stringify(copy.world.nextBaseRepairCost()),JSON.stringify(original.world.nextBaseRepairCost()));assert.equal(JSON.stringify(copy.world.resources),JSON.stringify(original.world.resources));}
 });
 test('all original Echo text/locales, planets, MiniMap, Codea and Engine copies preserved',()=>{
- for(const lang of ['ja','en']) {const a=load({locale:lang}),b=load({locale:lang,work:path.resolve(root,'../orbit')});delete a.data.archive;assert.deepEqual(a.data.echo,b.data.echo);a.data.eve.landing['3'].data[1]=b.data.eve.landing['3'].data[1];assert.deepEqual(a.data,b.data);assert.equal(JSON.stringify(a.world.fixedPlanets),JSON.stringify(b.world.fixedPlanets));assert.equal(a.World.prototype.drawMiniMap.toString(),b.World.prototype.drawMiniMap.toString());}
- for(const file of ['codea-lite.js','sukimastock-engine.js','restore-ritual-inline.js']) assert.equal(fs.readFileSync(path.join(root,file),'utf8'),fs.readFileSync(path.resolve(root,'../orbit',file),'utf8'));
+ // The original now includes save recovery and live language switching.
+ // Keep every shared field equal and pin the intentional additions exactly.
+ const recovery = {
+  "ja": {
+    "erase1": "これまでの航海の記録と",
+    "erase2": "記憶を消して、はじめますか？",
+    "erase": "消してはじめる",
+    "back": "戻る",
+    "recover1": "記録の一部が壊れています。",
+    "recover2": "残った記録から再開できます。",
+    "resume": "再開する",
+    "blocked1": "記録を確認できません。",
+    "blocked2": "保存を保留しています。",
+    "retry": "再試行"
+  },
+  "en": {
+    "erase1": "Delete your voyage records",
+    "erase2": "and memories to start over?",
+    "erase": "DELETE & START",
+    "back": "BACK",
+    "recover1": "Part of the save is damaged.",
+    "recover2": "Resume from the remaining data?",
+    "resume": "RESUME",
+    "blocked1": "Cannot verify save data.",
+    "blocked2": "Saving is on hold.",
+    "retry": "RETRY"
+  }
+};
+ for(const lang of ['ja','en']) {
+  const a=load({locale:lang}),b=load({locale:lang,work:path.resolve(root,'../orbit')});
+  delete a.data.archive;
+  assert.deepEqual(a.data.echo,b.data.echo);
+  a.data.eve.landing['3'].data[1]=b.data.eve.landing['3'].data[1];
+  for(const key of Object.keys(recovery[lang])) assert.equal(Object.hasOwn(a.data.title,key),false);
+  assert.equal(Object.hasOwn(a.data.hud,'failed'),false);
+  Object.assign(a.data.title,recovery[lang]);
+  a.data.hud.failed='SAVE FAILED';
+  assert.deepEqual(a.data,b.data);
+  assert.equal(JSON.stringify(a.world.fixedPlanets),JSON.stringify(b.world.fixedPlanets));
+  assert.equal(a.World.prototype.drawMiniMap.toString(),b.World.prototype.drawMiniMap.toString());
+ }
+ for(const file of ['codea-lite.js','sukimastock-engine.js']) assert.equal(fs.readFileSync(path.join(root,file),'utf8'),fs.readFileSync(path.resolve(root,'../orbit',file),'utf8'));
+ // Both scripts are fixed snapshots. Only the newer one re-reads labels on open.
+ const ritualHash=dir=>require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dir,'restore-ritual-inline.js'))).digest('hex');
+ assert.equal(ritualHash(root),'b90ede0fb93303a5296c7ebb5f79bae4867974eb191e5ee48a56c51f2c667303');
+ assert.equal(ritualHash(path.resolve(root,'../orbit')),'38b08bacbc1685734c2da84cd6cf847367e279ff4b77be0677d9f6ff832df490');
 });
 
 test('RESTORE report acknowledgement returns to browse; only status row enters Archive',()=>{
@@ -130,8 +174,16 @@ test('NEW GAME clears only new-work saves, prologue hands off to ordinary flight
 });
 test('RESTORE completion 1→5 retains resource spending, caps, departure voice and save',()=>{
  const original=load({work:path.resolve(root,'../orbit')}),copy=load();
+ // Bind a real empty save pair through the current game's title screen.
+ const title=original.context.app.scenes.title;
+ title.refresh();
+ assert.equal(title.view.state,'empty');
+ title.start('new');
+ assert.equal(original.calls.at(-1)[0],'drift');
  for(let level=1;level<5;level++){
-  for(const a of [original,copy]){home(a.world);a.world.base.level=level;a.world.applyRestoreCaps(level,false);const cost=a.world.nextBaseRepairCost();a.world.resources.ore=cost.ore;a.world.resources.data=cost.data;assert.equal(a.world.completeBaseRepair(cost),true);assert.equal(a.world.base.level,level+1);assert.equal(a.world.resources.ore,0);assert.equal(a.world.resources.data,0);assert.equal(a.world.eve.restoreDepartureLevel,level+1);assert.ok(a.storage.has(a.save.key));}
+  for(const a of [original,copy]){home(a.world);a.world.base.level=level;a.world.applyRestoreCaps(level,false);const cost=a.world.nextBaseRepairCost();a.world.resources.ore=cost.ore;a.world.resources.data=cost.data;assert.equal(a.world.completeBaseRepair(cost),true);assert.equal(a.world.base.level,level+1);assert.equal(a.world.resources.ore,0);assert.equal(a.world.resources.data,0);assert.equal(a.world.eve.restoreDepartureLevel,level+1);assert.ok(a.storage.has(a.save.key));
+   assert.equal(JSON.parse(a.storage.get(a.save.key)).baseLevel, level+1);
+  }
   assert.equal(JSON.stringify(copy.world.resources),JSON.stringify(original.world.resources));
  }
 });
