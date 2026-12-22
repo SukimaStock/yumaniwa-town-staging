@@ -354,7 +354,7 @@
             if (cabinetPending && state.screen === "home") {
                 var cabinetTitle = root.TownLanguage?.current?.() === "en" ? "PATAVISION" : "パタビジョン";
                 return '<dialog data-patavision aria-label="' + cabinetTitle + '" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
-                    '<iframe title="' + cabinetTitle + '" allow="autoplay; fullscreen; accelerometer; gyroscope" inert style="border:0;width:100%;height:100%;display:block;visibility:hidden" src="./assets/patavision-20/index.html?v=pv-edge-05#terminal"></iframe>' +
+                    '<iframe title="' + cabinetTitle + '" allow="autoplay; fullscreen; accelerometer; gyroscope" inert style="border:0;width:100%;height:100%;display:block;visibility:hidden" src="./assets/patavision-20/index.html?v=pv-paper-06#terminal"></iframe>' +
                     '<div data-pv-wait hidden style="position:absolute;inset:0;place-items:center">' +
                     '<div class="town-loading-sign"><span role="status"></span>' +
                     '<button type="button" data-pv-guide></button><button type="button" data-pv-return></button></div></div></dialog>';

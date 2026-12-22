@@ -101,16 +101,16 @@ async function run(lang) {
         await f.locator('#player.live').waitFor();
         release();
         assert.equal(await f.locator('#slot iframe').count(),1);
-        assert.equal(await f.locator('#returnHint').isVisible(),false);
+        assert.equal(await f.locator('#returnHint,[data-caption]').count(),0);
         await peel(1);
         assert.equal(launches,2);
         for (const n of [15,14]) {
             await f.locator('#dial').press('ArrowLeft');
             await card(n);
             await go();
-            await f.locator('#player.live #returnHint').waitFor();
-            assert.match(await f.locator('#returnHint').textContent(),lang==='en'?/top edge/:/上端/);
-            if (n===15) await f.locator('#returnHint').waitFor({state:'hidden'});
+            await f.locator('#player.live').waitFor();
+            assert.equal(await f.locator('#returnHint,[data-caption]').count(),0);
+            assert.equal(await f.locator('[data-edge]:visible').count(),3);
             await peel(n);
         }
         assert.deepEqual(await page.evaluate(()=>starts),['oden']);
