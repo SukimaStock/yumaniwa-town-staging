@@ -5,10 +5,6 @@ u.search = location.search;
 u.hash = location.hash;
 for (const k of ['work','place','spot','dest','destination','open'])u.searchParams.delete(k);
 u.searchParams.set('place','tourist_desk');
-// Keep the original street position when an in-town history entry is reloaded.
-if (history.state?.townVisit && history.state.townVisit === u.searchParams.get('work')) {
-    history.replaceState(history.state, '', u.href);
-    location.reload();
-} else location.replace(u.href);
+location.replace(u.href);
 </script>
 <a href="../?place=tourist_desk">湯間庭町 / kanko</a></html>

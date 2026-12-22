@@ -65,3 +65,20 @@ if (require.main===module) {
         });
     }
 }
+if (require.main===module) {
+    const {test}=require('node:test'),assert=require('node:assert/strict');
+    const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+    test('Only a fresh same-tab reload restores a street origin',()=>{
+        const script=fs.readFileSync(path.join(__dirname,'../oden/index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+        for(const [type,age,slug,restore] of [['navigate',0,'oden',false],['reload',0,'oden',true],['reload',70000,'oden',false],['reload',0,'coffee',false]]) {
+            const location=new URL('https://example.org/t/oden/'), state={townVisit:'oden',townOrigin:{place:'station_plaza'}};
+            let next,cleared=false;
+            location.replace=url=>{next=url};
+            location.reload=()=>{next='restored'};
+            const history={replaceState:s=>assert.deepEqual(structuredClone(s),state)};
+            const sessionStorage={getItem:()=>JSON.stringify({at:Date.now()-age,path:'/t/'+slug,state}),removeItem:()=>{cleared=true}};
+            vm.runInNewContext(script,{URL,location,history,sessionStorage,performance:{getEntriesByType:()=>[{type}]}});
+            assert(cleared);assert.equal(next,restore?'restored':'https://example.org/t/?work=oden');
+        }
+    });
+}

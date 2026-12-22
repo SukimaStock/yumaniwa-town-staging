@@ -72,6 +72,12 @@
     }
     // Only the outer document owns work visits. Forward replays an existing entry.
     let replaying = false, closing = false, pending = false;
+    // After a full reload the preceding history entry belongs to another
+    // document. Close in this one to retain the exact restored coordinates.
+    let restoredDocument = false;
+    function terminal() {
+        if (!replaying && !window.isWorkPlayerOpen) setAddress(address('place','leisure_catalog'), null);
+    }
     function setAddress(url, id, push = false, point = null) {
         try {
             const state = {...history.state, townVisit: id, townOrigin: point};
@@ -96,7 +102,10 @@
         }
         if (!lookup(work.id)) return;
         const target = address('work', work.id);
-        if (!replaying) {
+        if (replaying) {
+            setAddress(target, work.id, false, history.state?.townOrigin);
+        } else {
+            restoredDocument = false;
             if (!direct) {
                 const place = window.isTownScene(currentScene) ? currentScene : currentDestinationId;
                 setAddress(address('place', place), null);
@@ -110,7 +119,7 @@
         window.TownInstall?.show(work);
     }
     function requestBack(id) {
-        if (!id || history.state?.townVisit !== id || replaying) return false;
+        if (!id || history.state?.townVisit !== id || replaying || restoredDocument) return false;
         if (pending || closing) return true;
         pending = true;
         try { history.back(); return true; }
@@ -139,6 +148,7 @@
     }
     function closed(id) {
         if(id==='yumaniwa-tourist-desk'){sceneAfterReplay();return;}
+        restoredDocument = false;
         if (!lookup(id)) return;
         window.TownInstall?.show(null);
         if (closing) {
@@ -175,12 +185,23 @@
     }
     function boot() {
         window.addEventListener('popstate', replay);
+        window.addEventListener('pagehide', () => {
+            try {
+                const state = history.state, key = 'yumaniwa.reload:' + root.pathname;
+                if (state?.townOrigin && state.townVisit === pathWork()) {
+                    sessionStorage.setItem(key, JSON.stringify({
+                        state: {townVisit:state.townVisit, townOrigin:state.townOrigin},
+                        path:location.pathname, at:Date.now()
+                    }));
+                } else sessionStorage.removeItem(key);
+            } catch (_) { /* Storage may be disabled. Direct play remains available. */ }
+        });
         const params = new URLSearchParams(location.search);
         const place = params.get('place') || params.get('dest') || params.get('destination');
         if(!requested() && Object.hasOwn(book.place,place) && (currentScene===place||place==='tourist_desk'&&window.isWorkPlayerOpen))setAddress(address('place',place),null);
         if (requested() && !lookup(requested())) scene();
         if (history.state?.townVisit && requested() === history.state.townVisit && window.isWorkPlayerOpen) {
-            setAddress(address('work', requested()), requested(), false, history.state.townOrigin);
+            restoredDocument = true;
         }
         if (!window.isWorkPlayerOpen) window.TownInstall?.show(null);
     }
@@ -339,6 +360,6 @@
     }
     window.TownRecords = Object.freeze({record, hasPlayed, observe, idForEntry,
         embed: id => outside.get(id) || null});
-    const routes = {publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
+    const routes = {terminal, publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
     window.TownRoutes = Object.freeze(routes);
 })();

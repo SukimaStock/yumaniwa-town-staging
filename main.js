@@ -7137,9 +7137,7 @@ window.changeScene = function(sceneId, spawnKey, transitionToken) {
 
 window.openDestination = function(destId) {
     currentDestinationId = destId;
-    if (destId === 'leisure_catalog' && !isWorkPlayerOpen && window.TownRoutes) {
-        try { history.replaceState(history.state, '', TownRoutes.address('place', destId)); } catch (_) {}
-    }
+    if (destId === 'leisure_catalog') window.TownRoutes?.terminal?.();
 
     if (
         destId === "leisure_catalog" &&
