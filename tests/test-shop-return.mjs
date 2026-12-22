@@ -44,6 +44,37 @@ try {
  await page.waitForFunction(()=>window.displayedWork==="dotweather");await none();
  await page.evaluate(()=>closeWorkPlayer());await closed();await page.waitForTimeout(2200);await none();
  console.log("PASS new work before offer");
+ // Tapping from the outer activation tile does not require a facing hint.
+ await page.setViewportSize({width:390,height:675});
+ await page.goto(new URL('?place=tomogushi_alley_map',base).href);
+ await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY&&canControlTownPlayer());
+ assert(await page.evaluate(()=>{
+   player.x=16*TILE_SIZE;player.y=9*TILE_SIZE-5;
+   return !checkCollision(player.x,player.y)&&!getNearbyTrigger()&&
+     YUMANIWA_TOWN_INTERACTION.requestTrigger('yakitori_wars_booth');
+ }));
+ await page.waitForFunction(()=>window.displayedWork==='yakitori-wars');
+ await page.waitForTimeout(2200);
+ await page.touchscreen.tap(195,455);
+ const game=await (await page.locator('#work-player-frame').elementHandle()).contentFrame();
+ await game.waitForFunction(()=>window.townWindowAdapter?.canPause());
+ await page.touchscreen.tap(3,310);await page.waitForTimeout(700);await page.touchscreen.tap(3,310);
+ const prompt=page.locator('#tw-dialog[open]');
+ await prompt.waitFor();
+ assert((await prompt.boundingBox()).height<=160);
+ for(const button of await prompt.locator('button').all()){
+   const h=(await button.boundingBox()).height;
+   assert(h>=44&&h<=60);
+ }
+ await prompt.locator('#tw-ok').tap();await closed();await none();
+ await take.waitFor({timeout:12000});
+ assert.equal(await page.locator('#shop-paper').getAttribute('data-work'),'yakitori-wars');
+ await take.tap();await page.locator('.sl-turn').first().tap();
+ await page.locator('.sl-copy').tap();
+ assert.equal(await page.evaluate(()=>window.copied),'https://yumaniwa.town/?work=yakitori-wars');
+ await page.keyboard.press('Escape');await none();
+ await page.setViewportSize({width:390,height:748});
+ console.log('PASS Yakitori outer tile, left peel, compact confirmation and matching address');
 // Exercise the same event that 08-16 emits, without modifying game saves.
  const p=page;
  await p.emulateMedia({reducedMotion:'reduce'});
