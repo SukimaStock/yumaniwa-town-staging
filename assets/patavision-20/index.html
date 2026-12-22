@@ -57,11 +57,10 @@
 #player.live{transition:none}
 .starting #shell{transition:none;will-change:transform}
 .starting #rim{visibility:hidden}
-#cancelStart{position:absolute;left:50%;top:33%;transform:translateX(-50%);min-height:44px;
- padding:0 12px;white-space:nowrap;font:600 clamp(12px,3.8vw,18px) monospace;
- color:#ffefbc;border:1px solid #e9cf91;border-radius:4px;background:#162c30}
-#cancelStart:active{background:#35534b}
-@media(max-height:450px){#cancelStart{top:30%;font-size:12px;padding:0 5px}}
+/* The ink is on the CRT. Keep the keyboard and touch target centred on it. */
+#cancelStart{position:absolute;left:50%;top:37%;transform:translate(-50%,-50%);
+ width:41%;height:8%;min-height:44px;color:transparent;background:transparent;outline-offset:-3px}
+#cancelStart:active{background:#70ffd029}
 
 html,body,#room{background:transparent}
 #room{display:none}
@@ -257,9 +256,8 @@ function paint(ctx,img,data,q,active,age,sw,ui,screenOnly=false){
  if(!screenOnly)ctx.drawImage(img[6],0,268);else ctx.drawImage(img[6],130,148,520,372,130,416,520,372);ctx.save();ctx.beginPath();ctx.moveTo(174,427);ctx.lineTo(606,427);ctx.quadraticCurveTo(643,427,641,465);ctx.lineTo(600,746);ctx.quadraticCurveTo(595,782,550,782);ctx.lineTo(230,782);ctx.quadraticCurveTo(185,782,180,746);ctx.lineTo(139,465);ctx.quadraticCurveTo(137,427,174,427);ctx.closePath();ctx.clip();ctx.drawImage(base,130,410,520,410,130,410,520,410)
  if(ui.waiting){
   ctx.fillStyle='#102328';ctx.fillRect(130,416,520,372)
-  ctx.save();ctx.textAlign='center';ctx.fillStyle='#dcffe2'
-  ctx.font='bold 38px monospace';ctx.fillText(english?'Loading…':'読み込み中…',390,551,382)
-  ctx.restore();optics(ctx,2);lightPass(ctx,img,130,418,520,375)
+  drawTube(ctx,waitingPlate())
+  optics(ctx,2);lightPass(ctx,img,130,418,520,375)
  }else if(tip?.memo){intro(ctx,img,data,15,age);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}else if(!ui.info){if(ensureReel(active))titleScreen(ctx,img,age,sw,active);else{intro(ctx,img,data,active,age,ui.ready);soundLine(ctx);optics(ctx,2);lightPass(ctx,img,130,418,520,375)}}else{ctx.save()
  if(sw>=0)ctx.globalAlpha=sw<.24?1-sw/.24:Math.min(1,Math.pow((sw-.24)/.76,.68))
  intro(ctx,img,data,active,age,ui.ready)
@@ -716,7 +714,7 @@ function printPanel(ctx){
  ctx.drawImage(strip,219,1070)
  ctx.drawImage(labelArt(),116,958)
 }
-return {entries,instructions,tones,printPanel,plate:i=>i===15?helpArt():englishPlate(i)}
+return {entries,instructions,tones,printPanel,fontBits,plate:i=>i===15?helpArt():englishPlate(i)}
 }
 const messages=english?{
  '再生中':'Playing','おすすめ':'Monthly picks','送り中':'Advancing','余転中':'Spinning','自動送り':'Auto advance',
@@ -738,17 +736,50 @@ function intro(g,img,data,i,age,ready=true){
   if(!inLab&&!help)m.clearRect(134*3,0,30,33)
   raster.key=id
  }
+ drawTube(g,raster,(!ready||tip?.sound)&&!help&&!inLab)
+}
+
+// Misaki Gothic 2nd (Num Kadoma), 8px cells from the town font.
+// No font request or system fallback while the game is still loading.
+let waitingArt
+function waitingPlate(){
+ if(waitingArt)return waitingArt
+ const plate=document.createElement('canvas')
+ plate.width=432;plate.height=336
+ const c=plate.getContext('2d')
+ const bits=english?enArt.fontBits:{
+  読:[72,254,8,190,34,212,230],み:[112,16,36,126,164,164,72],
+  込:[152,72,8,212,98,64,190],中:[16,254,146,146,254,16,16],'…':[0,0,0,146],
+  カ:[32,254,34,34,34,66,140],ー:[0,0,128,126],ド:[42,32,32,56,38,32,32],
+  に:[128,156,128,128,144,160,158],戻:[254,68,124,72,126,72,182],る:[124,16,60,66,178,74,60]
+ }
+ function line(str,y,size,color){
+  const width=english?5:8,step=english?6:8
+  const x=Math.round((432-(str.length*step-1)*size)/2)
+  c.fillStyle=color
+  ;[...str].forEach((ch,i)=>bits[ch].forEach((row,j)=>{
+   for(let k=0;k<width;k++)if(row&(1<<(width-1-k)))c.fillRect(x+(i*step+k)*size,y+j*size,size,size)
+  }))
+ }
+ line(english?'Loading...':'読み込み中…',79,6,'#aeeaff')
+ c.fillStyle='#70ffd0'
+ c.fillRect(54,186,324,84)
+ c.clearRect(57,189,318,78)
+ line(english?'Back to card':'カードに戻る',english?214:211,english?4:5,'#ffedac')
+ return waitingArt=plate
+}
+function drawTube(g,source,trim=false){
  const gain=g.globalAlpha;g.save();g.fillStyle='rgba(6,9,14,.71)';g.fillRect(120,410,540,395)
  g.imageSmoothingEnabled=true
  g.globalCompositeOperation='screen'
  for(let y=0;y<336;y+=3){
-  if((!ready||tip?.sound)&&!help&&!inLab&&y>=288)break
+  if(trim&&y>=288)break
   const band=y/336-.5
  const bend=band*band*4
  const w=(421-y*.105)*(1+power*.0015),x=390-w/2+drift+amp*((.27+.23*bend)*Math.sin(y*.052+phase*6.7)+.15*Math.sin(y*.52+phase*21)+.09*Math.sin(y*1.7-phase*37)),t=454+y*.898+power*band*.32
  const level=1+glow+amp*.012*Math.sin(y*.025-phase*5.4)
-  g.globalAlpha=Math.min(1,gain*.97*level);g.drawImage(raster,0,y,432,3,x,t,w,2.85)
-  g.globalAlpha=gain*.28*level*(1+glow*4);g.drawImage(raster,0,y,432,3,x+1.4+glow*9,t,w,3)
+  g.globalAlpha=Math.min(1,gain*.97*level);g.drawImage(source,0,y,432,3,x,t,w,2.85)
+  g.globalAlpha=gain*.28*level*(1+glow*4);g.drawImage(source,0,y,432,3,x+1.4+glow*9,t,w,3)
  }
  g.restore()
 }
