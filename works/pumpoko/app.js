@@ -135,7 +135,7 @@
         if((ctx&&ctx.state!=='running')||audio.musicPlayers?.pumpoko?.audio?.paused)beginMusic(event);
       },{passive:true});
       root.addEventListener('keydown',event=>{if(!event.repeat&&!root.SSE.input.isEditable(event)&&root.SSE.input.eventKeys(event).some(key=>root.SSE.input.isBoundKey(key)))beginMusic(event);});
-      ui.start.addEventListener('click',event=>{release();beginMusic(event);S.start(state);sync();});
+      ui.start.addEventListener('click',event=>{release();beginMusic(event);if(S.start(state))trackTownMilestone('PUMPOKO: Shell Touch');sync();});
       const button=doc.getElementById('sound');function label(){button.textContent=root.SSE.audio.enabled?'♪':'♪̸';button.setAttribute('aria-pressed',String(root.SSE.audio.enabled));button.setAttribute('aria-label',root.SSE.audio.enabled?'音を切る':'音を入れる');}
       button.addEventListener('click',event=>{release();root.SSE.audio.setEnabled(!root.SSE.audio.enabled);root.SSE.audio.unlock();beginMusic(event);label();sync();});label();
       root.addEventListener('resize',release);root.addEventListener('blur',release);sync();
