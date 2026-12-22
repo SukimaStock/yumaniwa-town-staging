@@ -1,0 +1,126 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "1a962eb4852e9fdadcee0f80911cafad9b381c70dbeec19c1e37f966764f370d",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shop-labels-integration-0817",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Integrate shared played records, stable addresses and optional match labels at the matching door after a town visit",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "adc0522cef8a9fb87055f21589d44246fb269ffb",
+    "canonicalSources": [
+      "data/works.js",
+      "work-routes.js",
+      "town-window.js",
+      "assets/patavision-20/index.html",
+      "town-pixel.js",
+      "main.js",
+      "assets/patavision-20/part3.png"
+    ],
+    "allowedPaths": [
+      ".change-plans/shop-labels-integration-0817/r0.lock.json",
+      "index.html",
+      "work-routes.js",
+      "town-window.js",
+      "main.js",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "tests/test-work-records.cjs",
+      "tests/test-work-records.mjs",
+      "docs/work-records.md",
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "tests/test-shop-return.mjs",
+      "docs/shop-return.md"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Share canonical public URLs, stable work IDs and session evidence across town and terminal. Preserve ticket art.",
+      "Delay an optional label until existing idle threshold; cancel when leaving. Load the approved dot graphics on demand."
+    ],
+    "ownerDecisions": [
+      "08-16 and 08-17 integration on staging. No live release."
+    ],
+    "hqDecisions": [
+      "Retain current return controls. No permanent guidance. No tourist desk UI."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect real town and cabinet sessions",
+      "Inspect placement, held card and dismissal in portrait and landscape"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Published registry, cabinet iframe, town window lifecycle",
+      "08-16 played-return, town stillness and published doors"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live release, new UI, game saves and tracking changes"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Counting open events or indexing public links by reel number"
+    ],
+    "boundaryCases": [
+      "Denied storage, invalid data, title only, relaunch, external focus, canceled exit",
+      "walking away, title only, other scene, reduced motion, next work, direct, cabinet"
+    ],
+    "testPlan": [
+      "Address and history unit tests, real local browser sessions, print, entry and route regression",
+      "Actual ODEN return, simulate other qualified returns, verify navigation, address and dismissal."
+    ],
+    "problem": "Addresses and played data are specific to one host. Visitors should be able to take a work address after playing.",
+    "currentContract": "Print on qualified return only.",
+    "whyExistingIsInsufficient": "Town launches do not share the evidence.",
+    "design": "Key public links and qualified visits by ID; share the same predicates for both hosts. Use the existing idle clock and only the current matching visit. Respect walk-away. No extra caption.",
+    "migration": "Read existing Patavision IDs without overwriting legacy storage.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
