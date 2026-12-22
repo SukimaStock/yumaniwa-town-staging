@@ -1,3 +1,4 @@
+import addressFixture from './test-short-addresses.cjs';
 // node tests/test-patavision-print.mjs http://127.0.0.1:8000/
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
@@ -15,7 +16,7 @@ async function check(lang,width){
  const f=await (await page.locator('dialog[data-patavision] iframe:visible').elementHandle()).contentFrame()
  await f.waitForFunction(()=>!opening&&!$('go').disabled)
  assert.equal(await f.evaluate(()=>english),lang==='en')
- const failures=await f.evaluate(()=>{
+ const failures=await f.evaluate(slugs=>{
   const results=[]
   for(let i=0;i<15;i++){
    printer.issue(i)
@@ -40,11 +41,10 @@ async function check(lang,width){
      boxes.push({l,r,t,bottom})
     }
    }
-   if(!$('reverse').textContent.includes(i<13?'yumaniwa.town/?work='+data.dest[i].split('/').at(-2):
-      i===13?'sukimastock.itch.io/dreamstravaganza':'sukimastock.itch.io/a-giants-amusement'))fail('address')
+   if(!$('reverse').textContent.includes('yumaniwa.town/'+ slugs[i]))fail('address')
   }
   return results
- })
+ },Object.values(addressFixture.expectedSlugs))
  assert.deepEqual(failures,[])
  await f.locator('#mouth #press.invite').waitFor()
  await f.locator('#body').tap()
@@ -54,7 +54,7 @@ async function check(lang,width){
  await f.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.lastCopy=url}}}))
  await f.locator('#body').tap()
  await f.waitForFunction(()=>$('seal').getAttribute('opacity')==='1')
- assert.equal(await f.evaluate(()=>window.lastCopy),'https://sukimastock.itch.io/a-giants-amusement')
+ assert.equal(await f.evaluate(()=>window.lastCopy),'https://yumaniwa.town/giant')
  assert.deepEqual(errors,[])
  console.log('PASS',lang,width,'15 dot tickets, stubs, addresses, copy and seal')
  await page.close()

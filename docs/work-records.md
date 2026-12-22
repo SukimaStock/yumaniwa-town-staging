@@ -2,7 +2,7 @@
 
 ## 使う側の約束
 
-- 手元に残す住所は `TownRoutes.publicPlay(id)`。町内の公開作品は本番直行URL、外部2作品は itch.io の作品ページ。起動用の埋め込みURLや、集客経路のパラメータは印刷しない。町の内部移動と紹介ページには従来の `TownRoutes.links` を使う。
+- 手元に残す住所は `TownRoutes.publicPlay(id)`。町内の公開作品は本番直行URL、外部2作品は itch.io の作品ページへ転送する町の短い住所。詳しくは short-addresses.md を参照。起動用の埋め込みURLや、集客経路のパラメータは印刷しない。町の内部移動と紹介ページには従来の `TownRoutes.links` を使う。
 - パタビジョンは `TownRoutes.publicPlace('leisure_catalog')`、灯串横丁は `TownRoutes.publicPlace('tomogushi_alley_map')`。施設には遊戯記録をつけない。対象外なら null が返る。
 - 観光協会は既存の掲載対象IDごとに `TownRecords.record(id)` を参照する。返り値は凍結した {id, url, played, external} または null。未遊戯でも住所を案内できる。掲載対象の選択は別に行う。別の同一オリジンの画面からは親の API を使う。コピー前には最新のレコードを再取得する。
 - 店先は町側の `yumaniwa:played-return` を購読する。detail は上記のレコードに source（town または direct）が加わる。この通知は遊戯した回の終了が確定した時にだけ発生する。実際の店先があるか、次の移動・起動が始まっていないかを08-17で確認してから表示する。過去の played だけで名刺を出さない。

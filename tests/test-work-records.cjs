@@ -1,3 +1,4 @@
+const {expectedSlugs,places}=require('./test-short-addresses.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
@@ -30,15 +31,15 @@ test('public destinations follow identity, not order, preview origin or intro li
     for(const w of [...WORKS].reverse()){
         if(w.status!=='open'){assert.equal(r.record(w.id),null);continue}
         assert.equal(r.idForEntry(new URL(w.entry,root).href),w.id);
-        assert.equal(r.record(w.id).url,'https://yumaniwa.town/?work='+w.id);
-        assert.equal(t.links(w.id).play,root+'?work='+w.id);
+        assert.equal(r.record(w.id).url,'https://yumaniwa.town/'+expectedSlugs[w.id]);
+        assert.equal(t.links(w.id).play,root+expectedSlugs[w.id]);
     }
     for(const id of ['dreamstravaganza','a-giants-amusement']){
         assert.equal(r.idForEntry(r.embed(id)),id);
-        assert.equal(r.record(id).url,'https://sukimastock.itch.io/'+id);
+        assert.equal(r.record(id).url,'https://yumaniwa.town/'+expectedSlugs[id]);
     }
     for(const id of ['oden&test','hidden','__proto__',null,'','not-found'])assert.equal(r.record(id),null);
-    for(const id of ['leisure_catalog','tomogushi_alley_map'])assert.equal(t.publicPlace(id),'https://yumaniwa.town/?place='+id);
+    for(const id of Object.keys(places))assert.equal(t.publicPlace(id),'https://yumaniwa.town/'+places[id]);
     assert.equal(t.publicPlace('oden'),null);
 });
 test('read through legacy storage without modifying the old list or importing opens',()=>{
