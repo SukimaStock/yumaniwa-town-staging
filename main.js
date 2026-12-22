@@ -7097,6 +7097,7 @@ function changeTownScene(sceneId, spawnKey, transitionToken) {
     clearDpadInput();
     updateControlVisibility();
     if (window.YUMANIWA_ARRIVAL_READY && !isDirectWorkVisit) window.TownRoutes?.scene();
+    if (window.YUMANIWA_ARRIVAL_READY && !isDirectWorkVisit) window.TownVisits?.district?.(sceneId);
     return true;
 }
 
@@ -8144,6 +8145,7 @@ function finishWorkClose(){
     var closedWorkId = currentWorkId;
     if (closedWorkId && displayedWork === closedWorkId) {
         window.townStillness?.returnFromWork(closedWorkId);
+        if (closedWorkId === 'yumaniwa-tourist-desk') window.trackYumaniwaEvent?.('Tourist Desk to Town');
     }
     pendingWorkArrival = null;
     if (closedWorkId) window.townStillness?.suppressReturnPreview?.(closedWorkId);

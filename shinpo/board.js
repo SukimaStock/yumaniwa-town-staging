@@ -2,6 +2,16 @@ const $=id=>document.getElementById(id),book=$('book'),rack=$('rack'),page=$('sc
 const C3=72;
 const english=parent.document.documentElement.lang==='en';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),host=window.frameElement;
+// Keep all event names fixed. The town owns the tracker and the staging guard.
+function reportShinpo(name){
+ try{if(host?.isConnected)parent.trackYumaniwaEvent?.(name)}catch{}
+}
+document.addEventListener('click',event=>{
+ if(event.defaultPrevented)return;
+ const link=event.target?.closest?.('a[href]');
+ if(!link||link.hasAttribute('download')||!(rack.contains(link)||sheets.contains(link)||page.contains(link)))return;
+ if(link.protocol==='https:'&&link.hostname==='note.com')reportShinpo('Shinpo Note Click')
+});
 let seed=1564;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function tile(name,w,h,paint){
@@ -310,6 +320,7 @@ async function fill(i){
   copy.querySelectorAll('img').forEach(img=>img.removeAttribute('src'));
   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   ghost.inert=true;ghost.replaceChildren(copy);page.scrollTop=offsets[a.id]||0;
+  if(!controller.signal.aborted&&request===controller&&open&&!closing)reportShinpo('Shinpo Article Open');
   parent.recordShinpoArticleOpen(a);
   parent.townStillness?.returnFromWork('newspaper')
  }catch(err){
@@ -344,6 +355,7 @@ function showBinder(){
   })
  }
  browsing=true;update();size();
+ reportShinpo('Shinpo Archive Open');
  if(!reduce.matches){
   const {x,y}=crate;
   arrival=binder.animate([
@@ -595,6 +607,7 @@ else{
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)reset()});
  // Signal only after the paper controls, board and station exit are wired.
  if(document.querySelector('link[rel="stylesheet"]')?.sheet){
-  document.documentElement.dataset.shinpoReady='true'
+  document.documentElement.dataset.shinpoReady='true';
+  reportShinpo('Shinpo Board Open')
  }
 }

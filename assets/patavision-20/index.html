@@ -446,7 +446,7 @@ function machine(data,sound){
   auto=info=false;travel='';dest=Math.round(q);change=null;stop=null;ready=false
  }
  function begin(now){auto=true;next=now+interval;sound('down')}
- function command(k,now){
+ function command(k,now,onManual){
   idle=now+30000
   if(hold||((k===2||k===3)&&!ready))return
   if(k===0){
@@ -456,9 +456,11 @@ function machine(data,sound){
    if(recommending)return;const d=nextPick(q,featured);if(!d)return;const keep=info;clear(now,true);info=keep;press[k]=now+155;sound('motor')
    
    recommending=true;dest+=d;travel='おすすめ'
+   onManual?.('Patavision Browse')
   }else if(k===2){
    if(auto)next=now+interval
    if(inLab&&info&&layout<2){layout++;old="";sound("down");return}layout=0;info=!info;if(!info){show.failed.delete(active);ensureReel(active);requestedAt=now}sound(info?'down':'up')
+   if(info)onManual?.('Patavision Info')
   }else if(k===3){
    auto=false;next=Infinity
    press[k]=now+210;sound('thunk');return data.dest[active]
@@ -762,10 +764,27 @@ function unlock(){
 }
 function play(key){if(mute||!ac||!buffers[key])return;let src=ac.createBufferSource();src.buffer=buffers[key];src.connect(ac.destination);src.start()}
 data.dest=["../../works/oden/index.html","../../works/ambertime/index.html","../../works/dotweather/index.html","../../works/by-the-way/index.html","../../works/pumpoko/index.html","../../works/orbit/index.html","../../works/diorama-calendar/index.html","../../works/coffee-factory/index.html","../../works/rojiura-masala/index.html","../../works/steamclock/index.html","../../works/junkissa-dive/index.html","../../works/midnight-cola/index.html","../../works/yakitori-wars/index.html","https://itch.io/embed-upload/20583219?color=242431","https://itch.io/embed-upload/21369048?color=242431"];data.guide[13]={guideLine:"影の端を引く。中で動かす。",duration:"itch.io"};data.names[12]="やきとり屋 ゆまど【Yakitori Wars】";data.guide[14]={guideLine:"巨人が小石をはじく。川が道を見つける。谷のどこかに、明かりがともる。",duration:"itch.io"};const model=machine(data,play),keys=['auto','pick','info','go']
+// Once per terminal iframe, including returns from games. Automatic display has no input.
+const cabinetActions=new Set()
+function markCabinet(name){
+ if(!inside||inLab||window.parent===window||cabinetActions.has(name))return
+ try{
+  const town=window.parent
+  if(town.location.origin!==location.origin||town.__YUMANIWA_ANALYTICS_READY__!==true||typeof town.trackYumaniwaEvent!=='function')return
+  cabinetActions.add(name)
+  town.trackYumaniwaEvent(name)
+ }catch{} // Tracking must not affect a cabinet command.
+}
 keys.forEach((id,k)=>{$(id).onclick=e=>{if(!imgs||hand)return;unlock();
  if(k!==1||!e?.detail)keysPanel.strike(k,time)
  if(k===1&&!e?.detail){play('down');setTimeout(()=>{if(inside&&!playing)play('up')},94)}
- old="";let url=model.command(k,time);if((k===0||k===2)&&paused){paused=false;skip=elapsed-frozen}if(url)startWork(url)}})
+ old="";let url=model.command(k,time,e?.isTrusted?markCabinet:undefined);if((k===0||k===2)&&paused){paused=false;skip=elapsed-frozen}
+ if(url){
+  const before=playing
+  startWork(url)
+  if(e?.isTrusted&&!before&&playing)markCabinet('Patavision Launch')
+ }
+}})
 $('mute').onclick=()=>{mute=!mute;unlock();$('mute').setAttribute('aria-pressed',!mute);model.touch(time)}
 
 let elapsed=0,skip=0;let paused=false,frozen=0,lastAge=0,screenId=0
@@ -773,12 +792,13 @@ const phosphor=document.createElement('canvas');phosphor.width=320;phosphor.heig
 function zoom(){let z=$('machine').classList.toggle('zoom');$('shell').classList.toggle('closeup',z);$('zoom').textContent=english?(z?'Back to cabinet':'Zoom screen'):(z?'筐体に戻る':'画面を拡大');model.touch(time)}
 $('glass').onclick=zoom;$('zoom').onclick=()=>{closeGuide();zoom()}
 $('freeze').onclick=()=>{paused=!paused;if(paused)frozen=lastAge;else skip=elapsed-frozen;$('freeze').textContent=freezeLabel();model.touch(time);closeGuide()}
-function step(n){
+function step(n,e){
  if(hand||!imgs||tip?.memo)return
  unlock();model.grab(time,true);model.release(time,n)
+ if(e.isTrusted)markCabinet('Patavision Browse')
 }
 document.addEventListener('keydown',e=>{
- if(!inside||playing||modal.open||tip?.memo)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+ if(!inside||playing||modal.open||tip?.memo)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1,e)}
 })
 for(const el of [$('dial'),$('card')]){
  const slide=el.id==='card'
@@ -818,8 +838,9 @@ for(const el of [$('dial'),$('card')]){
   let v=up&&lag<65?(h.total-h.path[0][1])*1000/Math.max(30,dt)*Math.min(1,(65-lag)/45):0
   const tap=up&&!h.braking&&h.m<.15&&h.dist<4&&e.timeStamp-h.begin<350
   model.release(time,tap?1:0,v);hand=null;old=''
+  if(up&&e.isTrusted&&(tap||Math.abs(h.total)>=.5))markCabinet('Patavision Browse')
  }
- el.onclick=e=>{if(e.detail===0&&!e.pointerType)step(1)}
+ el.onclick=e=>{if(e.detail===0&&!e.pointerType)step(1,e)}
 }
 
 let pickPointer=null
