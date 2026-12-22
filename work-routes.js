@@ -3,6 +3,43 @@
     'use strict';
     const root = new URL('./', document.currentScript.src);
     const publicRoot = new URL('https://yumaniwa.town/');
+    const book = {
+        "work": {
+            "oden": "oden",
+            "ambertime": "ambertime",
+            "dotweather": "dotweather",
+            "by-the-way": "bytheway",
+            "pumpoko": "pumpoko",
+            "orbit": "orbit",
+            "diorama-calendar": "calendar",
+            "coffee-factory": "coffee",
+            "rojiura-masala": "masala",
+            "steamclock": "steamclock",
+            "junkissa-dive": "dive",
+            "midnight-cola": "cola",
+            "yakitori-wars": "yumado"
+        },
+        "outside": {
+            "dreamstravaganza": "muso",
+            "a-giants-amusement": "giant"
+        },
+        "place": {
+            "leisure_catalog": "patavision",
+            "tomogushi_alley_map": "tomogushi",
+            "leisure_center_map": "leisure",
+            "yumado_street_map": "yumado-street",
+            "onsen_slope_map": "onsen",
+            "recreation_road_map": "recreation",
+            "tourist_desk": "kanko"
+        }
+    };
+    const byPath = Object.fromEntries(Object.entries(book.work).map(([id,n])=>[n,id]));
+    function pathWork(){
+        const path=new URL(location.href).pathname;
+        if (!path.startsWith(root.pathname)) return '';
+        const n=path.slice(root.pathname.length).replace(/\/$/,'');
+        return Object.hasOwn(byPath,n)?byPath[n]:'';
+    }
     const idPattern = /^[a-z0-9-]+$/;
     function lookup(id) {
         if (!idPattern.test(id || '')) return null;
@@ -13,7 +50,7 @@
         if (!idPattern.test(id || '')) return null;
         const intro = (english ? 'en/' : '') + 'w/' + id + '/';
         return {
-            play: new URL('?work=' + id, root).href,
+            play: new URL(Object.hasOwn(book.work,id)?book.work[id]:'?work='+id,root).href,
             introduction: new URL(intro, root).href,
             // Result links retain instant play. Catalogue shares use publicIntroduction.
             share: new URL(intro + '?open=1', publicRoot).href,
@@ -23,15 +60,24 @@
     function address(kind, value) {
         const url = new URL(location.href);
         for (const key of ['work','spot','place','dest','destination','open']) url.searchParams.delete(key);
-        if (value && !(kind === 'place' && value === 'station_plaza')) url.searchParams.set(kind, value);
+        url.pathname=root.pathname;
+        const slug=book[kind] && Object.hasOwn(book[kind],value) && book[kind][value];
+        if(slug)url.pathname+=slug;
+        else if (value && !(kind === 'place' && value === 'station_plaza')) url.searchParams.set(kind, value);
         return url;
     }
     function requested() {
         const q = new URLSearchParams(location.search);
-        return (q.get('work') || q.get('spot') || '').trim();
+        return (q.get('work') || q.get('spot') || pathWork()).trim();
     }
     // Only the outer document owns work visits. Forward replays an existing entry.
     let replaying = false, closing = false, pending = false;
+    // After a full reload the preceding history entry belongs to another
+    // document. Close in this one to retain the exact restored coordinates.
+    let restoredDocument = false;
+    function terminal() {
+        if (!replaying && !window.isWorkPlayerOpen) setAddress(address('place','leisure_catalog'), null);
+    }
     function setAddress(url, id, push = false, point = null) {
         try {
             const state = {...history.state, townVisit: id, townOrigin: point};
@@ -50,9 +96,16 @@
         window.TownInstall?.show(null);
     }
     function opened(work, direct) {
+        if (work.id === 'yumaniwa-tourist-desk') {
+            setAddress(address('place', 'tourist_desk'), null);
+            return;
+        }
         if (!lookup(work.id)) return;
         const target = address('work', work.id);
-        if (!replaying) {
+        if (replaying) {
+            setAddress(target, work.id, false, history.state?.townOrigin);
+        } else {
+            restoredDocument = false;
             if (!direct) {
                 const place = window.isTownScene(currentScene) ? currentScene : currentDestinationId;
                 setAddress(address('place', place), null);
@@ -66,7 +119,7 @@
         window.TownInstall?.show(work);
     }
     function requestBack(id) {
-        if (!id || history.state?.townVisit !== id || replaying) return false;
+        if (!id || history.state?.townVisit !== id || replaying || restoredDocument) return false;
         if (pending || closing) return true;
         pending = true;
         try { history.back(); return true; }
@@ -94,6 +147,8 @@
         } finally { replaying = false; }
     }
     function closed(id) {
+        if(id==='yumaniwa-tourist-desk'){sceneAfterReplay();return;}
+        restoredDocument = false;
         if (!lookup(id)) return;
         window.TownInstall?.show(null);
         if (closing) {
@@ -130,7 +185,24 @@
     }
     function boot() {
         window.addEventListener('popstate', replay);
+        window.addEventListener('pagehide', () => {
+            try {
+                const state = history.state, key = 'yumaniwa.reload:' + root.pathname;
+                if (state?.townOrigin && state.townVisit === pathWork()) {
+                    sessionStorage.setItem(key, JSON.stringify({
+                        state: {townVisit:state.townVisit, townOrigin:state.townOrigin},
+                        path:location.pathname, at:Date.now()
+                    }));
+                } else sessionStorage.removeItem(key);
+            } catch (_) { /* Storage may be disabled. Direct play remains available. */ }
+        });
+        const params = new URLSearchParams(location.search);
+        const place = params.get('place') || params.get('dest') || params.get('destination');
+        if(!requested() && Object.hasOwn(book.place,place) && (currentScene===place||place==='tourist_desk'&&window.isWorkPlayerOpen))setAddress(address('place',place),null);
         if (requested() && !lookup(requested())) scene();
+        if (history.state?.townVisit && requested() === history.state.townVisit && window.isWorkPlayerOpen) {
+            restoredDocument = true;
+        }
         if (!window.isWorkPlayerOpen) window.TownInstall?.show(null);
     }
     // Authored doorstep tiles. A changed map must never put the visitor inside a prop.
@@ -173,12 +245,12 @@
     ]);
     function publicPlay(id) {
         if (typeof id !== 'string' || !idPattern.test(id)) return null;
-        if (outside.has(id)) return 'https://sukimastock.itch.io/' + id;
-        return lookup(id) ? new URL('?work=' + id, publicRoot).href : null;
+        if (outside.has(id)) return new URL(book.outside[id], publicRoot).href;
+        return lookup(id) ? new URL(book.work[id] || '?work='+id,publicRoot).href : null;
     }
     function publicPlace(id) {
-        if (!['leisure_catalog','tomogushi_alley_map'].includes(id)) return null;
-        return new URL('?place=' + id, publicRoot).href;
+        if (!Object.hasOwn(book.place,id)) return null;
+        return new URL(book.place[id], publicRoot).href;
     }
     function idForEntry(url) {
         for (const [id, embed] of outside) if (url === embed) return id;
@@ -288,6 +360,6 @@
     }
     window.TownRecords = Object.freeze({record, hasPlayed, observe, idForEntry,
         embed: id => outside.get(id) || null});
-    const routes = {publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
+    const routes = {terminal, publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
     window.TownRoutes = Object.freeze(routes);
 })();

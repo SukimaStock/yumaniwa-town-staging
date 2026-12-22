@@ -1,3 +1,5 @@
+import addressFixture from './test-short-addresses.cjs';
+const {expectedSlugs}=addressFixture;
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -30,7 +32,7 @@ try {
  await take.tap();await page.waitForTimeout(400);await snap('hand');
  await page.locator('.sl-turn').first().tap();await page.waitForTimeout(520);await snap('rear');
  await page.locator('.sl-copy').tap();
- assert.equal(await page.evaluate(()=>window.copied),'https://yumaniwa.town/?work=oden');
+ assert.equal(await page.evaluate(()=>window.copied),'https://yumaniwa.town/oden');
  await page.touchscreen.tap(185,72);await none();
  console.log('PASS direct ODEN, delayed offer, front, back, copy and dismiss');
  await open();await page.evaluate(()=>closeWorkPlayer());await closed();await page.waitForTimeout(2200);await none();
@@ -71,8 +73,8 @@ try {
  assert.equal(await page.locator('#shop-paper').getAttribute('data-work'),'yakitori-wars');
  await take.tap();await page.locator('.sl-turn').first().tap();
  await page.locator('.sl-copy').tap();
- assert.equal(await page.evaluate(()=>window.copied),'https://yumaniwa.town/?work=yakitori-wars');
- await page.keyboard.press('Escape');await none();
+ assert.equal(await page.evaluate(()=>window.copied),'https://yumaniwa.town/yumado');
+ await page.keyboard.press('Escape');await take.waitFor({state:'detached',timeout:2000});await none();
  await page.setViewportSize({width:390,height:748});
  console.log('PASS Yakitori outer tile, left peel, compact confirmation and matching address');
 // Exercise the same event that 08-16 emits, without modifying game saves.
@@ -104,7 +106,7 @@ for(let id of ids){
  await a.tap()
  await p.locator('.sl-turn').first().tap()
  await p.locator('.sl-copy').tap()
- assert.equal(await p.evaluate(()=>window.copied),'https://yumaniwa.town/?work='+id)
+ assert.equal(await p.evaluate(()=>window.copied),'https://yumaniwa.town/'+expectedSlugs[id])
  await p.keyboard.press('Escape');await a.waitFor({state:'detached'})
  console.log('PASS fixture',id)
 }

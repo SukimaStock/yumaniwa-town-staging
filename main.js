@@ -2480,6 +2480,13 @@ function getWorkVenueDestinationId(work) {
 
 function openTownPlaceFromRoute(placeId) {
     if (!placeId) return false;
+    if (placeId === 'tourist_desk') {
+        if(!changeTownScene('yumado_street_map')) return false;
+        const t=window.townPixel.streetDoor('yumado_desk');
+        if(!t || checkCollision(96,112))return false;
+        Object.assign(player,{x:96,y:112,dir:'up',isMoving:false});
+        return window.townPixel.openStreetDoor(t);
+    }
 
     if (placeId === "station_plaza") {
         return changeTownScene("station_plaza");
@@ -7130,6 +7137,7 @@ window.changeScene = function(sceneId, spawnKey, transitionToken) {
 
 window.openDestination = function(destId) {
     currentDestinationId = destId;
+    if (destId === 'leisure_catalog') window.TownRoutes?.terminal?.();
 
     if (
         destId === "leisure_catalog" &&

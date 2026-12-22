@@ -1,0 +1,146 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "6c684bf24886f30cc68b3818966091f45fbacac077af3a7f53dbf9a0ddcaf1e4",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "short-addresses-0821",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Publish short town addresses and unify printed destination URLs on staging",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "ba163c7e4ad7ba2fd553e3338025cd08fe49b9a7",
+    "canonicalSources": [
+      "data/works.js",
+      "work-routes.js",
+      "main.js",
+      "town-pixel.js",
+      "assets/patavision-20/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/short-addresses-0821/r0.lock.json",
+      "index.html",
+      "main.js",
+      "work-routes.js",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "tests/test-work-records.cjs",
+      "tests/test-shop-return.mjs",
+      "tests/test-patavision-print.mjs",
+      "tests/test-patavision-ticket.mjs",
+      "tests/test-work-routes.mjs",
+      "tests/test-short-addresses.cjs",
+      "docs/work-records.md",
+      "docs/short-addresses.md",
+      "oden/index.html",
+      "ambertime/index.html",
+      "dotweather/index.html",
+      "bytheway/index.html",
+      "pumpoko/index.html",
+      "orbit/index.html",
+      "calendar/index.html",
+      "coffee/index.html",
+      "masala/index.html",
+      "steamclock/index.html",
+      "dive/index.html",
+      "cola/index.html",
+      "yumado/index.html",
+      "muso/index.html",
+      "giant/index.html",
+      "patavision/index.html",
+      "tomogushi/index.html",
+      "leisure/index.html",
+      "yumado-street/index.html",
+      "onsen/index.html",
+      "recreation/index.html",
+      "kanko/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Add static Pages entrances for 15 works and 7 places. Canonicalize after routing. Support existing query links and history.",
+      "Print short public addresses on both surfaces; preserve internal IDs and introductions."
+    ],
+    "ownerDecisions": [
+      "08-21 approved address ledger and staging deployment only"
+    ],
+    "hqDecisions": [
+      "Retain home screen identity, share previews, all previous query inputs and public printed host"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Old and new links, actual storefront and terminal returns",
+      "Check printed addresses, direct facilities, history and station exits"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Public works, town route controller, installation metadata and history",
+      "Patavision and storefront printing"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live release, new UI, game saves and tracking changes"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Counting open events or indexing public links by reel number"
+    ],
+    "boundaryCases": [
+      "Conflicting aliases, query tracking, external destinations, refresh, history and close, standalone work links",
+      "Both town mount paths, terminal and street doors"
+    ],
+    "testPlan": [
+      "Check local and published short paths, alias targets and legacy compatibility",
+      "Verify labels, ticket layouts and back/forward incl reload, route and deployment tests"
+    ],
+    "problem": "Long machine-specific routing keys are visible on printed materials.",
+    "currentContract": "Legacy links and registered work IDs must remain valid.",
+    "whyExistingIsInsufficient": "GitHub Pages needs an entry point per human-readable path.",
+    "design": "Static slug entrances and script-relative paths, normalized with same-document history.",
+    "migration": "No save or visit ID changes. Legacy query routes remain valid.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

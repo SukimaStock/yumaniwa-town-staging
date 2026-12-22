@@ -1,3 +1,4 @@
+import addressFixture from './test-short-addresses.cjs';
 // Local staging only. Exercise the actual cabinet, a real ODEN session,
 // and each print layout independently of game-specific progression.
 import assert from 'node:assert/strict'
@@ -34,7 +35,7 @@ try {
  await waitCard()
  assert(await f.evaluate(()=>$('veil').hidden&&!$('mouth').contains($('press'))))
  console.log('PASS ODEN play, re-entry without collection and title-only return')
- const layouts=await f.evaluate(()=>{
+ const layouts=await f.evaluate(slugs=>{
   const results=[]
   for(let i=0;i<15;i++){
    printer.issue(i)
@@ -44,13 +45,13 @@ try {
    const outlet=$('mouth').getBoundingClientRect(),ticket=$('press').getBoundingClientRect()
    results.push({
     i,match:face.textContent.includes('No. '+code)&&address.textContent.includes('No.'+code),
-    link:address.textContent.includes(i<13?'?work='+data.dest[i].split('/').at(-2):i===13?'itch.io/dreamstravaganza':'itch.io/a-giants-amusement'),
+    link:address.textContent.includes('yumaniwa.town/'+ slugs[i]),
     fits:text.every(el=>{const b=el.getBBox();return b.x>=0&&b.x+b.width<=268}),
     attached:ticket.left>=outlet.left&&ticket.right<=outlet.right&&ticket.top>=outlet.top&&ticket.top<=outlet.bottom&&ticket.bottom<=innerHeight
    })
   }
   return results
- })
+ },Object.values(addressFixture.expectedSlugs))
  for(const result of layouts)assert(Object.values(result).slice(1).every(Boolean),JSON.stringify(result))
  await f.locator('#mouth #press.invite').waitFor()
  await f.locator('#body').tap()

@@ -1,3 +1,5 @@
+import addressFixture from './test-short-addresses.cjs';
+const {expectedSlugs,places}=addressFixture;
 // Serve the staging mount locally, then node tests/test-work-routes.mjs http://127.0.0.1:8061/yumaniwa-town-staging/
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -34,13 +36,13 @@ try {
         events.length=0;
         await visit('?work='+id);
         await ready(id);
-        assert.equal(params().get('work'),id);
+        assert.equal(new URL(p.url()).pathname,base.pathname+expectedSlugs[id]);
         assert.equal(await p.locator('link[rel=manifest]').getAttribute('href'),'./w/'+id+'/manifest.webmanifest');
         assert.equal(await p.locator('link[rel=apple-touch-icon]').count(),1);
         assert.ok((await p.title()).startsWith(await p.evaluate(()=>getWorkById(currentWorkId).title)));
         const historyLength = await p.evaluate(()=>history.length);
         await dismiss();
-        assert(!params().has('work') && params().get('place'));
+        assert(!params().has('work') && !params().has('place'));
         assert.equal(await p.evaluate(()=>history.length),historyLength);
         assert.deepEqual(await p.locator('link[rel=manifest],link[rel=apple-touch-icon]').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['./apple-touch-icon.png','./manifest.webmanifest']);
         assert.equal(await p.evaluate(()=>{
@@ -50,8 +52,10 @@ try {
         assert.equal(await p.evaluate(()=>checkCollision(player.x,player.y)),false);
         for(const name of ['Work Open','Work Ready','Work Close'])assert.equal(count(name+': '+id),1,name+' '+id);
         assert.equal(count('Town Explore'),0);
-        const scene = params().get('place');
+        const scene = (await position())[0];
+        assert.equal(new URL(p.url()).pathname,base.pathname+places[scene]);
         await p.reload({waitUntil:'load'});
+        await p.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
         assert.deepEqual(await p.evaluate(()=>[currentScene,currentWorkId]),[scene,null]);
         console.log('PASS',id,scene);
     }
@@ -66,7 +70,7 @@ try {
     const before=await position();
     await p.evaluate(()=>launchWork(getWorkById('oden')));
     await ready('oden');
-    assert.equal(params().get('work'),'oden');
+    assert.equal(new URL(p.url()).pathname,base.pathname+'oden');
     await p.evaluate(()=>history.back());
     await closed();
     assert.deepEqual(await position(),before);
@@ -76,7 +80,7 @@ try {
     await ready('oden');
     await dismiss();
     assert.deepEqual(await position(),before);
-    assert.equal(params().get('place'),before[0]);
+    assert.equal(new URL(p.url()).pathname,base.pathname+places[before[0]]);
     await p.keyboard.down('ArrowDown');
     await p.waitForFunction(y=>player.y!==y,before[2]);
     await p.keyboard.up('ArrowDown');
@@ -109,7 +113,7 @@ try {
     assert.deepEqual(await position(),exhibition);
     await visit('?spot=oden');
     await ready('oden');
-    assert.equal(params().get('work'),'oden');
+    assert.equal(new URL(p.url()).pathname,base.pathname+'oden');
     assert(!params().has('spot'));
     await dismiss();
     await visit('?work=not-in-the-catalogue');
