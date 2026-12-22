@@ -1,0 +1,118 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "4bf619bac76d83215577bf09ff0f7a3d732aa161b41addc04fa88abfedd230f8",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shop-return-0817",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Honor storefront activation distance for the played label and size the exit confirmation to its contents",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f2ee4462f3903bd3d7a0af22c9551ccc8826a293",
+    "canonicalSources": [
+      "town-interaction-flow.js",
+      "main.js",
+      "town-pixel.js",
+      "town-window.css",
+      "work-routes.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/shop-return-0817/r0.lock.json",
+      "index.html",
+      "town-pixel.js",
+      "town-window.css",
+      "work-routes.js",
+      "tests/test-shop-return.mjs",
+      "tests/test-work-records.cjs",
+      "docs/shop-return.md"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Align eligible return with the opening distance. Preserve movement cancellation.",
+      "Constrain the confirmation panel and keep pixel type. Cover touch input."
+    ],
+    "ownerDecisions": [
+      "Investigate and correct missing label and stretched confirmation on staging"
+    ],
+    "hqDecisions": [
+      "Keep the same interactions, confirmation and save semantics"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Exercise Yakitori touch and left peel from a non-adjacent shop position",
+      "Check compact exit and label receipt"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Published registry, cabinet iframe, town window lifecycle",
+      "08-16 played-return, town stillness and published doors"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live release, new UI, game saves and tracking changes"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Counting open events or indexing public links by reel number"
+    ],
+    "boundaryCases": [
+      "Denied storage, invalid data, title only, relaunch, external focus, canceled exit",
+      "walking away, title only, other scene, reduced motion, next work, direct, cabinet"
+    ],
+    "testPlan": [
+      "Touch Yakitori from the outer approach, inspect the prompt and verify receipt",
+      "Run shop and work regression tests and gates"
+    ],
+    "problem": "An accepted shop tap can return outside the one-tile hint and the exit confirmation stretches on iPhone.",
+    "currentContract": "Qualified session returns at a matching store can offer a label.",
+    "whyExistingIsInsufficient": "Activation and hint proximity are different. Native dialog sizing can stretch grid tracks.",
+    "design": "Use the existing proximity predicate for the played storefront and intrinsic dialog dimensions.",
+    "migration": "No storage changes",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
