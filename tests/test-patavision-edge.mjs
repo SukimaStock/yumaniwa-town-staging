@@ -16,22 +16,21 @@ try{
   const terminal=p.locator('dialog[data-patavision] iframe:visible')
   const f=await (await terminal.elementHandle()).contentFrame()
   const card=()=>f.waitForFunction(()=>!playing&&!opening&&!fold&&location.hash==='#terminal'&&parseInt(document.querySelector('#selected').textContent)===1&&!document.querySelector('#go').disabled)
-  const tap=(x,y=10)=>p.touchscreen.tap(x,y)
+  const tap=(x,y=3)=>p.touchscreen.tap(x,y)
   const open=async()=>{
    await card()
    await f.locator('#go').tap()
    await f.locator('#player.live').waitFor()
-   assert.match(await f.locator('[data-edge=top]').getAttribute('data-caption'),lang==='en'?/top edge twice/:/上端を2回/)
-   assert(await f.evaluate(()=>{
-    const box=handle.getBoundingClientRect()
-    return box.width===innerWidth&&box.height>=22&&box.bottom===slot.getBoundingClientRect().top&&
-     [8,innerWidth/2,innerWidth-8].every(x=>document.elementFromPoint(x,box.bottom-2)===handle&&document.elementFromPoint(x,box.bottom+2)===playing.frame)
-   }))
+   assert(await f.evaluate(()=>slot.getBoundingClientRect().top===0&&
+    !document.querySelector('#returnHint,[data-caption]')&&
+    getComputedStyle(handle,'::before').content==='none'&&
+    [8,innerWidth-8].every(x=>document.elementFromPoint(x,3)===playing.frame)))
   }
-  await open()
-  await tap(12)
-  await tap(width-12)
-  await card()
+  for(const [x,y] of [[width/2,3],[5,height/2],[width-5,height/2]]){
+   await open()
+   await tap(x,y);await tap(x,y)
+   await card()
+  }
   await open()
   // A game veto must keep its live frame and allow retry.
   await f.evaluate(()=>{playing.frame.contentWindow.townWindowAdapter={beforeClose:async()=>false}})
@@ -41,16 +40,25 @@ try{
   await f.waitForFunction(()=>!!playing?.shown&&!playing.busy&&!fold&&!playing.frame.inert)
   await f.evaluate(()=>{playing.frame.contentWindow.townWindowAdapter={beforeClose:async()=>true}})
   const drag=async(dx,dy)=>{
-   await p.mouse.move(width/2,9);await p.mouse.down()
-   await p.mouse.move(width/2+dx,9+dy,{steps:4});await p.mouse.up()
+   await p.mouse.move(width/2,3);await p.mouse.down()
+   await p.mouse.move(width/2+dx,3+dy,{steps:4});await p.mouse.up()
   }
   await drag(76,3);await f.waitForFunction(()=>!fold&&playing?.shown)
   await drag(0,45);await f.waitForFunction(()=>fold?.armed)
   await f.locator('body').press('Escape')
   await f.waitForFunction(()=>!fold&&playing?.shown)
   await drag(0,150);await card()
+  for(const [x,sign] of [[5,1],[width-5,-1]]){
+   await open()
+   const side=async(dx,dy)=>{
+    await p.mouse.move(x,height/2);await p.mouse.down()
+    await p.mouse.move(x+sign*dx,height/2+dy,{steps:5});await p.mouse.up()
+   }
+   await side(2,80);await f.waitForFunction(()=>!fold&&playing?.shown)
+   await side(150,0);await card()
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS',lang,width,'full edge, quick repeat, save veto, horizontal, short pull, Escape, full pull, original card')
+  console.log('PASS',lang,width,'three edges, quick repeat, save veto, horizontal, short pull, Escape, full pull, original card')
   await p.close()
  }
 }finally{await b.close()}

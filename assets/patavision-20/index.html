@@ -37,20 +37,19 @@
 #player,#slot,#slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 #player[hidden]{display:none}#player{background:#13161b;opacity:0;pointer-events:none}
 #player.live{opacity:1;pointer-events:auto;transition:opacity .23s ease-out}
-/* Reserve the return strip outside the game's own input surface. */
-#stage{--return-strip:28px}
-@media(max-height:450px){#stage{--return-strip:22px}}
-#slot{overflow:hidden;inset:calc(env(safe-area-inset-top,0px) + var(--return-strip)) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);width:auto;height:auto}
-#player:not([hidden])~#rim [data-edge=top]{height:var(--return-strip);width:100%;left:0;transform:none}
-#player.live~#rim [data-edge=top]{font:600 12px/1 system-ui;color:#ead9ac;background:#203533}
-#player.live~#rim [data-edge=top]::before{content:attr(data-caption)}
-#player.live~#rim [data-edge=top]:active{background:#38534e}
-#player:not([hidden])~#rim [data-edge]:not([data-edge=top]){display:none}
+#slot{overflow:hidden;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);width:auto;height:auto}
+/* Match the town's paper edges and leave room for the lever and corner controls. */
+#player[data-work=ambertime]~#rim [data-edge=right]{width:min(24px,3vw)}
+:is([data-work=oden],[data-work=ambertime],[data-work=dotweather],[data-work=midnight-cola])~#rim [data-edge=top]{height:6px}
+:is([data-work=dotweather],[data-work=midnight-cola],[data-work=coffee-factory],[data-work=junkissa-dive],[data-work=rojiura-masala])~#rim [data-edge=top]{max-width:min(38vw,20dvh)}
+@media(max-height:600px),(max-width:339px){
+ #player[data-work]~#rim [data-edge=top]{height:6px}
+}
 @media(min-aspect-ratio:5/4) and (max-height:540px){
  .on #shell.closeup{transform:translateY(18.5%) scale(2.2)}
 }
 @media(max-width:400px){
- #rim [data-edge=left],#rim [data-edge=right]{width:calc(17vw - 44px);min-width:8px}
+ #player[hidden]~#rim [data-edge=left],#player[hidden]~#rim [data-edge=right]{width:calc(17vw - 44px);min-width:8px}
 }
 
 @media(prefers-reduced-motion:reduce){#player.live{transition:none}}
@@ -62,8 +61,6 @@
  padding:0 12px;white-space:nowrap;font:600 clamp(12px,3.8vw,18px) monospace;
  color:#ffefbc;border:1px solid #e9cf91;border-radius:4px;background:#162c30}
 #cancelStart:active{background:#35534b}
-#returnHint{position:absolute;top:env(safe-area-inset-top,0px);width:100%;text-align:center;
- font:600 12px/var(--return-strip) system-ui;pointer-events:none;color:#ffefbc;background:#203533}
 @media(max-height:450px){#cancelStart{top:30%;font-size:12px;padding:0 5px}}
 
 html,body,#room{background:transparent}
@@ -78,7 +75,7 @@ html,body,#room{background:transparent}
 <button id="cancelStart" hidden></button></div></div>
 
 <div class="sr"><span id="selected"></span><output id="status"></output><span id="tubeText" aria-live="polite" aria-atomic="true"></span></div>
-<div id="player" hidden><div id="slot"></div><div id="returnHint" aria-hidden="true" hidden></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
+<div id="player" hidden><div id="slot"></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
 <button class="sr" id="exit" aria-label="レジャーセンターに戻る"></button><span hidden id="zoom"></span><button id="freeze" class="sr">映像を止める</button>
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
 <script>// 09b: deep bloom, close framing, long switch, soft reflected light.
@@ -1061,13 +1058,9 @@ const townPaper = (() => {
 const handle=document.querySelector('[data-edge=top]')
 const player=$('player'),slot=$('slot')
 let playing=null,unveil=0
-const cancelStart=$('cancelStart'),returnHint=$('returnHint')
+const cancelStart=$('cancelStart')
 cancelStart.textContent=english?'Back to card':'カードに戻る'
 cancelStart.onclick=()=>{if(playing&&!playing.loaded)turnBack()}
-returnHint.textContent=english?'Tap the top edge twice to return':'上端を2回タップで端末へ'
-function edgeLabel(again=false){
- handle.dataset.caption=again?(english?'Tap again to return':'もう一度タップで端末へ'):returnHint.textContent
-}
 function savePosition(i){
  const s={pv15:true,fromRoom:!!history.state?.pv15&&history.state.fromRoom!==false,card:i,guide:model.tick(time).info,quiet:mute,paused,age:lastAge}
  try{history.replaceState(s,'',location.pathname+location.search+'#terminal')}catch{}
@@ -1116,8 +1109,7 @@ function startWork(url){
  const i=data.dest.indexOf(url)
  if(i<0)return
  closeGuide();const s=savePosition(i),frame=document.createElement('iframe')
- edgeLabel()
- handle.setAttribute('aria-label',returnHint.textContent)
+ handle.setAttribute('aria-label',english?'Peel back to Patavision':'パタビジョンへめくる')
  $('exit').setAttribute('aria-label',english?'Back to Patavision':'パタビジョンに戻る')
  $('auto').setAttribute('aria-pressed',false)
  $('status').textContent=localStatus(s.guide?'作品紹介':'再生中')
@@ -1129,6 +1121,7 @@ function startWork(url){
  frame.src=url
  const remote=url.startsWith('https://itch.io/')
  const id=remote?(i===13?'dreamstravaganza':'a-giants-amusement'):url.split('/').at(-2)
+ player.dataset.work=id
  const state=playing={frame,i,s,url,pushed:false,id,remote}
  window.TownWindow=!remote?Object.freeze({attach(){}}):undefined
  bindWorkAnalytics(state)
@@ -1148,7 +1141,7 @@ document.addEventListener('securitypolicyviolation',e=>{
 function endWork(){
  if(!playing)return
  const state=playing
- cancelAnimationFrame(unveil);clearTimeout(state.hint);returnHint.hidden=true;clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
+ cancelAnimationFrame(unveil);delete player.dataset.work;clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
  state.frame.onload=state.frame.onerror=null
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
  workEvent(state,'close')
@@ -1333,11 +1326,6 @@ function runStart(s,u){
    for(const key of show.recent)if(key!==s.i)delete show.images[key]
    show.recent=show.recent.filter(key=>key===s.i)
    for(const key of requests.keys())if(key!==s.i)abandonReel(key)
-   if(s.remote){
-    returnHint.hidden=false
-    $('status').textContent=returnHint.textContent
-    s.hint=setTimeout(()=>{returnHint.hidden=true},4000)
-   }
    s.frame.focus({preventScroll:true})
    keysPanel.reset();Object.assign(u,keysPanel.sample(time,u.lit,-1))
    paint(g,imgs,data,u.q,s.i,lastAge,-1,u)
@@ -1412,7 +1400,6 @@ function openCabinet(){
  seen=true
 }
 function clearFold(){
- if(playing)edgeLabel()
  clearTimeout(peekTimer);cancelAnimationFrame(anim);drag=fold=null;grab.hidden=true
  player.style.clipPath='';slot.style.transform='';stage.style.clipPath='';$('field').style.transform='';size();stamp=0;old='';syncBackdrop();schedule()
 }
@@ -1443,7 +1430,6 @@ function settle(to){
  if(playing){
   fold.closing=to===1
   fold.preview=to>0&&to<1
-  edgeLabel(fold.preview)
  }
  let from=fold.p
  tween(to===1?250:320,k=>paintFold(from+(to-from)*(1-(1-k)**3)),()=>{
@@ -1456,10 +1442,11 @@ function settle(to){
 function begin(e){
  if(!inside||opening||hand||drag||glassContact||held>=0||!e.isPrimary||e.button!==0)return
  if(playing&&(!playing.shown||playing.busy))return
- if(playing&&!fold&&e.currentTarget.dataset.edge!=='top')return
  let x=e.clientX,y=e.clientY,w=paper.width,h=paper.height
  if(playing&&fold?.closing)return
- const repeat=playing&&fold?.preview&&y<=handle.getBoundingClientRect().bottom
+ // The grab layer owns the second contact, including during the opening tween.
+ const box=playing&&fold?.preview&&document.querySelector('[data-edge="'+fold.edge+'"]').getBoundingClientRect()
+ const repeat=box&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom
  if(!fold){
  let edge=e.currentTarget.dataset.edge
  fold={edge,at:edge==='top'?x/w:y/h,p:0};syncBackdrop()
@@ -1481,10 +1468,11 @@ function endFold(e){
  const d=drag;drag=null
  if(e.type!=='pointerup')return settle(0)
  if(d.moved&&playing){
-  // A short downward pull reveals the card. Horizontal movement never exits.
-  const dy=e.clientY-d.y
-  if(dy>=Math.min(120,paper.height*.30)&&dy>Math.abs(e.clientX-d.x))return settle(1)
-  return settle(dy>=20&&dy>Math.abs(e.clientX-d.x) ? .66 : 0)
+  const dx=e.clientX-d.x,dy=e.clientY-d.y,top=fold.edge==='top'
+  const pull=top?dy:fold.edge==='left'?dx:-dx
+  if(pull<=Math.abs(top?dx:dy))return settle(0)
+  if(pull>=Math.min(120,(top?paper.height:paper.width)*.30))return settle(1)
+  return settle(pull>=20 ? .66 : 0)
  }
  if(d.moved)return settle(fold.p>=.60&&fold.p>d.p?1:fold.p<.11||fold.p<d.p-.14?0:Math.min(.78,fold.p))
  if(playing){
