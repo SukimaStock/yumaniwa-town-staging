@@ -355,9 +355,9 @@
                 var cabinetTitle = root.TownLanguage?.current?.() === "en" ? "PATAVISION" : "パタビジョン";
                 return '<dialog data-patavision aria-label="' + cabinetTitle + '" style="margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;overflow:hidden">' +
                     '<iframe title="' + cabinetTitle + '" allow="autoplay; fullscreen; accelerometer; gyroscope" inert style="border:0;width:100%;height:100%;display:block;visibility:hidden" src="./assets/patavision-20/index.html?v=pv-first-paint-09#terminal"></iframe>' +
-                    '<div data-pv-wait hidden style="position:absolute;inset:0;place-items:center">' +
+                    '<div data-pv-wait style="position:absolute;inset:0;display:grid;place-items:center">' +
                     '<div class="town-loading-sign"><span role="status"></span>' +
-                    '<button type="button" data-pv-guide></button><button type="button" data-pv-return></button></div></div></dialog>';
+                    '<button type="button" data-pv-guide hidden></button><button type="button" data-pv-return hidden></button></div></div></dialog>';
             }
             var data = getRuntimeData();
 
@@ -512,12 +512,12 @@
                 });
                 guide.onclick = function () { if (!ready) closePanel(true); };
                 back.onclick = function () { if (!ready) closePanel(false); };
+                // Acknowledge the tap immediately. Only the recovery actions wait.
                 var delay = root.setTimeout(function () {
                     if (ready || closed) return;
-                    waiting.hidden = false;
-                    waiting.style.display = "grid";
+                    guide.hidden = back.hidden = false;
                     guide.focus({preventScroll:true});
-                }, 900);
+                }, 2500);
                 // The frame can fire load for a 404 or browser error page.
                 screen.onload = function () {
                     if (ready || closed) return;
@@ -557,6 +557,7 @@
                         root.clearTimeout(timer);
                         waiting.remove();
                         screen.style.visibility = "visible";
+                        screen.setAttribute("data-pv-ready", "");
                         screen.inert = false;
                         screen.focus();
                     }

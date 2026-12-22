@@ -1050,11 +1050,16 @@
 <script src="./town-editor-session.js?rev=auto-c3df648a"></script>
 <style>
 dialog[data-patavision]::backdrop{background:transparent}
+dialog[data-patavision] [data-pv-wait] button[hidden]{display:none!important}
+@keyframes pv-cabinet-enter{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ dialog[data-patavision] iframe[data-pv-ready]{animation:pv-cabinet-enter 360ms ease both}
+}
 body:has(dialog[data-patavision][open]) :is(#message-window,#message-backdrop,#interaction-hint){visibility:hidden!important}
 dialog[data-patavision][open]{visibility:visible!important}
 </style>
 <script src="./assets/patavision-20/hall-a.js?v=auto-9b9d1ab8df"></script>
-<script src="./work-guide-terminal.js?v=auto-c24adf1d12"></script>
+<script src="./work-guide-terminal.js?v=auto-4d2ae1153c"></script>
 <script src="./engine/sukimastock-lighting.v0.1.0.js"></script>
 <script src="./data/town-lighting-materials.js?rev=cart-light-3"></script>
 <script src="./engine/town-lighting.js?rev=auto-2f0ac2bf"></script>
