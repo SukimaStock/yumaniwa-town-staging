@@ -1148,13 +1148,23 @@ function bindWorkAnalytics(state){
  delete window.trackYumaniwaEvent
  delete window.__YUMANIWA_ANALYTICS_READY__
  if(!state||state.remote||inLab||window.parent===window)return
- if(!['oden','ambertime','coffee-factory','diorama-calendar','junkissa-dive','midnight-cola'].includes(state.id))return
+ const milestones=new Map([
+  ['by-the-way',["By the Way: Play","By the Way: Posters","By the Way: Ending"]],
+  ['pumpoko',["PUMPOKO: Shell Touch","PUMPOKO: Journey","PUMPOKO: Goal"]],
+  ['orbit',["ORBIT: Start","ORBIT: Landing","ORBIT: Restore"]],
+  ['yakitori-wars',["Yakitori: Start","Yakitori: Serve","Yakitori: Match End"]]
+ ]).get(state.id)
+ if(!milestones&&!['oden','ambertime','coffee-factory','diorama-calendar','junkissa-dive','midnight-cola'].includes(state.id))return
  try{
   const town=window.parent
   if(town.location.origin!==location.origin||new URL(state.url,location.href).origin!==location.origin)return
   if(town.__YUMANIWA_ANALYTICS_READY__!==true||typeof town.trackYumaniwaEvent!=='function')return
   window.trackYumaniwaEvent=(name,props,options)=>{
    if(playing!==state||state.failed||!name||name==='pageview')return false
+   if(milestones){
+    if(!milestones.includes(name))return false
+    try{return town.trackYumaniwaEvent(name)}catch{return false}
+   }
    try{return town.trackYumaniwaEvent(name,props,options)}catch{return false}
   }
   window.__YUMANIWA_ANALYTICS_READY__=true

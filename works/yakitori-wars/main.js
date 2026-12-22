@@ -679,10 +679,26 @@ function setupAIForStage(stageNumber) {
     state.currentStage = stageNumber; state.enemyName = conf.enemyName; state.aiLevel = conf.level; state.aiProfile = conf.profile; return true;
 }
 
+// One attempt per milestone per document, even when staging returns false.
+const trackTownMilestone = (() => {
+  const seen = new Set();
+  return name => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    try {
+      const host = window.parent;
+      if (host !== window && host.location.origin === window.location.origin &&
+          host.__YUMANIWA_ANALYTICS_READY__ === true && typeof host.trackYumaniwaEvent === 'function') {
+        host.trackYumaniwaEvent(name);
+      }
+    } catch (_) { /* A detached frame or unavailable tracker must not interrupt play. */ }
+  };
+})();
 function startGame(mode) {
     initGameState(); 
     state.gameMode = mode;
     state.screen = "game";
+    trackTownMilestone("Yakitori: Start");
     if (mode === "ai") setupAIForStage(1);
     
     assignOrderForCurrentStage();
@@ -977,6 +993,7 @@ function finishEndRound() {
     state.cookPreviewEvents = [];
     if (state.round >= state.maxRounds) {
         state.gameOver = true; updateAllScores();
+        trackTownMilestone("Yakitori: Match End");
         state.players.forEach(p => { p.finalScore = (p.servedScore || 0) + (p.resources || 0); });
         const p1 = resultScore(state.players[0]), p2 = resultScore(state.players[1]);
         if (p1 > p2) {
@@ -1229,6 +1246,9 @@ function tryHarvestNode(node) {
         }
     }
     const scoreGained = getHarvestScore(node, isSteal, status); p.servedScore += scoreGained;
+    if (scoreGained > 0 && status !== "early" && status !== "burnt" && !isAIPlayer(state.currentPlayer)) {
+        trackTownMilestone("Yakitori: Serve");
+    }
     
     if (status === "perfect") {
         SoundManager.play("perfectServe", { force: true });
