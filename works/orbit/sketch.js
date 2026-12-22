@@ -4141,6 +4141,7 @@
       this.resetAstraQuiet(true);
 
       if (p.kind === "mine" || p.kind === "data" || p.kind === "refuel") {
+        trackTownMilestone("ORBIT: Landing");
         this.sayEveLanding(p.kind);
       }
 
@@ -5085,6 +5086,7 @@
       this.resources.data -= cost.data;
       const previousLevel = clamp(Math.floor(this.base.level || 1), 1, 5);
       this.base.level = Math.min(5, previousLevel + 1);
+      if (this.base.level > previousLevel) trackTownMilestone("ORBIT: Restore");
       this.pushSystemLog("restoreLevel", { level: this.base.level });
       if (this.base.level >= 5 && this.eve) {
         this.eve.idleTimer =
@@ -7560,6 +7562,21 @@
   // ------------------------------------------------------------
   // Scenes
   // ------------------------------------------------------------
+  // One attempt per milestone per document, even when staging returns false.
+  const trackTownMilestone = (() => {
+    const seen = new Set();
+    return name => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      try {
+        const host = window.parent;
+        if (host !== window && host.location.origin === window.location.origin &&
+            host.__YUMANIWA_ANALYTICS_READY__ === true && typeof host.trackYumaniwaEvent === 'function') {
+          host.trackYumaniwaEvent(name);
+        }
+      } catch (_) { /* A detached frame or unavailable tracker must not interrupt play. */ }
+    };
+  })();
   let pendingStartMode = "new";
   let townScene = null;
   let townPaused = false;
@@ -7976,6 +7993,7 @@
         world.cameraZoom = PROLOGUE_TUNE.cameraStartZoom;
       }
 
+      if (startMode === "new" || startMode === "continue") trackTownMilestone("ORBIT: Start");
       pendingStartMode = null;
     },
 

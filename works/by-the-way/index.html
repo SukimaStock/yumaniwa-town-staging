@@ -2626,12 +2626,28 @@ function loadScene(id, carryRim = false) {
 function sceneId() {
   return storyRecord.chapter === null ? 'pulse' : chapters[storyRecord.chapter].games[storyRecord.step];
 }
+// One attempt per milestone per document, even when staging returns false.
+const trackTownMilestone = (() => {
+  const seen = new Set();
+  return name => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    try {
+      const host = window.parent;
+      if (host !== window && host.location.origin === window.location.origin &&
+          host.__YUMANIWA_ANALYTICS_READY__ === true && typeof host.trackYumaniwaEvent === 'function') {
+        host.trackYumaniwaEvent(name);
+      }
+    } catch (_) { /* A detached frame or unavailable tracker must not interrupt play. */ }
+  };
+})();
 function startPlaying() {
   const names=sceneSoundList(selected.id);
   if(!sounds.readyFor(names)||sounds.problem(names)||!sounds.setAmbience(selected.id)) {
     waitForScene(names,startPlaying);return;
   }
   setPhase('playing');
+  trackTownMilestone('By the Way: Play');
   speak(scenes[selected.id].join('。'));
   games[selected.id].render(gameState);
 }
@@ -2657,6 +2673,7 @@ function done(win, message) {
   }
   if (selected.id === 'pulse') {
     recordPosters();
+    trackTownMilestone('By the Way: Posters');
     beat = {kind:'posted'};
   } else if (storyRecord.step < 2) {
     storyRecord.step++;
@@ -3063,6 +3080,7 @@ function startEnding() {
   const names=sceneSoundList('ending');
   if(!sounds.readyFor(names)||sounds.problem(names)||!sounds.setAmbience('ending')){waitForScene(names,startEnding);return;}
   setPhase('ending');
+  trackTownMilestone('By the Way: Ending');
   clock = 0;
   ending = createBirdEnding(rim,getArt('pulse').project,storyRecord.posters);
   speak('三枚のビラを貼った電柱。');
