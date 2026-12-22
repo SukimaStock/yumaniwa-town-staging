@@ -80,9 +80,13 @@ html,body,#room{background:transparent}
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
 <div id="veil" hidden><button id="ticketExit" class="sr" aria-label="端末へ戻る">×</button><section id="press"><div id="group"><div id="feed"><div id="head"><div id="stub"></div></div><div id="body" role="button" tabindex="0"><div id="face"></div><div id="reverse"></div></div></div>
 </div></section><input id="manual" readonly hidden aria-label="作品の住所"><span id="sign" role="status" class="sr"></span></div>
+<script src="../../data/works.js?rev=auto-15c16bff"></script>
+<script src="../../work-routes.js?rev=records16"></script>
 <script src="ticket.js?v=dot-11"></script>
 <script>// 09b: deep bloom, close framing, long switch, soft reflected light.
 function duration(){return 530}
+// Use the town's in-memory fallback as well, when storage is unavailable.
+const records=(()=>{try{return window.parent.TownRecords||window.TownRecords}catch{return window.TownRecords}})()
 const program='BBABCABBCABCCCB'
 const show={images:[],sources:["film1.webp","film2.webp","film3.webp","film4.webp","film5.webp","film6.webp","film7.webp","film8.webp","film9.webp","film10.webp","film11.webp","film12.webp","film13.webp","film14.webp","film15.webp"],recent:[],pending:new Set(),failed:new Set()}
 const requests=new Map()
@@ -793,7 +797,7 @@ function drawTube(g,source,trim=false){
 
 
 
-const data={"names":["ODEN","AmberTime","DotWeather","By the Way.","PUMPOKO","ORBIT — Silent Reboot","Diorama Calendar","CoffeeFactory","路地裏マサラ","SteamClock","純喫茶ダイヴ","真夜中コーラ","やきとり屋 ゆまど","夢想天外","A Giant’s Amusement"],"codes":[[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,1],[70,3],[75,2],[78,2],[81,3],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,3],[76,1],[78,3],[82,2],[85,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,1],[73,3],[78,4],[85,1],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,1],[74,3],[78,1],[83,1],[85,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[70,3],[75,1],[78,1],[81,2],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,3],[75,1],[78,4],[83,3],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[71,2],[74,3],[78,1],[81,1],[84,4],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[71,1],[74,2],[78,4],[84,1],[86,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[72,1],[74,2],[78,1],[80,1],[82,4],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,1],[70,3],[74,2],[78,2],[81,3],[85,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,1],[70,3],[75,2],[78,3],[84,1],[86,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,3],[76,1],[78,2],[82,1],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,1],[73,3],[78,1],[81,1],[86,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,1],[74,3],[78,1],[81,2],[84,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[70,3],[75,1],[78,2],[82,1],[84,1],[89,2],[94,3],[98,1],[100,2]]],"guide":[{"duration":"ひと鍋ずつ","guideLine":"おでんの具を鍋に並べる落ちものパズル。横一列、出汁がしみたら出来上がり。"},{"duration":"少しずつ、何度でも","guideLine":"ウイスキーを蒸留し、樽で育て、町の店へ届ける。"},{"duration":"1〜3分","guideLine":"どこかの空を、ドット絵で覗いてみる。"},{"duration":"ひとつの物語ずつ","guideLine":"一枚のビラから、三つの物語へ。16×16ドットのワンボタンゲーム。"},{"duration":"5〜15分","guideLine":"地上でころころ、地下でぽよん。ふたつの野菜の旅へ。"},{"duration":"10〜20分","guideLine":"静かな宇宙を、少し長めに漂いたいときに。"},{"duration":"1〜3分","guideLine":"小さな季節を、少し傾けて眺めてみる。"},{"duration":"3〜5分","guideLine":"小さな工場を眺めながら、一杯を淹れる。"},{"duration":"5〜10分","guideLine":"夜の路地を走って、カレーを届ける。"},{"duration":"1分くらい","guideLine":"歯車と蒸気が動く時計を、少し眺めていく。"},{"duration":"3〜5分","guideLine":"深夜の喫茶店で、トッピングを飛ばしてみる。"},{"duration":"5〜10分","guideLine":"今夜の材料を集めて、一本のコーラを仕込む。"},{"duration":"3〜10分","guideLine":"焼きどきを見ながら、二人で串を取り合う。"}],"picks":[1,3,0],"dest":["https://sukimastock.github.io/yumaniwa-town/w/oden/","https://sukimastock.github.io/yumaniwa-town/w/ambertime/","https://sukimastock.github.io/yumaniwa-town/w/dotweather/","https://sukimastock.github.io/yumaniwa-town/w/by-the-way/","https://sukimastock.github.io/yumaniwa-town/w/pumpoko/","https://sukimastock.github.io/yumaniwa-town/w/orbit/","https://sukimastock.github.io/yumaniwa-town/w/diorama-calendar/","https://sukimastock.github.io/yumaniwa-town/w/coffee-factory/","https://sukimastock.github.io/yumaniwa-town/w/rojiura-masala/","https://sukimastock.github.io/yumaniwa-town/w/steamclock/","https://sukimastock.github.io/yumaniwa-town/w/junkissa-dive/","https://sukimastock.github.io/yumaniwa-town/w/midnight-cola/","https://sukimastock.github.io/yumaniwa-town/w/yakitori-wars/","https://sukimastock.itch.io/dreamstravaganza","https://sukimastock.itch.io/a-giants-amusement"]},urls=["part4.jpeg","part5.jpeg",null,null,null,null,"part6.png","part7.png","part8.png","part9.png","part10.png"],$=id=>document.getElementById(id),g=document.querySelector('canvas').getContext('2d')
+const data={"names":["ODEN","AmberTime","DotWeather","By the Way.","PUMPOKO","ORBIT — Silent Reboot","Diorama Calendar","CoffeeFactory","路地裏マサラ","SteamClock","純喫茶ダイヴ","真夜中コーラ","やきとり屋 ゆまど","夢想天外","A Giant’s Amusement"],"codes":[[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,1],[70,3],[75,2],[78,2],[81,3],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,3],[76,1],[78,3],[82,2],[85,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,1],[73,3],[78,4],[85,1],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,1],[74,3],[78,1],[83,1],[85,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[70,3],[75,1],[78,1],[81,2],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,2],[71,3],[75,1],[78,4],[83,3],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[71,2],[74,3],[78,1],[81,1],[84,4],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[71,1],[74,2],[78,4],[84,1],[86,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[63,2],[67,3],[72,1],[74,2],[78,1],[80,1],[82,4],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,1],[70,3],[74,2],[78,2],[81,3],[85,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,1],[70,3],[75,2],[78,3],[84,1],[86,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,3],[76,1],[78,2],[82,1],[87,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,1],[73,3],[78,1],[81,1],[86,2],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[71,1],[74,3],[78,1],[81,2],[84,1],[89,2],[94,3],[98,1],[100,2]],[[12,2],[15,1],[18,1],[23,3],[27,2],[30,1],[34,2],[37,3],[41,3],[45,1],[48,3],[52,2],[56,1],[59,3],[64,2],[67,2],[70,3],[75,1],[78,2],[82,1],[84,1],[89,2],[94,3],[98,1],[100,2]]],"guide":[{"duration":"ひと鍋ずつ","guideLine":"おでんの具を鍋に並べる落ちものパズル。横一列、出汁がしみたら出来上がり。"},{"duration":"少しずつ、何度でも","guideLine":"ウイスキーを蒸留し、樽で育て、町の店へ届ける。"},{"duration":"1〜3分","guideLine":"どこかの空を、ドット絵で覗いてみる。"},{"duration":"ひとつの物語ずつ","guideLine":"一枚のビラから、三つの物語へ。16×16ドットのワンボタンゲーム。"},{"duration":"5〜15分","guideLine":"地上でころころ、地下でぽよん。ふたつの野菜の旅へ。"},{"duration":"10〜20分","guideLine":"静かな宇宙を、少し長めに漂いたいときに。"},{"duration":"1〜3分","guideLine":"小さな季節を、少し傾けて眺めてみる。"},{"duration":"3〜5分","guideLine":"小さな工場を眺めながら、一杯を淹れる。"},{"duration":"5〜10分","guideLine":"夜の路地を走って、カレーを届ける。"},{"duration":"1分くらい","guideLine":"歯車と蒸気が動く時計を、少し眺めていく。"},{"duration":"3〜5分","guideLine":"深夜の喫茶店で、トッピングを飛ばしてみる。"},{"duration":"5〜10分","guideLine":"今夜の材料を集めて、一本のコーラを仕込む。"},{"duration":"3〜10分","guideLine":"焼きどきを見ながら、二人で串を取り合う。"}],"picks":[1,3,0],"dest":[]},urls=["part4.jpeg","part5.jpeg",null,null,null,null,"part6.png","part7.png","part8.png","part9.png","part10.png"],$=id=>document.getElementById(id),g=document.querySelector('canvas').getContext('2d')
 g.translate(0,-268)
 let imgs,ac,buffers={},mute=false,hand=null,old='',time=0,stamp=0
 function unlock(){
@@ -802,7 +806,7 @@ function unlock(){
  if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}
 }
 function play(key){if(mute||!ac||!buffers[key])return;let src=ac.createBufferSource();src.buffer=buffers[key];src.connect(ac.destination);src.start()}
-data.dest=["../../works/oden/index.html","../../works/ambertime/index.html","../../works/dotweather/index.html","../../works/by-the-way/index.html","../../works/pumpoko/index.html","../../works/orbit/index.html","../../works/diorama-calendar/index.html","../../works/coffee-factory/index.html","../../works/rojiura-masala/index.html","../../works/steamclock/index.html","../../works/junkissa-dive/index.html","../../works/midnight-cola/index.html","../../works/yakitori-wars/index.html","https://itch.io/embed-upload/20583219?color=242431","https://itch.io/embed-upload/21369048?color=242431"];data.guide[13]={guideLine:"影の端を引く。中で動かす。",duration:"itch.io"};data.names[12]="やきとり屋 ゆまど【Yakitori Wars】";data.guide[14]={guideLine:"巨人が小石をはじく。川が道を見つける。谷のどこかに、明かりがともる。",duration:"itch.io"};const model=machine(data,play),keys=['auto','pick','info','go']
+data.dest=["../../works/oden/index.html","../../works/ambertime/index.html","../../works/dotweather/index.html","../../works/by-the-way/index.html","../../works/pumpoko/index.html","../../works/orbit/index.html","../../works/diorama-calendar/index.html","../../works/coffee-factory/index.html","../../works/rojiura-masala/index.html","../../works/steamclock/index.html","../../works/junkissa-dive/index.html","../../works/midnight-cola/index.html","../../works/yakitori-wars/index.html",records.embed('dreamstravaganza'),records.embed('a-giants-amusement')];data.guide[13]={guideLine:"影の端を引く。中で動かす。",duration:"itch.io"};data.names[12]="やきとり屋 ゆまど【Yakitori Wars】";data.guide[14]={guideLine:"巨人が小石をはじく。川が道を見つける。谷のどこかに、明かりがともる。",duration:"itch.io"};const model=machine(data,play),keys=['auto','pick','info','go']
 // Once per terminal iframe, including returns from games. Automatic display has no input.
 const cabinetActions=new Set()
 function markCabinet(name){
@@ -1168,55 +1172,11 @@ function unavailable(state){
  // Never bypass a registered save hook, even on a delayed startup.
  turnBack()
 }
-// Per-launch latch. Loading a frame, reading help or canceling an exit must
-// never award a ticket. Read existing game state without modifying the child.
-function samplePlay(s,mode,adapter){
- if(!s || s!==playing || s.failed || !s.shown || s.played || s.remote || !s.interacted)return
- try {
-  const win=s.frame.contentWindow,doc=win.document,a=adapter||win.townWindowAdapter
-  const scene=()=>win.SSE?.app?.current?.()
-  const view=()=>mode??a?.state?.()
-  switch(s.id){
-   case 'oden':{
-    const title=doc.getElementById('titleScreen')
-    s.played=!!(title?.hidden||title?.classList.contains('soaking'));break
-   }
-   case 'ambertime':s.played=doc.body.dataset.entry==='false';break
-   case 'by-the-way':s.played=['intro','playing','choose','beat','loss','cut','ending','still','paused'].includes(doc.getElementById('act')?.dataset.mode);break
-   case 'dotweather':s.played=view()==='play';break
-   case 'steamclock':s.played=view()==='clock';break
-   case 'diorama-calendar':s.played=['clock','play'].includes(view());break
-   case 'pumpoko':s.played=['play','pause'].includes(view());break
-   case 'orbit':s.played=scene()==='drift';break
-   case 'coffee-factory':s.played=['prep','brew','finish'].includes(scene());break
-   case 'rojiura-masala':s.played=['briefing','play','makanaiLeadin','result'].includes(scene());break
-   case 'midnight-cola':case 'junkissa-dive':case 'yakitori-wars':
-    s.played=!!a?.canPause?.()||['pause','end'].includes(view());break
-  }
- }catch{} // Optional evidence must never interfere with exit or saving.
+function entryId(path){
+ return records.idForEntry(new URL(path,location.href).href)
 }
 function observePlay(s){
- if(s.remote){
-  // An itch embed cannot report internal scenes. Count user focus only,
-  // never the iframe load or the cabinet's automatic focus.
-  s.remoteFocus=()=>{
-   if(s===playing&&s.shown&&!s.failed&&!document.hidden&&document.activeElement===s.frame)s.played=true
-  }
-  s.onBlur=()=>setTimeout(s.remoteFocus,0)
-  window.addEventListener('blur',s.onBlur)
-  return
- }
- try{
-  const doc=s.frame.contentDocument
-  function input(e){
-   if(!e.isTrusted||s!==playing||s.played||!s.shown||s.failed)return
-   if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Meta','Alt'].includes(e.key))return
-   s.interacted=true
-   clearTimeout(s.sampleTimer)
-   s.sampleTimer=setTimeout(()=>samplePlay(s),90)
-  }
-  for(const type of ['pointerup','click','keydown'])doc.addEventListener(type,input,{capture:true,passive:true})
- }catch{}
+ s.session=records.observe(s.id,s.frame,()=>s===playing&&s.shown&&!s.failed,()=>{s.played=true},!inLab)
 }
 
 function startWork(url){
@@ -1236,7 +1196,7 @@ function startWork(url){
  frame.setAttribute('allowfullscreen','')
  frame.src=url
  const remote=url.startsWith('https://itch.io/')
- const id=remote?(i===13?'dreamstravaganza':'a-giants-amusement'):url.split('/').at(-2)
+ const id=entryId(url)
  player.dataset.work=id
  const state=playing={frame,i,s,url,pushed:false,id,remote}
  window.TownWindow=!remote?Object.freeze({attach(){}}):undefined
@@ -1257,8 +1217,7 @@ document.addEventListener('securitypolicyviolation',e=>{
 function endWork(){
  if(!playing)return
  const state=playing
- clearTimeout(state.sampleTimer)
- if(state.onBlur)window.removeEventListener('blur',state.onBlur)
+ const returned=state.session?.finish()
  cancelAnimationFrame(unveil);delete player.dataset.work;clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
  state.frame.onload=state.frame.onerror=null
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
@@ -1270,11 +1229,7 @@ function endWork(){
  $('machine').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
- if(state.shown&&!state.failed&&state.played){
-  try{
-   const key='yumaniwa.patavision.played.v1',ids=new Set(JSON.parse(localStorage.getItem(key)||'[]'))
-   ids.add(state.id);localStorage.setItem(key,JSON.stringify([...ids]))
-  }catch{} // Storage is optional, no ticket data retained.
+ if(returned&&returned.id===entryId(data.dest[state.i])){
   try{printer?.issue(state.i)}catch(error){printer?.close();console.warn('Ticket unavailable',error)}
  }
 }
@@ -1323,7 +1278,7 @@ function workEvent(state,phase){
 }
 async function requestExit(state){
  if(!state||state!==playing||state.busy)return
- state.remoteFocus?.()
+ state.session?.sample()
  state.busy=true
  let adapter,pausedHere=false,approved=false
  try{
@@ -1333,7 +1288,7 @@ async function requestExit(state){
    if(state.loaded)throw error
    // An empty shell has no playable session. Still run any save hook below.
   }
-  samplePlay(state,mode,adapter)
+  state.session?.sample(mode,adapter)
   const canPause=mode==='play'&&adapter.canPause?.()
   if(mode==='pause'||canPause||(mode==='play'&&adapter.mustConfirmClose?.())){
    if(canPause)pausedHere=adapter.pause()!==false
@@ -1682,7 +1637,7 @@ const printer=window.createPatavisionPrinter?.({
  available:()=>inside&&!playing&&!opening&&!fold&&!hand&&held<0&&!glassContact&&!$('machine').classList.contains('zoom'),
  W:data.dest.map((path,i)=>({
   name:data.names[i],
-  url:i<13?'https://yumaniwa.town/?work='+path.split('/').at(-2):['https://sukimastock.itch.io/dreamstravaganza','https://sukimastock.itch.io/a-giants-amusement'][i-13]
+  url:TownRoutes.publicPlay(entryId(path))
  }))
 })
 {

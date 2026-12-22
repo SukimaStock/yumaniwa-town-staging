@@ -4611,6 +4611,7 @@ function placeNotice(cam){
  if(aboveCabinet!==nearCase){
    aboveCabinet=nearCase;
    box.style.bottom=nearCase?'58%':'';
+   shopOffer?.paper?.place()
  }
  if(note.hidden)return;
  const key=[cam.cameraY,cam.viewH,player.y,innerWidth,innerHeight].join('/');
@@ -4634,6 +4635,64 @@ function placeNotice(cam){
 let hand=null;
 const portable=new Set(['newspaper','midnight-cola','junkissa-dive','oden','yakitori-wars']);
 let returnedAt=null;
+// The return signal is transient. Only a matching storefront can offer it.
+let shopOffer=null
+function forgetShop(){
+ const item=shopOffer
+ shopOffer=null
+ item?.paper?.dispose()
+}
+function shopHere(item){
+ if(!item||item!==shopOffer||item.scene!==currentScene||isWorkPlayerOpen||
+    item.x!==player.x||item.y!==player.y||player.isMoving||YUMANIWA_TOWN_INTERACTION.isMoving())return false
+ const t=getNearbyTrigger()
+ return !!t&&(workKey(t)===item.id||(item.id==='ambertime'&&t.id==='yumado_still'))
+}
+function shopAnchor(){
+ const a=canvas.getBoundingClientRect(),cam=getCamera()
+ const px=a.left+(player.x+8-cam.cameraX)*a.width/cam.viewW
+ const py=a.top+(player.y-cam.cameraY)*a.height/cam.viewH
+ const avoid=[box,...document.querySelectorAll('.dpad-btn,#town-language')].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+ const positions=[[-63,-42],[63,-42],[-66,0],[66,0],[0,-96],[0,68],[-63,-111],[63,-111],[0,-150],[-100,60],[100,60]]
+ for(const [dx,dy] of positions){
+   const x=px+dx,y=py+dy
+   if(x<a.left+40||x>a.right-40||y<a.top+51||y>a.bottom-35)continue
+   if(avoid.some(r=>x>r.left-43&&x<r.right+43&&y>r.top-32&&y<r.bottom+32))continue
+   return {x,y}
+ }
+ return {x:clamp(px,a.left+40,a.right-40),y:clamp(py-89,a.top+47,a.bottom-36)}
+}
+window.addEventListener('yumaniwa:played-return',({detail})=>{
+ forgetShop()
+ if(!detail?.played||detail.external||!['town','direct'].includes(detail.source))return
+ const record=window.TownRecords?.record(detail.id)
+ if(!record?.played||record.url!==detail.url)return
+ shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
+ if(!shopHere(shopOffer))forgetShop()
+})
+function offerAtRest(){
+ const item=shopOffer
+ if(!item||item.started||!shopHere(item))return
+ item.started=true
+ const valid=()=>shopHere(item)&&canControlTownPlayer()&&!document.hidden
+ import('./assets/shop-labels.js?v=shop17').then(()=>{
+   if(!valid())return
+   const work=TownRoutes.lookup(item.id),record=TownRecords.record(item.id)
+   if(!work||!record?.played)return
+   const title=['rojiura-masala','midnight-cola'].includes(item.id)?work.menuTitle:work.title
+   item.paper=TownShopLabels.offer(record,title,shopAnchor,valid,()=>{if(shopOffer===item)shopOffer=null;item.resize?.disconnect()})
+   if(item.paper){
+     item.resize=new ResizeObserver(item.paper.place)
+     item.resize.observe(box)
+     item.resize.observe(canvas)
+   }
+ }).catch(()=>{if(shopOffer===item)forgetShop()})
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)forgetShop()})
+window.addEventListener('pagehide',forgetShop)
+window.addEventListener('popstate',forgetShop)
+
 function suppressReturnPreview(id){
  returnedAt={id,scene:currentScene,x:player.x,y:player.y};
 }
@@ -4656,6 +4715,7 @@ function returnFromWork(id){
  hand={id};
 }
 function resetAll(){
+ forgetShop()
  const wasPinned=!!explicit;
  explicit=null;
  if(wasPinned)updateInteractionHint();
@@ -4761,6 +4821,10 @@ function ageOf(kind){
  return kind==='bench'?Math.max(0,idle.seconds-idle.benchDelay):idle.seconds;
 }
 function step(now){
+ if(shopOffer){
+   if(!shopHere(shopOffer)||document.hidden||!canControlTownPlayer()||dpad.up||dpad.down||dpad.left||dpad.right||directions.some(k=>keys[k]))forgetShop()
+   else if(shopOffer.paper?.held)return
+ }
  if(motion.matches)hand=null;
  const x=player.x+8,y=player.y+16,scene=currentScene;
  if(explicit&&!atSign()){
@@ -4806,6 +4870,7 @@ function step(now){
    idle.read=true;
    setNotice(t);
  }
+ if(shopOffer&&guideAge>=previewDelay)offerAtRest()
  if(before-idle.guideStart<previewDelay&&guideAge>=previewDelay){
    if(idle.guide==='map'){openStationGuideMap();return}
    if(idle.guide==='preview'){
@@ -4851,6 +4916,6 @@ document.addEventListener('pointerdown',e=>{
  if(e.target.closest?.('.dpad-btn'))resetAll();
 },true);
 document.addEventListener('keydown',e=>{
- if(directions.includes(e.key))resetAll()
+ if(directions.includes(e.key)&&!shopOffer?.paper?.held)resetAll()
 },true);
 })();
