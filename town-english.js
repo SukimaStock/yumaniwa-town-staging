@@ -158,6 +158,8 @@ window.YUMANIWA_EN = Object.freeze({
     "一枚のビラから、三つの物語へ。16×16ドットのワンボタンゲーム。": "One flyer, three stories. Play with one button on a 16×16 screen.",
     "灯串横丁に『ODEN』を設置": "ODEN at Tomogushi Alley",
     "おでんの具を鍋に並べる落ちものパズル。横一列、出汁がしみたら出来上がり。": "Drop oden into the pot. Fill a row and let the broth soak in.",
+    "湯間庭町に、新しい住所ができました。": "Yumaniwa Town has a new address.",
+    "新しい住所は yumaniwa.town です。レジャーセンターのパタビジョンでは、15枚のカードをめくって作品を選べます。以前の町も「2026年冬版」として残しています。": "Our new address is yumaniwa.town. Browse 15 cards on Patavision at the Leisure Center to find something to play. You can still visit the original town in its Winter 2026 edition.",
     "レジャーセンターに『AmberTime』を設置": "AmberTime at the Leisure Center",
     "ウイスキーを蒸留し、樽で育て、町の店へ届ける。何代にもわたって、一つの蒸留所の歴史を紡ぐゲームです。": "Distill whisky, age it in barrels, and deliver it to local shops. Run one distillery for generations.",
     "レジャーセンターに『あとだま』を設置": "Atodama at the Leisure Center",
