@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "30ade58bfaa67d347f708a85ad87c53e3ace408782e8a0d48b3f6b04c208bf66",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "patavision-ticket-08",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Issue printed B admission stubs from the lower Patavision outlet after play",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "ee24ed1bc5d8d51c0d26642aa1630d1c99abba9f",
+    "canonicalSources": [
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/patavision-ticket-08/r0.lock.json",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/ticket.js",
+      "assets/patavision-20/ticket.css",
+      "tests/test-patavision-ticket.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Use accepted 08.8 layout, bilingual print, guarded play detection and disposable receipt UI."
+    ],
+    "ownerDecisions": [
+      "Adopt B with physical outlet below panel for all 15. Staging only."
+    ],
+    "hqDecisions": [
+      "Keep launch and save adapters, engine, routes, game sources and analytics unchanged. Observe only inside cabinet. No retained tickets."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare lower outlet, touch geometry and paper return states; check English and Japanese, expression audit and non-interference."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Town guide iframe, cabinet, townPaper and game exit adapters."
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Changing game rules, saved data or the archived town."
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Intercept gestures over game controls or exit after an accidental tap."
+    ],
+    "boundaryCases": [
+      "Untaken, mid-print, partial tear, repeated play, failed load, canceled save, iframe restrictions, narrow screens, reduced motion, English, return to hall."
+    ],
+    "testPlan": [
+      "Exercise all 15 card paths, title skip, next work and tear lifecycle. Run existing cabinet and town safety suites and trusted gates."
+    ],
+    "problem": "Visitors cannot take the address of a work after returning to the cabinet.",
+    "currentContract": "Return through the existing guarded adapter to the same card.",
+    "whyExistingIsInsufficient": "Only the card and projection are shown on return.",
+    "design": "Isolated printer on the cabinet with passive play observation. Attach until torn, dismiss on next launch, exit or cancellation. Store only local played ids. No extra visible instructions.",
+    "migration": "No data migration.",
+    "compatibility": "Retain storage keys, routes, artwork and audio.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
