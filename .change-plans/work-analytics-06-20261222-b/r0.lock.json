@@ -1,0 +1,111 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "272d52f447253b61d07145f7d1cecf88ac240663d7c28b686f5bb18a91ded711",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-analytics-06-20261222-b",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Phase 06 observe twelve in-game milestones in four local games via the existing town and cabinet tracker",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "c4c161d1a765ee95db3e558562b8ae554c7c31b8",
+    "canonicalSources": [
+      "assets/patavision-20/index.html",
+      "works/by-the-way/index.html",
+      "works/pumpoko/app.js",
+      "works/orbit/sketch.js",
+      "works/yakitori-wars/main.js",
+      "town-analytics.js",
+      "works/pumpoko/prologue.js",
+      "works/pumpoko/story.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/work-analytics-06-20261222-b/r0.lock.json",
+      "assets/patavision-20/index.html",
+      "works/by-the-way/index.html",
+      "works/pumpoko/app.js",
+      "works/orbit/sketch.js",
+      "works/yakitori-wars/main.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "index.html",
+      "data/**",
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Emit three fixed event names per game document for By the Way, Pumpoko, Orbit and Yakitori. Extend the cabinet relay for these events."
+    ],
+    "ownerDecisions": [
+      "Phase 06 staging implementation and validation only"
+    ],
+    "hqDecisions": [
+      "Measure intentional interactions and actual arrivals without counting auto preview, passive rendering, or repeated identical callbacks. Reuse current analytics and respect staging gates."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md",
+      "No visual or user-facing changes"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check both routes for accepted and rejected actions, deduplication, unavailable parent and staging isolation. No visible changes."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Town owns analytics, cabinet is an immediate parent, no engine analytics or standalone provider."
+    ],
+    "rollback": "Revert this staging PR only and retain Phase 04.",
+    "outOfScope": [
+      "Live publication, winter archive, game logic, personal data, audio and UI redesign, provider configuration in this PR"
+    ],
+    "promotion": "Staging only in this PR",
+    "unverified": [
+      "Physical iOS, production delivery and dashboard goal registration beyond this PR"
+    ],
+    "alternativesRejected": [
+      "Automatic interaction replay, separate trackers, per-user data, changes to game logic"
+    ],
+    "boundaryCases": [
+      "Cancelled and missed touches, failed load, AI turns, retries, invalid origin and stale frame"
+    ],
+    "testPlan": [
+      "Parse changed JS and scripts. Simulate analytics with stubbed transports, test positive actions, automatic and duplicate cases. Require trusted and applicable CI checks."
+    ],
+    "problem": "No game specific events for four works.",
+    "currentContract": "Existing analytics suppress staging traffic and already track generic launch, close and movement.",
+    "whyExistingIsInsufficient": "Loading cannot distinguish actual gameplay from opening an iframe.",
+    "design": "Add strictly bounded fixed-name events using existing producer hooks, defensive guards and no visual or storage changes.",
+    "migration": "No saved or persistent data change.",
+    "compatibility": "Preserve current tracking, routes, artwork, touch controls, saves and timing.",
+    "promotionRisk": "Validate live hostname and release-specific configuration independently. Check exact external goal names separately."
+  }
+}
