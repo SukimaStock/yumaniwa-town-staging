@@ -1,22 +1,105 @@
 // B admission ticket. Keep the paper under the actual outlet until the tear completes.
-function createPatavisionPrinter({audio,muted,atlas,english,schedule,available,W}){
+function createPatavisionPrinter({audio,muted,atlas,english,latin,schedule,available,W}){
 const $=s=>document.getElementById(s),body=$('body'),stage=$('press'),group=$('group'),sign=$('sign'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let idx=0,num=0,w,h,sh=42,ink,pap,red,ac,beeps=false,free=false,back=false,copied=false,progress=0,side=1,drag=null,locked=false,gen=0,stamp='',ticketNo='',glyph
 const n3=i=>String(i).padStart(3,'0'),rad=t=>t*Math.PI/180
 function path(d,c,extra=''){return '<path d="'+d+'" fill="'+c+'" '+extra+'/>'}
 function stroke(d,c,width=1,dash=''){return path(d,'none','stroke="'+c+'" stroke-width="'+width+'" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'"')}
-function circ(x,y,r,c){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'}
 function rect(x,y,a,b,c,r=0){return '<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" rx="'+r+'" fill="'+c+'"/>'}
-function text(s,x,y,sz,c=ink,align='start',max=0,style=''){
- const serial=/^[0-9. ]+$|^No\./.test(s),url=/[/?=]|^[-a-z]+$/.test(s)
- const family=serial?'Courier New,monospace':url?'Georgia,serif':'Georgia,Times New Roman,Hiragino Mincho ProN,YuMincho,Noto Serif CJK JP,serif'
- const weight=url?500:700
- let v=text.m??=document.createElement('canvas').getContext('2d')
- v.font=weight+' '+sz+'px '+family
- let tracking=url?0:serial?.45:sz*.036
- let len=v.measureText(s).width+tracking*s.length
- if(max&&len>max)sz*=max/len
- return '<text x="'+x+'" y="'+y+'" font-size="'+sz+'" font-weight="'+weight+'" letter-spacing="'+tracking+'" fill="'+c+'" text-anchor="'+align+'" style="font-family:'+family+';'+style+'">'+s.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</text>'
+// The cabinet's 5-dot Latin set plus a figure case for dates, URLs and counters.
+const roman={...latin,
+ 0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],
+ 3:[30,1,1,14,1,1,30],4:[2,6,10,18,31,2,2],5:[31,16,16,30,1,1,30],
+ 6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],
+ 9:[14,17,17,15,1,2,12],'/':[1,1,2,4,8,16,16],'=':[0,0,31,0,31],
+ '—':[0,0,0,31],'’':[12,4,8],Y:[17,17,10,4,4,4,4]
+}
+// 8 x 8 strikes from the town's Misaki Gothic 2nd, © 2002–2021 Num Kadoma.
+// See works/ambertime/fonts/misaki.txt. Each byte is one row, MSB first.
+const kana={
+ '路':[230,170,228,74,240,206,238,0],
+ '地':[68,84,222,118,84,210,30,0],
+ '裏':[16,254,84,124,254,104,182,0],
+ 'マ':[0,254,2,4,40,16,8,0],
+ 'サ':[68,254,68,68,4,8,48,0],
+ 'ラ':[124,0,254,2,2,12,48,0],
+ '純':[72,190,72,170,126,200,78,0],
+ '喫':[22,254,214,250,220,8,54,0],
+ '茶':[40,254,16,40,254,16,146,0],
+ 'ダ':[42,62,66,186,4,24,96,0],
+ 'イ':[2,4,8,56,200,8,8,0],
+ 'ヴ':[42,32,254,130,130,12,48,0],
+ '真':[16,254,56,56,254,0,198,0],
+ '夜':[16,254,40,78,218,68,90,0],
+ '中':[16,254,146,146,254,16,16,0],
+ 'コ':[0,254,2,2,2,2,254,0],
+ 'ー':[0,0,128,126,0,0,0,0],
+ 'や':[72,92,234,34,36,16,16,0],
+ 'き':[16,124,8,254,36,64,60,0],
+ 'と':[32,32,44,48,64,128,126,0],
+ 'り':[88,100,68,68,4,8,48,0],
+ '屋':[126,66,126,84,122,72,190,0],
+ 'ゆ':[16,188,202,138,170,156,32,0],
+ 'ま':[16,254,16,254,80,152,118,0],
+ 'ど':[42,32,44,48,64,128,126,0],
+ '夢':[40,254,84,254,170,24,112,0],
+ '想':[46,250,110,186,46,192,186,0],
+ '天':[254,16,124,16,16,40,198,0],
+ '外':[72,120,88,188,26,40,200,0],
+ '湯':[156,20,190,16,158,170,150,0],
+ '間':[238,170,254,170,186,170,186,0],
+ '庭':[8,126,114,84,110,84,174,0],
+ '町':[240,190,244,180,180,244,12,0],
+ 'レ':[64,64,64,66,68,88,96,0],
+ 'ジ':[106,16,192,34,4,24,96,0],
+ 'ャ':[0,64,92,228,40,32,16,0],
+ 'セ':[32,46,242,34,36,32,62,0],
+ 'ン':[192,32,0,2,4,24,96,0],
+ 'タ':[32,62,66,186,4,24,96,0],
+ '遊':[148,62,22,218,110,84,190,0],
+ '戯':[38,52,238,180,166,180,234,0],
+ '記':[94,226,2,222,16,210,222,0],
+ '念':[16,40,222,56,8,194,186,0],
+ '券':[84,56,254,68,190,20,108,0],
+ '控':[72,254,118,64,220,72,254,0],
+ '〒':[254,0,254,16,16,16,16,0],
+ 'た':[32,240,46,64,72,144,142,0],
+ 'の':[0,124,146,146,162,194,28,0],
+ 'お':[32,246,32,60,98,162,108,0],
+ '越':[68,254,84,246,84,218,190,0],
+ 'し':[64,64,64,64,66,68,56,0],
+ 'を':[16,252,32,118,152,40,62,0],
+ '複':[80,254,44,76,244,104,86,0],
+ '写':[254,162,60,32,254,8,24,0],
+ '済':[136,62,148,8,182,156,164,0],
+ '【':[28,24,16,16,16,24,28,0],
+ '】':[112,48,16,16,16,48,112,0]
+}
+function dotRun(x,y,n){return 'M'+x+' '+y+'h'+n+'v1h-'+n+'Z'}
+// A line is a single ink path. Keep the original string as its accessible name.
+function text(s,x,y,sz,c=ink,align='start',max=0){
+ let d='',pen=0,missing=false
+ for(const ch of s){
+  if(ch===' '||ch==='　'){pen+=ch===' '?4:6;continue}
+  const wide=kana[ch],bits=wide?8:5
+  if(!wide&&!roman[ch])missing=true
+  const rows=wide||roman[ch]||roman['?']
+  const narrow="il.‘’'".includes(ch)
+  const start=narrow?1:0
+  for(let j=0;j<rows.length;j++){
+   let left=-1
+   for(let k=0;k<=bits;k++){
+    if(k<bits&&(rows[j]&(1<<(bits-1-k)))){if(left<0)left=k}
+    else if(left>=0){d+=dotRun(pen+left-start,j,k-left);left=-1}
+   }
+  }
+  pen+=wide?8:narrow?4:6
+ }
+ const width=pen-1,scale=Math.min(sz/7,max?max/width:Infinity)
+ const offset=align==='middle'?width/2:align==='end'?width:0
+ const escaped=s.replaceAll('&','&amp;').replaceAll('<','&lt;')
+ const pos=(x-offset*scale).toFixed(2)+' '+(y-7*scale).toFixed(2)
+ return '<g data-print=""'+(missing?' data-missing=""':'')+' transform="translate('+pos+') scale('+scale+')"><title>'+escaped+'</title>'+path(d,c)+'</g>'
 }
 // The JP/EN guides share the 86 x 36 pictogram on the second plate.
 // Read it once at issue time, with no new assets or network requests.
@@ -50,53 +133,76 @@ function guideMark(i){
  }
  return [a,b,Array.from(paths,([color,d])=>path(d,color)).join(''),1/radius]
 }
+// A stepped oval and punched diamonds, set in the same two inks as the counter.
+let border
+function ornament(){
+ if(border)return border
+ const tint='#b5613d'
+ let outline='',stitch='',weave=''
+ // Mirror one quadrant. Adjacent stamps share horizontal runs.
+ for(let y=0;y<69;y++){
+  const span=(a,b)=>Math.round(a*Math.sqrt(Math.max(0,1-((y+.5)/b)**2)))
+  const outer=span(106,68),inner=span(96,58),rim=span(92,55),cut=span(90,53)
+  if(outer>inner)outline+=dotRun(inner,y,outer-inner)
+  if(rim>cut)stitch+=dotRun(cut,y,rim-cut)
+  for(let x=inner;x<outer;x++){
+   const u=(x+3)%8,v=(y+3)%8
+   if(Math.abs(u-3)+Math.abs(v-3)===3)weave+=dotRun(x,y,1)
+  }
+ }
+ let circle='',corner=''
+ for(let i=0;i<4;i++){
+  const sx=i%2?-1:1,sy=i>1?-1:1
+  const flip='scale('+sx+' '+sy+')'
+  circle+='<g transform="'+flip+'">'+path(outline,tint,'opacity=".24"')+path(weave,tint,'class="fine-print" opacity=".74"')+path(stitch,tint)+'</g>'
+  corner+='<g transform="translate('+(i%2?240:0)+' '+(i>1?180:0)+') '+flip+'">'+
+   path('M7 7h21v2h-8v2h-5v2h-2v2h-2v5H9v8H7Z M14 23h2v-5h2v-2h5v-2h8v2h-6v2h-5v2h-2v5h-2v6h-2Z',ink)+
+   path('M23 20h3v2h2v3h-2v2h-3v-2h-2v-3h2Z',tint)+'</g>'
+ }
+ return border='<g transform="translate(120 90)">'+circle+'</g>'+corner
+}
 function pic(x,y,s){
  const major=s===1
  const [a,b,mark,fit]=glyph
  const scale=major?fit:Math.min(195/a,109/b)
- let z=''
- if(major){
- const tint='#b56942'
- let loops=''
- for(let l=0;l<9;l++){
- let d=''
- for(let i=0;i<=432;i++){
- let t=i*Math.PI/216,f=6*Math.cos(24*t+l*.698),rx=100+f,ry=67+f
- d+=(i?'L':'M')+(120+rx*Math.cos(t)).toFixed(1)+' '+(90+ry*Math.sin(t)).toFixed(1)}
- loops+=stroke(d+'Z',tint,.52)}
- z+='<g opacity=".59">'+loops+'</g>'
- z+='<ellipse cx="120" cy="90" rx="91" ry="58" fill="none" stroke="'+tint+'" stroke-width=".9"/>'
- z+='<ellipse cx="120" cy="90" rx="87.5" ry="54.5" fill="none" stroke="'+tint+'" stroke-width=".55" stroke-dasharray="1.2 2.3"/>'
- for(let j=0;j<4;j++)z+='<g transform="translate('+(j%2?240:0)+' '+(j>1?180:0)+') scale('+(j%2?-1:1)+' '+(j>1?-1:1)+')">'+path('M4 40Q6 7 40 4Q12 13 4 40 M9 33Q17 12 37 9Q21 15 9 33 M4 4L13 6L6 13Z',ink)+circ(16,16,1.7,tint)+'</g>'
- }
- return '<g transform="translate('+x+' '+y+') scale('+s+')">'+z+'<g transform="translate('+(120-a*scale/2)+' '+(90-b*scale/2)+') scale('+scale+')" opacity=".95">'+mark+'</g></g>'
+ return '<g transform="translate('+x+' '+y+') scale('+s+')">'+(major?ornament():'')+'<g transform="translate('+(120-a*scale/2)+' '+(90-b*scale/2)+') scale('+scale+')" opacity=".95">'+mark+'</g></g>'
 }
-function frame(x,y,a,b,c,th=1){return stroke('M'+x+' '+y+'h'+a+'v'+b+'h-'+a+'Z',c,th)}
+function frame(x,y,a,b,c,th=1){
+ const d='M'+(x+4)+' '+y+'h'+(a-8)+'v2h2v2h2v'+(b-8)+'h-2v2h-2v2h-'+(a-8)+'v-2h-2v-2h-2v-'+(b-8)+'h2v-2h2Z'
+ return path(d,'none','stroke="'+c+'" stroke-width="'+th+'"')
+}
 function front(){
- const name=W[idx].name
- let t=frame(10,14,248,315,ink,1.25)+frame(13,17,242,309,ink,.42)
- t+=text((english?'YUMANIWA LEISURE CENTER':'湯間庭町レジャーセンター'),134,35,12,ink,'middle',218)
- t+=text((english?'ADMISSION':'遊 戯 記 念 券'),134,60,21,ink,'middle',210)+stroke('M21 67H247',ink,.8)
- t+=pic(14,66,1)+text('PATAVISION',134,82,11,ink,'middle',106)
- t+=rect(103,225,62,16,pap)+text('No. '+n3(idx+1),134,237,13,red,'middle')
- t+=text(name,134,268,24,ink,'middle',215)
- t+=stroke('M21 286H247M21 289H247',ink,.8)
- t+=text(stamp,24,313,15,ink,'start',114)+text('No. '+ticketNo,244,313,15,red,'end')
- return t}
+ let t=frame(10,14,248,315,ink,2)+frame(14,18,240,307,ink)
+ t+=text(english?'YUMANIWA LEISURE CENTER':'湯間庭町レジャーセンター',134,36,12,ink,'middle',218)
+ t+=text(english?'ADMISSION':'遊 戯 記 念 券',134,61,19,ink,'middle',210)+rect(21,67,226,1,ink)
+ t+=pic(14,66,1)+text('PATAVISION',134,84,11,ink,'middle',106)
+ t+=text('No. '+n3(idx+1),134,241,12,red,'middle')
+ const [name,subtitle]=W[idx].name.split(/(?=【)/)
+ if(subtitle){
+  t+=text(name,134,262,16,ink,'middle',218)
+  t+=text(subtitle,134,279,12,ink,'middle',218)
+ }else t+=text(name,134,273,22,ink,'middle',218)
+ t+=rect(21,285,226,2,ink)+rect(21,289,226,1,ink)
+ t+=text(stamp,23,313,14,ink,'start',112)+text('No. '+ticketNo,243,313,14,red,'end',104)
+ return t
+}
 function reverse(){
- let y=146,link=W[idx].url.replace(/^https:\/\//,''),rows=[link]
- if(link.length>29){let u=link.includes('itch.io')?link.indexOf('/')+1:link.indexOf('=')+1;rows=[link.slice(0,u),link.slice(u)]}
- let z=frame(11,14,w-22,h-26,ink,1.2)
- z+=text((english?'YUMANIWA LEISURE CENTER':'湯間庭町　レジャーセンター'),w/2,36,15,ink,'middle',w-40)
- z+=pic(w/2-43,46,.36)+text("No."+n3(idx+1),w/2,125,12,ink,'middle')
- z+=text('〒　'+W[idx].name,w/2,y,17,red,'middle',w-46)
- let a=y+7,b=rows.length*19+9
- z+=stroke('M21 '+a+'H'+(w-21),ink,1,'3 3')+stroke('M21 '+(a+b)+'H'+(w-21),ink,1,'3 3')
- rows.forEach((line,j)=>z+=text(line,w/2,a+19+j*19,17,ink,'middle',w-42))
- z+=text('PATAVISION',21,h-24,13)+text('No.'+ticketNo,w-21,h-24,14,red,'end')
- z+=text((english?'See you again':'またのお越しを'),w/2,241,16,ink,'middle')
- let cy=278,cx=w/2
- return z+'<g id="seal" opacity="'+(copied?1:0)+'" transform="rotate(-9 '+cx+' '+cy+')">'+frame(cx-31,cy-12,62,25,red,2)+text((english?'COPIED':'複写済'),cx,cy+6,16,red,'middle')+'</g>'
+ const link=W[idx].url.replace(/^https:\/\//,'')
+ const split=link.indexOf('/')+1
+ const rows=[link.slice(0,split),link.slice(split)]
+ let z=frame(11,14,w-22,h-26,ink,2)
+ z+=text(english?'YUMANIWA LEISURE CENTER':'湯間庭町　レジャーセンター',w/2,38,14,ink,'middle',w-42)
+ const [name,subtitle]=W[idx].name.split(/(?=【)/)
+ z+=pic(w/2-43,subtitle?39:46,.36)+text('No.'+n3(idx+1),w/2,subtitle?111:123,11,ink,'middle')
+ z+=text('〒　'+name,w/2,subtitle?131:145,16,red,'middle',w-46)
+ if(subtitle)z+=text(subtitle,w/2,148,12,red,'middle',w-46)
+ for(const y of [155,208])for(let x=22;x<245;x+=6)z+=rect(x,y,3,1.5,ink)
+ const height=Math.min(14,7*(w-44)/(6*Math.max(...rows.map(row=>row.length))-1))
+ rows.forEach((line,j)=>z+=text(line,w/2,178+j*21,height,ink,'middle',w-44))
+ z+=text('PATAVISION',21,h-24,12)+text('No.'+ticketNo,w-21,h-24,13,red,'end')
+ z+=text(english?'See you again':'またのお越しを',w/2,243,15,ink,'middle')
+ const cx=w/2,cy=276
+ return z+'<g id="seal" opacity="'+(copied?1:0)+'" transform="rotate(-9 '+cx+' '+cy+')">'+frame(cx-37,cy-14,74,28,red,2)+text(english?'COPIED':'複写済',cx,cy+7,15,red,'middle',62)+'</g>'
 }
 function stock(a,b,id){
  let z=rect(0,-3,w,b+7,pap)
@@ -146,6 +252,7 @@ function make(){
  edge();instruct()
 }
 function instruct(){
+ body.setAttribute('aria-description',W[idx].name+(free&&back?' '+W[idx].url:''))
  body.setAttribute('aria-label',free?back?(english?'Copy address':'住所をコピー'):(english?'Turn ticket over':'半券を裏返す'):(english?'Tear off ticket':'半券をもぎる'))
  sign.textContent=copied?(english?'Address copied':'住所をコピーしました'):''
  stage.classList.toggle('address',back)

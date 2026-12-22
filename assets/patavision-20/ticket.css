@@ -32,8 +32,8 @@
 #mouth #feed{will-change:transform}
 #mouth #head{pointer-events:auto}
 #mouth #body{filter:drop-shadow(1px 2px 1px #19180f55)}
-#mouth #face g[opacity=".59"],#mouth #face ellipse[stroke-dasharray]{display:none}
-#mouth #face ellipse[rx="91"]{stroke-width:2.5}
+#mouth .fine-print{display:none}
+#press [data-print]{pointer-events:none}
 #mouth #press:after{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(#201b1599,transparent);pointer-events:none}
 #mouth #press:not(.invite):not(.torn) #head{pointer-events:none}
 #mouth #press.invite:not(.torn) #body{animation:liftEdge 3s ease-in-out infinite}
