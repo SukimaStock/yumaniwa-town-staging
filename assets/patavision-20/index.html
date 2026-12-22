@@ -775,7 +775,7 @@ function markCabinet(name){
   town.trackYumaniwaEvent(name)
  }catch{} // Tracking must not affect a cabinet command.
 }
-keys.forEach((id,k)=>{$(id).onclick=e=>{if(!imgs||hand)return;unlock();
+keys.forEach((id,k)=>{$(id).onclick=e=>{if(!imgs||hand||opening||!inside||playing||fold)return;unlock();
  if(k!==1||!e?.detail)keysPanel.strike(k,time)
  if(k===1&&!e?.detail){play('down');setTimeout(()=>{if(inside&&!playing)play('up')},94)}
  old="";let url=model.command(k,time,e?.isTrusted?markCabinet:undefined);if((k===0||k===2)&&paused){paused=false;skip=elapsed-frozen}
@@ -896,7 +896,7 @@ function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hid
  $('info').disabled=$('go').disabled=!u.ready}
  schedule()
 }
-function loadAssets(){Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(a=>{imgs=a;notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
+function loadAssets(){Promise.all(urls.map(src=>!src?null:new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(a=>{imgs=a;if(!opening)notifyTown('ready');syncBackdrop();if(inLab)model.command(2,time);schedule()}).catch(()=>{loaded=false;notifyTown('error');$('selected').textContent=english?'Loading failed':'読み込み失敗';$('entrance').setAttribute('aria-label',english?'Try again':'再度開く');$('exit').click()})
 
 
 }
@@ -1369,7 +1369,7 @@ function syncBackdrop(){
  if(inside&&!opening&&imgs)notifyTown(fold&&!playing?'peel':'opaque')
 }
 function finishOpening(){
- opening=false;stage.style.clipPath='';document.body.classList.remove('opening');size();syncBackdrop()
+ opening=false;stage.inert=!inside;stage.style.clipPath='';document.body.classList.remove('opening');size();if(imgs&&inside)notifyTown('ready');syncBackdrop()
 }
 function notifyTown(event){if(parent!==window)parent.postMessage('pv20:'+event,location.origin)}
 const hall=(()=>{try{return parent!==window?parent.patavisionHall:null}catch{return null}})()
@@ -1377,7 +1377,7 @@ function openCabinet(){
  if(inside)return
  room.style.display='none';if(hall)model.restore(hall.hold(),true,time,0);
  model.welcome(time);paused=false;skip=0;keysPanel.reset()
- inside=true;stamp=0;old='';stage.inert=false;room.inert=true
+ inside=true;stamp=0;old='';stage.inert=true;room.inert=true
  const a={x:innerWidth/2,y:innerHeight*.38}
  opening=true;document.body.classList.add('on','opening');size()
  if(!loaded){loaded=true;loadAssets()}else schedule()

@@ -450,6 +450,10 @@ function getVisibleNoteArticles() {
     for (var i = 0; i < NOTE_ARTICLES.length; i++) {
         var article = NOTE_ARTICLES[i];
         if (!article || !article.title || !article.url) continue;
+        var date = getNotePublishDate(article);
+        var start = Date.parse(date + 'T00:00:00+09:00');
+        if (article.draft || !Number.isFinite(start) || start > Date.now() ||
+            new Date(start + 32400000).toISOString().slice(0, 10) !== date) continue;
         if (seenUrls[article.url]) continue;
         seenUrls[article.url] = true;
         articles.push(article);

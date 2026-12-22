@@ -1634,7 +1634,8 @@
     ) >>> 0;
 
     model.sales = 0;
-    model.bestSales = Number(SSE.storage.get("bestSales", 0)) || 0;
+    model.salesSnapshot = readSalesSnapshot();
+    model.bestSales = model.salesSnapshot?.best || 0;
     model.sessionPriorBestSales = model.bestSales;
 
     model.scent = new Map();
@@ -3095,8 +3096,7 @@
 
     model.sales += gain;
     if (model.sales > model.bestSales) {
-      model.bestSales = model.sales;
-      if (!distributionTestActive) SSE.storage.set("bestSales", model.bestSales);
+      if (distributionTestActive || persistSales(model.sales, false)) model.bestSales = model.sales;
     }
     return gain;
   }
@@ -4697,8 +4697,52 @@
     return result;
   }
 
+  // Read both original strings before writing. Unknown versions, malformed
+  // records and a different tab's update must never be treated as new saves.
+  function readSalesSnapshot() {
+    try {
+      const read = name => localStorage.getItem(SSE.storage.key(name));
+      const bestRaw = read("bestSales"), nightsRaw = read("nightSales");
+      const value = (raw, fallback) => {
+        if (raw === null) return fallback;
+        const entry = JSON.parse(raw);
+        return entry?.version === 1 ? entry.value : entry;
+      };
+      const best = value(bestRaw, 0), nights = value(nightsRaw, []);
+      const valid = n => Number.isSafeInteger(n) && n >= 0;
+      if (!valid(best) || !Array.isArray(nights) || !nights.every(valid)) return null;
+      return { bestRaw, nightsRaw, best: nights.reduce((a,b) => Math.max(a,b), best), nights };
+    } catch (_) { return null; }
+  }
+
+  function persistSales(sales, finish) {
+    const before = model.salesSnapshot;
+    const same = (a,b) => !!a && !!b && a.bestRaw === b.bestRaw && a.nightsRaw === b.nightsRaw;
+    if (!Number.isSafeInteger(sales) || sales < 0 || !same(before, readSalesSnapshot())) return false;
+    const best = Math.max(before.best, sales);
+    const nights = before.nights.concat(sales).slice(-1000);
+    const expected = { ...before };
+    const encode = value => JSON.stringify({version: 1, value});
+    // Keep the high-water mark even if the separate history cannot be written.
+    if (sales > before.best || (finish && before.bestRaw === null)) {
+      if (!SSE.storage.set("bestSales", best)) return false;
+      expected.bestRaw = encode(best);
+      const saved = readSalesSnapshot();
+      if (!same(expected, saved)) return false;
+      model.salesSnapshot = saved;
+    }
+    if (finish) {
+      if (!same(expected, readSalesSnapshot()) || !SSE.storage.set("nightSales", nights)) return false;
+      expected.nightsRaw = encode(nights);
+    }
+    const saved = readSalesSnapshot();
+    if (!same(expected, saved)) return false;
+    model.salesSnapshot = saved;
+    return true;
+  }
+
   function savePersonalNightSales(sales) {
-    const previous = SSE.storage.get("nightSales", []);
+    const previous = model.salesSnapshot?.nights || [];
     const values = Array.isArray(previous) ? previous.filter(Number.isFinite) : [];
     const historyBest = values.length ? Math.max(...values) : null;
     const storedBest = Math.max(0, Number(model.sessionPriorBestSales) || 0);
@@ -4708,8 +4752,12 @@
     const allTimeBest = Math.max(priorBest, sales);
 
     values.push(sales);
-    SSE.storage.set("nightSales", values.slice(-1000));
-    SSE.storage.set("bestSales", allTimeBest);
+    if (!persistSales(sales, true)) {
+      const saved = readSalesSnapshot();
+      model.bestSales = saved?.best || 0;
+      return { rank: null, nights: saved?.nights.length || 0, priorBest: null,
+        allTimeBest: saved?.best ?? null, newBest: false, firstRecord: false, unsaved: true };
+    }
     model.bestSales = allTimeBest;
 
     return {
@@ -4905,6 +4953,7 @@
       bestSales: personal.allTimeBest,
       newBest: personal.newBest,
       firstRecord: personal.firstRecord,
+      unsaved: !!personal.unsaved,
     };
 
     Object.assign(result, generateMakanai(result));
@@ -10774,8 +10823,10 @@
     const bestSales = Number.isFinite(result.bestSales)
       ? result.bestSales
       : result.sales;
-    const bestLabel = SSE.i18n.t("result.allTimeBest");
-    const bestSalesText = `¥${formatScore(bestSales)}`;
+    const bestLabel = result.unsaved
+      ? (SSE.i18n.language === "en" ? "NOT SAVED" : "ミホゾン")
+      : SSE.i18n.t("result.allTimeBest");
+    const bestSalesText = result.unsaved && result.bestSales == null ? "--" : `¥${formatScore(bestSales)}`;
 
     drawPixelTextMono(
       bestLabel,
