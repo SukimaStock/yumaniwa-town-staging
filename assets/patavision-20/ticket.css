@@ -1,0 +1,45 @@
+#group{position:absolute;left:50%;translate:-50%;top:15.3%;perspective:980px;touch-action:none}
+#stub,#head,#body,#face,#reverse{width:100%;position:absolute;left:0;top:0;display:block}
+#head{overflow:hidden;filter:drop-shadow(2px 4px 3px #11090055)}
+#body{touch-action:none;cursor:grab;outline-offset:5px;transform-style:preserve-3d}
+#press.free #body{cursor:pointer}#body:active{cursor:grabbing}
+#face,#reverse{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(.5px);filter:drop-shadow(1px 4px 2px #130e0566)}
+#reverse{transform:rotateY(180deg) translateZ(.5px)}
+#press.free #face,#press.free #reverse{filter:drop-shadow(2px 12px 8px #100b0385)}
+#body svg,#stub svg{display:block;width:100%;overflow:visible}
+#shell{width:min(100vw,calc((100dvh - var(--t) - var(--b)) * .504),680px);top:calc((var(--t) + var(--b) - 100dvh) * .065)}
+#mouth{position:absolute;width:31%;left:34.5%;top:100.5%;height:2.7%;border-radius:3px;background:linear-gradient(#f5d9a5 0 8%,#b79159 13%,#68442a 75%,#d3af73 85%,#5d3b22);border:1px solid #251911;box-shadow:0 2px 1px #16120bb0}
+#mouth:before{content:'';position:absolute;inset:23% 5% 19%;background:#130f0d;border-bottom:1px solid #edce8b}
+#mouth:after{content:'';position:absolute;inset:32% 1% 25%;border-left:3px solid #56391f;border-right:3px solid #56391f}
+.closeup #mouth,.starting #mouth{visibility:hidden}
+#veil{position:fixed;inset:0;z-index:9;display:grid;place-items:center;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:#07141300;transition:background .45s}
+#veil.near{background:#0714139c;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#press{position:relative;width:min(100vw,71dvh,565px);aspect-ratio:390/526;transform-origin:50% 15.3%;pointer-events:none;isolation:isolate}
+#feed{position:absolute;inset:0}
+#group{transform-style:preserve-3d}
+#body{pointer-events:auto;touch-action:none;outline:none}
+#press.free:not(.address) #face:after{content:'';position:absolute;right:0;bottom:0;width:13%;aspect-ratio:1;background:linear-gradient(135deg,transparent 48%,#a79776 49%,#fff7d9 54%,#cfbd93 86%,#85633e 100%);filter:drop-shadow(-2px -2px 2px #664c294f);animation:curl 2.8s .7s ease-in-out infinite;transform-origin:bottom right}
+@keyframes curl{0%,100%{scale:.62}45%{scale:1}}
+#press.address #reverse:after{content:'';position:absolute;inset:45% 10% 37%;background:linear-gradient(110deg,transparent 20%,#fff9df88,transparent 80%);pointer-events:none;animation:glint 1.3s .45s both}
+@keyframes glint{0%{clip-path:inset(0 100% 0 0)}50%{clip-path:inset(0 28%)}100%{clip-path:inset(0 0 0 100%)}}
+#manual{position:absolute;bottom:8%;width:min(90vw,420px);font:16px monospace;padding:10px;color:#253e35;background:#f5eacd;border:1px dashed;user-select:text;touch-action:auto}
+@media(prefers-reduced-motion:reduce){#press *,#press *:after{animation:none!important}}
+#body:focus-visible{outline:1px dotted #f0dca6}
+#veil #press.free #body{transform-style:preserve-3d}
+
+#mouth #press{position:absolute;top:49%;left:7%;width:86%;height:auto;aspect-ratio:268/382;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;clip-path:inset(0 -50% -50% -50%);pointer-events:none}
+#mouth #group{inset:0;translate:none;width:100%!important;height:100%!important}
+#mouth #feed{will-change:transform}
+#mouth #head{pointer-events:auto}
+#mouth #body{filter:drop-shadow(1px 2px 1px #19180f55)}
+#mouth #face g[opacity=".59"],#mouth #face ellipse[stroke-dasharray]{display:none}
+#mouth #face ellipse[rx="91"]{stroke-width:2.5}
+#mouth #press:after{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(#201b1599,transparent);pointer-events:none}
+#mouth #press:not(.invite):not(.torn) #head{pointer-events:none}
+#mouth #press.invite:not(.torn) #body{animation:liftEdge 3s ease-in-out infinite}
+@keyframes liftEdge{0%,40%,100%{transform:rotateX(0)}20%{transform:rotateX(-8deg)}}
+#mouth .scrap{position:absolute;left:7%;width:86%;top:49%;aspect-ratio:268/42;overflow:hidden;pointer-events:none}
+#mouth .scrap svg{width:100%;display:block}
+#veil #press{transform-origin:center}
+@media(prefers-reduced-motion:reduce){#mouth #press.invite #body{animation:none}}
+#veil button.sr:focus-visible{position:absolute;left:50%;bottom:2%;width:44px;height:44px;clip-path:none;transform:translateX(-50%);background:#243d35;color:#fff}

@@ -66,17 +66,21 @@ html,body,#room{background:transparent}
 #room{display:none}
 #stage{visibility:hidden}
 </style>
+<link rel="stylesheet" href="ticket.css?v=08">
 <main id="room"><div id="map"><button id="entrance" aria-label="ガイド端末を開く"></button></div></main>
 <article id="stage" aria-label="パタビジョン" inert>
 <div id="field"><div id="shell">
 <div id="machine"><canvas width="780" height="1060" aria-label="展示端末"></canvas>
 <button id="glass" aria-label="ブラウン管の拡大切替"></button><button id="dial" aria-label="ダイヤル、タップで次へ"></button><button id="card" aria-label="カードを送る"></button><button id="info" aria-label="作品紹介"></button><button id="pick" aria-label="おすすめ"></button><button id="auto" aria-label="自動送り"></button><button id="go" aria-label="あそぶ"></button><button id="memo" aria-label="貼り紙のご利用案内"></button><button id="mute" aria-label="左スピーカーの音を切り替える" aria-pressed="true"></button><button id="speaker" aria-label="右スピーカーの音を切り替える" aria-pressed="true"></button></div>
-<button id="cancelStart" hidden></button></div></div>
+<button id="cancelStart" hidden></button><div id="mouth"></div></div></div>
 
 <div class="sr"><span id="selected"></span><output id="status"></output><span id="tubeText" aria-live="polite" aria-atomic="true"></span></div>
 <div id="player" hidden><div id="slot"></div></div><div id="tubeVeil" aria-hidden="true"></div><div id="rim"><button data-edge="top" aria-label="レジャーセンターへめくる"></button><i data-edge="left"></i><i data-edge="right"></i></div>
 <button class="sr" id="exit" aria-label="レジャーセンターに戻る"></button><span hidden id="zoom"></span><button id="freeze" class="sr">映像を止める</button>
 </article><canvas id="paper" aria-hidden="true"></canvas><div id="grab" hidden></div>
+<div id="veil" hidden><button id="ticketExit" class="sr" aria-label="端末へ戻る">×</button><section id="press"><div id="group"><div id="feed"><div id="head"><div id="stub"></div></div><div id="body" role="button" tabindex="0"><div id="face"></div><div id="reverse"></div></div></div>
+</div></section><input id="manual" readonly hidden aria-label="作品の住所"><span id="sign" role="status" class="sr"></span></div>
+<script src="ticket.js?v=08"></script>
 <script>// 09b: deep bloom, close framing, long switch, soft reflected light.
 function duration(){return 530}
 const program='BBABCABBCABCCCB'
@@ -830,7 +834,7 @@ function step(n,e){
  if(e.isTrusted)markCabinet('Patavision Browse')
 }
 document.addEventListener('keydown',e=>{
- if(!inside||playing||modal.open||tip?.memo)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1,e)}
+ if(!inside||playing||printer?.open||modal.open||tip?.memo)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1,e)}
 })
 for(const el of [$('dial'),$('card')]){
  const slide=el.id==='card'
@@ -908,7 +912,7 @@ function describeTube(u){
 $('memo').setAttribute('aria-controls','tubeText')
 $('glass').setAttribute('aria-describedby','tubeText')
 $('go').setAttribute('aria-describedby','selected')
-function loop(now){scheduled=false;if(!inside||playing||modal.open||document.hidden)return;
+function loop(now){scheduled=false;if(printer?.open||!inside||playing||modal.open||document.hidden)return;
  const tubeDelta=stamp?now-stamp:0;time+=stamp&&!tip?.memo?Math.min(90,now-stamp):0;stamp=now
  let u=model.tick(time,held>=0||glassContact),{q,active,age,sw,info,state,depth,lit,i}=u
  elapsed=age;if(active!==screenId){paused=false;screenId=active;skip=0;frozen=0}age=paused?frozen:elapsed-skip;lastAge=age;let motion=keysPanel.sample(time,lit,held);u.depth=motion.depth;u.heat=motion.heat;let frame=[q,active,u.scan,u.ready,paused,info?0:Math.floor(age*(active===8?15:10)/1000),sw,state,...motion.depth,...motion.heat,...lit].join('/')
@@ -1135,10 +1139,62 @@ function unavailable(state){
  // Never bypass a registered save hook, even on a delayed startup.
  turnBack()
 }
+// Per-launch latch. Loading a frame, reading help or canceling an exit must
+// never award a ticket. Read existing game state without modifying the child.
+function samplePlay(s,mode,adapter){
+ if(!s || s!==playing || s.failed || !s.shown || s.played || s.remote || !s.interacted)return
+ try {
+  const win=s.frame.contentWindow,doc=win.document,a=adapter||win.townWindowAdapter
+  const scene=()=>win.SSE?.app?.current?.()
+  const view=()=>mode??a?.state?.()
+  switch(s.id){
+   case 'oden':{
+    const title=doc.getElementById('titleScreen')
+    s.played=!!(title?.hidden||title?.classList.contains('soaking'));break
+   }
+   case 'ambertime':s.played=doc.body.dataset.entry==='false';break
+   case 'by-the-way':s.played=['intro','playing','choose','beat','loss','cut','ending','still','paused'].includes(doc.getElementById('act')?.dataset.mode);break
+   case 'dotweather':s.played=view()==='play';break
+   case 'steamclock':s.played=view()==='clock';break
+   case 'diorama-calendar':s.played=['clock','play'].includes(view());break
+   case 'pumpoko':s.played=['play','pause'].includes(view());break
+   case 'orbit':s.played=scene()==='drift';break
+   case 'coffee-factory':s.played=['prep','brew','finish'].includes(scene());break
+   case 'rojiura-masala':s.played=['briefing','play','makanaiLeadin','result'].includes(scene());break
+   case 'midnight-cola':case 'junkissa-dive':case 'yakitori-wars':
+    s.played=!!a?.canPause?.()||['pause','end'].includes(view());break
+  }
+ }catch{} // Optional evidence must never interfere with exit or saving.
+}
+function observePlay(s){
+ if(s.remote){
+  // An itch embed cannot report internal scenes. Count user focus only,
+  // never the iframe load or the cabinet's automatic focus.
+  s.remoteFocus=()=>{
+   if(s===playing&&s.shown&&!s.failed&&!document.hidden&&document.activeElement===s.frame)s.played=true
+  }
+  s.onBlur=()=>setTimeout(s.remoteFocus,0)
+  window.addEventListener('blur',s.onBlur)
+  return
+ }
+ try{
+  const doc=s.frame.contentDocument
+  function input(e){
+   if(!e.isTrusted||s!==playing||s.played||!s.shown||s.failed)return
+   if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Meta','Alt'].includes(e.key))return
+   s.interacted=true
+   clearTimeout(s.sampleTimer)
+   s.sampleTimer=setTimeout(()=>samplePlay(s),90)
+  }
+  for(const type of ['pointerup','click','keydown'])doc.addEventListener(type,input,{capture:true,passive:true})
+ }catch{}
+}
+
 function startWork(url){
  if(playing||opening||fold||!inside)return
  const i=data.dest.indexOf(url)
  if(i<0)return
+ printer?.close()
  closeGuide();const s=savePosition(i),frame=document.createElement('iframe')
  handle.setAttribute('aria-label',english?'Peel back to Patavision':'パタビジョンへめくる')
  $('exit').setAttribute('aria-label',english?'Back to Patavision':'パタビジョンに戻る')
@@ -1172,6 +1228,8 @@ document.addEventListener('securitypolicyviolation',e=>{
 function endWork(){
  if(!playing)return
  const state=playing
+ clearTimeout(state.sampleTimer)
+ if(state.onBlur)window.removeEventListener('blur',state.onBlur)
  cancelAnimationFrame(unveil);delete player.dataset.work;clearTimeout(state.deadline);clearTimeout(state.probe);cleanStart()
  state.frame.onload=state.frame.onerror=null
  player.classList.remove('live');player.hidden=true;slot.replaceChildren()
@@ -1183,6 +1241,13 @@ function endWork(){
  $('machine').inert=false
  held=-1;old='';stamp=0;keysPanel.reset()
  $('go').focus({preventScroll:true});schedule()
+ if(state.shown&&!state.failed&&state.played){
+  try{
+   const key='yumaniwa.patavision.played.v1',ids=new Set(JSON.parse(localStorage.getItem(key)||'[]'))
+   ids.add(state.id);localStorage.setItem(key,JSON.stringify([...ids]))
+  }catch{} // Storage is optional, no ticket data retained.
+  try{printer?.issue(state.i)}catch(error){printer?.close();console.warn('Ticket unavailable',error)}
+ }
 }
 // Local games call their immediate parent. Only the town owns the tracker.
 function bindWorkAnalytics(state){
@@ -1229,6 +1294,7 @@ function workEvent(state,phase){
 }
 async function requestExit(state){
  if(!state||state!==playing||state.busy)return
+ state.remoteFocus?.()
  state.busy=true
  let adapter,pausedHere=false,approved=false
  try{
@@ -1238,6 +1304,7 @@ async function requestExit(state){
    if(state.loaded)throw error
    // An empty shell has no playable session. Still run any save hook below.
   }
+  samplePlay(state,mode,adapter)
   const canPause=mode==='play'&&adapter.canPause?.()
   if(mode==='pause'||canPause||(mode==='play'&&adapter.mustConfirmClose?.())){
    if(canPause)pausedHere=adapter.pause()!==false
@@ -1280,11 +1347,13 @@ async function requestExit(state){
  }
 }
 function turnBack(){
+ if(printer?.open){printer.close();return}
  if(!playing){$('exit').click();return}
  requestExit(playing)
 }
 window.addEventListener('popstate',e=>{
  const was=playing
+ if(printer?.open)printer.close()
  if(was){
   if(!history.state?.work){
    try{history.pushState({...was.s,work:true},'','#play-'+(was.i+1));was.pushed=true}catch{was.pushed=false}
@@ -1357,7 +1426,8 @@ function runStart(s,u){
    for(const key of show.recent)if(key!==s.i)delete show.images[key]
    show.recent=show.recent.filter(key=>key===s.i)
    for(const key of requests.keys())if(key!==s.i)abandonReel(key)
-   s.frame.focus({preventScroll:true})
+   observePlay(s)
+   if(!s.remote)s.frame.focus({preventScroll:true})
    keysPanel.reset();Object.assign(u,keysPanel.sample(time,u.lit,-1))
    paint(g,imgs,data,u.q,s.i,lastAge,-1,u)
    return
@@ -1436,6 +1506,7 @@ function clearFold(){
 }
 function leave(){
  if(!inside)return
+ printer?.close()
  glassContact=false;clearTimeout(holdTimer);inside=false;finishOpening();clearFold();closeGuide()
  if(hand){model.release(time);hand=null}
  held=-1
@@ -1471,7 +1542,7 @@ function settle(to){
  })
 }
 function begin(e){
- if(!inside||opening||hand||drag||glassContact||held>=0||!e.isPrimary||e.button!==0)return
+ if(printer?.open||!inside||opening||hand||drag||glassContact||held>=0||!e.isPrimary||e.button!==0)return
  if(playing&&(!playing.shown||playing.busy))return
  let x=e.clientX,y=e.clientY,w=paper.width,h=paper.height
  if(playing&&fold?.closing)return
@@ -1562,7 +1633,7 @@ document.addEventListener('visibilitychange',()=>{
  schedule()
 })
 document.addEventListener('keydown',e=>{
- if(!inside)return
+ if(!inside||printer?.open)return
  if(e.key==='Escape'&&playing){if(fold)settle(0);else turnBack();return}
  if(e.key==='Escape'){if(fold)settle(0);else if(tip)closeGuide();else if($('machine').classList.contains('zoom'))zoom();else $('exit').click()}
 })
@@ -1577,6 +1648,14 @@ if(english){
  handle.setAttribute('aria-label','Peel back to return to the Leisure Center')
  $('freeze').textContent=freezeLabel()
 }
+const printer=window.createPatavisionPrinter?.({
+ audio:()=>ac,muted:()=>mute,atlas:tubeArt,english,schedule,
+ available:()=>inside&&!playing&&!opening&&!fold&&!hand&&held<0&&!glassContact&&!$('machine').classList.contains('zoom'),
+ W:data.dest.map((path,i)=>({
+  name:data.names[i],
+  url:i<13?'https://yumaniwa.town/?work='+path.split('/').at(-2):['https://sukimastock.itch.io/dreamstravaganza','https://sukimastock.itch.io/a-giants-amusement'][i-13]
+ }))
+})
 {
  openCabinet()
  if(history.state?.pv15)remember(history.state)
