@@ -27,14 +27,35 @@
       e.type==='detach'||e.type==='land'&&e.kind==='rutabaga'?{playbackRate:.82}:undefined;
     root.SSE.audio.play(e.type==='seat'?'shell':name,options);
   }
+  // One attempt per milestone per document, even when staging returns false.
+  const trackTownMilestone = (() => {
+    const seen = new Set();
+    return name => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      try {
+        const host = window.parent;
+        if (host !== window && host.location.origin === window.location.origin &&
+            host.__YUMANIWA_ANALYTICS_READY__ === true && typeof host.trackYumaniwaEvent === 'function') {
+          host.trackYumaniwaEvent(name);
+        }
+      } catch (_) { /* A detached frame or unavailable tracker must not interrupt play. */ }
+    };
+  })();
   const scene={opaque:true,
     update(dt){
       if(root.SSE.input.actionPressed('reset')){reset();return;}
       applyMusicGate();
-      if(state.phase==='title'&&root.SSE.input.actionPressed('start')){S.start(state);root.SSE.audio.play('shell',{playbackRate:.82});}
+      if(state.phase==='title'&&root.SSE.input.actionPressed('start')){if(S.start(state))trackTownMilestone('PUMPOKO: Shell Touch');root.SSE.audio.play('shell',{playbackRate:.82});}
       const axis=pointer!==null?touchAxis:Number(root.SSE.input.action('right'))-Number(root.SSE.input.action('left'));
       const previous=state.phase;sound(S.update(state,freshInput?0:axis,dt));
       if(previous!==state.phase){
+        if(previous==='title'&&state.phase==='opening'){
+          // A held touch can start the journey before touchend.
+          if(pointer!==null)trackTownMilestone('PUMPOKO: Shell Touch');
+          trackTownMilestone('PUMPOKO: Journey');
+        }
+        if(previous==='playing'&&state.phase==='coast')trackTownMilestone('PUMPOKO: Goal');
         if(state.phase==='retrying'||previous==='retrying'){release();freshInput=true;}
         else if(state.phase==='opening'||state.phase==='title'){release();freshInput=false;}
       }sync();
@@ -54,6 +75,7 @@
       if(state.phase==='title'){
         const names=new Map([[root.BEGAN,'began'],[root.MOVING,'moving'],[root.ENDED,'ended'],[root.CANCELLED,'cancelled']]);
         if(D.touch(state.prologue,{...t,state:names.get(t.state)})){
+          if(t.state===root.ENDED&&pointer===t.id)trackTownMilestone('PUMPOKO: Shell Touch');
           if(t.state===root.BEGAN){pointer=t.id;root.SSE.audio.play('shell',{playbackRate:.82});}
           else if(t.state===root.ENDED||t.state===root.CANCELLED){pointer=null;touchAxis=0;}
         }
