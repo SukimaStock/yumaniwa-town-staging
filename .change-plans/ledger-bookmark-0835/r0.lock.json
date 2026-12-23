@@ -1,0 +1,116 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "c6beca43209ff6361ca87b0104df27eda48d0247edd85b0f8ac5d0fce22181cb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ledger-bookmark-0835",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Open the town ledger to the last played work (D)",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "3f192fc5359b50d6077eefa4bf788e5dceddc138",
+    "canonicalSources": [
+      "work-routes.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html",
+      "assets/patavision-20/index.html",
+      "work-guide-terminal.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/ledger-bookmark-0835/r0.lock.json",
+      "work-routes.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html",
+      "assets/patavision-20/index.html",
+      "work-guide-terminal.js",
+      "tests/test-ledger-last.cjs",
+      "tests/test-work-records.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Save one last played ID when existing play evidence succeeds. Open the corresponding ledger page. Refresh dependent revisions and cover with tests.",
+      "Test the exact bookmark and stamp keys alongside unchanged legacy storage and zero lab writes. Supersedes #1264 following review."
+    ],
+    "ownerDecisions": [
+      "Dがいいと思います。stagingと本番に反映お願いします"
+    ],
+    "hqDecisions": [
+      "No extra UI, timestamp, analytics or list. Preserve prior stamps and opening defaults when order is unknown."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Play, reopen, switch pages, repeat an older title and check recovery."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownRecords, tourist desk ledger, Patavision and town loaders"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Game saves, URL changes, analytics, labels and ticket artwork"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "A, B and C not selected"
+    ],
+    "boundaryCases": [
+      "No record, legacy stamps, invalid ID, denied storage, repeat play, lab only"
+    ],
+    "testPlan": [
+      "Check all 15 works, empty and corrupt data, persistence opt-out and fallback. Run existing desk tests and verify deployment."
+    ],
+    "problem": "Returning visitors start on page one even after playing a work on a later page.",
+    "currentContract": "Existing stamp records do not encode order.",
+    "whyExistingIsInsufficient": "Cannot identify the last played work from stamps alone.",
+    "design": "One per-origin latest played id, in-memory fallback, select the existing page once when opening.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Retain current play evidence, entry actions, keyboard support and records.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
