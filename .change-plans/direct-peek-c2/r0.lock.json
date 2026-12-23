@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5e7c0de1603c86cbb9d8b0381f1ead7248a62b04460f6c9f990e907d266127f0",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "direct-peek-c2",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Stage left C2 paper hint after a natural break in nine direct work visits",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "141a289e09e50700fdf03769270708109789fe0a",
+    "canonicalSources": [
+      "town-window.js",
+      "index.html",
+      "works/midnight-cola/codea-lite.js",
+      "works/midnight-cola/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/direct-peek-c2/r0.lock.json",
+      "town-window.js",
+      "index.html",
+      "works/midnight-cola/codea-lite.js",
+      "works/midnight-cola/index.html",
+      "tests/test-direct-peek.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Reuse town paper; distinguish Cola history via a read-only adapter; revise loaders; add regression tests."
+    ],
+    "ownerDecisions": [
+      "C＋案がいいですね！それでは、まずは第1・第2段階の9作品にC2の左端を適用し、stagingに反映して再監査をお願いします。残り4作品はLabで検討しましょう。まだ本番には反映しないでください。"
+    ],
+    "hqDecisions": [
+      "Two isolated local preferences; no other save changes. Preserve existing presentation."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check direct result, manual takeover, replays, motion preference, storage isolation, cancellation."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownWindow, TownRecords, scene adapters"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live, press, other work implementations, save formats, tracking"
+    ],
+    "promotion": "Staging only. No live promotion.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "No UI additions, idle-only timers, inference from stamps, or new tracking."
+    ],
+    "boundaryCases": [
+      "Hidden, input, storage denied, same-day, tabs, history, pause, repeat, saved, external"
+    ],
+    "testPlan": [
+      "Run record, window and hint regressions; exercise staging payload in Chromium."
+    ],
+    "problem": "Direct entrants may miss the town behind the sheet.",
+    "currentContract": "Direct route with native edge drag and confirmed gameplay.",
+    "whyExistingIsInsufficient": "Invisible edge requires prior discovery.",
+    "design": "Wait for a confirmed break after real play and borrow the paper spring. Stop after confirmed return, otherwise limit to one local day.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Retain current play evidence, entry actions, keyboard support and records.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

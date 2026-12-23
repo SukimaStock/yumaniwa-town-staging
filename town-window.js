@@ -346,6 +346,7 @@
         const g=canvasSize(w,h);
         if (!g) return;
         const {clip,dx,dy}=townPaper.drawPeel(g,w,h,p.edge,p.at,p.value,v.night);
+        if (v.peeking) backdrop.style.clipPath='inset(0 '+Math.max(0,w-Math.ceil(p.value*w+9))+'px 0 0)';
         content.style.clipPath=clip;
         frame.style.translate=dx+'px '+dy+'px';
     }
@@ -466,12 +467,86 @@
         layer.style.setProperty('--tw-surface', surface || '#080a0d');
     }
 
+    // C2 uses the same spring and painted fold as a hand. Only a completed
+    // manual return teaches the route; a glimpse is just a local-day limit.
+    const peekDelay = new Map([
+        ['oden',2400], ['by-the-way',3500], ['coffee-factory',3000],
+        ['rojiura-masala',3000], ['junkissa-dive',3000], ['midnight-cola',3000],
+        ['yakitori-wars',2400], ['pumpoko',3000], ['orbit',4000]
+    ]);
+    const knownKey='yumaniwa.paper.returned.v1', dayKey='yumaniwa.paper.peek.v1';
+    const paperMemory = new Map();
+    function readPaper(key) {
+        try { return localStorage.getItem(key) ?? paperMemory.get(key); }
+        catch { return paperMemory.get(key); }
+    }
+    function writePaper(key,value) {
+        paperMemory.set(key,value);
+        try { localStorage.setItem(key,value); } catch { /* this document only */ }
+    }
+    function atBreak(v,state) {
+        if (!v.playedHere) return false;
+        if (v.id==='pumpoko') {
+            // The story only goes back to title after the ending, never on a fall.
+            if (state==='play') v.journey=true;
+            return !!v.journey && state==='title';
+        }
+        if (v.id==='orbit') {
+            // Flight or a landing away from home, not boot/load at base.
+            if (state==='play' && v.adapter.canPause() && v.adapter.mustConfirmClose()) v.away=true;
+            return !!v.away && state==='saved';
+        }
+        if (v.id==='midnight-cola' && !v.adapter.freshResult?.()) return false;
+        return state==='end';
+    }
+    function stopPeek(v) {
+        v.due=null;
+        if (!v.peeking) return;
+        v.peeking=false;
+        clearTimeout(v.hold);
+        backdrop.style.clipPath='';
+        clearPaper(v);
+    }
+    function checkPeek(v,state) {
+        if (!v.direct || !v.paper || !peekDelay.has(v.id)) return;
+        if (v.peeking) {
+            if (!v.pressed.size && (reduced.matches || !atBreak(v,state))) stopPeek(v);
+            return;
+        }
+        if (v.skipPeek) return;
+        if (!atBreak(v,state)) { v.due=null; return; }
+        if (reduced.matches || v.entering || v.peel || v.show || v.pressed.size ||
+            v.doc!==frame.contentDocument || !document.hasFocus()) { v.due=null; return; }
+        const now=performance.now();
+        v.due ??= now+peekDelay.get(v.id);
+        if (now<v.due) return;
+        v.skipPeek=true;
+        const today=new Date().toDateString();
+        if (readPaper(knownKey) || readPaper(dayKey)===today) return;
+        writePaper(dayKey,today);
+        v.peeking=true;
+        beginPeel(v,'left',.52);
+        settle(v,.215,0,()=>{
+            v.hold=setTimeout(()=>{
+                if (v===visit && v.peeking) settle(v,0,0,()=>stopPeek(v));
+            },620);
+        });
+    }
+    function finishPlay() {
+        if (visit?.manualReturn && visit.loaded && !visit.failed && window.TownRoutes?.lookup(visit.id))
+            writePaper(knownKey,'1');
+        return visit?.playSession?.finish();
+    }
+
     function tick() {
         const v = visit;
         if (!v?.adapter || v.stateFailed || layer.inert || document.hidden || v.busy || dialog.open) return;
         try {
             const a = v.adapter;
             const state = a.state();
+            // An optional hint must never disable an adapter or a save hook.
+            try { checkPeek(v,state); }
+            catch { v.skipPeek=true; stopPeek(v); }
             // A city change may repaint the sky without changing the game
             // state. Read the work's inline paint without a layout flush.
             const backdrop = v.doc.body?.style.getPropertyValue('--tw-surface');
@@ -499,6 +574,7 @@
     }
     function detach() {
         const v = visit;
+        if (v) stopPeek(v);
         v?.playSession?.stop();
         visit = null;
         retry.hidden = true;
@@ -529,6 +605,7 @@
         if (visit) detach();
         const v = visit = {id, lastEdge:null, keys:new AbortController(), href:location.href, history:history.state};
         v.direct = direct;
+        v.pressed = new Set();
         v.prompt = direct ? null : prompt;
         get('tw-work-name').textContent = get('work-player-title').textContent;
         layer.dataset.window = id;
@@ -568,6 +645,8 @@
         if (visit !== v || v.busy || dialog.open || layer.inert) return;
         clearTimeout(v.fade);
         v.lastEdge = null;
+        if (show) v.skipPeek=true;
+        stopPeek(v);
         if (show && !v.show) window.prepareTownReturn?.();
         v.show = show;
         liftSign(v);
@@ -652,6 +731,7 @@
         const cancel = () => {
             const a=start;
             start=null;
+            if (a?.preview && v.peel) return settle(v,0);
             if (v.peel && a?.moved && !layer.inert) {
                 if (a.open) v.peel.at=a.previousAt;
                 settle(v,a.orig);
@@ -661,12 +741,38 @@
         function liftSeal() {
             if (visit === v && v.loaded) liftSign(v);
         }
+        function interrupt() {
+            if (!v.pressed.size && (v.due!=null || v.peeking)) stopPeek(v);
+        }
         function observe(doc) {
+            if (doc!==document && v.direct && peekDelay.has(v.id)) {
+                // Never move a share/replay target between down and click.
+                doc.addEventListener('pointerdown',e=>{
+                    v.pressed.add(e.pointerId);
+                    v.due=null;
+                    if (v.peeking) {
+                        cancelAnimationFrame(v.spring);
+                        clearTimeout(v.hold);
+                    }
+                },options);
+                for (const type of ['pointerup','pointercancel','lostpointercapture'])
+                    doc.addEventListener(type,e=>{
+                        if (!v.pressed.delete(e.pointerId) || v.pressed.size || !v.peeking) return;
+                        v.hold=setTimeout(()=>{
+                            if (visit===v && v.peeking && !v.pressed.size) stopPeek(v);
+                        },100);
+                    },options);
+                for (const type of ['keydown','wheel'])
+                    doc.addEventListener(type,interrupt,options);
+            }
             doc.addEventListener('pointerdown',e=>{if (!e.isPrimary) cancel();},options);
             doc.addEventListener('touchstart',e=>{if(e.touches.length>1) cancel();},options);
         }
         window.addEventListener('pagehide', liftSeal, {signal});
         window.addEventListener('popstate', liftSeal, {signal});
+        window.addEventListener('blur',()=>{if(!document.hasFocus()){v.pressed.clear();interrupt();}},{signal});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden){v.pressed.clear();interrupt();}},{signal});
+        reduced.addEventListener?.('change',interrupt,{signal});
         observe(document);
         v.observe = observe;
         // Only a gesture that started on the three safe strips can peel a
@@ -684,6 +790,15 @@
             if (!supportsPaper() || !e.isPrimary || e.button!==0 || start) return;
             if (e.currentTarget===backdrop && !v.peel) return;
             e.preventDefault();
+            v.skipPeek=true;
+            const preview=v.peeking && (e.currentTarget!==pads || padEdge(e.target)==='left');
+            if (preview) {
+                clearTimeout(v.hold);
+                cancelAnimationFrame(v.spring);
+                v.peeking=false;
+                backdrop.style.clipPath='';
+                v.peel.returning=false;
+            } else stopPeek(v);
             if (v.peel?.returning) {
                 if (e.currentTarget!==pads) return;
                 clearPaper(v);
@@ -691,7 +806,7 @@
             const edge=v.peel?.edge || padEdge(e.target);
             const a=position(e,edge);
             const orig=v.peel?.value || 0;
-            start={...a,edge,orig,id:e.pointerId,t:e.timeStamp,last:e.timeStamp,lastP:orig,
+            start={...a,edge,orig,preview,id:e.pointerId,t:e.timeStamp,last:e.timeStamp,lastP:orig,
                 previousAt:v.peel?.at,open:!!v.peel,moved:false,vel:0,rail:e.currentTarget===pads,
                 town:v.peel && townPaper.onTownSide(layer.clientWidth,layer.clientHeight,edge,v.peel.at,orig,a.x,a.y)};
             e.target.setPointerCapture(e.pointerId);
@@ -726,24 +841,35 @@
             p.at=a.open ? p.at+(b.at-p.at)*Math.min(1,Math.abs(dx)*1.9) : b.at;
             paintPeel(v);
         }
+        function returnByHand() {
+            v.manualReturn=true;
+            window.closeWorkPlayer();
+        }
         function endPull(e) {
             const a=start;
             if (!a || a.id!==e.pointerId) return;
             start=null;
             if (!supportsPaper() || a.ignored) return;
             if (!a.moved) {
+                if (a.preview) {
+                    rim(v,true);
+                    beginPeel(v,a.edge,a.at);
+                    settle(v,.66);
+                    v.arm(e.timeStamp);
+                    return;
+                }
                 if (e.timeStamp-a.t>550) return;
                 if (a.rail && v.show) {
                     if (v.lastEdge!==null) {
                         const gap=a.t-v.lastEdge;
                         v.lastEdge=e.timeStamp;
-                        if (gap>=EDGE_GAP_MS && a.t<v.edgeEnd) window.closeWorkPlayer();
+                        if (gap>=EDGE_GAP_MS && a.t<v.edgeEnd) returnByHand();
                     }
                 } else if (v.show) {
-                    if (a.town && v.lastEdge!==null && a.t-v.lastEdge>=EDGE_GAP_MS) window.closeWorkPlayer();
+                    if (a.town && v.lastEdge!==null && a.t-v.lastEdge>=EDGE_GAP_MS) returnByHand();
                     else resume();
                 } else if (a.open) {
-                    if (a.town) window.closeWorkPlayer();
+                    if (a.town) returnByHand();
                     else settle(v,0);
                 } else {
                     rim(v,true);
@@ -757,7 +883,7 @@
             const x=v.peel.value+limit(vel*48,-.08,.08);
             if (x>=(a.open?Math.max(.60,Math.min(.90,a.orig+.13)):.60)) {
                 v.releaseSpeed=vel;
-                window.closeWorkPlayer();
+                returnByHand();
             } else if (x<.105 || (a.open && x<a.orig-.15)) settle(v,0,vel);
             else settle(v,limit(Math.round(x*100)/100,.12,.78),vel);
         }
@@ -849,6 +975,9 @@
         if (v.doc !== doc) {
             v.waitUntil = Date.now() + 8000;
             if (v.doc) {
+                stopPeek(v);
+                v.pressed.clear();
+                v.playedHere=v.away=v.journey=v.manualReturn=false;
                 if (v.loaded) {liftSign(v);clearPaper(v);}
                 // In-frame reload: do not retain pause/save hooks from the old document.
                 clearInterval(v.timer);
@@ -887,7 +1016,8 @@
             v.loaded = true;
             if (published) {
                 v.playSession = window.TownRecords?.observe(id, frame,
-                    () => visit === v && v.loaded && !v.failed && v.doc === doc && frame.contentDocument === doc);
+                    () => visit === v && v.loaded && !v.failed && v.doc === doc && frame.contentDocument === doc,
+                    () => { v.playedHere=true; });
             }
             if (!v.recorded) {
                 v.recorded = true;
@@ -945,12 +1075,16 @@
         visit.adapter.resume();
         tick();
     };
-    close.onclick = () => window.closeWorkPlayer();
+    close.onclick = () => {
+        if (visit?.peel && !visit.peeking) visit.manualReturn=true;
+        window.closeWorkPlayer();
+    };
     // Keep asynchronous save validation outside the dissolve. One approval
     // covers both the close button and its resulting history traversal.
     function guard(proceed) {
         const v = visit;
         if (!v || v.allowed) return false;
+        stopPeek(v);
         if (v.busy) return true;
         // A save hook may appear during entry validation or after a timeout.
         const pending = !v.loaded && v.doc && v.doc === frame.contentDocument &&
@@ -1017,6 +1151,7 @@
                         } else if (timed && v.show) {
                             v.arm(performance.now());
                         }
+                        v.manualReturn=false;
                         v.releaseSpeed=0;
                         if (v.peel && !v.show) settle(v,0);
                         a.cancelClose?.();
@@ -1029,5 +1164,5 @@
         })();
         return true;
     }
-    window.TownWindow = Object.freeze({finishPlay: () => visit?.playSession?.finish(), promptPosition,prepare,attach,detach,guard,depart,failed});
+    window.TownWindow = Object.freeze({finishPlay, promptPosition,prepare,attach,detach,guard,depart,failed});
 })();
