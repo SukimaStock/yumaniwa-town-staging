@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f2d8f209f4f20b5839bc5da3eda8389cacce053c3d9b01d5f8eae3e1c4caa214",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "play-record-01",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Capture delayed starts before return or reload across town and cabinet",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "eaf39106ba795064abbb5853ab712c1e20ecc97d",
+    "canonicalSources": [
+      "work-routes.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/play-record-01/r0.lock.json",
+      "work-routes.js",
+      "index.html",
+      "work-guide-terminal.js",
+      "assets/patavision-20/index.html",
+      "tests/test-work-records.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Retry pending trusted interactions and flush on visibility/page hide. Refresh loader revisions and add regressions."
+    ],
+    "ownerDecisions": [
+      "全作品を対象に、既存の遊戯印やセーブデータ、見た目や操作感を維持し、stagingで再監査した上で、問題がなければ新本番への反映と配信確認までお願いします。"
+    ],
+    "hqDecisions": [
+      "No extra UI, timestamp, analytics or list. Preserve prior stamps and opening defaults when order is unknown."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Start games, reload before normal exit, verify records and save retention."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownRecords, tourist desk ledger, Patavision and town loaders"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Game saves, URL changes, analytics, labels and ticket artwork"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Never grant play on timeout or opening alone."
+    ],
+    "boundaryCases": [
+      "Delayed entry, title only, hidden document, stale frame, repeat and external visits"
+    ],
+    "testPlan": [
+      "Run record and ledger tests, exercise all local works in Chromium, verify external proxy separately."
+    ],
+    "problem": "AmberTime can enter gameplay with no record after reload.",
+    "currentContract": "Trusted input plus confirmed gameplay for same-origin visits.",
+    "whyExistingIsInsufficient": "A single 90 ms sample misses delayed transitions.",
+    "design": "Recheck pending input with backoff, sample at page lifecycle boundaries and dispose with visit.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Retain current play evidence, entry actions, keyboard support and records.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

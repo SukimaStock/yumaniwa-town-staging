@@ -139,3 +139,55 @@ test('adding a non-cabinet work needs only the registry and a local play flag',(
     WORKS[0].status='hidden';
     assert.equal(r.record('new-work'),null);
 });
+test('a delayed start needs no second input and cannot re-stamp on exit',()=>{
+    const ctx=load(),f=fixture(),pending=new Map();
+    let serial=0,plays=0;
+    ctx.setTimeout=fn=>{pending.set(++serial,fn);return serial};
+    ctx.clearTimeout=k=>pending.delete(k);
+    function tick(){
+        assert.equal(pending.size,1);
+        const [[key,fn]]=pending;
+        pending.delete(key);fn();
+    }
+    f.doc.body={dataset:{entry:'true'}};
+    const s=ctx.TownRecords.observe('ambertime',f.frame,()=>true,()=>plays++);
+    f.press();f.press();tick();tick();
+    assert.equal(ctx.TownRecords.lastPlayed(),undefined);
+    f.doc.body.dataset.entry='false';
+    tick();
+    assert.equal(ctx.TownRecords.lastPlayed(),'ambertime');
+    assert.equal(pending.size,0);
+    assert(s.finish().played);assert.equal(plays,1);
+});
+test('hide before the next sample flushes only valid play and detaches on stop',()=>{
+    for(const event of ['visibilitychange','pagehide']){
+        for(const variant of ['play','title','no-input','stale','invalid','lab','stopped']){
+            const r=load().TownRecords,f=fixture();
+            f.doc.defaultView=f.doc;
+            let valid=true,plays=0;
+            const s=r.observe('dotweather',f.frame,()=>valid,()=>plays++,variant!=='lab');
+            if(variant!=='no-input')f.press();
+            if(variant!=='title')f.a.state=()=> 'play';
+            if(variant==='stale')f.frame.contentDocument={};
+            if(variant==='invalid')valid=false;
+            if(variant==='stopped')s.stop();
+            f.doc.hidden=true;
+            f.events.get(event)?.({type:event});
+            assert.equal(plays,Number(['play','lab'].includes(variant)),variant);
+            assert.equal(r.hasPlayed('dotweather'),variant==='play',variant);
+            s.stop();assert.equal(f.events.size,0);
+        }
+    }
+});
+test('PUMPOKO can start before releasing the primary drag',()=>{
+    for(const [isPrimary,button] of [[false,0],[true,2],[true,0]]){
+        const r=load().TownRecords,f=fixture();
+        const s=r.observe('pumpoko',f.frame,()=>true);
+        f.events.get('pointerdown')({type:'pointerdown',isTrusted:true,isPrimary,button});
+        s.sample();assert(!r.hasPlayed('pumpoko'));
+        f.a.state=()=> 'play';
+        f.doc.hidden=true;f.events.get('visibilitychange')();
+        assert.equal(r.hasPlayed('pumpoko'),isPrimary&&button===0);
+        s.stop();
+    }
+});
