@@ -818,6 +818,8 @@ function withClip(
       }
     }
     window.townWindowAdapter = {
+      freshResult: () => !!gameState && !gameState.historyReplayEntry &&
+        !gameState.workshopMemo?.open && !gameState.resultIngredientTooltip,
       state: () => townPaused ? "pause" : scene(),
       canPause: () => !townPaused && playable(),
       pause() {
