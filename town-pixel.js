@@ -4669,20 +4669,70 @@ function shelfX(id,x){
  const cart=activeTownSceneDef.props.find(p=>p.id==='alley_oden_cart')
  return Math.round((cart?.x??16)*16)+x
 }
+// One cue per approach. Keep the latch across turns and short stops at the same counter.
+let shelfVisit=null,shelfCue=null
+function stopShelfCue(id){
+ shelfCue=null
+ shelfVisit={id,scene:currentScene,x:player.x,y:player.y}
+}
+function trackShelfVisit(){
+ const v=shelfVisit
+ if(!v)return
+ if(v.scene!==currentScene){shelfVisit=shelfCue=null;return}
+ if(v.x===player.x&&v.y===player.y)return
+ shelfCue=null
+ v.x=player.x;v.y=player.y
+ if(!nearShelf(v.id))shelfVisit=null
+}
+function behindWalker(x,y){
+ return Math.abs(player.x+8-x)<10&&player.y+16>=y-5&&player.y+16<y+25
+}
+function liftNearestShelf(){
+ let best=null,distance=Infinity
+ for(const [id,base,y] of inventory()){
+  const x=shelfX(id,base),d=(player.x+8-x)**2+(player.y+16-y)**2
+  if(d<distance&&!behindWalker(x,y)&&nearShelf(id)){best=id;distance=d}
+ }
+ if(!best||shelfVisit?.id===best)return
+ stopShelfCue(best)
+ shelfCue={id:best,returnAt:null}
+}
+function shelfMotion(){
+ if(!shelfCue||shopOffer||motion.matches||document.hidden||player.isMoving||
+    shelfVisit?.scene!==currentScene)return 0
+ if(shelfCue.returnAt!==null){
+  const ms=performance.now()-shelfCue.returnAt
+  if(ms<105)return -1
+  if(ms<280)return 1
+ }else{
+  const age=idle.seconds
+  if(age<.6)return 0
+  if(age<1.38)return age<.74||age>=1.13?1:2
+ }
+ shelfCue=null
+ return 0
+}
 function paintBoxes(g,extra){
  if(isEditMode||!inventory().length)return
+ const cue=shelfMotion()
  const h=new Date().getHours(),late=h>=20||h<6,day=h>=9&&h<16
  const paper=late?'#f6d498':day?'#fff3cd':'#ffe4a3',edge=late?'#151423':'#321819'
  g.save()
  for(const [id,base,y] of stocked){
   const x=shelfX(id,base)
   // Don't paint across the walker's body.
-  if(Math.abs(player.x+8-x)<10&&player.y+16>=y-5&&player.y+16<y+25)continue
+  if(behindWalker(x,y))continue
   g.save();g.translate(x,y+extra)
   const ink=dyes.get(id),out=shopOffer?.id===id&&shopOffer.paper
   const r=(a,b,w,d,c)=>{g.fillStyle=c;g.fillRect(a,b,w,d)}
   r(-5,0,12,1,'#190e1899')
-  if(!out){r(-4,-9,7,5,edge);r(-3,-9,5,5,paper);r(-2,-8,3,1,ink);r(-1,-7,2,1,'#81201b')}
+  const shift=shelfCue?.id===id?cue:0
+  if(shift<0)g.translate(0,1)
+  if(!out){
+   const lift=Math.max(0,shift)
+   r(-4,-9-lift,7,5+lift,edge);r(-3,-9-lift,5,5+lift,paper)
+   r(-2,-8-lift,3,1,ink);r(-1,-7-lift,2,1,'#81201b')
+  }
   r(-6,-4,6,4,edge);r(-5,-3,5,2,'#ffaf56')
   r(-5,-5,11,6,edge);r(-4,-5,9,4,paper);r(-3,-4,7,2,ink)
   r(-1,-4,2,1,paper);r(-2,-3,4,1,'#ffaf56');r(-4,-1,9,1,'#81201b')
@@ -4705,6 +4755,7 @@ function takeBox(u,v){
   if(Math.abs(u-shelfX(id,x))>radius||Math.abs(v-y+4)>radius||!nearShelf(id))continue
   if(shopOffer?.id===id&&shopOffer.paper){shopOffer.paper.take();return true}
   forgetShop()
+  stopShelfCue(id)
   shopOffer={id,scene:currentScene,x:player.x,y:player.y}
   offerAtRest()
   return true
@@ -4751,19 +4802,30 @@ window.addEventListener('yumaniwa:played-return',({detail})=>{
  if(!record?.played||record.url!==detail.url)return
  shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
  if(!shopHere(shopOffer))forgetShop()
- else import('./assets/shop-labels.js?v=corner-0832').catch(()=>{})
+ else {
+  stopShelfCue(detail.id)
+  import('./assets/shop-labels.js?v=motion-0834').catch(()=>{})
+ }
 })
 function offerAtRest(){
  const item=shopOffer
  if(!item||item.started||!shopHere(item))return
  item.started=true
  const valid=()=>shopHere(item)&&canControlTownPlayer()&&!document.hidden
- import('./assets/shop-labels.js?v=corner-0832').then(()=>{
+ import('./assets/shop-labels.js?v=motion-0834').then(()=>{
    if(!valid())return
    const work=TownRoutes.lookup(item.id),record=TownRecords.record(item.id)
    if(!work||!record?.played)return
    const title=['rojiura-masala','midnight-cola'].includes(item.id)?work.menuTitle:work.title
-   item.paper=TownShopLabels.offer(record,title,shopAnchor,valid,()=>{if(shopOffer===item)shopOffer=null;item.resize?.disconnect()},()=>shelfPoint(item.id))
+   item.paper=TownShopLabels.offer(record,title,shopAnchor,valid,returned=>{
+     item.resize?.disconnect()
+     if(shopOffer!==item)return
+     if(returned&&!motion.matches&&valid()){
+       stopShelfCue(item.id)
+       shelfCue={id:item.id,returnAt:performance.now()}
+     }
+     shopOffer=null
+   },()=>shelfPoint(item.id))
    if(item.paper){
      item.resize=new ResizeObserver(item.paper.place)
      item.resize.observe(box)
@@ -4813,6 +4875,7 @@ function clearGuide(){
  idle.read=false;idle.guide='';idle.guideKey='';
 }
 function clearStop(){
+ shelfCue=null
  clearGuide();
  if(!speech.hidden)speech.hidden=true;
  idle.reactions.clear();idle.benchDelay=0;
@@ -4904,6 +4967,7 @@ function ageOf(kind){
  return kind==='bench'?Math.max(0,idle.seconds-idle.benchDelay):idle.seconds;
 }
 function step(now){
+ trackShelfVisit()
  if(shopOffer){
    if(!shopHere(shopOffer)||document.hidden||!canControlTownPlayer()||dpad.up||dpad.down||dpad.left||dpad.right||directions.some(k=>keys[k]))forgetShop()
    else if(shopOffer.paper?.held)return
@@ -4954,6 +5018,7 @@ function step(now){
    setNotice(t);
  }
  if(shopOffer&&guideAge>=.5)offerAtRest()
+ if(!shopOffer&&!motion.matches&&before<.6&&age>=.6&&shelves[scene])liftNearestShelf()
  if(before-idle.guideStart<previewDelay&&guideAge>=previewDelay){
    if(idle.guide==='map'){openStationGuideMap();return}
    if(idle.guide==='preview'){

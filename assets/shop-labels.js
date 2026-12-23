@@ -175,13 +175,13 @@ function offer(record,name,anchor,valid,release,source){
   if(ended||dialog.open)return
   if(!valid()){dispose();return}
   homeFlight=travel(true)
-  homeFlight.onfinish=dispose
+  homeFlight.onfinish=()=>{if(!dialog.open)dispose(true)}
  },5000)
- function dispose(){
+ function dispose(returned=false){
   if(ended)return
   settleCorner?.();ended=true;clearTimeout(retreat);clearTimeout(timer);ac.abort()
   if(dialog.open)dialog.close()
-  root.remove();release()
+  root.remove();release(returned===true)
  }
  function flip(){
   settleCorner?.();resetCopy();back=!back
