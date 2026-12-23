@@ -1,0 +1,109 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "bf8755320c9482ea69e290d28aa668e51e24dcf88d38e8e82543da24511cc4ad",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "desk-ledger-0824",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Connect the approved pixel address book to the tourist desk notebook and shared play records",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "175a49abcb6960328335a445e90205c4d1d22bb1",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "work-routes.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/desk-ledger-0824/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html",
+      "tests/test-desk-ledger.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Use existing notebook, 22 public addresses and read-only played stamps",
+      "Update the desk and room cache revisions"
+    ],
+    "ownerDecisions": [
+      "Approved dot-art ledger with played stamps, staging first then live after verification"
+    ],
+    "hqDecisions": [
+      "Retain home screen identity, share previews, all previous query inputs and public printed host"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Touch notebook, page and close, validate 22 actions and records"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownRecords, TownRoutes, existing desk"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "New tracking, modifying stored records, unrelated rooms"
+    ],
+    "promotion": "Separate production PR after staging deployment tests.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Counting open events or indexing public links by reel number"
+    ],
+    "boundaryCases": [
+      "No records, storage denied, return from another tab, tap and close"
+    ],
+    "testPlan": [
+      "Test desktop and mobile entry, records, printed addresses, copy and visit, desk return"
+    ],
+    "problem": "No central visitor address list in the tourist desk.",
+    "currentContract": "Existing notebook is interactive. Records are owned by the town.",
+    "whyExistingIsInsufficient": "The notebook only turns a page.",
+    "design": "Use notebook hit and embedded print plate, read the town API at display time.",
+    "migration": "No save or visit ID changes. Legacy query routes remain valid.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
