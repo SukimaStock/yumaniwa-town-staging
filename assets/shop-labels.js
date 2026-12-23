@@ -128,7 +128,7 @@ function offer(record,name,anchor,valid,release,source){
 #shop-paper .sl-turn{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 #shop-paper .sl-copy{position:absolute;inset:34% 5% 30%;width:90%;color:var(--sl-ink)}
 #shop-paper .sl-copy svg{position:absolute;right:5%;top:124%;width:7%;background:#f6ebce;box-shadow:0 0 0 3px #f6ebce}
-#shop-paper .sl-copy.done{box-shadow:inset 0 0 0 2px currentColor}
+
 #shop-paper input{position:absolute;left:0;top:108%;width:100%;box-sizing:border-box;background:#f6ebce;color:#17372f;padding:9px;font:16px monospace;user-select:text;-webkit-user-select:text}
 @media(prefers-reduced-motion:no-preference){#shop-paper .sl-card{transition:transform .46s cubic-bezier(.25,.08,.21,1)}}
 </style>
@@ -183,7 +183,7 @@ function offer(record,name,anchor,valid,release,source){
   root.remove();release()
  }
  function flip(){
-  back=!back
+  resetCopy();back=!back
   field.hidden=true
   card.classList.toggle('sl-back',back)
   sides[0].inert=back;sides[1].inert=!back
@@ -205,21 +205,28 @@ function offer(record,name,anchor,valid,release,source){
  card.onpointercancel=()=>drag=null
  card.onpointerup=e=>{if(drag!==null&&Math.abs(e.clientX-drag)>32){skip=true;flip()}drag=null}
  for(const b of turns)b.onclick=e=>{if(!skip||!e.detail)flip();skip=false}
+ let request=0
+ function resetCopy(){
+  request++;clearTimeout(timer)
+  copy.classList.remove('done')
+  q('.sl-copy path').setAttribute('d','M5 14H2V2H13V5M7 7H18V18H7Z')
+ }
  copy.onclick=async e=>{
   if(skip&&e.detail){skip=false;return}
   if(!valid()){dispose();return}
+  resetCopy();field.hidden=true
+  const n=request,fx=window.TownPaperCopy,audio=fx?.prepare()
   try{await navigator.clipboard.writeText(url)}
   catch{
-   if(ended||!back)return
+   if(ended||!back||request!==n)return
    field.hidden=false;field.value=url;field.focus();field.select();field.setSelectionRange(0,url.length)
    try{if(!document.execCommand('copy'))return}catch{return}
    field.hidden=true
   }
-  if(ended)return
-  clearTimeout(timer)
-  const path=q('.sl-copy path'),old='M5 14H2V2H13V5M7 7H18V18H7Z'
-  copy.classList.add('done');path.setAttribute('d','M2 10L8 16L18 4')
-  timer=setTimeout(()=>{copy.classList.remove('done');path.setAttribute('d',old)},1250)
+  if(ended||!back||request!==n)return
+  copy.classList.add('done');q('.sl-copy path').setAttribute('d','M2 10L8 16L18 4')
+  timer=setTimeout(resetCopy,fx?.duration??1450)
+  fx?.play(card,audio)
  }
  return {dispose,place,take:()=>take.click(),get held(){return dialog.open}}
 }
