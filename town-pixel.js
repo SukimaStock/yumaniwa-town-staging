@@ -1197,7 +1197,7 @@ function openStreetDoor(t){
    player.dir=t.door.facing;
    return openMiniature(t.door);
  }
- const work=t.door.key==='desk'?{id:t.windowId,title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html?rev=desk-page-0829',status:'open',launch:'embedded'}:getWorkById(t.windowId);
+ const work=t.door.key==='desk'?{id:t.windowId,title:'湯間庭町観光協会',entry:'./works/yumaniwa-tourist-desk/index.html?rev=paper-0830',status:'open',launch:'embedded'}:getWorkById(t.windowId);
  if(!work)return false;
  tapMarkerTimer=0;clearDpadInput();
  launchWork({...work,returnLabel:'湯窓通り'});return true;
@@ -4751,14 +4751,14 @@ window.addEventListener('yumaniwa:played-return',({detail})=>{
  if(!record?.played||record.url!==detail.url)return
  shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
  if(!shopHere(shopOffer))forgetShop()
- else import('./assets/shop-labels.js?v=box27').catch(()=>{})
+ else import('./assets/shop-labels.js?v=paper-0830').catch(()=>{})
 })
 function offerAtRest(){
  const item=shopOffer
  if(!item||item.started||!shopHere(item))return
  item.started=true
  const valid=()=>shopHere(item)&&canControlTownPlayer()&&!document.hidden
- import('./assets/shop-labels.js?v=box27').then(()=>{
+ import('./assets/shop-labels.js?v=paper-0830').then(()=>{
    if(!valid())return
    const work=TownRoutes.lookup(item.id),record=TownRecords.record(item.id)
    if(!work||!record?.played)return
