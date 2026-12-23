@@ -1,0 +1,107 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "92e8ce91efa8ae5bb37a81b1ef18f8c5b071f1dd7486f6cab297ac2331f62bcb",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "desk-page-0829",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Play the selected A notebook page turn once per tourist office entry",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "6c98165e0c1eee9c7dd8a5e7cee1d98e4896cd8d",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/desk-page-0829/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Reuse the notebook frame sequence once when the desk becomes visible, yield to taps and reduced motion.",
+      "Bump only the room and loader cache revisions."
+    ],
+    "ownerDecisions": [
+      "Aが好きでした！staging、本番に反映お願いします"
+    ],
+    "hqDecisions": [
+      "No new controls, history storage, ribbons, labels or text."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect canvas frames and tap through to ledger before and during the turn, verify no replay after close."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing notebook art, room animation clock, host work window and street door."
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Other works, analytics, stamps, metadata, live in this staging PR."
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Bookmark B and slip C not selected."
+    ],
+    "boundaryCases": [
+      "Early interaction, opening the ledger, reduced motion, leaving and re-entering."
+    ],
+    "testPlan": [
+      "Mobile room and embedded host, frame count, ledger navigation, dismissal, motion preference."
+    ],
+    "problem": "Notebook can be overlooked on arrival.",
+    "currentContract": "The desk animates on touch and shows its existing address book.",
+    "whyExistingIsInsufficient": "No visual cue before the first touch.",
+    "design": "Reuse pixel page frames 1–9 after the room is shown. Interruptible and once per visit.",
+    "migration": "None, no stored state changes.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
