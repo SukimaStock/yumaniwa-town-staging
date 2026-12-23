@@ -43,7 +43,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="./press.css" />
     <script defer src="../town-analytics.js"></script>
-    <script defer src="./press.js"></script>
+    <script defer src="./press.js?v=jp3"></script>
+    <style>#s0 .news + .news { margin-top: 16px; }</style>
   </head>
   <body class="B">
     <main class="shell v2">
@@ -65,8 +66,8 @@
           <a
             class="cta"
             download="Yumaniwa-Press-20261224.zip"
-            href="Yumaniwa-Press-20261224.zip"
-            >↓　資料をまとめて保存 <small>ZIP 11.4 MB</small></a
+            href="Yumaniwa-Press-20261224.zip?v=jp3"
+            >↓　資料をまとめて保存 <small>ZIP 11.9 MB</small></a
           >
         </div>
       </div>
@@ -100,19 +101,45 @@
       </div>
       <section id="s0" class="block">
         <h2>報道発表</h2>
-        <div class="news">
+        <article class="news" id="release-A" aria-labelledby="title-A">
           <div class="date">
-            <span class="badge">お知らせ</span>2026年12月24日
+            <span class="badge">A　年末年始の町歩き</span>2026年12月24日
           </div>
-          <h3 class="headline">
+          <h3 class="headline" id="title-A">
             年末年始、ちょっと温泉街へ。<br />スマホで歩ける『湯間庭町』がリニューアル
           </h3>
           <div class="actions">
-            <button class="cta" onclick="article()">全文を読む</button
-            ><a class="light" href="A.pdf" download="A.pdf">↓ PDF 894 KB</a
-            ><a class="light" href="text/A.txt" download="A.txt">↓ テキスト</a>
+            <button class="cta" onclick="article('A')" aria-label="年末年始の町歩きの全文を読む">全文を読む</button>
+            <a class="light" href="A.pdf" download="A.pdf">↓ PDF 915 KB</a>
+            <a class="light" href="text/A.txt" download="A.txt">↓ テキスト</a>
           </div>
-        </div>
+        </article>
+        <article class="news" id="release-B" aria-labelledby="title-B">
+          <div class="date">
+            <span class="badge">B　ゲームとパタビジョン</span>2026年12月24日
+          </div>
+          <h3 class="headline" id="title-B">
+            おでん屋に入ると、落ちものパズルが始まる。<br />『湯間庭町』に15作品を収録した展示端末が登場
+          </h3>
+          <div class="actions">
+            <button class="cta" onclick="article('B')" aria-label="ゲームとパタビジョンの全文を読む">全文を読む</button>
+            <a class="light" href="B.pdf" download="B.pdf">↓ PDF 652 KB</a>
+            <a class="light" href="text/B.txt" download="B.txt">↓ テキスト</a>
+          </div>
+        </article>
+        <article class="news" id="release-C" aria-labelledby="title-C">
+          <div class="date">
+            <span class="badge">C　町ができるまで</span>2026年12月24日
+          </div>
+          <h3 class="headline" id="title-C">
+            作品を並べるより、住める場所を作りたかった。<br />個人制作の温泉街『湯間庭町』がリニューアル
+          </h3>
+          <div class="actions">
+            <button class="cta" onclick="article('C')" aria-label="町ができるまでの全文を読む">全文を読む</button>
+            <a class="light" href="C.pdf" download="C.pdf">↓ PDF 676 KB</a>
+            <a class="light" href="text/C.txt" download="C.txt">↓ テキスト</a>
+          </div>
+        </article>
       </section>
       <section class="block" id="s1">
         <h2>掲載素材</h2>
@@ -524,8 +551,8 @@
         <a
           class="cta"
           download="Yumaniwa-Press-20261224.zip"
-          href="Yumaniwa-Press-20261224.zip"
-          >↓　資料をまとめて保存 <small>ZIP 11.4 MB</small></a
+          href="Yumaniwa-Press-20261224.zip?v=jp3"
+          >↓　資料をまとめて保存 <small>ZIP 11.9 MB</small></a
         >
       </section>
       <section class="block" id="s2">
