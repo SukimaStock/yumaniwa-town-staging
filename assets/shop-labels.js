@@ -102,7 +102,7 @@ function render(o,i,back){
  return canvas.toDataURL()
 }
 // No game script or polling timer. The caller owns the lifetime of one offer.
-function offer(record,name,anchor,valid,release){
+function offer(record,name,anchor,valid,release,source){
  const {id,url}=record
  if(!Object.hasOwn(stock,id))return
  const [i,ink,rows]=stock[id],o={id,name,ink,rows,url}
@@ -158,10 +158,27 @@ function offer(record,name,anchor,valid,release){
  }
  place()
  window.addEventListener('resize',place,opts)
- if(!reduce)take.animate([{opacity:0,translate:'0 14px',scale:.45},{opacity:1,translate:'0 -3px',scale:1.04,offset:.73},{translate:'0 0',scale:1}],{duration:510,easing:'ease-out'})
+ function travel(home){
+  const a=anchor(),b=source?.()||a
+  const dx=b.x-a.x,dy=b.y-a.y
+  const path=reduce?[{opacity:0},{opacity:1}]:[
+   {translate:dx+'px '+dy+'px',scale:.16,opacity:0},
+   {translate:(dx*.52)+'px '+(dy*.52-30)+'px',scale:.57,opacity:1,offset:.48},
+   {translate:'0 -3px',scale:1.02,offset:.88},
+   {translate:'0 0',scale:1,opacity:1}]
+  return take.animate(path,{duration:reduce?120:home?500:420,direction:home?'reverse':'normal',easing:'ease-in-out',fill:'both'})
+ }
+ const flight=travel(false)
+ let homeFlight
+ const retreat=setTimeout(()=>{
+  if(ended||dialog.open)return
+  if(!valid()){dispose();return}
+  homeFlight=travel(true)
+  homeFlight.onfinish=dispose
+ },5000)
  function dispose(){
   if(ended)return
-  ended=true;clearTimeout(timer);ac.abort()
+  ended=true;clearTimeout(retreat);clearTimeout(timer);ac.abort()
   if(dialog.open)dialog.close()
   root.remove();release()
  }
@@ -174,7 +191,9 @@ function offer(record,name,anchor,valid,release){
  }
  take.onclick=()=>{
   if(!valid()){dispose();return}
+  clearTimeout(retreat)
   const from=take.getBoundingClientRect()
+  flight.cancel();homeFlight?.cancel()
   dialog.showModal();take.hidden=true
   const to=dialog.getBoundingClientRect()
   if(!reduce)dialog.animate([{transform:'translate('+(from.left+from.width/2-to.left-to.width/2)+'px,'+(from.top+from.height/2-to.top-to.height/2)+'px) scale('+(from.width/to.width)+') rotate(-6deg)'},{transform:'none'}],{duration:355,easing:'cubic-bezier(.19,.75,.29,1)'})
@@ -202,7 +221,7 @@ function offer(record,name,anchor,valid,release){
   copy.classList.add('done');path.setAttribute('d','M2 10L8 16L18 4')
   timer=setTimeout(()=>{copy.classList.remove('done');path.setAttribute('d',old)},1250)
  }
- return {dispose,place,get held(){return dialog.open}}
+ return {dispose,place,take:()=>take.click(),get held(){return dialog.open}}
 }
 window.TownShopLabels=Object.freeze({offer})
 

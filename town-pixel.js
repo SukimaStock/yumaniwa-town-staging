@@ -788,6 +788,7 @@ function presentTown(cam,picture,frame){
   frame.drawTreeMargins(g,extra,dy>0,dy+picture.height*dot<height*dpr)
  }
  g.drawImage(picture,0,extra)
+ window.townStillness?.paintBoxes(g,extra)
 }
 
 // fades
@@ -1348,7 +1349,7 @@ let visibleMiniatures=[];
 function refreshMiniatures(){
  visibleMiniatures=miniatures.filter(item=>{
    const work=getWorkById(item.id);
-   if(work?.status!=='open'||!(window.YumaniwaMemory?.getWorkSnapshot?.(item.id)?.opened>0))return false;
+   if(work?.status!=='open'||(!(window.YumaniwaMemory?.getWorkSnapshot?.(item.id)?.opened>0)&&!window.TownRecords?.hasPlayed(item.id)))return false;
    item.trigger={id:'mini_'+item.id,workId:item.id,door:{id:item.id,scene:item.scene,x:item.x,y:item.y,reach:item.reach,facing:item.facing},label:work.frameTitle||work.title,actionLabel:'遊ぶ',
      area:{x:Math.floor(item.x/16),y:Math.floor(item.y/16),w:1,h:1}};
    return true;
@@ -1495,6 +1496,7 @@ function touchTown(tile,{objectsOnly=false}={}){
   if(!objectsOnly)return flow.requestTap(x,y);
   return;
  }
+ if(window.townStillness?.takeBox(u,v))return
  const item=visibleMiniatures.find(p=>p.scene===currentScene&&Math.hypot(u-p.x,v-p.y)<15);
  if(item){openMiniature(item);return}
  const hit=art.inspectPainting(u,v),kind=hit?.kind;
@@ -4637,6 +4639,85 @@ const portable=new Set(['newspaper','midnight-cola','junkissa-dive','oden','yaki
 let returnedAt=null;
 // The return signal is transient. Only a matching storefront can offer it.
 let shopOffer=null
+// D: a single printed slip above the sleeve. Anchors are bottom-centres
+// in the 1x district artwork. The cart can move independently of the street.
+const shelves={
+ tomogushi_alley_map:[['oden',15,211],['rojiura-masala',68,124],['junkissa-dive',147,125],['midnight-cola',232,124],['yakitori-wars',302,124]],
+ yumado_street_map:[['ambertime',346,102]],
+ recreation_road_map:[['pumpoko',120,277],['orbit',257,101]],
+ leisure_center_map:[['steamclock',83,151],['dotweather',301,174],['coffee-factory',83,264],['diorama-calendar',300,237],['by-the-way',317,322]]
+}
+const inks=['#ce3d1c','#bd5223','#81372d','#a02527','#c24025','#af541e','#bd541d','#42416e','#795031','#276461','#903e28','#35716b','#386088']
+const dyes=new Map(Object.values(shelves).flat().map(([id],i)=>[id,inks[i]]))
+let seenScene='',stocked=[]
+function inventory(){
+ if(seenScene!==currentScene){
+  seenScene=currentScene
+  stocked=(shelves[currentScene]||[]).filter(([id])=>window.TownRecords?.hasPlayed(id))
+ }
+ return stocked
+}
+function refreshStock(){seenScene=''}
+window.addEventListener('pageshow',refreshStock)
+window.addEventListener('storage',e=>{
+ if(e.key&&!e.key.startsWith('yumaniwa.played.')&&e.key!=='yumaniwa.patavision.played.v1')return
+ refreshStock()
+ if(!isWorkPlayerOpen)refreshMiniatures()
+})
+function shelfX(id,x){
+ if(id!=='oden')return x
+ const cart=activeTownSceneDef.props.find(p=>p.id==='alley_oden_cart')
+ return Math.round((cart?.x??16)*16)+x
+}
+function paintBoxes(g,extra){
+ if(isEditMode||!inventory().length)return
+ const h=new Date().getHours(),late=h>=20||h<6,day=h>=9&&h<16
+ const paper=late?'#f6d498':day?'#fff3cd':'#ffe4a3',edge=late?'#151423':'#321819'
+ g.save()
+ for(const [id,base,y] of stocked){
+  const x=shelfX(id,base)
+  // Don't paint across the walker's body.
+  if(Math.abs(player.x+8-x)<10&&player.y+16>=y-5&&player.y+16<y+25)continue
+  g.save();g.translate(x,y+extra)
+  const ink=dyes.get(id),out=shopOffer?.id===id&&shopOffer.paper
+  const r=(a,b,w,d,c)=>{g.fillStyle=c;g.fillRect(a,b,w,d)}
+  r(-5,0,12,1,'#190e1899')
+  if(!out){r(-4,-9,7,5,edge);r(-3,-9,5,5,paper);r(-2,-8,3,1,ink);r(-1,-7,2,1,'#81201b')}
+  r(-6,-4,6,4,edge);r(-5,-3,5,2,'#ffaf56')
+  r(-5,-5,11,6,edge);r(-4,-5,9,4,paper);r(-3,-4,7,2,ink)
+  r(-1,-4,2,1,paper);r(-2,-3,4,1,'#ffaf56');r(-4,-1,9,1,'#81201b')
+  r(-4,0,8,1,'#50251d');r(4,-1,1,1,'#ffaf56')
+  g.restore()
+ }
+ g.restore()
+}
+function shelfPoint(id){
+ const entry=inventory().find(e=>e[0]===id)
+ if(!entry)return shopAnchor()
+ const a=canvas.getBoundingClientRect(),cam=getCamera()
+ return {x:a.left+(shelfX(id,entry[1])-cam.cameraX)*a.width/cam.viewW,
+         y:a.top+(entry[2]-6-cam.cameraY)*a.height/cam.viewH}
+}
+function takeBox(u,v){
+ if(isWorkPlayerOpen||player.isMoving||YUMANIWA_TOWN_INTERACTION.isMoving())return false
+ const radius=Math.max(7,Math.min(11,21*getCamera().viewW/canvas.clientWidth))
+ for(const [id,x,y] of inventory()){
+  if(Math.abs(u-shelfX(id,x))>radius||Math.abs(v-y+4)>radius||!nearShelf(id))continue
+  if(shopOffer?.id===id&&shopOffer.paper){shopOffer.paper.take();return true}
+  forgetShop()
+  shopOffer={id,scene:currentScene,x:player.x,y:player.y}
+  offerAtRest()
+  return true
+ }
+ return false
+}
+function nearShelf(id){
+ const matches=t=>t&&t.enabled!==false&&(workKey(t)===id||(id==='ambertime'&&t.id==='yumado_still'))
+ return matches(getNearbyTrigger())||triggers.some(t=>matches(t)&&isPlayerNearTrigger(t))||
+  visibleMiniatures.some(h=>h.id===id&&atDoor(h))||
+  (id==='ambertime'&&!!streetDoor('yumado_still')&&atDoor(streetDoor('yumado_still').door))
+}
+
 function forgetShop(){
  const item=shopOffer
  shopOffer=null
@@ -4645,9 +4726,7 @@ function forgetShop(){
 function shopHere(item){
  if(!item||item!==shopOffer||item.scene!==currentScene||isWorkPlayerOpen||
     item.x!==player.x||item.y!==player.y||player.isMoving||YUMANIWA_TOWN_INTERACTION.isMoving())return false
- const matches=t=>t&&t.enabled!==false&&(workKey(t)===item.id||(item.id==='ambertime'&&t.id==='yumado_still'))
- // A tap can open the shop from a diagonal or two tiles away, beyond the facing hint.
- return matches(getNearbyTrigger()) || (item.walkIn && triggers.some(t=>matches(t)&&isPlayerNearTrigger(t)))
+ return nearShelf(item.id)
 }
 function shopAnchor(){
  const a=canvas.getBoundingClientRect(),cam=getCamera()
@@ -4665,24 +4744,26 @@ function shopAnchor(){
  return {x:clamp(px,a.left+40,a.right-40),y:clamp(py-89,a.top+47,a.bottom-36)}
 }
 window.addEventListener('yumaniwa:played-return',({detail})=>{
+ refreshStock()
  forgetShop()
  if(!detail?.played||detail.external||!['town','direct'].includes(detail.source))return
  const record=window.TownRecords?.record(detail.id)
  if(!record?.played||record.url!==detail.url)return
- shopOffer={id:detail.id,walkIn:detail.source==='town',scene:currentScene,x:player.x,y:player.y}
+ shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
  if(!shopHere(shopOffer))forgetShop()
+ else import('./assets/shop-labels.js?v=box27').catch(()=>{})
 })
 function offerAtRest(){
  const item=shopOffer
  if(!item||item.started||!shopHere(item))return
  item.started=true
  const valid=()=>shopHere(item)&&canControlTownPlayer()&&!document.hidden
- import('./assets/shop-labels.js?v=shop17').then(()=>{
+ import('./assets/shop-labels.js?v=box27').then(()=>{
    if(!valid())return
    const work=TownRoutes.lookup(item.id),record=TownRecords.record(item.id)
    if(!work||!record?.played)return
    const title=['rojiura-masala','midnight-cola'].includes(item.id)?work.menuTitle:work.title
-   item.paper=TownShopLabels.offer(record,title,shopAnchor,valid,()=>{if(shopOffer===item)shopOffer=null;item.resize?.disconnect()})
+   item.paper=TownShopLabels.offer(record,title,shopAnchor,valid,()=>{if(shopOffer===item)shopOffer=null;item.resize?.disconnect()},()=>shelfPoint(item.id))
    if(item.paper){
      item.resize=new ResizeObserver(item.paper.place)
      item.resize.observe(box)
@@ -4705,6 +4786,7 @@ function avoidMiniCabinet(){
    }
 }
 function returnFromWork(id){
+ refreshStock()
  if(currentScene==='recreation_road_map'||currentScene==='leisure_center_map')refreshMiniatures();
  if(currentScene==='leisure_center_map'){
    // An exhibit can first appear while the visitor is still in this room.
@@ -4871,7 +4953,7 @@ function step(now){
    idle.read=true;
    setNotice(t);
  }
- if(shopOffer&&guideAge>=previewDelay)offerAtRest()
+ if(shopOffer&&guideAge>=.5)offerAtRest()
  if(before-idle.guideStart<previewDelay&&guideAge>=previewDelay){
    if(idle.guide==='map'){openStationGuideMap();return}
    if(idle.guide==='preview'){
@@ -4896,7 +4978,7 @@ function step(now){
     if(age>idle.whisperAt+2.65)speech.hidden=true;
  }
 }
-window.townStillness={mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
+window.townStillness={paintBoxes,takeBox,mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
   age:ageOf,
   returnFromWork, avoidMiniCabinet, suppressReturnPreview,
   markSeated(){if(idle.reactions.has('bench'))idle.seated=true},

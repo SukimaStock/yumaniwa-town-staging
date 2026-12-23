@@ -1,0 +1,111 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "38dcae86e72cd6a0969c76b836c69f16e351e072f774eca13a0eb65111e4ab6a",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "shop-boxes-0827",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Place approved D pixel matchboxes at 13 played works, offer a retractable label on return and allow repeat pick-up",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "00a1d969cabdd3a579198fc38c23eb577312b4de",
+    "canonicalSources": [
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "work-routes.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/shop-boxes-0827/r0.lock.json",
+      "index.html",
+      "town-pixel.js",
+      "assets/shop-labels.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Place one protruding slip per played shop in the world pixel pass. Reuse TownRecords, the shop plate, action and existing copy dialog.",
+      "Return unattended slips after six seconds, permit repeat collection, keep the cabinet ticket and controls."
+    ],
+    "ownerDecisions": [
+      "Dで反映お願いします — selected the one-slip prototype at the ODEN counter following the 13-work design."
+    ],
+    "hqDecisions": [
+      "Retain current return controls. No permanent guidance. No tourist desk UI."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect real town and cabinet sessions",
+      "Inspect placement, held card and dismissal in portrait and landscape"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Published registry, cabinet iframe, town window lifecycle",
+      "08-16 played-return, town stillness and published doors"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live release, new UI, game saves and tracking changes"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Counting open events or indexing public links by reel number"
+    ],
+    "boundaryCases": [
+      "Denied storage, invalid data, title only, relaunch, external focus, canceled exit",
+      "walking away, title only, other scene, reduced motion, next work, direct, cabinet"
+    ],
+    "testPlan": [
+      "Test 13 arrival fixtures, retrievability, auto retreat, ODEN real session, reduced motion, touch, closing and movement."
+    ],
+    "problem": "Walking away loses the label, while waiting leaves it on screen.",
+    "currentContract": "Chapter 08-24 shares stamps but only the current return offers a label.",
+    "whyExistingIsInsufficient": "Played sites have no way to take another label without launching again.",
+    "design": "Use read-only stamps, tile-aligned artwork and a near-shop touch target. Reuse paper dialog. No captions, counters or save changes.",
+    "migration": "Read existing Patavision IDs without overwriting legacy storage.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
