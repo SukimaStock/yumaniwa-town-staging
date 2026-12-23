@@ -328,8 +328,10 @@
         const remote = outside.has(id), host = frame.ownerDocument;
         const doc = remote ? null : frame.contentDocument;
         if (!remote && !doc) return;
-        let timer, stopped = false, interacted = false, played = false;
+        let timer, delay = 90, stopped = false, interacted = false, played = false;
         const events = ['pointerup','click','keydown'];
+        // PUMPOKO can enter play while the first drag is still held.
+        if (id === 'pumpoko') events.push('pointerdown');
         function sample(mode, adapter) {
             if (stopped || played || !valid()) return;
             try {
@@ -339,28 +341,60 @@
                 } else if (!interacted || frame.contentDocument !== doc ||
                            !evidence(id, frame.contentWindow, mode, adapter)) return;
                 played = true;
+                clearTimeout(timer);
                 if (persist) rememberPlay(id);
                 onPlay?.();
             } catch { /* Optional evidence must never block saving or leaving. */ }
         }
         function defer() {
             clearTimeout(timer);
-            timer = setTimeout(sample, remote ? 0 : 90);
+            timer = setTimeout(sample, 0);
         }
+        // Start animations may outlast the first sample. Only evidence from
+        // this visit can earn a stamp, never elapsed time or focus alone.
+        function check() {
+            timer = undefined;
+            sample();
+            if (stopped || played || doc.hidden || !valid() || frame.contentDocument !== doc) return;
+            delay = Math.min(delay * 2, 1000);
+            timer = setTimeout(check, delay);
+        }
+        function visibility() {
+            if (!interacted || stopped || played) return;
+            clearTimeout(timer);
+            if (doc.hidden) {
+                timer = undefined;
+                sample();
+            } else check();
+        }
+        function leaving() { sample(); }
         function input(e) {
             if (!e.isTrusted || played || stopped || !valid()) return;
+            if (e.type === 'pointerdown' && (!e.isPrimary || e.button !== 0)) return;
             if (e.type === 'keydown' && ['Tab','Escape','Shift','Control','Meta','Alt'].includes(e.key)) return;
             interacted = true;
-            defer();
+            if (timer == null || delay > 90) {
+                clearTimeout(timer);
+                delay = 90;
+                timer = setTimeout(check, delay);
+            }
         }
         if (remote) host.defaultView.addEventListener('blur', defer);
-        else for (const type of events) doc.addEventListener(type, input, {capture:true, passive:true});
+        else {
+            for (const type of events) doc.addEventListener(type, input, {capture:true, passive:true});
+            doc.addEventListener('visibilitychange', visibility);
+            doc.defaultView?.addEventListener('pagehide', leaving);
+        }
         function stop() {
             if (stopped) return;
             stopped = true;
             clearTimeout(timer);
             if (remote) host.defaultView.removeEventListener('blur', defer);
-            else for (const type of events) doc.removeEventListener(type, input, true);
+            else {
+                for (const type of events) doc.removeEventListener(type, input, true);
+                doc.removeEventListener('visibilitychange', visibility);
+                doc.defaultView?.removeEventListener('pagehide', leaving);
+            }
         }
         function finish() {
             if (stopped) return null;
