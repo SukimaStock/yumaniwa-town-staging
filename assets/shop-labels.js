@@ -124,7 +124,7 @@ function offer(record,name,anchor,valid,release,source){
 #shop-paper .sl-side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px #967754,0 14px 24px #07161885;transform:translateZ(.6px)}
 #shop-paper .sl-side img{image-rendering:pixelated}
 #shop-paper .sl-side:last-child{transform:rotateY(180deg) translateZ(.6px)}
-#shop-paper .sl-side:after{content:'';position:absolute;bottom:0;right:0;width:10%;aspect-ratio:1;background:linear-gradient(135deg,transparent 40%,#39240a66 49%,#fff9de 51%,#dfca97 68%,#7f6242)}
+#shop-paper .sl-side:last-child:after{content:'';position:absolute;bottom:0;right:0;width:10%;aspect-ratio:1;background:linear-gradient(135deg,transparent 40%,#39240a66 49%,#fff9de 51%,#dfca97 68%,#7f6242)}
 #shop-paper .sl-turn{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 #shop-paper .sl-copy{position:absolute;inset:34% 5% 30%;width:90%;color:var(--sl-ink)}
 #shop-paper .sl-copy svg{position:absolute;right:5%;top:124%;width:7%;background:#f6ebce;box-shadow:0 0 0 3px #f6ebce}
@@ -140,6 +140,7 @@ function offer(record,name,anchor,valid,release,source){
  const q=s=>root.querySelector(s),take=q('.sl-take'),dialog=q('dialog'),card=q('.sl-card'),copy=q('.sl-copy'),field=q('input')
  const sides=[...root.querySelectorAll('.sl-side')],turns=[...root.querySelectorAll('.sl-turn')]
  const ac=new AbortController(),opts={signal:ac.signal}
+ let settleCorner
  let back=false,ended=false,drag=null,timer,skip=false
  const desc=en?'Match label':'マッチラベル'
  take.setAttribute('aria-label',name+' '+desc)
@@ -178,12 +179,12 @@ function offer(record,name,anchor,valid,release,source){
  },5000)
  function dispose(){
   if(ended)return
-  ended=true;clearTimeout(retreat);clearTimeout(timer);ac.abort()
+  settleCorner?.();ended=true;clearTimeout(retreat);clearTimeout(timer);ac.abort()
   if(dialog.open)dialog.close()
   root.remove();release()
  }
  function flip(){
-  resetCopy();back=!back
+  settleCorner?.();resetCopy();back=!back
   field.hidden=true
   card.classList.toggle('sl-back',back)
   sides[0].inert=back;sides[1].inert=!back
@@ -195,6 +196,7 @@ function offer(record,name,anchor,valid,release,source){
   const from=take.getBoundingClientRect()
   flight.cancel();homeFlight?.cancel()
   dialog.showModal();take.hidden=true
+  settleCorner=window.TownPaperCorner?.(sides[0],false)
   const to=dialog.getBoundingClientRect()
   if(!reduce)dialog.animate([{transform:'translate('+(from.left+from.width/2-to.left-to.width/2)+'px,'+(from.top+from.height/2-to.top-to.height/2)+'px) scale('+(from.width/to.width)+') rotate(-6deg)'},{transform:'none'}],{duration:355,easing:'cubic-bezier(.19,.75,.29,1)'})
  }
