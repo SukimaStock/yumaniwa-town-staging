@@ -4417,6 +4417,9 @@ if(deskEnglish)ledgerKey.textContent=ledger.ariaLabel='Town address book';
 function openLedger(){
   if(mode!=='view'||panel||pressCard.open||ledger.open)return;
   clearQueuedTap();stopView();clearTimer();
+  // Settle the notebook before the ledger iframe takes focus.
+  const book=items.find(item=>item.type==='notebook');
+  if(book){const st=stateFor(book.id);st.anim=null;st.value=st.target;draw();}
   const frame=document.createElement('iframe');
   frame.title=ledgerKey.textContent;
   frame.allow='clipboard-write';
@@ -5061,6 +5064,39 @@ const frontEditor=(()=>{
 })();
 
 syncRotatingExhibit();update();status(loadMessage);fitCanvas();
+// One visitor cue per room document. The existing room clock paints frames 1–9.
+function greetWithPage(){
+  if(authorMode||reduced.matches)return;
+  const book=items.find(item=>item.type==='notebook');
+  if(!book)return;
+  const events=new AbortController(), opt={once:true,capture:true,signal:events.signal};
+  let delay;
+  function cancel(){
+    clearTimeout(delay);
+    events.abort();
+  }
+  function ready(){
+    delay=setTimeout(()=>{
+      cancel();
+      if(!canAnimate()||panel||interaction||touchPoints.size||reduced.matches)return;
+      const st=stateFor(book.id);
+      if(st.anim||st.value||st.target)return;
+      st.target=9;
+      st.anim={from:0,to:9,start:performance.now(),duration:8*65,kind:'page'};
+      refreshMotion();
+    },530+59);
+  }
+  for(const type of ['pointerdown','keydown','pagehide'])window.addEventListener(type,cancel,opt);
+  reduced.addEventListener('change',cancel,opt);
+  document.addEventListener('visibilitychange',cancel,opt);
+  window.addEventListener('load',()=>{
+    if(inTownWindow&&parent.YUMANIWA_ARRIVAL_READY===false)
+      parent.addEventListener('yumaniwa:arrival-ready',ready,opt);
+    else ready();
+  },opt);
+}
+greetWithPage();
+
 Object.defineProperty(window,'YumaniwaRoom',{value:Object.freeze({inspect:()=>({mode,panel,choice,posterId:posterSession.id,brochurePage,brochureSheets:[...brochureSheets],exhibitId,town:town.inspect(),activeWork:currentWorkId(),workHero:workHero?{...workHero}:null,workFrame,shareStatus,stampDate,paperFont:{status:paperFontStatus,source:paperFontSource,native:PAPER_FONT.native,scale:PAPER_FONT.scale},camera:{...camera},viewMotion:{phase:journey?.phase||(cameraMove?(cameraMove.kind==='home'?'returning':'approaching'):'idle'),sourceId:journey?.sourceId||null,objectProgress:journey?.objectT||0,pixelPitch:journey?.pixelPitch||0,raster:{w:journeyArt.width,h:journeyArt.height},framePending:!!viewRAF},viewport:{w:canvas.width,h:canvas.height},pinchActive:pinchSession,tapPending:!!queuedTap,layout:serialize(items),rotatingExhibit:items.find(i=>i.autoExhibit===true)?{...items.find(i=>i.autoExhibit===true)}:null,frames:Object.fromEntries(frames),drawCount,timerPending:!!timer,visible,reducedMotion:reduced.matches}),hit:(x,y)=>hitTest(items,x,y,0,mode==='view'?frames:null)?.id||null,bounds:id=>{const i=items.find(i=>i.id===id);if(!i)return null;const b=placedBounds(i,items,frames.get(id)||0);return {x:b.x,y:b.y,w:b.canvas.width,h:b.canvas.height};}}),configurable:false});
 
   return Object.freeze({
