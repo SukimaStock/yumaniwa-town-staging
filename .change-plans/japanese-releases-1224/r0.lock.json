@@ -1,0 +1,114 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b238c6e7490e4fe13f0ddfb8dfffeb3725a9ccdccf14ebef4457180b8f1e7bce",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "japanese-releases-1224",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Publish all three approved Japanese press releases and complete Japanese kit",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "f2dfdf3381ef080e208b585bb7b44abb5e057cfe",
+    "canonicalSources": [
+      "press/index.html",
+      "press/press.js",
+      "press/README.txt",
+      "press/A.pdf",
+      "press/text/A.txt"
+    ],
+    "allowedPaths": [
+      ".change-plans/japanese-releases-1224/r0.lock.json",
+      "press/index.html",
+      "press/press.js",
+      "press/README.txt",
+      "press/B.pdf",
+      "press/C.pdf",
+      "press/text/B.txt",
+      "press/text/C.txt",
+      "press/Yumaniwa-Press-20261224.zip"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Add two Japanese press sheets, update full text and archive, maintain legacy paths."
+    ],
+    "ownerDecisions": [
+      "日本語版も3案を掲載し、キットを更新。staging、新本番への反映・配信確認。予約メールには触れない。"
+    ],
+    "hqDecisions": [
+      "Keep URLs, artwork, contact and tracking. Use previously approved Japanese press originals."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify all three article controls, kit and file links in both environments."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Japanese press originals, gallery and existing media"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Gmail, sending, changes to the town, works and English pages"
+    ],
+    "promotion": "Promote only the verified press files by separate PR on live after staging.",
+    "unverified": [
+      "Physical devices"
+    ],
+    "alternativesRejected": [
+      "Rewriting approved releases or changing existing URLs"
+    ],
+    "boundaryCases": [
+      "Direct entry, mobile, download fallback, UTM"
+    ],
+    "testPlan": [
+      "Compare both entries, PDF and text, archive file references and analytics"
+    ],
+    "problem": "Japanese room only lists A",
+    "currentContract": "One press release with modal and PDF/TXT, image library and zip",
+    "whyExistingIsInsufficient": "Game and creative angles unavailable to Japanese editors",
+    "design": "Use three labelled cards opening the same accessible dialog with matching downloads. Restore original three-release kit.",
+    "migration": "No data changes",
+    "compatibility": "Preserve archive, A, JP/EN, UTM and download links.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

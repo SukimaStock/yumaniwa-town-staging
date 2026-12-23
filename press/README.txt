@@ -11,7 +11,9 @@ https://docs.google.com/forms/d/e/1FAIpQLSeGM7r27mkUrUPnqAio7bW7mZpF4O1Mf5x_74xZ
 
 ■ 報道資料
 A.pdf　年末年始の町歩き
-発表本文は text フォルダにUTF-8で収録しています。
+B.pdf　ブラウザゲームとパタビジョン
+C.pdf　町ができるまで
+各記事の本文は text フォルダにUTF-8で収録。3点は同じリニューアルを異なる視点で紹介しています。
 
 ■ 画像と映像
 Yumaniwa-July-December.png　駅前の移り変わり（2026年7月・12月）。右は広場の一部を抜粋。
