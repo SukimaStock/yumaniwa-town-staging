@@ -10,11 +10,11 @@ Players arrive at a small railway station and can explore the town on foot. Its 
 
 One of the first places to stop is an oden stall. Oden is a Japanese dish of eggs, daikon radish, fish cakes and other ingredients simmered in broth.
 
-In ODEN, a falling-block puzzle game, players drop those ingredients into a pot. Completing a horizontal row is only half the job. The ingredients need time to soak up the broth before they can be served.
+In ODEN, a falling-block puzzle game, players drop those ingredients into a pot. In simmering mode, completing a horizontal row is only half the job. The ingredients need time to soak up the broth before they can be served.
 
 A short walk away, a whisky distillery is home to AmberTime, a distillery management game.
 
-DotWeather shows the skies over two cities side by side in pixel art. By the Way. offers ten short mini-games, while A Giant’s Amusement takes an unusual perspective on pinball.
+DotWeather shows the skies over two cities side by side in pixel art. By the Way. offers ten short mini-games. A Giant’s Amusement is an experimental 3D browser game in which a giant flicks pebbles across a floating island.
 
 Players can also browse the entire collection at the leisure centre. Inside is a fictional machine called Patavision. Turn the dial to cycle through 15 illustrated cards, watch a preview on its CRT screen and launch a game directly from the machine.
 

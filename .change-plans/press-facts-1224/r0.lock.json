@@ -1,0 +1,117 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "5e9c2b0a28fad30780b0af65f96da91be9ec0d9c0f0439fb6adea76971c98168",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "press-facts-1224",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Correct release facts in Japanese and English press rooms and downloads",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "5ebcf3d1fd8d68e1dd32a72a57e770806d7811bf",
+    "canonicalSources": [
+      "press/press.js",
+      "press/text/A.txt",
+      "press/text/B.txt",
+      "press/en/index.html",
+      "press/en/B.txt"
+    ],
+    "allowedPaths": [
+      ".change-plans/press-facts-1224/r0.lock.json",
+      "press/index.html",
+      "press/press.js",
+      "press/B.pdf",
+      "press/Yumaniwa-Press-20261224.zip",
+      "press/A.pdf",
+      "press/en/Yumaniwa-Press-EN-20261224.zip",
+      "press/en/index.html",
+      "press/en/B.txt",
+      "press/en/B.pdf",
+      "press/text/B.txt",
+      "press/text/A.txt"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Correct the tabby location and giant game descriptions, specify simmering mode and refresh matching PDF, TXT, ZIP and download metadata."
+    ],
+    "ownerDecisions": [
+      "予約メールはそのままにして、日英の報道資料室と配布ファイルを訂正し、staging確認後に本番反映。"
+    ],
+    "hqDecisions": [
+      "Preserve other releases, contact details, imagery, URLs and tracking."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect PDF rendering, text, ZIP members and published files."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Japanese and English releases and existing media"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Mail, forms, game logic, unrelated media"
+    ],
+    "promotion": "Promote only the verified press files by separate PR on live after staging.",
+    "unverified": [
+      "Physical devices"
+    ],
+    "alternativesRejected": [
+      "Rewriting approved releases or changing existing URLs"
+    ],
+    "boundaryCases": [
+      "Direct entry, mobile, download fallback, UTM"
+    ],
+    "testPlan": [
+      "Compare both entries, PDF and text, archive file references and analytics"
+    ],
+    "problem": "Incorrect giant game genre and reversed tabby locations",
+    "currentContract": "Both press rooms offer three releases, PDFs, plain text and archives.",
+    "whyExistingIsInsufficient": "Incorrect facts recur across reusable copies.",
+    "design": "Keep existing layouts and replace affected copy and download payloads only.",
+    "migration": "No data changes",
+    "compatibility": "Preserve archive, A, JP/EN, UTM and download links.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
