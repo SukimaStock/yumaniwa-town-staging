@@ -304,18 +304,31 @@ function finish(){
 }
 function flip(){
  if(locked||!free)return
- let old=pose();back=!back;$('manual').hidden=true;body.style.transform=pose();instruct();sound(2)
+ clearCopy();let old=pose();back=!back;$('manual').hidden=true;body.style.transform=pose();instruct();sound(2)
  if(!reduce.matches){body.getAnimations().forEach(a=>a.cancel());body.animate([{transform:old},{transform:pose()}],{duration:425,easing:'cubic-bezier(.3,.02,.26,1)'})}
 }
+let copyTimer,copyRequest=0
+function clearCopy(){
+ copyRequest++;clearTimeout(copyTimer);copied=false
+ $('seal')?.setAttribute('opacity','0')
+ sign.textContent=''
+}
 async function copy(){
+ clearCopy();$('manual').hidden=true
+ const request=copyRequest
  let url=W[idx].url,n=gen,ok=false
  try{await navigator.clipboard.writeText(url);ok=true}catch{
- if(gen!==n||!free||!back||veil.hidden)return
+ if(request!==copyRequest||gen!==n||!free||!back||veil.hidden)return
  let t=$('manual');t.hidden=false;t.value=url;t.focus();t.select();t.setSelectionRange(0,url.length)
  try{ok=document.execCommand('copy')}catch{}
  if(ok)t.hidden=true}
- if(gen!==n||!back||veil.hidden)return
- if(ok){copied=true;instruct();sound(2.8);$('seal').setAttribute('opacity','1');if(!reduce.matches)$('seal').animate([{opacity:.1},{opacity:1}],175)}
+ if(request!==copyRequest||gen!==n||!back||veil.hidden)return
+ if(ok){
+  copied=true;instruct();$('seal').setAttribute('opacity','1')
+  const fx=window.TownPaperCopy
+  copyTimer=setTimeout(clearCopy,fx?.duration??1450)
+  fx?.play(body,muted()?null:ac)
+ }
  else sign.textContent=(english?'Press and hold to copy':'下の住所を長押ししてコピーできます')
 }
 function auto(){
@@ -355,7 +368,7 @@ let run=0,issued=false
 function close(){
  if(!issued)return
  const wasOpen=!veil.hidden
- run++;gen++;drag=null;locked=false;issued=false;
+ clearCopy();run++;gen++;drag=null;locked=false;issued=false;
  veil.hidden=true;veil.classList.remove('near');stage.classList.remove('invite')
  veil.append(stage);$('stage').inert=false;stage.getAnimations().forEach(a=>a.cancel())
  $('manual').hidden=true;mouth.querySelectorAll('.scrap').forEach(x=>x.remove());if(wasOpen)$('go').focus({preventScroll:true});schedule()
