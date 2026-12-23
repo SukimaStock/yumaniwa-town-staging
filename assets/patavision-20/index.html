@@ -67,6 +67,9 @@ html,body,#room{background:transparent}
 #stage{visibility:hidden}
 </style>
 <link rel="stylesheet" href="ticket.css?v=dot-11">
+<style>/* The single A2 cue replaces the looping lower corner. */
+#press.free:not(.address) #face:after{content:none;animation:none}
+</style>
 <main id="room"><div id="map"><button id="entrance" aria-label="ガイド端末を開く"></button></div></main>
 <article id="stage" aria-label="パタビジョン" inert>
 <div id="field"><div id="shell">
