@@ -1,0 +1,108 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "abd6f95c6107b3670991bd683f5b98bb722c1088ce0a786528742e08e2bdf213",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "english-press-1224",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "English press room and kit",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b05873695362d5aaef9f62aa9a2c7ad612ff21b6",
+    "canonicalSources": [
+      "press/index.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "press/README.txt",
+      "press/press.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/english-press-1224/r0.lock.json",
+      "press/index.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "press/en/**"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Add EN press page, PDF and text releases, captions and archive, language links"
+    ],
+    "ownerDecisions": [
+      "英語版のプレスキットと報道資料室を作成。まずはstagingのみ。送信なし。"
+    ],
+    "hqDecisions": [
+      "Preserve Japanese downloads and existing postcard interaction"
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "English and Japanese paths, responsive gallery and downloads, archive integrity"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Press media, stylesheet, desk language flag"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live, sending, changes to works or their storage"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical devices"
+    ],
+    "alternativesRejected": [
+      "Replacing Japanese press room"
+    ],
+    "boundaryCases": [
+      "Direct entry, mobile, download fallback, UTM"
+    ],
+    "testPlan": [
+      "Compare both entries, PDF and text, archive file references and analytics"
+    ],
+    "problem": "Press materials available only in Japanese",
+    "currentContract": "Tourist office postcard opens press room in a new tab",
+    "whyExistingIsInsufficient": "No English releases",
+    "design": "Mirror postcard and gallery with independent English edition, three press angles and captions",
+    "migration": "No data changes",
+    "compatibility": "Maintain Japanese page and share media; preserve walk campaign allowlist",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
