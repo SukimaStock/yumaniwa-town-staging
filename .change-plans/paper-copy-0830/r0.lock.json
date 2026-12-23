@@ -1,0 +1,117 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "288fb0cbfc9e78824481d65a2d626c216d06a83aa09c402b0d2c3de9798d47d2",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "paper-copy-0830",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Unify successful address copy feedback for three papers (C)",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "72c7aba7d4fdfbb030afe1dde70834474fcfeb91",
+    "canonicalSources": [
+      "index.html",
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/ticket.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "work-guide-terminal.js",
+      "assets/paper-copy.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/paper-copy-0830/r0.lock.json",
+      "index.html",
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/ticket.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "work-guide-terminal.js",
+      "assets/paper-copy.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Share tap audio, movement and duration. Keep distinct success marks and refresh asset versions."
+    ],
+    "ownerDecisions": [
+      "Cがいいと思います。staging と本番に反映してください"
+    ],
+    "hqDecisions": [
+      "No new controls, history storage, ribbons, labels or text."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Copy, repeat, wait for reset, and test motion preference on each paper."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Shop dialog, Patavision printer and embedded desk ledger"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Other works, art, routing changes, storage and analytics"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "A and B replace individual marks"
+    ],
+    "boundaryCases": [
+      "Repeated copy, clipboard denial, reduced motion, closed paper"
+    ],
+    "testPlan": [
+      "Check mobile copy, fallback and cleanup; confirm served resources."
+    ],
+    "problem": "Success timing and sounds differ across papers.",
+    "currentContract": "Three address surfaces copy canonical links.",
+    "whyExistingIsInsufficient": "The ticket seal stays indefinitely while other marks time out.",
+    "design": "Use one 1450ms feedback cycle with the original check, seal or line.",
+    "migration": "None, no stored state changes.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
