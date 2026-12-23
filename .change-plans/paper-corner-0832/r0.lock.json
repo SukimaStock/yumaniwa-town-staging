@@ -1,0 +1,115 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "bf51a5d9cdfb5b077366fbb5eb5bb0a450ed6bd9f75d48952c7b8829501e6d2b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "paper-corner-0832",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show the selected A2 pixel corner once on pickup for shop labels and detached tickets",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "62509d954be4b4488378519de644e12ecded871e",
+    "canonicalSources": [
+      "index.html",
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/ticket.js",
+      "assets/paper-corner.js",
+      "work-guide-terminal.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/paper-corner-0832/r0.lock.json",
+      "index.html",
+      "town-pixel.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/index.html",
+      "assets/patavision-20/ticket.js",
+      "assets/paper-corner.js",
+      "work-guide-terminal.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Share an A2 pixel corner cue. Replace label front curl and add the ticket front cue on detachment. Refresh loader revisions."
+    ],
+    "ownerDecisions": [
+      "A2がいいですね！マッチラベルと遊戯記念券の両方に採用し、staging、本番に反映してください。"
+    ],
+    "hqDecisions": [
+      "No new controls, history storage, ribbons, labels or text."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check pickup, corner frames, flip, copy, early close, and reduced motion."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Shop dialog, Patavision printer and town loaders"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Other works, ledger, routing changes, storage and analytics"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "Original A, A1 and A3 not selected"
+    ],
+    "boundaryCases": [
+      "Flip while lifting, close, motion reduction, second issue"
+    ],
+    "testPlan": [
+      "Verify A2 frames and reset, copy and re-entry on mobile emulation; confirm served resources."
+    ],
+    "problem": "Paper reverse is easy to miss.",
+    "currentContract": "Turn a label or ticket over to copy its work URL.",
+    "whyExistingIsInsufficient": "Static curl or flat ticket does not hint at printing on the back.",
+    "design": "Brief stepped corner with reverse ink and a single flat shadow. No added controls, text or sounds.",
+    "migration": "None, no stored state changes.",
+    "compatibility": "Retain direct links, save hooks, memory, ticket art and behavior.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

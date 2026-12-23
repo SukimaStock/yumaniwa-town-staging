@@ -279,6 +279,7 @@ function pose(){
  let y=(526*.50-526*.153-sh-h/2)*100/h
  return 'translateY('+y+'%) rotateZ('+2+'deg) rotateY('+(back?180:0)+'deg)'
 }
+let settleCorner
 function finish(){
  if(free)return
  const before=body.getBoundingClientRect()
@@ -300,11 +301,12 @@ function finish(){
  const lip=scrap.firstElementChild
  lip.animate([{transform:'translateY(0)'},{transform:'translateY(-102%)'}],{duration:270,delay:100,fill:'forwards'}).onfinish=()=>scrap.remove()
  }else scrap.remove()
+ settleCorner=window.TownPaperCorner?.($('face'),true)
  veil.classList.add('near');body.focus({preventScroll:true})
 }
 function flip(){
  if(locked||!free)return
- clearCopy();let old=pose();back=!back;$('manual').hidden=true;body.style.transform=pose();instruct();sound(2)
+ settleCorner?.();clearCopy();let old=pose();back=!back;$('manual').hidden=true;body.style.transform=pose();instruct();sound(2)
  if(!reduce.matches){body.getAnimations().forEach(a=>a.cancel());body.animate([{transform:old},{transform:pose()}],{duration:425,easing:'cubic-bezier(.3,.02,.26,1)'})}
 }
 let copyTimer,copyRequest=0
@@ -368,7 +370,7 @@ let run=0,issued=false
 function close(){
  if(!issued)return
  const wasOpen=!veil.hidden
- clearCopy();run++;gen++;drag=null;locked=false;issued=false;
+ settleCorner?.();settleCorner=null;clearCopy();run++;gen++;drag=null;locked=false;issued=false;
  veil.hidden=true;veil.classList.remove('near');stage.classList.remove('invite')
  veil.append(stage);$('stage').inert=false;stage.getAnimations().forEach(a=>a.cancel())
  $('manual').hidden=true;mouth.querySelectorAll('.scrap').forEach(x=>x.remove());if(wasOpen)$('go').focus({preventScroll:true});schedule()

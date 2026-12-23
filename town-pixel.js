@@ -4751,14 +4751,14 @@ window.addEventListener('yumaniwa:played-return',({detail})=>{
  if(!record?.played||record.url!==detail.url)return
  shopOffer={id:detail.id,scene:currentScene,x:player.x,y:player.y}
  if(!shopHere(shopOffer))forgetShop()
- else import('./assets/shop-labels.js?v=paper-0830').catch(()=>{})
+ else import('./assets/shop-labels.js?v=corner-0832').catch(()=>{})
 })
 function offerAtRest(){
  const item=shopOffer
  if(!item||item.started||!shopHere(item))return
  item.started=true
  const valid=()=>shopHere(item)&&canControlTownPlayer()&&!document.hidden
- import('./assets/shop-labels.js?v=paper-0830').then(()=>{
+ import('./assets/shop-labels.js?v=corner-0832').then(()=>{
    if(!valid())return
    const work=TownRoutes.lookup(item.id),record=TownRecords.record(item.id)
    if(!work||!record?.played)return
