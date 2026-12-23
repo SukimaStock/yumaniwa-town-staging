@@ -52,7 +52,8 @@ test('read through legacy storage without modifying the old list or importing op
         f.a.state=()=> 'play';f.press();
         assert(s.finish().played);assert.equal(s.finish(),null);
         assert.equal(db.get(old),value);assert.equal(db.get(prefix+'dotweather'),'1');
-        assert.equal(db.size,2);
+        assert.equal(db.get('yumaniwa.ledger.last.v1'),'dotweather');
+        assert.equal(db.size,3);
         assert(load(db).TownRecords.hasPlayed('dotweather'));
     }
 });
@@ -115,11 +116,15 @@ test('cabinet and town visits share a record without sharing session qualificati
     const f=fixture();f.a.hasPlayed=()=>true;
     const lab=cabinet.observe('oden',f.frame,()=>true,undefined,false);
     f.press();lab.finish();assert(!town.hasPlayed('oden'));
+    assert.equal(db.size,0);
     const s=cabinet.observe('oden',f.frame,()=>true);
     f.press();assert(s.finish().played);assert(town.record('oden').played);
     const repeat=town.observe('oden',f.frame,()=>true);
     assert.equal(repeat.finish(),null);
-    assert.equal(db.size,1);
+    assert.equal(db.get(prefix+'oden'),'1');
+    assert.equal(db.get('yumaniwa.ledger.last.v1'),'oden');
+    assert.equal(town.lastPlayed(),'oden');
+    assert.equal(db.size,2);
 });
 test('adding a non-cabinet work needs only the registry and a local play flag',()=>{
     const {WORKS,TownRecords:r}=load();
