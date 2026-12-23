@@ -19,7 +19,7 @@ function play(target,ac){
  if(!ac)return
  try{
  noise(ac,1190,.069,.35);noise(ac,3200,.035,.21);noise(ac,1350,.044,.1,.047)
- const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(265,t);o.frequency.exponentialRampToValueAtTime(105,t+.055);v.gain.setValueAtTime(b?.21:.11,t);v.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(v).connect(ac.destination);o.start();o.stop(t+.065)
+ const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(265,t);o.frequency.exponentialRampToValueAtTime(105,t+.055);v.gain.setValueAtTime(.11,t);v.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(v).connect(ac.destination);o.start();o.stop(t+.065)
  }catch{}
 }
 return {prepare,play,duration:1450}
