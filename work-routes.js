@@ -272,12 +272,24 @@
             return Array.isArray(old) && old.includes(id);
         } catch { return false; }
     }
+    // One replaceable bookmark, independent of the cumulative stamps.
+    const lastKey = 'yumaniwa.ledger.last.v1';
+    let unsavedLast = null;
+    function lastPlayed() {
+        if (unsavedLast) return unsavedLast;
+        try { return localStorage.getItem(lastKey); }
+        catch { return null; }
+    }
     function rememberPlay(id) {
         if (!publicPlay(id)) return;
         try {
             if (localStorage.getItem(prefix + id) !== '1') localStorage.setItem(prefix + id, '1');
             volatile.delete(id);
         } catch { volatile.add(id); }
+        try {
+            localStorage.setItem(lastKey, id);
+            unsavedLast = null;
+        } catch { unsavedLast = id; }
     }
     function record(id) {
         const url = publicPlay(id);
@@ -358,7 +370,7 @@
         }
         return Object.freeze({sample, stop, finish});
     }
-    window.TownRecords = Object.freeze({record, hasPlayed, observe, idForEntry,
+    window.TownRecords = Object.freeze({record, hasPlayed, lastPlayed, observe, idForEntry,
         embed: id => outside.get(id) || null});
     const routes = {terminal, publicPlay, publicPlace, resume, arrival, destination, lookup, links, requested, address, opened, closed, boot, requestBack, scene};
     window.TownRoutes = Object.freeze(routes);
