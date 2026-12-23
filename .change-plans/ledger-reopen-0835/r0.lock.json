@@ -1,0 +1,107 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "39d6c3feff62f09f1265b16bb0f20f34e3b559ca602f6abf09775f7e262c57b7",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ledger-reopen-0835",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Protect a rapidly reopened ledger against a stale close event",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "b05873695362d5aaef9f62aa9a2c7ad612ff21b6",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/ledger-reopen-0835/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "town-pixel.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Guard stale close cleanup and refresh the desk and town revisions."
+    ],
+    "ownerDecisions": [
+      "Dがいいと思います。stagingと本番に反映お願いします"
+    ],
+    "hqDecisions": [
+      "No extra UI, timestamp, analytics or list. Preserve prior stamps and opening defaults when order is unknown."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Play, reopen, switch pages, repeat an older title and check recovery."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownRecords, tourist desk ledger, Patavision and town loaders"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Game saves, URL changes, analytics, labels and ticket artwork"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical iOS and production until separate promotion"
+    ],
+    "alternativesRejected": [
+      "A, B and C not selected"
+    ],
+    "boundaryCases": [
+      "Immediate reopen and ordinary close"
+    ],
+    "testPlan": [
+      "Run ledger regression tests, then quickly close and reopen the ledger."
+    ],
+    "problem": "Rapid reopen can display a blank dialog.",
+    "currentContract": "The dialog close event fires asynchronously.",
+    "whyExistingIsInsufficient": "An old close event can remove the new frame.",
+    "design": "Skip stale cleanup when the dialog is already open again.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Retain current play evidence, entry actions, keyboard support and records.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
