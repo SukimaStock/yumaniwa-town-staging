@@ -234,13 +234,41 @@
     window.addEventListener?.('yumaniwa:arrival-ready', () => district(window.currentScene), { once:true });
 
     // A close is committed after the fade, not when the close button is tapped.
+    // Only a document's initial work can start the direct funnel. The ledger
+    // fragment is transient, never part of the printed address or stored data.
+    let entryWork = '', directReady = '', returning = null, directWalk = null;
+    try {
+        const ledger = window.location.hash === '#ym-ledger';
+        if (ledger) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        if (!ledger && !window.history.state?.townOrigin &&
+            !['reload','back_forward'].includes(window.performance?.getEntriesByType?.('navigation')[0]?.type)) {
+            entryWork = window.TownRoutes?.requested?.() || '';
+        }
+    } catch (_) {}
+    window.addEventListener?.('yumaniwa:played-return', ({detail}) => {
+        if (returning && detail?.source === 'direct' && detail.id === returning.work) returning.played = true;
+    });
+
+    const paperGoals = new Set(['Match Label Take','Match Label Copy','Ticket Take','Ticket Copy','Ledger Open','Ledger Copy','Ledger Visit']);
+    const lastAction = new WeakMap();
+    window.trackTownPaperGoal = function (name, control) {
+        if (!paperGoals.has(name) || !control) return;
+        const now = Date.now(), last = lastAction.get(control);
+        if (last?.name === name && now - last.at < 600 && / Copy$| Visit$/.test(name)) return;
+        lastAction.set(control, {name, at:now});
+        track(name, {}, {interactive:false});
+    };
+
     let exploringFrom = '', readyId = '', lastReady = '';
     window.TownVisits = Object.freeze({
         district,
-        opened() { readyId = ''; exploringFrom = ''; afterWorkOrigin = ''; },
+        opened() { directReady = ''; directWalk = null; readyId = ''; exploringFrom = ''; afterWorkOrigin = ''; },
         loaded(id) {
             if (!getWork(id) || readyId === id) return;
             readyId = id;
+            directReady = entryWork === id && currentWorkSource === 'direct' ? id : '';
+            entryWork = '';
+            if (directReady) track('Direct Work Ready', {work:id}, {interactive:false});
             track('Work Ready: ' + id, { work:id, source:currentWorkSource }, { interactive:false });
             if (lastReady && lastReady !== id) {
                 track('Work Transition', { from_work:lastReady, work:id }, { interactive:false });
@@ -255,6 +283,17 @@
                 source:currentWorkSource || (direct ? 'direct' : 'town')
             });
             exploringFrom = readyId === id ? id : '';
+            entryWork = '';
+            if (direct && exploringFrom && directReady === id) {
+                // main.js dispatches played-return synchronously just after closed().
+                const visit = {work:id, played:false};
+                returning = directWalk = visit;
+                Promise.resolve().then(() => {
+                    if (returning === visit) returning = null;
+                    track('Direct Town Return', visit, {interactive:false});
+                });
+            }
+            directReady = '';
             // A terminal's scene is a menu. Its underlying map is the departure point.
             const origin = window.activeTownSceneDef?.id;
             afterWorkOrigin = exploringFrom && districts.has(origin) ? origin : '';
@@ -266,6 +305,10 @@
             if (!exploringFrom) return;
             const work = exploringFrom;
             exploringFrom = '';
+            if (directWalk?.work === work) {
+                track('Direct Town Explore', directWalk, {interactive:false});
+                directWalk = null;
+            }
             track('Town Explore', { from_work:work, scene });
         }
     });
