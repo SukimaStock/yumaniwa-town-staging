@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8e971dc0118509fb5653efa10da501abda9dac6febaa549685a580370b35df80",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "ledger-language-05",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Address Book B and language handoff for local visits",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "631e302e8f944deec54882af958c3881c9afb353",
+    "canonicalSources": [
+      "works/yumaniwa-tourist-desk/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/ledger-language-05/r0.lock.json",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-desk-ledger.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Localize ledger, preserve seals and copy, propagate language only on local visits, add tests."
+    ],
+    "ownerDecisions": [
+      "B案を採用。住所録から訪問した際の言語引き継ぎも含めて、stagingに反映して再監査し、問題がなければ新本番への反映と配信確認までお願いします。"
+    ],
+    "hqDecisions": [
+      "Keep both seals, art and copy addresses. No new controls."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare all four pages in Japanese and English. Exercise visit, copy and fallback."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Tourist desk locale, town routes and records"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "External games, analytics, press, canonical URLs and saved data"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "Do not change copied URLs or rely solely on device locale."
+    ],
+    "boundaryCases": [
+      "Temporary locale, legacy stamp, denied clipboard, external links, long words"
+    ],
+    "testPlan": [
+      "Run ledger and short address checks. Verify all 22 links and copy values per language, visual and functional checks in Chromium."
+    ],
+    "problem": "Ledger stays in Japanese and visits lose the temporary town language.",
+    "currentContract": "One embedded address book with separate link and copy controls.",
+    "whyExistingIsInsufficient": "The inner document has fixed Japanese labels and plain links.",
+    "design": "Apply the desk locale to the ledger and add lang only to local visit links.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Keep all stamp keys, last page, artwork, animations, sound and URLs for copy.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
