@@ -18,7 +18,7 @@ function load(storage=new Map(), denied=false){
 function fixture(){
     const events=new Map();
     const doc={addEventListener:(t,h)=>events.set(t,h),removeEventListener:t=>events.delete(t)};
-    const host={defaultView:doc,hidden:false};
+    const host={...doc,defaultView:doc,hidden:false};
     const a={state:()=> 'title'};
     const win={document:doc,townWindowAdapter:a};
     return {a,host,win,doc,frame:{ownerDocument:host,contentDocument:doc,contentWindow:win},
@@ -80,13 +80,46 @@ test('one qualified return per visit, even when persistent storage is denied',()
         assert(r.hasPlayed('oden'));assert.equal(s.finish(),null);
     }
 });
-test('external focus is a proxy only while the actual embed is active and visible',()=>{
-    const r=load().TownRecords;
-    for(const [focused,hidden] of [[false,false],[true,true],[true,false]]){
-        const f=fixture(),s=r.observe('dreamstravaganza',f.frame,()=>true);
-        f.host.hidden=hidden;f.host.activeElement=focused?f.frame:null;
-        assert.equal(!!s.finish(),focused&&!hidden);
-        assert.equal(f.events.size,0);
+test('external display records once before input and returns once per visible visit',()=>{
+    for(const id of ['dreamstravaganza','a-giants-amusement']){
+        const r=load().TownRecords;
+        for(const focused of [false,true]){
+            const f=fixture();
+            f.host.activeElement=focused?f.frame:null;
+            let calls=0;
+            const s=r.observe(id,f.frame,()=>true,()=>calls++);
+            assert.equal(calls,1);
+            assert.equal(r.hasPlayed(id),true);
+            assert.equal(r.lastPlayed(),id);
+            s.sample();
+            assert.equal(s.finish().id,id);
+            assert.equal(s.finish(),null);
+            assert.equal(calls,1);
+            assert.equal(f.events.size,0);
+        }
+    }
+});
+test('external visits require a valid visible reveal, never hidden focus or stale frames',()=>{
+    for(const id of ['dreamstravaganza','a-giants-amusement']){
+        for(const mode of ['hidden','invalid','stopped','revealed','stale']){
+            const r=load(new Map([['yumaniwa.ledger.last.v1','oden'],[prefix+'oden','1']])).TownRecords;
+            const f=fixture();
+            f.host.hidden=mode!=='invalid';
+            f.host.activeElement=f.frame;
+            let valid=mode!=='invalid';
+            const s=r.observe(id,f.frame,()=>valid);
+            assert.equal(r.hasPlayed(id),false);
+            if(mode==='stopped')s.stop();
+            if(mode==='stale')valid=false;
+            if(mode!=='hidden')f.host.hidden=false;
+            f.events.get('visibilitychange')?.();
+            const shown=mode==='revealed';
+            assert.equal(r.hasPlayed(id),shown);
+            assert.equal(!!s.finish(),shown);
+            assert.equal(r.lastPlayed(),shown?id:'oden');
+            assert.equal(r.hasPlayed('oden'),true);
+            assert.equal(f.events.size,0);
+        }
     }
 });
 test('all 13 local predicates require input plus the expected child state',()=>{
