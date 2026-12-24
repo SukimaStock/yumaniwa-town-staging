@@ -1,0 +1,104 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8debc23456ee4989d5400bf83ca560517e1a2ffdf1507840488eb759b860bbce",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "external-display-04",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Count visible external displays in Patavision",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "60e539f7a377fa9ab0a63d1903207b976b01d9ca",
+    "canonicalSources": [
+      "work-routes.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/external-display-04/r0.lock.json",
+      "work-routes.js",
+      "tests/test-work-records.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Record 014 and 015 once at visible reveal, defer hidden sessions, remove focus proxy. Add coverage for invalid visits and repeats."
+    ],
+    "ownerDecisions": [
+      "外部2作品はパタビジョンで表示が成立した時点で記録するよう修正してください。stagingで再監査し、問題がなければ新本番への反映と配信確認までお願いします。"
+    ],
+    "hqDecisions": [
+      "No extra UI, timestamp, analytics or list. Preserve prior stamps and opening defaults when order is unknown."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check cancellation, display before touch, repeat return tickets and persistence. Verify local title-only visits and play."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownRecords, tourist desk ledger, Patavision and town loaders"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Game saves, URL changes, analytics, labels and ticket artwork"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "Do not infer display from focus, elapsed time or a signal from the inner game."
+    ],
+    "boundaryCases": [
+      "Delayed entry, title only, hidden document, stale frame, repeat and external visits"
+    ],
+    "testPlan": [
+      "Record, ledger and short address tests, Patavision recovery, ticket, print, local visits and external reveal in Chromium."
+    ],
+    "problem": "A visible external visit without focus earns no stamp or ticket.",
+    "currentContract": "Two external frames use focus, local games require input plus play evidence.",
+    "whyExistingIsInsufficient": "Focus misses passive visits after the cabinet has shown the external frame.",
+    "design": "Sample when observation starts at reveal. Wait for visibility if needed. Keep validity and cleanup guards.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Preserve local play checks, keys, ledger and ticket handling.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

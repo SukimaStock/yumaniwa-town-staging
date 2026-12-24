@@ -336,8 +336,8 @@
             if (stopped || played || !valid()) return;
             try {
                 if (remote) {
-                    // Cross-origin proxy only: a transfer of focus into the embed.
-                    if (host.hidden || host.activeElement !== frame) return;
+                    // Patavision starts observation only once the embed is on screen.
+                    if (host.hidden) return;
                 } else if (!interacted || frame.contentDocument !== doc ||
                            !evidence(id, frame.contentWindow, mode, adapter)) return;
                 played = true;
@@ -345,10 +345,6 @@
                 if (persist) rememberPlay(id);
                 onPlay?.();
             } catch { /* Optional evidence must never block saving or leaving. */ }
-        }
-        function defer() {
-            clearTimeout(timer);
-            timer = setTimeout(sample, 0);
         }
         // Start animations may outlast the first sample. Only evidence from
         // this visit can earn a stamp, never elapsed time or focus alone.
@@ -379,8 +375,11 @@
                 timer = setTimeout(check, delay);
             }
         }
-        if (remote) host.defaultView.addEventListener('blur', defer);
-        else {
+        const waitForDisplay = remote && host.hidden;
+        if (remote) {
+            if (waitForDisplay) host.addEventListener('visibilitychange', sample);
+            else sample();
+        } else {
             for (const type of events) doc.addEventListener(type, input, {capture:true, passive:true});
             doc.addEventListener('visibilitychange', visibility);
             doc.defaultView?.addEventListener('pagehide', leaving);
@@ -389,8 +388,8 @@
             if (stopped) return;
             stopped = true;
             clearTimeout(timer);
-            if (remote) host.defaultView.removeEventListener('blur', defer);
-            else {
+            if (waitForDisplay) host.removeEventListener('visibilitychange', sample);
+            if (!remote) {
                 for (const type of events) doc.removeEventListener(type, input, true);
                 doc.removeEventListener('visibilitychange', visibility);
                 doc.defaultView?.removeEventListener('pagehide', leaving);
