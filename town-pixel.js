@@ -789,6 +789,7 @@ function presentTown(cam,picture,frame){
  }
  g.drawImage(picture,0,extra)
  window.townStillness?.paintBoxes(g,extra)
+ window.townStillness?.paintFieldSign(g,extra,cam)
 }
 
 // fades
@@ -4572,6 +4573,58 @@ function reveal(t){
  }
  return true;
 }
+// Lab 03 B / A. Cache a native-resolution sprite per visit, including
+// Misaki Gothic (Num Kadoma, Little Limit) and compact Latin bitmaps.
+const signGlyphs={" ":[0,0,0,0,0,0,0,0],"A":[2,5,5,7,5,5,0,0],"C":[6,1,1,1,1,6,0,0],"D":[3,5,5,5,5,3,0,0],"E":[7,1,3,1,1,7,0,0],"G":[6,1,1,5,5,6,0,0],"L":[1,1,1,1,1,7,0,0],"O":[2,5,5,5,5,2,0,0],"S":[6,1,2,4,4,3,0,0],"a":[0,0,6,5,5,6,0,0],"c":[0,0,6,1,1,6,0,0],"d":[4,4,6,5,5,6,0,0],"e":[0,0,6,7,1,6,0,0],"f":[6,2,7,2,2,2,0,0],"h":[1,1,3,5,5,5,0,0],"i":[2,0,2,2,2,2,0,0],"k":[1,1,5,3,5,5,0,0],"l":[3,2,2,2,2,2,0,0],"m":[0,0,3,7,7,5,0,0],"n":[0,0,3,5,5,5,0,0],"o":[0,0,2,5,5,2,0,0],"r":[0,0,5,3,1,1,0,0],"s":[0,0,6,3,6,3,0,0],"t":[0,2,7,2,2,6,0,0],"u":[0,0,5,5,5,7,0,0],"w":[0,0,5,5,7,7,0,0],"y":[0,0,5,5,6,4,3,0],"い":[0,17,33,65,65,10,4,0],"し":[4,4,4,4,4,68,56,0],"す":[16,127,24,20,24,16,8,0],"た":[4,15,116,2,18,10,113,0],"だ":[84,15,116,2,18,10,113,0],"て":[112,46,16,8,8,16,96,0],"は":[33,33,125,33,57,37,89,0],"へ":[0,4,10,17,96,0,0,0],"ま":[16,126,16,126,16,62,94,0],"を":[8,62,4,110,25,20,120,0],"イ":[64,32,16,24,22,16,16,0],"ガ":[40,126,72,72,72,68,98,0],"ド":[84,4,4,28,36,4,4,0],"中":[8,127,73,73,127,8,8,0],"事":[8,127,42,63,104,63,12,0],"外":[18,30,26,61,88,20,19,0],"央":[8,62,42,127,8,20,99,0],"展":[126,66,126,42,126,22,109,0],"工":[0,62,8,8,8,8,127,0],"席":[16,126,42,126,18,126,85,0],"示":[62,0,127,8,42,73,12,0],"路":[103,85,39,82,15,115,119,0],"通":[125,32,124,87,126,86,125,0]};
+let fieldSign=null;
+function makeFieldSign(slope,english){
+ const surface=document.createElement('canvas');
+ surface.width=slope?33:130;surface.height=slope?14:36;
+ const g=surface.getContext('2d');
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ function label(s,x,y,color){
+  const step=english?4:8;
+  let left=x-s.length*step/2+1;
+  for(const ch of s){
+   signGlyphs[ch].forEach((row,j)=>{
+    for(let i=0;i<step;i++)if(row&(1<<i))rect(left+i,y+j-3,1,1,color);
+   });
+   left+=step;
+  }
+ }
+ if(slope){
+  const h=new Date().getHours(),night=h>=18||h<6;
+  const edge=night?'#382935':'#4c2c25',shade=night?'#785047':'#9e5533';
+  rect(0,1,33,13,edge);rect(1,0,31,14,edge);
+  rect(1,1,31,11,night?'#ccab80':'#eac082');rect(1,12,31,1,shade);
+  rect(2,1,29,1,night?'#eacb96':'#ffe1a1');rect(2,11,3,1,'#c48c54');
+  for(const x of [2,30])rect(x,6,1,1,shade);
+  label(english?'CLOSED':'工事中',16,6,edge);
+ }else{
+  const ink='#472d26';
+  for(let j=0;j<36;j++){
+   const offset=Math.floor(j/4);
+   rect(9-offset,j,112+offset*2,1,ink);
+   if(j>0&&j<34){
+    rect(11-offset,j,108+offset*2,1,'#9a5336');
+    rect(11-offset,j,108,1,'#fff0c4');
+   }
+  }
+  rect(2,34,111,2,'#9d5937');rect(7,17,105,2,'#ad422e');
+  label(english?'Away from the desk':'ただいま席を外しています',62,9,ink);
+  label(english?'Guide in center aisle':'展示ガイドは中央通路へ',58,26,'#255452');
+ }
+ return {surface,slope,start:idle.seconds};
+}
+function paintFieldSign(g,extra,cam){
+ if(!fieldSign||note.hidden||isEditMode)return;
+ const {surface,slope,start}=fieldSign;
+ if(currentScene!==(slope?'onsen_slope_map':'leisure_center_map'))return;
+ const lift=slope||motion.matches?0:[15,10,6,3,1,0][Math.min(5,Math.max(0,Math.floor((idle.seconds-start)*10)))];
+ const x=slope?176:Math.max(6,Math.ceil(cam.cameraX)+2);
+ const y=slope?60:Math.max(31,Math.ceil(cam.cameraY)+2)+lift;
+ g.drawImage(surface,x,extra+y);
+}
 function setNotice(t){
  if(t.id==='leisure_pickup'){
    if(!motion.matches)window.townPixel?.wake(t.id);
@@ -4600,6 +4653,8 @@ function setNotice(t){
    note.replaceChildren(grid,spoken);
  }else{
    note.dataset.kind='sign';
+   fieldSign=makeFieldSign(t.id==='onsen_notice',english);
+   note.classList.add('town-spoken');
    note.textContent=t.id==='onsen_notice'?
      (english?'The hot springs ahead are under construction.':'この先の温泉は工事中です。'):
      (english?'Away from the desk. The exhibit guide is in the center aisle.':'ただいま席を外しています。展示ガイドは中央通路にあります。');
@@ -4615,7 +4670,7 @@ function placeNotice(cam){
    box.style.bottom=nearCase?'58%':'';
    shopOffer?.paper?.place()
  }
- if(note.hidden)return;
+ if(note.hidden||fieldSign)return;
  const key=[cam.cameraY,cam.viewH,player.y,innerWidth,innerHeight].join('/');
  if(layoutKey===key)return;
  layoutKey=key;
@@ -4867,6 +4922,7 @@ function resetAll(){
  clearStop();
 }
 function clearGuide(){
+ if(fieldSign){fieldSign=null;note.classList.remove('town-spoken')}
  if(note&&!note.hidden){note.hidden=true;note.replaceChildren()}
  if(idle.guide==='preview'){
    box.classList.remove('peek','words');
@@ -5043,7 +5099,7 @@ function step(now){
     if(age>idle.whisperAt+2.65)speech.hidden=true;
  }
 }
-window.townStillness={paintBoxes,takeBox,mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
+window.townStillness={paintFieldSign,paintBoxes,takeBox,mapOpened,step,reset:resetAll,positionSpeech,placeNotice,skipButton:t=>!!t&&quietIds.has(t.id)&&usesPixelMap(),atSign,reveal,
   age:ageOf,
   returnFromWork, avoidMiniCabinet, suppressReturnPreview,
   markSeated(){if(idle.reactions.has('bench'))idle.seated=true},
