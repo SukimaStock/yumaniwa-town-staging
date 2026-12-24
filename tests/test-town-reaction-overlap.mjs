@@ -15,6 +15,7 @@ try {
     await page.clock.setFixedTime(new Date(2026,11,21,21,0));
     await page.goto(new URL('?lang=ja',base).href);
     await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art && !document.querySelector('#town-opening'));
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     if (await page.evaluate(() => isMessageOpen)) await page.locator('#message-window').tap();
     await page.waitForFunction(() => canControlTownPlayer() && playerSprites.stand.right.naturalWidth &&
         ['up','down','left','right'].every(dir=>townMotionCells(dir,0)));

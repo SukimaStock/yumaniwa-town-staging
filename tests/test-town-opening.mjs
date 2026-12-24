@@ -149,6 +149,15 @@ try {
         await fresh.touchscreen.tap(...point);
         assert.equal(await fresh.locator('#town-opening').count(), 0);
         assert.equal(await fresh.evaluate(() => isMessageOpen), true, id);
+        assert.equal(await fresh.locator('#speech').innerText(), '次の電車まで、少し時間がある。\nどんな町なんだろう。');
+        assert.equal(await fresh.locator('#message-window.town-dialogue').count(), 1);
+        if (reducedMotion === 'no-preference') {
+            assert.equal(await fresh.locator('#speech[data-typing]').count(), 1);
+            await fresh.locator('#message-window').tap();
+            assert.equal(await fresh.evaluate(() => isMessageOpen), true, 'skip reveals both lines');
+        }
+        assert.equal(await fresh.locator('#speech[data-typing]').count(), 0);
+        assert.equal(await fresh.locator('#next-page').isVisible(), true);
         await fresh.locator('#speech').tap();
         assert.equal(await fresh.evaluate(() => isMessageOpen), false, id);
         await fresh.close();
@@ -175,6 +184,7 @@ try {
         await entry.locator('#town-opening').waitFor({state:'detached'});
         assert.equal(await retry.count(), 0);
         assert.equal(await entry.evaluate(() => currentScene), 'station_plaza');
+        await entry.waitForFunction(() => !document.querySelector('#speech[data-typing]'));
         await entry.locator('#speech').tap();
         await entry.waitForFunction(() => canControlTownPlayer());
         const before = await entry.evaluate(() => player.x);

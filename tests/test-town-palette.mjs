@@ -39,6 +39,7 @@ try {
         assert.equal(await language.evaluate(el=>el.offsetWidth),sign[3]);
         await language.tap();
         await check('#town-language span:'+(lang==='ja'?'first':'last')+'-child',action);
+        await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
         await page.locator('#message-window').tap();
         await page.waitForFunction(()=>canControlTownPlayer());
         await page.evaluate(()=>openStationGuideMap());
