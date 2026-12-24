@@ -1,0 +1,340 @@
+{
+  "profiles": {
+    "work": {
+      "stamp": "play",
+      "label": true,
+      "ticket": true
+    },
+    "outside": {
+      "stamp": "display",
+      "label": false,
+      "ticket": true
+    },
+    "place": {
+      "stamp": null,
+      "label": false,
+      "ticket": false
+    }
+  },
+  "destinations": [
+    {
+      "id": "oden",
+      "slug": "oden",
+      "kind": "work",
+      "ja": "ODEN",
+      "en": "ODEN",
+      "card": 1,
+      "caption": "ODEN",
+      "english": "ODEN",
+      "door": [
+        "tomogushi_alley_map",
+        17,
+        15
+      ],
+      "shelf": [
+        15,
+        211
+      ]
+    },
+    {
+      "id": "ambertime",
+      "slug": "ambertime",
+      "kind": "work",
+      "ja": "AmberTime",
+      "en": "AmberTime",
+      "card": 2,
+      "caption": "AmberTime",
+      "english": "AmberTime",
+      "door": [
+        "yumado_street_map",
+        19,
+        7
+      ],
+      "shelf": [
+        346,
+        102
+      ]
+    },
+    {
+      "id": "dotweather",
+      "slug": "dotweather",
+      "kind": "work",
+      "ja": "DotWeather",
+      "en": "DotWeather",
+      "card": 3,
+      "caption": "DotWeather",
+      "english": "DotWeather",
+      "door": [
+        "leisure_center_map",
+        20,
+        12
+      ],
+      "shelf": [
+        301,
+        174
+      ]
+    },
+    {
+      "id": "by-the-way",
+      "slug": "bytheway",
+      "kind": "work",
+      "ja": "By the Way.",
+      "en": "By the Way.",
+      "card": 4,
+      "caption": "By the Way.",
+      "english": "By the Way.",
+      "door": [
+        "leisure_center_map",
+        18,
+        18,
+        "down"
+      ],
+      "shelf": [
+        317,
+        322
+      ]
+    },
+    {
+      "id": "pumpoko",
+      "slug": "pumpoko",
+      "kind": "work",
+      "ja": "PUMPOKO",
+      "en": "PUMPOKO",
+      "card": 5,
+      "caption": "PUMPOKO",
+      "english": "PUMPOKO",
+      "door": [
+        "recreation_road_map",
+        10,
+        16,
+        "left"
+      ],
+      "shelf": [
+        120,
+        277
+      ]
+    },
+    {
+      "id": "orbit",
+      "slug": "orbit",
+      "kind": "work",
+      "ja": "ORBIT — Silent Reboot",
+      "en": "ORBIT — Silent Reboot",
+      "card": 6,
+      "caption": "ORBIT — Silent Reboot",
+      "english": "ORBIT - Silent Reboot",
+      "door": [
+        "recreation_road_map",
+        14,
+        4,
+        "right"
+      ],
+      "shelf": [
+        257,
+        101
+      ]
+    },
+    {
+      "id": "diorama-calendar",
+      "slug": "calendar",
+      "kind": "work",
+      "ja": "DioramaCalendar",
+      "en": "DioramaCalendar",
+      "card": 7,
+      "caption": "DioramaCalendar",
+      "english": "DioramaCalendar",
+      "door": [
+        "leisure_center_map",
+        20,
+        18
+      ],
+      "shelf": [
+        300,
+        237
+      ]
+    },
+    {
+      "id": "coffee-factory",
+      "slug": "coffee",
+      "kind": "work",
+      "ja": "CoffeeFactory",
+      "en": "CoffeeFactory",
+      "card": 8,
+      "caption": "CoffeeFactory",
+      "english": "CoffeeFactory",
+      "door": [
+        "leisure_center_map",
+        4,
+        17
+      ],
+      "shelf": [
+        83,
+        264
+      ]
+    },
+    {
+      "id": "rojiura-masala",
+      "slug": "masala",
+      "kind": "work",
+      "ja": "路地裏マサラ",
+      "en": "ROJIURA MASALA",
+      "card": 9,
+      "caption": "路地裏マサラ",
+      "english": "ROJIURA MASALA",
+      "door": [
+        "tomogushi_alley_map",
+        2,
+        8
+      ],
+      "shelf": [
+        68,
+        124
+      ]
+    },
+    {
+      "id": "steamclock",
+      "slug": "steamclock",
+      "kind": "work",
+      "ja": "SteamClock",
+      "en": "SteamClock",
+      "card": 10,
+      "caption": "SteamClock",
+      "english": "SteamClock",
+      "door": [
+        "leisure_center_map",
+        4,
+        10
+      ],
+      "shelf": [
+        83,
+        151
+      ]
+    },
+    {
+      "id": "junkissa-dive",
+      "slug": "dive",
+      "kind": "work",
+      "ja": "純喫茶ダイヴ",
+      "en": "JUNKISSA DIVE",
+      "card": 11,
+      "caption": "純喫茶ダイヴ",
+      "english": "JUNKISSA DIVE",
+      "door": [
+        "tomogushi_alley_map",
+        8,
+        8
+      ],
+      "shelf": [
+        147,
+        125
+      ]
+    },
+    {
+      "id": "midnight-cola",
+      "slug": "cola",
+      "kind": "work",
+      "ja": "真夜中コーラ",
+      "en": "Midnight Cola",
+      "card": 12,
+      "caption": "真夜中コーラ",
+      "english": "Midnight Cola",
+      "door": [
+        "tomogushi_alley_map",
+        13,
+        8
+      ],
+      "shelf": [
+        232,
+        124
+      ]
+    },
+    {
+      "id": "yakitori-wars",
+      "slug": "yumado",
+      "kind": "work",
+      "ja": "やきとり屋 ゆまど",
+      "en": "Yakitori Wars",
+      "card": 13,
+      "caption": "やきとり屋 ゆまど",
+      "english": "Yakitori Wars",
+      "door": [
+        "tomogushi_alley_map",
+        18,
+        8
+      ],
+      "shelf": [
+        302,
+        124
+      ]
+    },
+    {
+      "id": "dreamstravaganza",
+      "slug": "muso",
+      "kind": "outside",
+      "ja": "夢想天外",
+      "en": "Dreamstravaganza",
+      "card": 14,
+      "caption": "夢想天外",
+      "english": "Dreamstravaganza"
+    },
+    {
+      "id": "a-giants-amusement",
+      "slug": "giant",
+      "kind": "outside",
+      "ja": "A Giant’s Amusement",
+      "en": "A Giant’s Amusement",
+      "card": 15,
+      "caption": "A Giant’s Amusement",
+      "english": "A Giant's Amusement"
+    },
+    {
+      "id": "leisure_catalog",
+      "slug": "patavision",
+      "kind": "place",
+      "ja": "パタビジョン",
+      "en": "Patavision"
+    },
+    {
+      "id": "tomogushi_alley_map",
+      "slug": "tomogushi",
+      "kind": "place",
+      "ja": "灯串横丁",
+      "en": "Tomogushi Alley"
+    },
+    {
+      "id": "leisure_center_map",
+      "slug": "leisure",
+      "kind": "place",
+      "ja": "レジャーセンター",
+      "en": "Leisure Center"
+    },
+    {
+      "id": "yumado_street_map",
+      "slug": "yumado-street",
+      "kind": "place",
+      "ja": "湯窓通り",
+      "en": "Yumado Street"
+    },
+    {
+      "id": "onsen_slope_map",
+      "slug": "onsen",
+      "kind": "place",
+      "ja": "湯けむり坂",
+      "en": "Yukemuri Hill"
+    },
+    {
+      "id": "recreation_road_map",
+      "slug": "recreation",
+      "kind": "place",
+      "ja": "レクリエーションロード",
+      "en": "Recreation Road"
+    },
+    {
+      "id": "tourist_desk",
+      "slug": "kanko",
+      "kind": "place",
+      "ja": "観光協会",
+      "en": "Tourist Office"
+    }
+  ]
+}

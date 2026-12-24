@@ -7,6 +7,19 @@ on:
     # Avoid testing the same feature push and PR twice.
     branches: [main]
     paths:
+      - "tools/work-registration.*"
+      - "tests/test-work-registration.cjs"
+      - "tests/test-visit-paper-goals.cjs"
+      - "tests/test-work-records.cjs"
+      - "tests/test-short-addresses.cjs"
+      - "tests/test-desk-ledger.cjs"
+      - "tests/test-ledger-last.cjs"
+      - "work-routes.js"
+      - "town-pixel.js"
+      - "town-analytics.js"
+      - "assets/shop-labels.js"
+      - "assets/patavision-20/**"
+      - "*/index.html"
       - "data/work-lifecycle.json"
       - "tools/work-lifecycle.cjs"
       - "tests/test-work-lifecycle*.cjs"
@@ -67,6 +80,11 @@ jobs:
 
       - name: Check direct routes and language-aware introduction links
         run: node --test tests/test-town-direct-routes.cjs tests/test-work-search-campaigns.cjs
+
+      - name: Check every registered destination and publication rules
+        run: |
+          node tools/work-registration.cjs
+          node --test tests/test-work-registration.cjs tests/test-short-addresses.cjs tests/test-desk-ledger.cjs tests/test-ledger-last.cjs tests/test-work-records.cjs tests/test-visit-paper-goals.cjs
 
       - name: Verify generated Search / Share v2 pages
         run: >
