@@ -1,0 +1,114 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "11455173e0c629217dab16168e60237be23221dbb3e1c9817fadd6efbf555279",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-first-lines-b1-1224",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Station first visit B1 localized train dialogue",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "148b0ce4b0fbe68505249e3e9baca3f3c279d02b",
+    "canonicalSources": [
+      "data/notes.js",
+      "town-english.js",
+      "town-interaction-flow.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/station-first-lines-b1-1224/r0.lock.json",
+      "index.html",
+      "data/notes.js",
+      "town-english.js",
+      "town-interaction-flow.js",
+      "tests/test-town-opening.mjs",
+      "tests/test-town-language.mjs",
+      "tests/test-town-type.mjs",
+      "tests/test-town-keyboard.mjs",
+      "tests/test-town-palette.mjs",
+      "tests/test-town-motion-poses.mjs",
+      "tests/test-town-moving-parts.mjs",
+      "tests/test-town-reaction-overlap.mjs",
+      "tests/test-town-slope-sign.mjs",
+      "tests/test-town-window.mjs",
+      "tests/test-alley-return.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Replace intro with two localized lines using existing dialogue, skip typing on first action and adapt regression setup to read before dismissing."
+    ],
+    "ownerDecisions": [
+      "駅前の初回セリフ04・B1を採用。staging反映後の再監査に合格した場合のみ新本番へ。"
+    ],
+    "hqDecisions": [
+      "Keep logo, timing of station readiness, route precedence, save key, accessibility and other messages."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Japanese and English, first/repeat, logo tap, skip, keyboard, ghost, map, blocked storage and motion preferences."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.shared",
+      "runtime.rollback",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownLanguage, TownMisaki, interaction flow and station opening"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "External games, analytics, press, canonical URLs and saved data"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "No new art or storage flag."
+    ],
+    "boundaryCases": [
+      "Early tap, reduced motion, language switch, direct work, return and revisit."
+    ],
+    "testPlan": [
+      "Scope/Risk/Impact, JS syntax, local browser and CI. Compare published sources."
+    ],
+    "problem": "The opening message repeats location and movement instructions.",
+    "currentContract": "First visit at the station shows a localized message once.",
+    "whyExistingIsInsufficient": "The initial panel does not convey the reason for the stop.",
+    "design": "Use native dialogue, two lines, reveal a glyph at a time after the logo.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Preserve addresses, records, IDs, gameplay, artwork and measurement.",
+    "promotionRisk": "Preserve production shell and refresh only script revision."
+  }
+}
