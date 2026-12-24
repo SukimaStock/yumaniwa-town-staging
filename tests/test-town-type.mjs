@@ -19,7 +19,8 @@ try {
     }
     await page.goto(new URL('?lang=ja',base).href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
-    await type('#speech',16);
+    await type('#speech',16,true);
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer());
     await page.evaluate(()=>openStationGuideMap());

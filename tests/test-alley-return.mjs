@@ -14,6 +14,7 @@ const ready = () => page.waitForFunction(()=>canControlTownPlayer() && !isWorkPl
 async function enter(scene) {
     await page.goto(new URL('?place='+scene,base).href);
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && document.body.dataset.art);
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     if (await page.evaluate(()=>isMessageOpen)) await page.locator('#speech').tap();
     await ready();
 }

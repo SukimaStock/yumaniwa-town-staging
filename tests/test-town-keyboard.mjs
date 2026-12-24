@@ -30,6 +30,7 @@ async function check(reducedMotion) {
     try {
         await go('');
         await wait('#speech');
+        await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
         await key('Enter');
         await walk();
         for (const [direction,axis,sign] of [['up','y',-1],['left','x',-1],['right','x',1],['down','y',1]]) {

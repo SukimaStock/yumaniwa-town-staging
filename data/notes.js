@@ -463,7 +463,6 @@ function getVisibleNoteArticles() {
 }
 
 // 初回来訪時だけ駅前広場の案内を表示する。
-// このファイルは index.html 側で Date.now() 付き読み込みのため、キャッシュ更新を待たず反映できる。
 (function setupFirstStationVisitGuide() {
     var repoPath = (window.location.pathname.split("/")[1] || "root");
     var storageKey = "yumaniwa:first-station-guide-v1:" + repoPath;
@@ -488,6 +487,85 @@ function getVisibleNoteArticles() {
         }
     }
 
+    // The full text stays in the DOM for translation and screen readers.
+    // Only the visible portion advances. Other messages keep their own input.
+    function stationDialogue() {
+        showMessage(
+            '<span>次の電車まで、少し時間がある。</span>' +
+            '<span>どんな町なんだろう。</span>', true
+        );
+        const dialog = document.getElementById('message-window');
+        const speech = document.getElementById('speech');
+        const arrow = document.getElementById('next-page');
+        const rows = Array.from(speech.children);
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        const probe = document.createElement('canvas').getContext('2d');
+        let start, frame, done = false;
+        const active = () => isMessageOpen && rows[0].parentNode === speech;
+        for (const row of rows) {
+            row.style.cssText = 'display:block;width:max-content;white-space:pre;letter-spacing:0';
+        }
+        function fit() {
+            if (!active() || !speech.clientWidth) return;
+            probe.font = '16px TownMisaki, monospace';
+            const width = Math.max(...rows.map(row => probe.measureText(row.textContent).width));
+            const size = Math.max(1, Math.min(16, Math.floor(16 * speech.clientWidth / width)));
+            for (const row of rows) row.style.fontSize = size + 'px';
+        }
+        function finish() {
+            if (done) return;
+            done = true;
+            cancelAnimationFrame(frame);
+            for (const row of rows) row.style.clipPath = '';
+            arrow.style.visibility = '';
+            delete speech.dataset.typing;
+        }
+        function cleanup() {
+            finish();
+            observer.disconnect();
+            window.removeEventListener('resize', fit);
+            if (window.finishStationLine === skip) delete window.finishStationLine;
+        }
+        function skip() {
+            if (done || !active()) return false;
+            finish();
+            return true;
+        }
+        function tick(now) {
+            if (!active()) return cleanup();
+            if (motion.matches) return finish();
+            if (!document.getElementById('town-opening')) {
+                if (start === undefined) start = now;
+                let elapsed = now - start;
+                const pace = document.documentElement.lang === 'en' ? 36 : 70;
+                for (const row of rows) {
+                    const length = row.textContent.length;
+                    const count = Math.max(0, Math.floor(elapsed / pace) + 1);
+                    row.style.clipPath = 'inset(0 ' + Math.max(0, 100 - count * 100 / length) + '% 0 0)';
+                    elapsed -= pace * length + 375;
+                }
+                if (elapsed >= -375 - pace) return finish();
+            }
+            frame = requestAnimationFrame(tick);
+        }
+        const observer = new MutationObserver(() => {
+            if (!active()) return cleanup();
+            fit();
+            if (start !== undefined) finish();
+        });
+        observer.observe(dialog, { attributes: true, attributeFilter: ['style'] });
+        observer.observe(speech, { childList: true, characterData: true, subtree: true });
+        window.addEventListener('resize', fit);
+        window.finishStationLine = skip;
+        fit();
+        document.fonts?.ready.then(fit);
+        if (motion.matches) return finish();
+        speech.dataset.typing = 'true';
+        arrow.style.visibility = 'hidden';
+        for (const row of rows) row.style.clipPath = 'inset(0 100% 0 0)';
+        frame = requestAnimationFrame(tick);
+    }
+
     function showIfReady() {
         if (hasSeen() || !window.YUMANIWA_ARRIVAL_READY) return false;
         // A queued destination belongs to the visitor, even before the first step.
@@ -499,11 +577,7 @@ function getVisibleNoteArticles() {
         if (typeof showMessage !== "function") return false;
 
         markSeen();
-        showMessage(
-            "ここは駅前広場だ。\n" +
-            "町は上下左右につながっている。\n" +
-            "中央の案内板で地図を見られるようだ。"
-        );
+        stationDialogue();
         return true;
     }
 

@@ -146,6 +146,7 @@
         cancel();
         if (isEditMode) return false;
         if (isMessageOpen) {
+            if (window.finishStationLine?.()) return true;
             var target = pendingWarp;
             closeMessage(); // Clearing confirmation is separate from cancelling movement.
             return target ? changeSceneWithTownFade(target) : true;

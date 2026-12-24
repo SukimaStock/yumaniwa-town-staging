@@ -93,13 +93,13 @@ async function languages() {
     const speech = page.locator('#speech');
     const initial = await position(page);
     assert.equal(await lang(page), 'en');
-    assert.match(await speech.innerText(), /Station Square/);
+    assert.equal(await speech.innerText(), 'A little time before my next train.\nI wonder what this town is like.');
     assert.equal(await page.evaluate(() => TownLanguage.text('湯間庭新報のバックナンバー')),
         'Yumaniwa Shinpo archives (in Japanese)');
     await checkSwitch('en');
     await switchTown(page);
     await checkSwitch('ja');
-    assert.match(await speech.innerText(), /駅前広場/);
+    assert.equal(await speech.innerText(), '次の電車まで、少し時間がある。\nどんな町なんだろう。');
     assert.equal(await lang(page), 'ja');
     assert.deepEqual(await position(page), initial);
     assert.match(page.url(), /lang=ja&test=1#walk/);

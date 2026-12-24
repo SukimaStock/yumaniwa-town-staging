@@ -66,6 +66,7 @@ try {
     // broken image, and reuses the decoded map on subsequent visits.
     await page.goto(new URL('?lang=ja',base).href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer());
     // Stand at the board, then reopen by tapping its face. Both use one fade.
@@ -87,6 +88,7 @@ try {
     // Exercise the fallback image independently of the in-memory pixel chart.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY);
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
     await page.evaluate(()=>{window.STATION_GUIDE_MAP_IMAGE="assets/station-guide-map.jpg?fixture=slow"});
     let releaseMap,requests=0;
@@ -385,6 +387,7 @@ try {
     await page.goto(new URL('?place=yumado_street_map&lang=ja',base).href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.YUMANIWA_ARRIVAL_READY && currentScene==='yumado_street_map');
     await page.locator('#town-loading-layer.visible').waitFor({state:'detached'});
+    await page.waitForFunction(()=>!document.querySelector('#town-opening, #speech[data-typing]'));
     if(await page.evaluate(()=>isMessageOpen))await page.locator('#message-window').tap();
     await page.waitForFunction(()=>canControlTownPlayer());
     const door=await page.evaluate(()=>{
