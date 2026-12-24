@@ -289,7 +289,7 @@ var WORK_SEARCH_META = {
             "body": "予定を詰め込むのではなく、季節の景色を眺めるカレンダー。12か月それぞれの小さな世界を、少し傾けたり覗き込んだりして楽しめます。",
             "shareTitle": "DioramaCalendar｜湯間庭町",
             "shareDescription": "季節の小さな景色を、傾けて眺めるカレンダー。",
-            "imageAlt": "季節の小さな景色を立体的に眺めるDiorama Calendarの画面",
+            "imageAlt": "季節の小さな景色を立体的に眺めるDioramaCalendarの画面",
             "genres": [
                 "カレンダー",
                 "インタラクティブ"
@@ -309,7 +309,7 @@ var WORK_SEARCH_META = {
             "body": "A calendar made for looking, not scheduling. Each month holds a little layered landscape. Tilt or drag to explore the miniature scene and enjoy the changing seasons.",
             "shareTitle": "DioramaCalendar | Yumaniwa Town",
             "shareDescription": "A calendar of miniature seasonal scenes that move as you tilt and touch.",
-            "imageAlt": "A miniature seasonal scene displayed in Diorama Calendar",
+            "imageAlt": "A miniature seasonal scene displayed in DioramaCalendar",
             "genres": [
                 "Calendar",
                 "Interactive"

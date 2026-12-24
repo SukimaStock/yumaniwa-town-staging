@@ -200,7 +200,7 @@ try {
     try {
         await sign.waitFor();
         assert.equal(await sign.count(),1);
-        assert.match(await sign.innerText(),/Diorama Calendar\s*読み込み中/);
+        assert.match(await sign.innerText(),/DioramaCalendar\s*読み込み中/);
         const box=await sign.boundingBox();
         assert(Math.abs(box.x+box.width/2-195)<2 && Math.abs(box.y+box.height/2-422)<2);
         assert.equal(await frame.getAttribute('aria-busy'),'true');

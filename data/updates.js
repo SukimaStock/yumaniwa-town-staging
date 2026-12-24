@@ -81,7 +81,7 @@ var TOWN_UPDATES = [
     },
     {
         date: "2026-09-18",
-        title: "レジャーセンターに『Diorama Calendar』を設置",
+        title: "レジャーセンターに『DioramaCalendar』を設置",
         body: "季節の小さな景色を、傾けて眺めるカレンダーです。",
         tags: ["leisure-center", "app", "open"],
         workIds: ["diorama-calendar"]
