@@ -1,0 +1,95 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d1a3b1792a228bbbc58936e88f6576363703de7fedbb8ffe1d41fc0529183c77",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "quiet-pixel-signs-1224",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Paint the approved small upper plank and folded desk card on the town pixel grid",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "19f1529154c7e7d1e36e2ffdfbee6461a7408d3d",
+    "canonicalSources": [
+      "town-pixel.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/quiet-pixel-signs-1224/r0.lock.json",
+      "town-pixel.js",
+      "index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Update two bilingual signs in town-pixel.js and the root cache revision."
+    ],
+    "ownerDecisions": [
+      "湯けむり坂B案と受付A案をstagingと新本番へ反映。"
+    ],
+    "hqDecisions": [
+      "Keep input, geometry and accessible text unchanged."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check stop, leave, re-entry, both languages, reduced motion and station wayfinder."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "runtime.shared",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Town canvas, field-note, interaction flow"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "External games, analytics, press, canonical URLs and saved data"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "No modal or new button."
+    ],
+    "boundaryCases": [
+      "Direction changes and moving away, language, reduced motion"
+    ],
+    "testPlan": [
+      "Scope, risk, impact, syntax and browser tests for both signs and station."
+    ],
+    "problem": "Two notices still use generic panels.",
+    "currentContract": "Standing still displays localized signs.",
+    "whyExistingIsInsufficient": "Plain panels break the pixel style.",
+    "design": "Render B on the barrier and A above the counter, matching Lab 03.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Preserve addresses, records, IDs, gameplay, artwork and measurement.",
+    "promotionRisk": "Preserve production shell and refresh only script revision."
+  }
+}
