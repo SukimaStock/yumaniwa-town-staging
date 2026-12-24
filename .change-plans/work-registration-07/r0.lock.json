@@ -1,0 +1,103 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "23152872ae0eb1d9ba6878e1d6830c02a85440d050e66e965d5a7b48e2de8377",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-registration-07",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Staging-only release registration and guided intake",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "19f1529154c7e7d1e36e2ffdfbee6461a7408d3d",
+    "canonicalSources": [
+      "data/works.js",
+      "data/work-lifecycle.json",
+      "work-routes.js",
+      "OPERATIONS.md",
+      "RELEASE-WORKFLOW.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/work-registration-07/r0.lock.json",
+      "tools/work-registration.json",
+      "tools/work-registration.cjs",
+      "tests/test-work-registration.cjs",
+      "AGENTS.md",
+      "OPERATIONS.md",
+      ".github/workflows/release-validator-tests.yml"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "assets/**",
+      "engine/**",
+      "data/**",
+      "main.js",
+      "town-analytics.js",
+      "work-routes.js"
+    ],
+    "expectedChanges": [
+      "Declarative expectations, read-only audit and next steps, fault injection tests, AI intake instructions and additive release CI."
+    ],
+    "ownerDecisions": [
+      "B案＋A案を採用。07-1〜5を一括実施。既存検査を維持しstagingのみ、台帳更新。AIが自動確認し作者判断を相談。"
+    ],
+    "hqDecisions": [
+      "Keep existing release validation, fixtures, decisions and runtime untouched; staging tooling only."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "change-operations-regression",
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Simulate new work and broken records; inspect CI and operator guidance."
+    ],
+    "impactChecks": [
+      "os.previous-gate",
+      "os.regression",
+      "os.provenance",
+      "risk.high-risk-review",
+      "runtime.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Existing route, ledger, cabinet, label, analytics and work registries"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Production, publicity, runtime and real analytics"
+    ],
+    "promotion": "Staging only. No production promotion.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "No runtime centralization, no automatic publication."
+    ],
+    "boundaryCases": [
+      "External titles, 16th title, 8th place, missing assets or hooks, unknown ID"
+    ],
+    "testPlan": [
+      "Run unchanged validator, targeted tests, mutation and staging checks."
+    ],
+    "problem": "Missing registrations can pass release checks.",
+    "currentContract": "Release set is explicit and new titles require decisions.",
+    "whyExistingIsInsufficient": "No cross-check of paper, cabinet and routes.",
+    "design": "Read-only independent expected inventory, scripted operator handoff and additive tests.",
+    "migration": "No migration.",
+    "compatibility": "No runtime changes.",
+    "promotionRisk": "Never promote this tooling change."
+  }
+}
