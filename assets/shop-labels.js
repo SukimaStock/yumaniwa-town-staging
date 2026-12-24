@@ -195,7 +195,9 @@ function offer(record,name,anchor,valid,release,source){
   clearTimeout(retreat)
   const from=take.getBoundingClientRect()
   flight.cancel();homeFlight?.cancel()
+  if(dialog.open)return
   dialog.showModal();take.hidden=true
+  try{window.trackTownPaperGoal?.('Match Label Take',take)}catch{}
   settleCorner=window.TownPaperCorner?.(sides[0],false)
   const to=dialog.getBoundingClientRect()
   if(!reduce)dialog.animate([{transform:'translate('+(from.left+from.width/2-to.left-to.width/2)+'px,'+(from.top+from.height/2-to.top-to.height/2)+'px) scale('+(from.width/to.width)+') rotate(-6deg)'},{transform:'none'}],{duration:355,easing:'cubic-bezier(.19,.75,.29,1)'})
@@ -226,6 +228,7 @@ function offer(record,name,anchor,valid,release,source){
    field.hidden=true
   }
   if(ended||!back||request!==n)return
+  try{window.trackTownPaperGoal?.('Match Label Copy',copy)}catch{}
   copy.classList.add('done');q('.sl-copy path').setAttribute('d','M2 10L8 16L18 4')
   timer=setTimeout(resetCopy,fx?.duration??1450)
   fx?.play(card,audio)

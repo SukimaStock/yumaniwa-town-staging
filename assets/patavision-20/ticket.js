@@ -280,6 +280,9 @@ function pose(){
  return 'translateY('+y+'%) rotateZ('+2+'deg) rotateY('+(back?180:0)+'deg)'
 }
 let settleCorner
+function ticketGoal(name){
+ try{if(!inLab&&parent!==window)parent.trackTownPaperGoal?.(name,body)}catch{}
+}
 function finish(){
  if(free)return
  const before=body.getBoundingClientRect()
@@ -291,6 +294,7 @@ function finish(){
  stage.classList.remove('invite');stage.classList.add('free')
  $('head').style.opacity=0;body.style.transformOrigin='center';body.style.transform=pose()
  veil.append(stage);veil.hidden=false;$('stage').inert=true
+ ticketGoal('Ticket Take')
  const after=body.getBoundingClientRect()
  const dx=before.left+before.width/2-after.left-after.width/2
  const dy=before.top+before.height/2-after.top-after.height/2
@@ -326,6 +330,7 @@ async function copy(){
  if(ok)t.hidden=true}
  if(request!==copyRequest||gen!==n||!back||veil.hidden)return
  if(ok){
+  ticketGoal('Ticket Copy')
   copied=true;instruct();$('seal').setAttribute('opacity','1')
   const fx=window.TownPaperCopy
   copyTimer=setTimeout(clearCopy,fx?.duration??1450)

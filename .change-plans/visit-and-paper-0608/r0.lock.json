@@ -1,0 +1,110 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "ddec658be18dc93dc3f2d8f94057b603099d1f30560b2a5aa3158095091fb815",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "visit-and-paper-0608",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "06-B and 08-B direct and paper measurement",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "e611ef7c12dcbf0a1eb5140e9ed8171981df5e00",
+    "canonicalSources": [
+      "town-analytics.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/ticket.js",
+      "works/yumaniwa-tourist-desk/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/visit-and-paper-0608/r0.lock.json",
+      "town-analytics.js",
+      "assets/shop-labels.js",
+      "assets/patavision-20/ticket.js",
+      "works/yumaniwa-tourist-desk/index.html",
+      "tests/test-visit-paper-goals.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Add ten action events with guards and regression tests"
+    ],
+    "ownerDecisions": [
+      "06-B＋08-B、staging再監査後にゴール10件登録と本番反映。監査の送信禁止。"
+    ],
+    "hqDecisions": [
+      "Keep both seals, art and copy addresses. No new controls."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Intercept requests and verify event order and copy success."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "work.runtime",
+      "work.regression",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownVisits, played-return, town tracker"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Press, saved data, external games and other goals"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "No persisted attribution or tracking identifiers"
+    ],
+    "boundaryCases": [
+      "Denied copy, ledger origins, title exits, duplicate actions"
+    ],
+    "testPlan": [
+      "Run regression tests and isolated browser journeys with outbound analytics blocked"
+    ],
+    "problem": "Existing events mix entry sources and omit souvenir interactions.",
+    "currentContract": "Work and town events use shared tracker.",
+    "whyExistingIsInsufficient": "No direct funnel or paper actions.",
+    "design": "Extend existing milestones and forward validated paper events to the same tracker.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Keep all stamp keys, last page, artwork, animations, sound and URLs for copy.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
