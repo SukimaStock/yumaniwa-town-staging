@@ -14,7 +14,7 @@ const types={
 };
 const labels={curry:'路地裏マサラ',cafe:'純喫茶ダイヴ',cola:'クラフトコーラ研究所',grill:'焼き鳥屋 ゆまど',
  cart:'おでん屋台',rope:'この先は工事中',desk:'案内カウンター',shelf:'おすすめ棚',clock:'SteamClock',
- weather:'DotWeather',coffee:'CoffeeFactory',calendar:'Diorama Calendar',guide:'展示ガイド'};
+ weather:'DotWeather',coffee:'CoffeeFactory',calendar:'DioramaCalendar',guide:'展示ガイド'};
 const on={curry:1004,cafe:980,cola:1025,grill:1038,cart:1008};
 const label=p=>E.zone==='street'&&p.kind==='sign'?'湯窓通り　・　商店予定地':labels[p.kind];
 const red=pal('4b3835 4b3835 833932 833932 ae4834 d6603e ed8348 ed8348 f1ac52');

@@ -157,7 +157,7 @@ var WORKS = [
 
     {
         id: "diorama-calendar",
-        title: "Diorama Calendar",
+        title: "DioramaCalendar",
         venue: "leisure_center",
         kind: "work",
         status: "open",
@@ -165,7 +165,7 @@ var WORKS = [
         launch: "embedded",
         entry: "./works/diorama-calendar/index.html",
 
-        frameTitle: "Diorama Calendar",
+        frameTitle: "DioramaCalendar",
         returnLabel: "湯窓レジャーセンター",
         frameMode: "soft",
 
