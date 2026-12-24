@@ -137,7 +137,14 @@ function titleScreen(ctx,img,age,sw,active){
  g.save()
  const dark=i===0||i===7
  g.shadowColor=dark?'#fff6da':'#080609';g.shadowBlur=7;g.shadowOffsetY=2
- for(let j=0;j<2;j++)g.drawImage(img[10],0,140*i,480,140,x,y,w,w*7/24)
+ // Card 007: keep the original lettering, closing the baked-in word space.
+ if(i===6){
+  const scale=w/480
+  for(let j=0;j<2;j++){
+   g.drawImage(img[10],0,140*i,229,140,x+6*scale,y,229*scale,140*scale)
+   g.drawImage(img[10],241,140*i,239,140,x+235*scale,y,239*scale,140*scale)
+  }
+ }else for(let j=0;j<2;j++)g.drawImage(img[10],0,140*i,480,140,x,y,w,w*7/24)
  g.restore()
  }
  const shade=(h,a)=>{
@@ -748,7 +755,16 @@ function intro(g,img,data,i,age,ready=true){
   m.clearRect(0,0,432,336)
   m.imageSmoothingEnabled=false
   if(english)m.drawImage(enArt.plate(i),0,0,432,336)
-  else m.drawImage(tubeArt,144*column,112*i,144,112,0,0,432,336)
+  else{
+   m.drawImage(tubeArt,144*column,112*i,144,112,0,0,432,336)
+   if(i===6){
+    // Japanese plates A/B/C use 4-pixel type. Skip the space and recenter.
+    const x=column===0?32:40,y=[35,37,15][column]
+    m.clearRect(x*3,y*3,64*3,7*3)
+    m.drawImage(tubeArt,144*column+x,112*i+y,28,7,(x+2)*3,y*3,28*3,7*3)
+    m.drawImage(tubeArt,144*column+x+32,112*i+y,32,7,(x+30)*3,y*3,32*3,7*3)
+   }
+  }
   if(!inLab&&!help)m.clearRect(134*3,0,30,33)
   raster.key=id
  }
