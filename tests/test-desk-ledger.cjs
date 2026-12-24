@@ -30,6 +30,7 @@ test('both languages keep 22 canonical copy URLs and pass the desk language to l
   assert.equal(ctx.entries.length,22)
   items.forEach(([id,slug],i)=>{
    const e=ctx.entries[i],url='https://yumaniwa.town/'+slug
+   if(id==='diorama-calendar')assert.equal(e.name,'DioramaCalendar')
    assert.equal(e.url,url)
    assert.equal(e.visit,book.outside[id]?url:url+'?lang='+lang)
    if(lang==='en')assert.doesNotMatch(e.name,/[ぁ-んァ-ン一-龯]/)

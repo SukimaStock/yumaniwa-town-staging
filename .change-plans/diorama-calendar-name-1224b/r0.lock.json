@@ -1,0 +1,127 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "e9aa203761611523c38976c70defe5f10dd729b113907a6b778011c4c5d2344e",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "diorama-calendar-name-1224b",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Use DioramaCalendar across presentation surfaces",
+    "planLevel": "full",
+    "classes": [
+      "CONTENT",
+      "SYSTEM",
+      "WORK"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "7d2f221348e3720ef54d9792e278ccb889ba916a",
+    "canonicalSources": [
+      "data/works.js",
+      "data/updates.js",
+      "data/work-lifecycle.json",
+      "data/work-search-meta.js",
+      "town-english.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/diorama-calendar-name-1224b/r0.lock.json",
+      "data/works.js",
+      "data/updates.js",
+      "data/work-lifecycle.json",
+      "data/work-search-meta.js",
+      "town-english.js",
+      "index.html",
+      "assets/patavision-20/index.html",
+      "works/yumaniwa-tourist-desk/index.html",
+      "w/diorama-calendar/index.html",
+      "en/w/diorama-calendar/index.html",
+      "w/diorama-calendar/manifest.webmanifest",
+      "works/diorama-calendar/showcase.html",
+      "works/station-pixel/zones.js",
+      "tests/test-town-window.mjs",
+      "tests/test-desk-ledger.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Normalize visible name only, sync update translation, manifests, search pages, inline ledger and Patavision, refresh source revisions and tests."
+    ],
+    "ownerDecisions": [
+      "正式表記DioramaCalendarへ統一し、staging検査・配信確認後に新本番へ反映。"
+    ],
+    "hqDecisions": [
+      "Preserve existing art, keys and search aliases."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check town and work entry, cabinet, tickets, labels, address book, localized search and OG."
+    ],
+    "impactChecks": [
+      "works.venue-menu",
+      "works.direct-route",
+      "works.search-share",
+      "works.analytics-id",
+      "works.town-awareness",
+      "works.release-validator",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.localized-copy",
+      "search.structured-data",
+      "search.validator",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "works, updates, translation and search generator"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "External games, analytics, press, canonical URLs and saved data"
+    ],
+    "promotion": "Promote only this fix separately after staging verification.",
+    "unverified": [
+      "Physical iOS devices and remote game internals"
+    ],
+    "alternativesRejected": [
+      "No global rewrite of historical data or alternate names."
+    ],
+    "boundaryCases": [
+      "Spaces in search terms, language switching, copy URLs and existing played flags"
+    ],
+    "testPlan": [
+      "Check scope, risk, impact, static, lifecycle, generator, desk, ticket and browser entry."
+    ],
+    "problem": "Inconsistent spacing in displayed name.",
+    "currentContract": "Menu name is DioramaCalendar. Work ID is diorama-calendar.",
+    "whyExistingIsInsufficient": "Other views use independent datasets.",
+    "design": "Match the menu in both languages and refresh generated descriptions.",
+    "migration": "No backfill. Preserve prior keys.",
+    "compatibility": "Preserve addresses, records, IDs, gameplay, artwork and measurement.",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}

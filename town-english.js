@@ -168,7 +168,7 @@ window.YUMANIWA_EN = Object.freeze({
     "地上を転がり、地下で跳ねる。カボチャとルタバガの小さな旅が始まりました。": "Roll above ground and bounce below. A pumpkin and a rutabaga set off together.",
     "レジャーセンターに『ORBIT』を設置": "ORBIT at the Leisure Center",
     "帰る場所を手がかりに、静かな宇宙を漂い続ける探索ゲームです。": "Drift through the quiet of space, with home as your guide.",
-    "レジャーセンターに『Diorama Calendar』を設置": "DioramaCalendar at the Leisure Center",
+    "レジャーセンターに『DioramaCalendar』を設置": "DioramaCalendar at the Leisure Center",
     "季節の小さな景色を、傾けて眺めるカレンダーです。": "Tilt the calendar to see a miniature landscape that changes with the seasons.",
     "レジャーセンターに『CoffeeFactory』を設置": "CoffeeFactory at the Leisure Center",
     "こびと達と一緒に、一杯を淹れるコーヒー抽出タイマーです。": "A coffee timer that lets you brew a cup with a crew of tiny helpers.",
