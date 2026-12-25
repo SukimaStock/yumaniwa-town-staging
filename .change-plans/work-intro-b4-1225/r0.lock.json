@@ -1,0 +1,137 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "f79f936089697e4b19bae9c0f47dddb4355f53439e59c1f335da1ac7019f2ebc",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-intro-b4-1225",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Apply the accepted B4 work introductions to 13 published works in Japanese and English",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "CONTENT",
+      "ASSET"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "ba4d55d2f603680403a4132f8594f83a4eaed330",
+    "canonicalSources": [
+      "data/works.js",
+      "data/work-search-meta.js",
+      "data/notes.js",
+      "tools/generate-work-search-pages.cjs",
+      "Yumaniwa-Intro-Lab-04.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/work-intro-b4-1225/r0.lock.json",
+      "tools/generate-work-search-pages.cjs",
+      "tools/work-intro.cjs",
+      "assets/work-intro/b4/**",
+      "tests/test-work-intro.cjs",
+      "w/orbit/index.html",
+      "en/w/orbit/index.html",
+      "w/diorama-calendar/index.html",
+      "en/w/diorama-calendar/index.html",
+      "w/rojiura-masala/index.html",
+      "en/w/rojiura-masala/index.html",
+      "w/steamclock/index.html",
+      "en/w/steamclock/index.html",
+      "w/dotweather/index.html",
+      "en/w/dotweather/index.html",
+      "w/junkissa-dive/index.html",
+      "en/w/junkissa-dive/index.html",
+      "w/midnight-cola/index.html",
+      "en/w/midnight-cola/index.html",
+      "w/yakitori-wars/index.html",
+      "en/w/yakitori-wars/index.html",
+      "w/pumpoko/index.html",
+      "en/w/pumpoko/index.html",
+      "w/coffee-factory/index.html",
+      "en/w/coffee-factory/index.html",
+      "w/oden/index.html",
+      "en/w/oden/index.html",
+      "w/by-the-way/index.html",
+      "en/w/by-the-way/index.html",
+      "w/ambertime/index.html",
+      "en/w/ambertime/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "works/**",
+      "engine/**",
+      ".github/**",
+      "data/**",
+      "index.html",
+      "sitemap.xml",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Render B4 artwork, controls and localized text on the selected 26 pages. Omit the lab shell and short footer copy."
+    ],
+    "ownerDecisions": [
+      "作者がB4の13作品Labを採用。下部短文を削除し、stagingと新本番への反映を明示。"
+    ],
+    "hqDecisions": [
+      "Bind B4 to specific identities in the generator. Keep all alternate pages, metadata and runtime contracts."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare both languages, mobile layout, title/art alignment, article disclosure, navigation and served resources."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "asset.file",
+      "asset.rendering",
+      "asset.cache",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression",
+      "runtime.rollback"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Search page generator, published article catalog, existing direct town launch, local versioned B4 assets"
+    ],
+    "rollback": "Revert the introduction PR as a unit in each repository.",
+    "outOfScope": [
+      "Games, town engine, save data, analytics, non-selected works, the legacy site and announcements"
+    ],
+    "promotion": "Promote just the reviewed B4 renderer and art after staging verification. Regenerate with production flags in the live repository.",
+    "unverified": [
+      "Physical iPhone and iPad"
+    ],
+    "alternativesRejected": [
+      "Avoid per-page hand edits and runtime loading of all 13 works."
+    ],
+    "boundaryCases": [
+      "Subdirectory base, small screens, translated names, no related articles, missing artwork spec, direct open and campaign keys."
+    ],
+    "testPlan": [
+      "Check lock, scope, risk and impact. Run generation, validator and campaign tests, compare metadata, render all pages at mobile sizes and verify deployment."
+    ],
+    "problem": "Existing generic preview cards do not carry each work’s art direction.",
+    "currentContract": "Search pages provide localized introductions, work and town links, articles and a language switch.",
+    "whyExistingIsInsufficient": "The OG preview and generic buttons cannot represent the approved compositions.",
+    "design": "Use local artwork for one work per page. Retain useful controls and the approved copy only. Check EXPRESSION-AUDIT and alt text.",
+    "migration": "Regenerate the same published URLs with no data migration.",
+    "compatibility": "Keep titles, canonical, robots, OG and schema, launch, tracking, language and native links.",
+    "promotionRisk": "Verify the production host and sitemap and exclude all staging-only data and works."
+  }
+}
