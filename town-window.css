@@ -306,8 +306,6 @@ body[data-mode=C] #scene-container .rpg-window :is(.town-update-nav-arrow,.work-
 }
 #scene-container .rpg-window :is(.town-update-nav-arrow,.town-decide,[data-guide-action=play])::before {display:none}
 #scene-container .rpg-window .town-update-nav-arrow.rpg-menu-selected {outline:2px solid var(--accent);outline-offset:-3px}
-body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm {align-items:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-card {padding:8px 10px;gap:4px;font-family:var(--town-text)}
 body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-actions button,
 #work-player #yumaniwa-share-panel :is(.yumaniwa-share-action,#yumaniwa-share-close),
 #town-window #tw-dialog button {

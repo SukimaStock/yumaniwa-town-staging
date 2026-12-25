@@ -1,0 +1,119 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3ae76b6e75a3474640e07e35763aec19aa6a781419d13307059cf660ac36ba76",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "station-guide-bc-1225",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Show B+C district previews on the station map, dismiss the map before fading between scenes and reveal the destination title on arrival.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORLD",
+      "CONTENT",
+      "ASSET"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "74e50e5b37e0cd262b375f5ffcf413773b363b0f",
+    "canonicalSources": [
+      "Yumaniwa-Station-Guide-Lab-02.html",
+      "main.js",
+      "town-pixel.js",
+      "data/town-maps.js",
+      "town-window.css",
+      "TOWN-EXPERIENCE.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/station-guide-bc-1225/r0.lock.json",
+      "main.js",
+      "index.html",
+      "style.css",
+      "town-window.css",
+      "assets/station-views.js",
+      "tests/test-town-transition.cjs",
+      "tests/test-town-language.mjs",
+      "tests/test-town-mobile-overlays.mjs",
+      "tests/test-town-window-fit.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "works/**",
+      "engine/**",
+      "data/**",
+      "tools/**",
+      "sitemap.xml",
+      "town-analytics.js"
+    ],
+    "expectedChanges": [
+      "Replace the blocking confirmation with a selectable map, dotted path, single line, pixel preview and one action. Delay fade until guide closes. Cover new states with tests."
+    ],
+    "ownerDecisions": [
+      "作者採用のB＋Cをstagingに反映。地図を先に消してエリア間は滑らかにフェード。再監査で問題がなければ新本番へ反映して配信確認。"
+    ],
+    "hqDecisions": [
+      "Extend the existing cancellable town transition. Preserve navigation, input ownership, lifecycle, translated labels, board return point and pixel art. No new scenes."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, EXPRESSION-AUDIT.md, TOWN-EXPERIENCE.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Inspect available viewport, scene, map and label placement in both languages, dismiss ordering and title timing. Check board, walking and map entry."
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "surface.shared",
+      "risk.high-risk-review",
+      "asset.file",
+      "asset.cache",
+      "asset.rendering",
+      "scene.rendering",
+      "scene.interaction",
+      "scene.transition-adjacency"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownMisaki, townPixel palette and crests, translated map labels, board loader, town transition, existing background readiness"
+    ],
+    "rollback": "Revert the station guide merge as a unit in each affected repository.",
+    "outOfScope": [
+      "New areas and works, work pages, save data, SEO, analytics, legacy deployment and external settings."
+    ],
+    "promotion": "Use the current live base and transfer only reviewed town display, guide, preview art and cache keys after staging checks.",
+    "unverified": [
+      "Physical iOS, hardware screen readers."
+    ],
+    "alternativesRejected": [
+      "Do not stretch a static landscape over the live town or change live scene state while previewing."
+    ],
+    "boundaryCases": [
+      "Switch targets, cancel and repeat, input during fade, background delay, reduced motion, narrow landscape, language and time of day, station, current pin and bulletin board."
+    ],
+    "testPlan": [
+      "Lock and check scope/risk/impact/static, run existing movement and map tests, inspect rendered destination frames, compare approved paths and check both Pages deployments."
+    ],
+    "problem": "Confirmation covers the map and its dismissal can overlap the incoming area.",
+    "currentContract": "Station map offers four districts, an article board, station detail and a close marker. One lifecycle owns a scene switch.",
+    "whyExistingIsInsufficient": "The dialog blocks retargeting and starts closing the map only after fade-out.",
+    "design": "Use existing maps and short place-specific names with no redundant copy. Dismiss map and selection before a single cancellable fade, then show the area. Keep all seven actions accessible.",
+    "migration": "Version changed assets; no save migration.",
+    "compatibility": "Keep spawn and direct routes, localized controls, normal walking, reduced motion, map failure recovery and newspaper return.",
+    "promotionRisk": "Keep live-only UI guards, indexing and analytics intact. Do not copy staging pages or editor tools."
+  }
+}

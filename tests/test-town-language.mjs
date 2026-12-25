@@ -133,6 +133,20 @@ async function languages() {
     console.log('PASS preference, direct links, first visit, keyboard, blocked storage');
 }
 
+async function checkStationCard(page, language) {
+    const map = page.locator('#station-guide-map-layer');
+    const hint = map.locator('.station-guide-map-hint');
+    const body = map.locator('.station-guide-map-confirm-body');
+    const go = map.locator('[data-action="confirm"]');
+    assert.ok(await hint.isVisible());
+    assert.equal(await hint.innerText(), language === 'en' ? 'Tap a destination' : '行き先をタップ');
+    assert.ok(await body.isVisible());
+    assert.equal(await body.innerText(), language === 'en' ? 'A small local station' : 'ローカル線の小さな駅');
+    assert.equal(await go.count(), 1);
+    assert.ok(await go.isHidden());
+    assert.equal(await page.locator('#station-guide-map-layer.confirming').count(), 0);
+}
+
 async function map(page) {
     await page.evaluate(() => openStationGuideMap());
     await page.locator('#station-guide-map-layer.map-ready').waitFor();
@@ -142,7 +156,9 @@ async function map(page) {
             const box = node.getBoundingClientRect();
             const button = buttons.find(b => b.ariaLabel === node.firstElementChild.textContent);
             return !button || node.scrollWidth > node.clientWidth + 1 ||
-                [box.top + 2, box.bottom - 2].some(y => document.elementFromPoint(box.x + box.width / 2, y) !== button);
+                [box.top + 2, box.bottom - 2].some(y =>
+                    [box.left + 2, box.x + box.width / 2, box.right - 2].some(x =>
+                        document.elementFromPoint(x, y) !== button));
         }).map(node => node.innerText);
     });
     assert.deepEqual(badLabels, []);
@@ -150,11 +166,7 @@ async function map(page) {
         await spot.click();
         const id = await spot.getAttribute('data-hotspot-id');
         if (id === 'station') {
-            const hint = page.locator('.station-guide-map-hint');
-            assert.ok(await hint.isVisible());
-            const expected = await page.evaluate(() => TownLanguage.text('のんびりしたローカル線の小さな駅。'));
-            assert.equal(await hint.innerText(), expected);
-            assert.equal(await page.locator('#station-guide-map-layer.confirming').count(), 0);
+            await checkStationCard(page, 'en');
             continue;
         }
         if (id === 'current') {
@@ -208,6 +220,8 @@ async function walk() {
     await page.evaluate(() => openStationGuideMap());
     await page.locator('#station-guide-map-layer.map-ready').waitFor();
     assert.equal(await page.locator('.station-guide-map-close').innerText(), '← 駅前へ');
+    await page.locator('[data-hotspot-id="station"]').tap();
+    await checkStationCard(page, 'ja');
     await page.locator('.station-guide-map-close').click();
     await page.evaluate(() => showMessage(YUMANIWA_GHOST_NPC.prepareActivation({}).text));
     const original = await page.locator('#speech').innerText();

@@ -1698,12 +1698,11 @@ function setupStationGuideMapEvents() {
         if (!isStationGuideMapOpen) return;
 
         if (e.key === "Tab") {
-            // The loading sign, map and confirmation each own different controls.
+            // Retargeting and the guide action are both available while the map is open.
             const layer = document.getElementById("station-guide-map-layer");
-            const scope = layer.querySelector(".station-guide-map-confirm.visible") ||
-                layer.querySelector(layer.classList.contains("map-ready")
+            const scope = layer.querySelector(layer.classList.contains("map-ready")
                     ? ".station-guide-map-window" : ".station-guide-map-loading");
-            const buttons = [...scope.querySelectorAll("button:not(:disabled)")].filter(b=>b.getClientRects().length);
+            const buttons = [...scope.querySelectorAll("button:not(:disabled)")].filter(b=>!b.closest("[inert]") && b.getClientRects().length);
             e.preventDefault();
             const i = buttons.indexOf(document.activeElement);
             const next = i < 0 ? (e.shiftKey ? buttons.length - 1 : 0) : i + (e.shiftKey ? -1 : 1);
@@ -1711,7 +1710,8 @@ function setupStationGuideMapEvents() {
         }
         if (e.key === "Escape") {
             e.preventDefault();
-            closeStationGuideMap();
+            if (window.pendingStationGuideMapSpot) clearStationGuideSelection();
+            else closeStationGuideMap();
         }
     });
 }
@@ -1736,6 +1736,7 @@ function setGuideMapState(layer, state) {
             : '読み込み中';
         window.TownLanguage?.render(label);
     }
+    if (ready) fitStationGuideLabels(layer);
     if (ready && moveFocus && isStationGuideMapOpen && layer.classList.contains('visible')) {
         map.querySelector('.station-guide-map-close').focus({preventScroll:true});
     }
@@ -1857,6 +1858,7 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
             previous.timers.forEach(function(id) { window.clearTimeout(id); });
             previous.frames.forEach(function(id) { window.cancelAnimationFrame(id); });
             if (previous.stopWaiting) previous.stopWaiting();
+            if (previous.phase === 'dismiss') hideStationGuideMapConfirm();
             if (previous.fadeElement.parentNode) previous.fadeElement.remove();
         }
         updateControlVisibility();
@@ -1883,7 +1885,7 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         var fade = document.createElement("div");
         var state = active = {
-            generation: ++generation, phase: "fadeOut", fadeElement: fade,
+            generation: ++generation, phase: timing.fromGuide ? "dismiss" : "fadeOut", fadeElement: fade,
             timers: [], frames: [], stopWaiting: null
         };
         window.YUMANIWA_TOWN_INTERACTION.cancel();
@@ -1897,8 +1899,37 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
             pointerEvents: "auto", willChange: "opacity",
             transition: reduced ? "none" : "opacity " + timing.out + "ms cubic-bezier(.22,.8,.28,1)"
         });
+        if (timing.fromGuide) fade.classList.add('from-guide');
         document.body.appendChild(fade);
-        if (!reduced) frame(state, function() { frame(state, function() { fade.style.opacity = "1"; }); });
+        if (timing.fromGuide) {
+            // Keep the landscape, pin and return sign in place until the whole
+            // layer is transparent. The clear veil already intercepts taps.
+            const layer = document.getElementById('station-guide-map-layer');
+            isStationGuideMapOpen = false;
+            releaseTownInput();
+            if (layer) {
+                layer.inert = true;
+                layer.classList.remove('visible');
+                layer.setAttribute('aria-hidden', 'true');
+            }
+            // CSS may start a frame later than the timer. Never mix the map
+            // with an incoming area, including when the tab has been idle.
+            schedule(state, function dismissed() {
+                if (!reduced && layer?.isConnected && Number(getComputedStyle(layer).opacity) > 0) {
+                    frame(state, dismissed);
+                    return;
+                }
+                hideStationGuideMapConfirm();
+                beginFade();
+            }, reduced ? 0 : 215);
+        } else beginFade();
+        return true;
+
+        function beginFade() {
+            state.phase = 'fadeOut';
+            if (!reduced) frame(state, function() { frame(state, function() { fade.style.opacity = "1"; }); });
+            schedule(state, commitUnderCover, reduced ? 0 : timing.out + 40);
+        }
 
         function reveal() {
             if (!current(state.generation) || state.phase !== "waiting") return;
@@ -1907,14 +1938,22 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
             // Present the destination on its next frame, with no extra timed hold.
             townClock.forceDraw = true;
             frame(state, function() {
-                if (reduced) { cancel(); return; }
                 state.phase = "fadeIn";
+                fade.classList.add("arriving");
+                if (isTownScene(currentScene)) updateCurrentArea();
+                if (reduced) { cancel(); return; }
                 fade.style.transition = "opacity " + timing.in + "ms cubic-bezier(.22,.8,.28,1)";
                 fade.style.opacity = "0";
                 schedule(state, cancel, timing.in + 80);
             });
         }
-        schedule(state, function() {
+        function commitUnderCover() {
+            // Timers can beat a delayed animation frame on busy devices.
+            // Never swap a live district until the veil has actually covered it.
+            if (!reduced && fade.isConnected && Number(getComputedStyle(fade).opacity) < 1) {
+                frame(state, commitUnderCover);
+                return;
+            }
             state.phase = "commit";
             try {
                 if (commit(state.generation) === false) {
@@ -1939,12 +1978,12 @@ window.YUMANIWA_TOWN_TRANSITION = (function() {
                 if (current(state.generation)) cancel();
                 throw error;
             }
-        }, reduced ? 0 : timing.out + 40);
-        return true;
+        }
     }
     return {
         request: request, cancel: cancel,
         isActive: function() { return active !== null; },
+        waitingForArrival: function() { return active && active.phase !== 'fadeIn'; },
         // Omitted token means a direct change, which takes precedence even if rejected later.
         acceptSceneChange: function(token) {
             if (token === undefined) { cancel(); return true; }
@@ -1959,8 +1998,8 @@ function canControlTownPlayer() {
         !window.YUMANIWA_TOWN_TRANSITION.isActive();
 }
 
-function playTownRpgFadeTransition(callback, waitForReady) {
-    return window.YUMANIWA_TOWN_TRANSITION.request(callback, {out:400, in:460}, waitForReady);
+function playTownRpgFadeTransition(callback, waitForReady, fromGuide = false) {
+    return window.YUMANIWA_TOWN_TRANSITION.request(callback, {out:400, in:460, fromGuide}, waitForReady);
 }
 
 
@@ -2055,9 +2094,19 @@ function getOrCreateStationGuideMapLayer() {
         '</div>' +
         '<div class="station-guide-map-image-wrap">' +
         '<img class="station-guide-map-image" alt="湯間庭町 駅前案内図">' +
+        '<canvas class="station-guide-trail" width="192" height="162" aria-hidden="true"></canvas>' +
         '<div class="station-guide-map-hotspots" aria-label="行き先"></div>' +
         '<div class="station-guide-map-labels" aria-hidden="true"></div>' +
         '</div>' +
+        '<div id="station-guide-map-confirm" class="station-guide-map-confirm" inert aria-hidden="true">' +
+        '<div class="station-guide-map-confirm-card station-guide-map-confirm-actions">' +
+        '<button type="button" data-action="cancel" aria-label="地図に戻る"><canvas class="station-guide-view" aria-hidden="true"></canvas></button>' +
+        '<div class="station-guide-line" aria-live="polite" aria-atomic="true">' +
+        '<span class="station-guide-emblem" aria-hidden="true"></span>' +
+        '<span class="station-guide-map-confirm-title" id="guide-place"></span>' +
+        '<span class="station-guide-map-confirm-body" id="guide-detail"></span></div>' +
+        '<button type="button" data-action="confirm" aria-describedby="guide-place guide-detail"></button>' +
+        '</div></div>' +
         '<button class="station-guide-map-close" type="button">← 駅前へ</button>' +
         '</div>';
 
@@ -2111,11 +2160,13 @@ function getOrCreateStationGuideMapLayer() {
     }
 
     appendStationGuideMapLabels(layer);
+    setupStationGuidePreview(layer);
     window.TownLanguage?.render(layer);
     return layer;
 }
 
 function openStationGuideMap() {
+    if (window.YUMANIWA_TOWN_TRANSITION.isActive()) return;
     setupStationGuideMapEvents();
 
     window.YUMANIWA_TOWN_INTERACTION.cancel();
@@ -2135,10 +2186,12 @@ function openStationGuideMap() {
 
     layer.dataset.debugHotspots = debugAllowed ? "true" : "false";
 
+    layer.inert = false;
+    if (layer.classList.contains('map-ready')) fitStationGuideLabels(layer);
     layer.classList.add("visible");
     layer.setAttribute("aria-hidden", "false");
 
-    clearDpadInput();
+    releaseTownInput();
     updateControlVisibility();
 
     const target = layer.classList.contains('map-ready')
@@ -2149,11 +2202,11 @@ function openStationGuideMap() {
 function closeStationGuideMap() {
     var layer = document.getElementById("station-guide-map-layer");
 
+    isStationGuideMapOpen = false;
     hideStationGuideMapConfirm();
 
-    isStationGuideMapOpen = false;
-
     if (layer) {
+        layer.inert = true;
         layer.classList.remove("visible");
         layer.setAttribute("aria-hidden", "true");
     }
@@ -2164,241 +2217,162 @@ function closeStationGuideMap() {
 }
 
 
+// The map remains the only dialog. The landscape is also the way back to
+// the unselected map. A second destination never requires a dismissal.
+const stationGuideDetails = {
+    tomogushi: ['おでん屋台と焼き鳥屋', 'Oden and yakitori', 'alley', [[91,78],[33,78]]],
+    yumado: ['観光協会と蒸留所', 'Tourist office & distillery', 'street', [[101,78],[154,78],[154,66]]],
+    leisure_center: ['パタビジョンと展示', 'Patavision and exhibits', 'hall', [[97,78],[97,121]]],
+    onsen: ['この先の温泉は工事中', 'Baths under construction', 'slope', [[97,63],[97,42]]],
+    shinpo: ['湯間庭新報', 'Yumaniwa Shinpo (JP)', 'station', [[91,78],[37,78],[37,57]]],
+    station: ['ローカル線の小さな駅', 'A small local station', 'station', [[91,78],[48,78],[48,101]]]
+};
+
+function clearStationGuideSelection() {
+    const spot = window.pendingStationGuideMapSpot;
+    hideStationGuideMapConfirm();
+    if (spot) document.querySelector('[data-hotspot-id="' + spot.id + '"]')?.focus({preventScroll:true});
+}
+
 function handleStationGuideMapHotspot(spot) {
-    if (!spot) return;
+    if (!spot || !isStationGuideMapOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return;
     if (spot.kind === 'close') { closeStationGuideMap(); return; }
-    const label=document.querySelector('#station-guide-map-layer .station-guide-map-hint');
-    if (label) {
-        const caption=spot.kind==='message'?spot.text.split('\n').pop():'行き先をタップ';
-        label.textContent=window.TownLanguage?.text(caption)||caption;
-    }
-    if (spot.kind==='message') return;
+    if (window.pendingStationGuideMapSpot === spot) { clearStationGuideSelection(); return; }
     showStationGuideMapConfirm(spot);
 }
 
-
-function ensureStationGuideMapConfirmStyles() {
-    if (document.getElementById("station-guide-map-confirm-style")) return;
-
-    var style = document.createElement("style");
-    style.id = "station-guide-map-confirm-style";
-    style.textContent =
-        "#station-guide-map-layer.confirming .station-guide-map-hotspots{" +
-        "pointer-events:none;" +
-        "}" +
-        ".station-guide-map-confirm{" +
-        "position:absolute;inset:0;z-index:4;display:none;" +
-        "align-items:center;justify-content:center;" +
-        "padding:18px;box-sizing:border-box;line-height:1.5;" +
-        "background:rgba(12,8,5,.18);" +
-        "}" +
-        ".station-guide-map-confirm.visible{display:flex;}" +
-        ".station-guide-map-confirm-card{" +
-        "width:min(86%,360px);box-sizing:border-box;" +
-        "border:2px solid rgba(255,239,200,.76);border-radius:16px;" +
-        "background:rgba(37,27,20,.94);color:#fff4df;" +
-        "box-shadow:0 14px 34px rgba(0,0,0,.48);" +
-        "padding:18px 16px 14px;text-align:center;" +
-        "}" +
-        ".station-guide-map-confirm-title{" +
-        "font-weight:800;font-size:18px;letter-spacing:.04em;margin-bottom:8px;" +
-        "}" +
-        ".station-guide-map-confirm-body{" +
-        "font-size:15px;white-space:pre-line;margin-bottom:14px;color:#f4dec0;" +
-        "}" +
-        ".station-guide-map-confirm-actions{" +
-        "display:flex;gap:10px;justify-content:center;align-items:center;" +
-        "}" +
-        ".station-guide-map-confirm-actions button{" +
-        "appearance:none;-webkit-appearance:none;border-radius:999px;" +
-        "border:2px solid rgba(255,239,200,.58);" +
-        "padding:10px 14px;font-weight:800;font-size:14px;" +
-        "background:rgba(255,244,223,.12);color:#fff4df;" +
-        "}" +
-        ".station-guide-map-confirm-actions button[data-action='confirm']{" +
-        "background:#fff0c8;color:#332217;border-color:#fff0c8;" +
-        "}" +
-        ".station-guide-map-confirm-actions button:focus-visible{" +
-        "outline:3px solid rgba(255,245,180,.95);outline-offset:2px;" +
-        "}" +
-        "@media (max-width:720px){" +
-        ".station-guide-map-confirm-card{width:min(90%,320px);padding:16px 13px 13px;}" +
-        ".station-guide-map-confirm-title{font-size:16px;}" +
-        ".station-guide-map-confirm-body{font-size:13px;}" +
-        ".station-guide-map-confirm-actions button{font-size:13px;padding:9px 12px;}" +
-        "}";
-
-    document.head.appendChild(style);
+let guideTrailFrame;
+function drawGuideTrail(layer, points) {
+    if (guideTrailFrame) cancelAnimationFrame(guideTrailFrame);
+    const canvas = layer.querySelector('.station-guide-trail');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!points) return;
+    const dots = [];
+    for (let i = 1; i < points.length; ++i) {
+        const [x,y] = points[i-1], [u,v] = points[i];
+        const steps = Math.max(1, Math.round(Math.hypot(u-x,v-y) / 6));
+        for (let k = 0; k < steps; k++) {
+            dots.push([Math.round(x+(u-x)*k/steps), Math.round(y+(v-y)*k/steps)]);
+        }
+    }
+    dots.push(points[points.length-1]);
+    const start = performance.now();
+    let n = 0;
+    function paint(time) {
+        const limit = Math.ceil(dots.length * Math.min(1, (time-start)/210));
+        while (n < limit) {
+            const [x,y] = dots[n++];
+            ctx.fillStyle = '#793928'; ctx.fillRect(x-1,y-1,3,3);
+            ctx.fillStyle = '#ffe192'; ctx.fillRect(x,y,1,1);
+        }
+        guideTrailFrame = n < dots.length ? requestAnimationFrame(paint) : 0;
+    }
+    paint(matchMedia('(prefers-reduced-motion: reduce)').matches ? start+210 : start);
 }
 
-function getOrCreateStationGuideMapConfirmPanel() {
-    ensureStationGuideMapConfirmStyles();
+function refreshStationGuideView() {
+    const spot = window.pendingStationGuideMapSpot;
+    if (!spot || !isStationGuideMapOpen) return;
+    const canvas = document.querySelector('.station-guide-view');
+    if (!canvas) return;
+    // Keep the itinerary and its action usable if art cannot be decoded.
+    const failed = () => {
+        if (window.pendingStationGuideMapSpot === spot) canvas.hidden = true;
+    };
+    try {
+        if (!window.paintStationPreview) return failed();
+        canvas.hidden = false;
+        window.paintStationPreview(canvas, spot.id)?.catch(failed);
+    } catch (_) { failed(); }
+}
 
-    var layer = getOrCreateStationGuideMapLayer();
-    if (!layer) return null;
-
-    var existing = document.getElementById("station-guide-map-confirm");
-    if (existing) return existing;
-
-    var wrap = layer.querySelector(".station-guide-map-image-wrap") || layer;
-    var panel = document.createElement("div");
-    panel.id = "station-guide-map-confirm";
-    panel.className = "station-guide-map-confirm";
-    panel.setAttribute("aria-hidden", "true");
-
-    panel.innerHTML =
-        '<div class="station-guide-map-confirm-card" role="dialog" aria-modal="true" aria-label="移動確認">' +
-        '<div class="station-guide-map-confirm-title"></div>' +
-        '<div class="station-guide-map-confirm-body"></div>' +
-        '<div class="station-guide-map-confirm-actions">' +
-        '<button type="button" data-action="confirm">移動する</button>' +
-        '<button type="button" data-action="cancel">地図に戻る</button>' +
-        '</div>' +
-        '</div>';
-
-    panel.addEventListener("pointerdown", function(e) {
-        e.stopPropagation();
+function fitStationGuideLabels(layer) {
+    // Read all rectangles before applying the extra hit regions.
+    const boxes = Array.from(layer.querySelectorAll('[data-map-label]'), label => {
+        const button = layer.querySelector('[data-hotspot-id="' + label.dataset.mapLabel + '"]');
+        return [button, button.getBoundingClientRect(), label.getBoundingClientRect()];
     });
-
-    var confirmButton = panel.querySelector("button[data-action='confirm']");
-    var cancelButton = panel.querySelector("button[data-action='cancel']");
-
-    if (confirmButton) {
-        confirmButton.addEventListener("click", function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            confirmStationGuideMapMove();
-        });
+    for (const [button, target, name] of boxes) {
+        button.style.setProperty('--name-x', name.left - target.left + 'px');
+        button.style.setProperty('--name-y', name.top - target.top + 'px');
+        button.style.setProperty('--name-w', name.width + 'px');
+        button.style.setProperty('--name-h', name.height + 'px');
     }
-
-    if (cancelButton) {
-        cancelButton.addEventListener("click", function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const spot = window.pendingStationGuideMapSpot;
-            hideStationGuideMapConfirm();
-            if (spot) layer.querySelector('[data-hotspot-id="' + spot.id + '"]')?.focus({preventScroll:true});
-        });
-    }
-
-    wrap.appendChild(panel);
-    return panel;
 }
 
-function getStationGuideMapConfirmText(spot) {
-    if (!spot) return "この場所へ移動しますか？";
-
-    if (spot.kind === "message") {
-        return spot.text || "まだ準備中です。";
+function setupStationGuidePreview(layer) {
+    const panel = layer.querySelector('#station-guide-map-confirm');
+    panel.querySelector('[data-action="confirm"]').addEventListener('click', confirmStationGuideMapMove);
+    panel.querySelector('[data-action="cancel"]').addEventListener('click', clearStationGuideSelection);
+    layer.querySelector('.station-guide-map-hotspots').addEventListener('click', e => {
+        if (e.target === e.currentTarget) clearStationGuideSelection();
+    });
+    if (window.ResizeObserver) {
+        const labels = new ResizeObserver(() => fitStationGuideLabels(layer));
+        labels.observe(layer.querySelector('.station-guide-map-image-wrap'));
+        layer.querySelectorAll('[data-map-label]').forEach(node => labels.observe(node));
+        new ResizeObserver(refreshStationGuideView).observe(panel.querySelector('[data-action="cancel"]'));
     }
-
-    if (spot.kind === "close") {
-        return "駅前広場に戻りますか？";
-    }
-
-    if (spot.id === "shinpo") {
-        return "湯間庭新報を読みますか？";
-    }
-
-    return (spot.label || "この場所") + "へ移動しますか？";
-}
-
-function getStationGuideMapConfirmActionLabel(spot) {
-    if (!spot) return "移動する";
-
-    if (spot.kind === "message") {
-        return "";
-    }
-
-    if (spot.kind === "close") {
-        return "閉じる";
-    }
-
-    if (spot.id === "shinpo") {
-        return "読む";
-    }
-
-    return "移動する";
 }
 
 function showStationGuideMapConfirm(spot) {
-    if (!spot) return;
-
+    if (!spot || !isStationGuideMapOpen) return;
+    const layer = document.getElementById('station-guide-map-layer');
+    const panel = layer.querySelector('#station-guide-map-confirm');
+    const en = window.TownLanguage?.current() === 'en';
+    const detail = stationGuideDetails[spot.id];
+    const move = spot.kind === 'place';
     window.pendingStationGuideMapSpot = spot;
-
-    var layer = document.getElementById("station-guide-map-layer");
-    var panel = getOrCreateStationGuideMapConfirmPanel();
-    if (!panel) return;
-
-    void panel.offsetWidth;
-    var title = panel.querySelector(".station-guide-map-confirm-title");
-    var body = panel.querySelector(".station-guide-map-confirm-body");
-    var confirmButton = panel.querySelector("button[data-action='confirm']");
-    var cancelButton = panel.querySelector("button[data-action='cancel']");
-
-    if (title) {
-        title.textContent = spot.label || "行き先";
+    layer.classList.toggle('confirming', move);
+    layer.classList.add('has-selection');
+    layer.querySelectorAll('[data-map-label]').forEach(el => {
+        el.classList.toggle('selected', el.dataset.mapLabel === spot.id);
+    });
+    layer.querySelectorAll('[data-hotspot-id]').forEach(el => {
+        if (el.dataset.hotspotId !== 'current') el.setAttribute('aria-pressed', String(el.dataset.hotspotId === spot.id));
+    });
+    panel.querySelector('.station-guide-map-confirm-title').textContent = window.TownLanguage?.text(spot.label) || spot.label;
+    const line = panel.querySelector('.station-guide-map-confirm-body');
+    line.textContent = detail ? detail[en ? 1 : 0] : (window.TownLanguage?.text(spot.label) || spot.label);
+    const action = panel.querySelector('[data-action="confirm"]');
+    action.hidden = !move;
+    action.textContent = spot.id === 'shinpo' ? (en ? 'Read' : '読む') : (en ? 'Go' : '行く');
+    const symbol = panel.querySelector('.station-guide-emblem');
+    symbol.replaceChildren();
+    if (detail && window.townPixel?.emblem) symbol.appendChild(window.townPixel.emblem(detail[2]));
+    panel.inert = false;
+    panel.setAttribute('aria-hidden','false');
+    panel.classList.add('visible');
+    drawGuideTrail(layer, detail?.[3]);
+    refreshStationGuideView();
+    if (townKeyboardNavigation) {
+        (move ? action : panel.querySelector('[data-action="cancel"]')).focus({preventScroll:true});
     }
-
-    if (body) {
-        body.textContent = getStationGuideMapConfirmText(spot);
-        body.scrollTop = 0;
-    }
-
-    var actionLabel = getStationGuideMapConfirmActionLabel(spot);
-    if (confirmButton) {
-        if (actionLabel) {
-            confirmButton.hidden = false;
-            confirmButton.textContent = actionLabel;
-        } else {
-            confirmButton.hidden = true;
-        }
-    }
-
-    if (cancelButton) {
-        cancelButton.textContent = "地図に戻る";
-    }
-
-    if (layer) {
-        layer.classList.add("confirming");
-    }
-
-    window.TownLanguage?.render(panel);
-    panel.classList.add("visible");
-    panel.setAttribute("aria-hidden", "false");
-
-    window.setTimeout(function() {
-        if (!isStationGuideMapOpen || window.pendingStationGuideMapSpot !== spot) return;
-        if (confirmButton && !confirmButton.hidden) {
-            confirmButton.focus();
-        } else if (cancelButton) {
-            cancelButton.focus();
-        }
-    }, 0);
 }
 
 function hideStationGuideMapConfirm() {
     window.pendingStationGuideMapSpot = null;
-
-    var layer = document.getElementById("station-guide-map-layer");
-    var panel = document.getElementById("station-guide-map-confirm");
-
-    if (layer) {
-        layer.classList.remove("confirming");
-    }
-
-    if (panel) {
-        panel.classList.remove("visible");
-        panel.setAttribute("aria-hidden", "true");
-    }
+    const layer = document.getElementById('station-guide-map-layer');
+    if (!layer) return;
+    layer.classList.remove('confirming','has-selection');
+    layer.querySelectorAll('[data-map-label].selected').forEach(el => el.classList.remove('selected'));
+    layer.querySelectorAll('[aria-pressed="true"]').forEach(el => el.setAttribute('aria-pressed','false'));
+    const panel = layer.querySelector('#station-guide-map-confirm');
+    panel.classList.remove('visible');
+    panel.inert = true;
+    panel.setAttribute('aria-hidden','true');
+    // Do not hand a stale guide sentence to the global language switch.
+    panel.querySelector('#guide-detail').textContent = '';
+    panel.querySelector('[data-action="confirm"]').textContent = '';
+    drawGuideTrail(layer, null);
 }
 
 function confirmStationGuideMapMove() {
     if (window.YUMANIWA_TOWN_TRANSITION.isActive()) return false;
     var spot = window.pendingStationGuideMapSpot;
     if (!spot) return;
-
-    hideStationGuideMapConfirm();
 
     if (spot.kind === "close") {
         closeStationGuideMap();
@@ -2419,9 +2393,7 @@ function confirmStationGuideMapMove() {
         }
 
         if (targetIsTownScene && usesPixelMap()) window.townPixel.prepareDistrict?.(spot.target);
-        playTownRpgFadeTransition(function(token) {
-            closeStationGuideMap();
-
+        return playTownRpgFadeTransition(function(token) {
             if (targetIsTownScene) {
                 return changeTownScene(spot.target, undefined, token);
             }
@@ -2434,7 +2406,7 @@ function confirmStationGuideMapMove() {
                 destinationViewMode = getDestinationListViewMode(spot.target);
                 renderDestination();
             }
-        }, targetIsTownScene ? reveal => waitForTownSceneBackground(spot.target, reveal) : null);
+        }, targetIsTownScene ? reveal => waitForTownSceneBackground(spot.target, reveal) : null, true);
     }
 }
 
@@ -3745,7 +3717,7 @@ function setupEvents() {
     document.addEventListener('keydown', () => { townKeyboardNavigation = true; }, true);
     document.addEventListener('pointerdown', () => { townKeyboardNavigation = false; }, true);
     window.addEventListener('keydown', function(e) {
-        if (e.defaultPrevented || isStationGuideMapOpen) return;
+        if (e.defaultPrevented || isStationGuideMapOpen || window.YUMANIWA_TOWN_TRANSITION.isActive()) return;
         const activate = e.key === 'Enter' || e.key === ' ';
         // Native activation belongs to the focused control, never the street behind it.
         if (activate && e.target.closest?.('button,a,input,textarea,select,[contenteditable]')) return;
@@ -6886,7 +6858,8 @@ function updateInteractionHint() {
 }
 
 function updateCurrentArea() {
-    if (!isTownScene(currentScene)) return;
+    // Start the full title lifetime with the incoming scene, never behind the veil.
+    if (!isTownScene(currentScene) || window.YUMANIWA_TOWN_TRANSITION.waitingForArrival()) return;
 
     var pRect = getPlayerHitbox(player.x, player.y);
     var centerX = pRect.x + pRect.w / 2;
