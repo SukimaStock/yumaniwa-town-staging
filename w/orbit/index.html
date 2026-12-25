@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/icons/yunowa-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="../../assets/icons/yunowa-96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080a10">
   <meta name="description" content="小さな宇宙船で惑星を巡り、資源やデータを集めてHOMEへ帰る探索ゲーム。帰る場所を手がかりに、少しずつ遠い宇宙へ進みます。">
   <meta name="robots" content="noindex,nofollow">
@@ -63,10 +63,7 @@
   "gamePlatform": "Web Browser"
 }
   </script>
-  <style>
-    :root{color-scheme:dark;--bg:#080a10;--fg:#f4f4f2;--p:#c7cbd3;--play-bg:#eef1f5;--play-fg:#11151d;--border:#59606d;--town:#eef1f5;--note:#8f96a3}
-    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}.card{width:min(680px,100%);padding:24px}img{display:block;width:100%;height:auto;border-radius:16px}h1{margin:22px 0 10px;font-size:clamp(28px,7vw,42px);line-height:1.2}p{margin:0;color:var(--p);font-size:16px;line-height:1.8}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}a{display:inline-block;padding:13px 18px;border-radius:999px;text-decoration:none;font-weight:700}.play{background:var(--play-bg);color:var(--play-fg)}.town{border:1px solid var(--border);color:var(--town)}.note{margin-top:18px;font-size:13px;color:var(--note)}.articles{margin-top:14px;font-size:13px}.articles a{padding:4px 0;border-radius:0;color:var(--town);font-weight:400;text-decoration:underline;text-underline-offset:3px}.language{margin-top:12px;font-size:13px}.language a{padding:0;color:var(--town);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-  </style>
+  <link rel="stylesheet" href="../../assets/work-intro/b4/intro.css">
   <script>
     (function () {
       var params=new URLSearchParams(window.location.search);
@@ -95,18 +92,32 @@
     })();
   </script>
 </head>
-<body>
-  <main class="card">
-    <img src="../../assets/works/orbit/ogp.jpg?v=1" alt="宇宙を漂う小型宇宙船を描いたORBIT — Silent Rebootの画面">
-    <h1>ORBIT — Silent Reboot</h1>
-    <p>静かな宇宙を漂い、星を訪ね、資源やデータを拾ってHOMEへ帰る。帰る場所があるからこそ、また遠くへ出かけられる。そんな往復を楽しむ小さな探索ゲームです。</p>
-    <p class="articles">制作記事： <a lang="ja" href="../../shinpo/orbit-remaking/">昔の自分ともう一度ゲームを作る</a></p>
-    <div class="actions">
-      <a class="play" href="../../?work=orbit">湯間庭町で開く</a>
-      <a class="town" href="../../">湯間庭町へ</a>
+<body class="page extended" data-work="5" data-id="orbit">
+  <main>
+    <div class="stage">
+      <div class="workart">
+        <div class="heading"><h1>ORBIT — Silent Reboot</h1><img src="../../assets/work-intro/b4/orbit/logo.png" class="" alt="" draggable="false"></div>
+        <figure role="img" aria-label="緑の惑星の近くを漂う小さな宇宙船。"><img src="../../assets/work-intro/b4/orbit/hero.webp" class="hero" alt="" draggable="false"></figure>
+      </div>
+      <p class="copy ja"><span class="line1">静かな宇宙を漂い、星を訪ね、</span><span class="line2">資源やデータを拾ってHOMEへ帰る。</span><span class="line3">帰る場所があるからこそ、</span><span class="line4">また遠くへ出かけられる。</span><span class="line5">そんな往復を楽しむ小さな探索ゲームです。</span></p>
+      <div class="wayfinding actions">
+        <div class="keys pix">
+          <a class="play start" href="../../?work=orbit"><i class="ground"></i><i class="cap"></i><img src="../../assets/work-intro/b4/orbit/icon.png" class="object" alt="" draggable="false"><span class="keytext ja">湯間庭町で開く</span></a>
+          <a class="town" href="../../"><i class="ground"></i><i class="cap"></i><img src="../../assets/work-intro/b4/crest-station.png" class="stop" alt="" draggable="false"><span class="keytext ja">湯間庭町へ</span></a>
+        </div>
+      </div>
     </div>
-    <p class="note">ORBIT — Silent Reboot / 湯間庭町の作品</p>
-    <p class="language"><a href="../../en/w/orbit/" hreflang="en">English</a></p>
+    <header class="mast language">
+      <a class="eng" href="../../en/w/orbit/" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 14 14"><path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2zm0 2H3v1H2v3h2V4h1zm1 0v2H5v2h4V4H8V2zm3 0v2h1v2h2V3h-1V2zM2 7v3h1v1h2V9H4V7zm3 0v2h1v3h2V9h1V7zm5 0v2H9v2h2v-1h1V7Z" fill-rule="evenodd"/></svg>English</a>
+      <a class="brand pix" href="../../" aria-label="湯間庭町へ"><img src="../../assets/work-intro/b4/seal-night.png" class="" alt="" draggable="false"><img src="../../assets/work-intro/b4/words-night.png" class="" alt="" draggable="false"></a>
+    </header>
+    <footer class="base">
+      <details class="articles">
+        <summary class="read"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 2h6v1h2V2h6v12H9v1H7v-1H1zM2 3v10h5V4H6V3zM9 4v9h5V3h-4v1z"/></svg>制作記事<i>1</i></summary>
+        <a lang="ja" href="../../shinpo/orbit-remaking/">昔の自分ともう一度ゲームを作る</a>
+      </details>
+      <span class="num"><span class="prefix">YUMANIWA &nbsp; </span>No. 006</span>
+    </footer>
   </main>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/icons/yunowa-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="../../../assets/icons/yunowa-96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../../apple-touch-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100c0b">
   <meta name="description" content="SteamClock by SukimaStock is an animated steampunk web clock with turning gears, drifting steam, analog hands, and a Nixie-style display.">
   <meta name="robots" content="noindex,nofollow">
@@ -60,10 +60,7 @@
   "operatingSystem": "Web Browser"
 }
   </script>
-  <style>
-    :root{color-scheme:dark;--bg:#100c0b;--fg:#f4efe5;--p:#c9c1b4;--play-bg:#d59a51;--play-fg:#24160d;--border:#5a514a;--town:#eee7dc;--note:#8f887e}
-    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}.card{width:min(680px,100%);padding:24px}img{display:block;width:100%;height:auto;border-radius:16px}h1{margin:22px 0 10px;font-size:clamp(28px,7vw,42px);line-height:1.2}p{margin:0;color:var(--p);font-size:16px;line-height:1.8}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}a{display:inline-block;padding:13px 18px;border-radius:999px;text-decoration:none;font-weight:700}.play{background:var(--play-bg);color:var(--play-fg)}.town{border:1px solid var(--border);color:var(--town)}.note{margin-top:18px;font-size:13px;color:var(--note)}.articles{margin-top:14px;font-size:13px}.articles a{padding:4px 0;border-radius:0;color:var(--town);font-weight:400;text-decoration:underline;text-underline-offset:3px}.language{margin-top:12px;font-size:13px}.language a{padding:0;color:var(--town);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-  </style>
+  <link rel="stylesheet" href="../../../assets/work-intro/b4/intro.css">
   <script>
     (function () {
       var params=new URLSearchParams(window.location.search);
@@ -92,17 +89,28 @@
     })();
   </script>
 </head>
-<body>
-  <main class="card">
-    <img src="../../../assets/works/steamclock/ogp.jpg?v=1" alt="The moving gears and steam of the SteamClock web clock">
-    <h1>SteamClock</h1>
-    <p>Gears turn, steam drifts, and time keeps moving. A little steampunk clock made not just for checking the hour, but for watching time pass.</p>
-    <div class="actions">
-      <a class="play" href="../../../?work=steamclock">Open in Yumaniwa Town</a>
-      <a class="town" href="../../../">Back to Yumaniwa Town</a>
+<body class="page extended" data-work="9" data-id="steamclock">
+  <main>
+    <div class="stage">
+      <div class="workart">
+        <div class="heading"><h1>SteamClock</h1><img src="../../../assets/work-intro/b4/steamclock/logo.png" class="" alt="" draggable="false"></div>
+        <figure role="img" aria-label="A clock face with brass gears and a pressure gauge."><img src="../../../assets/work-intro/b4/steamclock/hero.webp" class="hero" alt="" draggable="false"></figure>
+      </div>
+      <p class="copy en">Gears turn, steam drifts, and time keeps moving. A little steampunk clock made not just for checking the hour, but for watching time pass.</p>
+      <div class="wayfinding actions">
+        <div class="keys pix">
+          <a class="play start" href="../../../?work=steamclock"><i class="ground"></i><i class="cap"></i><img src="../../../assets/work-intro/b4/steamclock/icon.png" class="object" alt="" draggable="false"><span class="keytext en">Open in <span>Yumaniwa Town</span></span></a>
+          <a class="town" href="../../../"><i class="ground"></i><i class="cap"></i><img src="../../../assets/work-intro/b4/crest-station.png" class="stop" alt="" draggable="false"><span class="keytext en">Back to <span>Yumaniwa Town</span></span></a>
+        </div>
+      </div>
     </div>
-    <p class="note">A work in Yumaniwa Town.</p>
-    <p class="language"><a href="../../../w/steamclock/" hreflang="ja">日本語</a></p>
+    <header class="mast language">
+      <a class="eng" href="../../../w/steamclock/" hreflang="ja" lang="ja"><svg aria-hidden="true" viewBox="0 0 14 14"><path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2zm0 2H3v1H2v3h2V4h1zm1 0v2H5v2h4V4H8V2zm3 0v2h1v2h2V3h-1V2zM2 7v3h1v1h2V9H4V7zm3 0v2h1v3h2V9h1V7zm5 0v2H9v2h2v-1h1V7Z" fill-rule="evenodd"/></svg>日本語</a>
+      <a class="brand pix" href="../../../" aria-label="Yumaniwa Town"><img src="../../../assets/work-intro/b4/seal-night.png" class="" alt="" draggable="false"><img src="../../../assets/work-intro/b4/words-night.png" class="" alt="" draggable="false"></a>
+    </header>
+    <footer class="base">
+      <span class="num"><span class="prefix">YUMANIWA &nbsp; </span>No. 010</span>
+    </footer>
   </main>
 </body>
 </html>
