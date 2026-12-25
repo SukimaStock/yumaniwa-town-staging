@@ -58,8 +58,11 @@ check('cancel A then request B: only B commits, old cleanup cannot remove B',()=
     old.forEach(j=>j.fn());assert.equal(fade(),fresh);assert(transition.isActive());finishTown();assert.equal(c.currentScene,'leisure_center_map');
 });
 function guide(target){c.isStationGuideMapOpen=true;c.pendingStationGuideMapSpot={kind:'place',target};c.confirmStationGuideMapMove();}
-check('guide remains open until black; commits once and finishes shared lifecycle',()=>{
-    guide('tomogushi_alley_map');assert(transition.isActive());assert(c.isStationGuideMapOpen);assert(!c.changeSceneWithTownFade('leisure_center_map'));
+check('guide closes before fade-out; input stays locked and destination commits only under cover',()=>{
+    guide('tomogushi_alley_map');assert(transition.isActive());assert(!c.isStationGuideMapOpen);assert(!c.changeSceneWithTownFade('leisure_center_map'));
+    assert.equal(fade().style.opacity,'0');assert(!c.canControlTownPlayer());
+    tick(214);assert.equal(fade().style.opacity,'0');assert.equal(c.currentScene,'station_plaza');
+    tick(1);assert.equal(c.pendingStationGuideMapSpot,null);assert(transition.isActive());
     tick(439);assert.equal(c.currentScene,'station_plaza');tick(1);assert.equal(c.currentScene,'tomogushi_alley_map');assert(!c.isStationGuideMapOpen);
     const callbacks=jobs.slice();
     tick(700);assert(transition.isActive());assert.equal(fade().style.opacity,'1');
@@ -69,7 +72,12 @@ check('guide remains open until black; commits once and finishes shared lifecycl
 });
 check('guide destination path uses same lifecycle and keeps direct menu behavior',()=>{
     guide('tomogushi_game_board');
-    assert(transition.isActive());tick(440);assert(!c.isStationGuideMapOpen);assert.equal(c.currentScene,'tomogushi_game_board');assert.equal(c.destinationViewMode,'menu');tick(580);assert(!transition.isActive());
+    assert(transition.isActive());tick(215);assert(!c.isStationGuideMapOpen);assert.equal(c.currentScene,'station_plaza');tick(440);assert.equal(c.currentScene,'tomogushi_game_board');assert.equal(c.destinationViewMode,'menu');tick(580);assert(!transition.isActive());
+});
+check('cancelling during map dismissal drops its route and timers',()=>{
+    guide('tomogushi_alley_map');tick(80);const old=jobs.slice();transition.cancel();
+    assert(!c.isStationGuideMapOpen);assert.equal(c.pendingStationGuideMapSpot,null);
+    old.forEach(j=>j.fn());assert.equal(c.currentScene,'station_plaza');assert.equal(fade(),null);assert(c.canControlTownPlayer());
 });
 check('direct change invalidates old guide callback',()=>{
     guide('tomogushi_alley_map');const old=jobs.slice();c.changeTownScene('leisure_center_map');old.forEach(j=>j.fn());assert.equal(c.currentScene,'leisure_center_map');assert.equal(fade(),null);

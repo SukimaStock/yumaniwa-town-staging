@@ -73,6 +73,7 @@ async function checkMap(width, height) {
         }));
         await assertCloseReachable();
         const select = width < 1000 ? 'tap' : 'click';
+        const english = await page.locator('html').getAttribute('lang') === 'en';
         let previousMapFrame;
         for (const target of targets) {
             const spot = page.locator('[data-hotspot-id="' + target.id + '"]');
@@ -80,9 +81,14 @@ async function checkMap(width, height) {
             const id = await spot.getAttribute('data-hotspot-id');
             if (id === 'station') {
                 const hint = page.locator('.station-guide-map-hint');
+                const body = page.locator('.station-guide-map-confirm-body');
+                const go = page.locator('#station-guide-map-layer [data-action="confirm"]');
                 assert.ok(await hint.isVisible());
-                const expected = await page.evaluate(() => TownLanguage.text('のんびりしたローカル線の小さな駅。'));
-                assert.equal(await hint.innerText(), expected);
+                assert.equal(await hint.innerText(), english ? 'Tap a destination' : '行き先をタップ');
+                assert.ok(await body.isVisible());
+                assert.equal(await body.innerText(), english ? 'A small local station' : 'ローカル線の小さな駅');
+                assert.equal(await go.count(), 1);
+                assert.ok(await go.isHidden());
                 assert.equal(await page.locator('#station-guide-map-layer.confirming').count(), 0);
                 continue;
             }
@@ -94,7 +100,8 @@ async function checkMap(width, height) {
                 continue;
             }
             assert.equal(await page.locator('.station-guide-map-confirm-title').textContent(), await spot.getAttribute('aria-label'));
-            const cancel = page.locator('.station-guide-map-confirm-actions [data-action="cancel"]');
+            const cancel = page.locator('.station-guide-map-confirm-card [data-action="cancel"]');
+            assert.equal(await cancel.getAttribute('aria-label'), english ? 'Back to map' : '地図に戻る');
             const frame = [await page.locator('.station-guide-map-confirm-card').boundingBox(), await cancel.boundingBox()];
             if (previousMapFrame) assert.deepEqual(frame, previousMapFrame, 'map frame and return target must stay still');
             previousMapFrame = frame;

@@ -1293,7 +1293,7 @@ body,
 
 .station-guide-map-window {
     position: relative;
-    /* The illustrated map and its percentage hotspots share a 4:3 rectangle.
+    /* The illustrated map and its percentage hotspots share one rectangle.
        Fit that rectangle below the toolbar instead of clipping its bottom. */
     width: min(100%, var(--town-guide-map-desktop-max-w),
         calc((var(--map-available-height) - var(--map-toolbar-height) - 2 * var(--map-border)) * 4 / 3 + 2 * var(--map-border)));
@@ -2064,34 +2064,7 @@ body[data-mode=C] :is(#scene-container,.menu-afterimage) .rpg-window.town-reader
 }
 
 /* Reserve both action slots even when the station has no travel button. */
-#station-guide-map-layer .station-guide-map-confirm { padding: 6px; }
-#station-guide-map-layer .station-guide-map-confirm-card {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    width: min(100%, 340px);
-    height: min(100%, 10rem);
-    gap: 8px;
-}
-#station-guide-map-layer .station-guide-map-confirm-title { margin: 0; }
-#station-guide-map-layer .station-guide-map-confirm-body {
-    margin: 0;
-    align-content: safe center;
-    white-space: normal;
-    text-wrap: balance;
-    overflow-y: auto;
-    overflow-wrap: anywhere;
-    touch-action: pan-y;
-}
-#station-guide-map-layer .station-guide-map-confirm-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-#station-guide-map-layer .station-guide-map-confirm-actions button {
-    min-height: 44px;
-    padding-inline: 4px;
-}
-#station-guide-map-layer .station-guide-map-confirm-actions [data-action=cancel] { grid-column: 2; }
+
 
 /* Keep the switch reachable during the first station message, clear of the map and readers. */
 #town-language {
@@ -2125,14 +2098,6 @@ html[lang=en] :is(#speech,.rpg-window,.station-guide-map-confirm-card,.work-guid
     overflow-wrap:break-word;
     letter-spacing:normal;
 }
-html[lang=en] #station-guide-map-layer .station-guide-map-label {
-    padding: 2px 1px;
-    width:max-content;
-    max-width:var(--target-width);
-    white-space:normal;
-    text-wrap:balance;
-}
-html[lang=en] #station-guide-map-layer .station-guide-map-label-main { white-space:normal;line-height:1.05;font-weight:600;font-size:var(--town-meta) }
 @media (max-width:390px) {
     html[lang=en] #work-player:not([data-frame-mode="reader"]) #work-player-controls {
         grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
@@ -2244,20 +2209,14 @@ body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2
     letter-spacing: 0;
     font-synthesis: none;
 }
-#station-guide-map-layer .station-guide-map-confirm-body {
-    font: 400 var(--town-caption)/1.6 var(--town-text);
-}
-#station-guide-map-layer .station-guide-map-label-main {line-height:1.25}
 /* Hall roof and name form a T. In the upper 30 of 48 map pixels,
    leave the western part of the button clear for the station. */
 .station-guide-map-hotspot[data-hotspot-id="leisure_center"] {
-    outline-offset:-3px;
-    clip-path:polygon(28% 0,72% 0,72% 62.5%,100% 62.5%,100% 100%,0 100%,0 62.5%,28% 62.5%);
+    outline-offset:-3px;pointer-events:none;
 }
-@container (max-width: 342px) {
-    #station-guide-map-layer .station-guide-map-label {padding:1px 4px}
-    #station-guide-map-layer [data-map-label=leisure_center] {padding-inline:1px}
-    html[lang=en] #station-guide-map-layer .station-guide-map-label {padding:0 1px}
+.station-guide-map-hotspot[data-hotspot-id="leisure_center"]::before {
+    content:"";position:absolute;inset:0;pointer-events:auto;
+    clip-path:polygon(28% 0,72% 0,72% 62.5%,100% 62.5%,100% 100%,0 100%,0 62.5%,28% 62.5%);
 }
 .work-guide-terminal :is(.work-guide-meta-row,.work-guide-machine-label) {font-size:var(--town-meta)}
 .work-guide-terminal :is(.work-guide-browse-title,.work-guide-empty) {font-size:var(--town-caption)}
@@ -2265,77 +2224,145 @@ body[data-mode=C] #interaction-hint.peek.words #interaction-action{grid-area:1/2
 /* The archive link is generated with an inline font shorthand. */
 .shinpo-rack a[href="./shinpo/"] {font:var(--town-caption)/1.6 var(--town-text) !important}
 
-/* Keep the return action clear of the map and its seven percentage targets. */
+/* B+C. Reserve a landscape and an exit so choosing a second pin never
+   shifts the map. Percentage hitboxes still use the native 192 × 162 art. */
 body[data-mode=C] #station-guide-map-layer .station-guide-map-window {
+    --view-h:clamp(48px, calc((var(--map-available-height) - 412px) / 2), 106px);
+    --rail-h:calc(var(--view-h) + 70px);
+    width:min(100%,432px,calc((var(--map-available-height) - 158px - var(--view-h))*1.185 + 16px));
     overflow:visible;
-    margin-bottom:60px;
-    width:min(100%,560px,calc((var(--map-available-height) - 110px) * 1.30));
+    margin-bottom:calc(var(--rail-h) + 40px);
+    font:400 16px/1 TownMisaki,monospace;
+    font-synthesis:none;
 }
 body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar {
-    justify-content:center;
-    height:32px;
-    padding:0;
+    justify-content:center;height:30px;padding:0;
+}
+body #station-guide-map-layer .station-guide-map-hint,
+body #station-guide-map-layer .station-guide-map-label-main {
+    font:400 16px/1 TownMisaki,monospace;letter-spacing:0;
 }
 body[data-mode=C] #station-guide-map-layer :is(.station-guide-map-close,.station-guide-map-loading-close) {
-    min-width:108px;
-    height:48px;
-    cursor:pointer;
-    border:none;
-    background:none;
-    font:400 16px/1 TownMisaki,monospace;
-    color:#fff2ce;
+    min-width:108px;height:44px;cursor:pointer;border:none;background:none;
+    font:400 16px/1 TownMisaki,monospace;color:#fff2ce;
     text-shadow:2px 2px #171524,0 0 5px #171524;
 }
 #station-guide-map-layer .station-guide-map-close {
-    position:absolute;
-    top:calc(100% + 14px);
-    left:50%;
-    transform:translateX(-50%);
+    position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);
 }
-/* Align the two-line station label with its own target, above the hall's T.
-   Its painted position otherwise falls into the next button on short screens. */
-@container (max-width: 342px) {
-    html[lang=en] #station-guide-map-layer [data-map-label=station] {top:var(--target-y)!important}
-    #station-guide-map-layer [data-map-label=onsen] {top:var(--target-y)!important}
+#station-guide-map-layer.has-selection .station-guide-map-close {top:calc(100% + var(--rail-h) + 4px)}
+#station-guide-map-layer .station-guide-trail {
+    position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;
 }
-/* On short landscape displays, use the spare width for the hint and exit.
-   Keep the map and its percentage hit areas in the same unscaled rectangle. */
-@media (orientation:landscape) and (max-height:310px), (min-aspect-ratio:2/1) and (max-height:350px) {
+body[data-mode=C] #station-guide-map-layer .station-guide-map-label {
+    padding:4px;line-height:1;width:max-content;max-width:none;
+    background:rgb(var(--town-panel) / 96%);text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-label.selected {
+    background:#ffe6a6;color:#202f2b;box-shadow:0 2px #392d21ad;
+}
+html[lang=en] body[data-mode=C] #station-guide-map-layer .station-guide-map-label {
+    padding:2px 3px;white-space:normal;max-width:var(--target-width);text-wrap:balance;
+}
+html[lang=en] body #station-guide-map-layer [data-map-label=leisure_center] {top:93%!important;max-width:none}
+html[lang=en] body #station-guide-map-layer [data-map-label=station] {top:var(--target-y)!important}
+html[lang=en] body #station-guide-map-layer [data-map-label=tomogushi] {top:50%!important}
+html[lang=en] body #station-guide-map-layer [data-map-label=shinpo] {top:var(--target-y)!important}
+@container (max-width:326px) {
+    body #station-guide-map-layer [data-map-label=onsen] {top:var(--target-y)!important}
+    body #station-guide-map-layer [data-map-label=station] {top:var(--target-y)!important}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer .station-guide-map-label {max-width:none}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=shinpo],
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=tomogushi],
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=station] {max-width:74px}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=yumado] {max-width:64px}
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm {
+    position:absolute;left:-8px;top:100%;width:calc(100% + 16px);height:var(--rail-h);
+    padding:0;z-index:3;container-type:inline-size;
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-card {
+    display:grid;grid-template:var(--view-h) 54px / minmax(0,1fr) 78px;
+    align-items:center;width:100%;height:100%;padding:0;gap:0;
+    font:400 16px/1.25 TownMisaki,monospace;
+    background-color:rgb(var(--town-panel) / 97%);
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-actions button {
+    display:block;cursor:pointer;margin:0;padding:0;touch-action:manipulation;
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-actions [hidden] {display:none}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-actions [data-action=cancel] {
+    grid-area:1/1/2/-1;overflow:hidden;width:100%;height:100%;background:#172724;
+}
+body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-actions [data-action=confirm] {
+    grid-area:2/2;min-width:0;margin:4px 3px 0;
+    clip-path:polygon(3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 3px,3px 3px);
+}
+body #station-guide-map-layer .station-guide-map-confirm-actions button:focus-visible {
+    outline:2px solid var(--accent);outline-offset:-3px;
+}
+body #station-guide-map-layer .station-guide-map-confirm-actions [data-action=confirm]:focus-visible {outline-color:#723919}
+.station-guide-view {display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.station-guide-line {grid-area:2/1;display:flex;align-items:center;gap:5px;padding:4px 4px 0 7px}
+#station-guide-map-layer:not(.confirming) .station-guide-line {grid-column:1/-1}
+.station-guide-emblem canvas {display:block;width:28px;height:28px;image-rendering:pixelated}
+#station-guide-map-layer .station-guide-map-confirm-title {
+    position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;
+}
+#station-guide-map-layer .station-guide-map-confirm-body {
+    font:inherit;letter-spacing:0;white-space:normal;text-wrap:balance;color:var(--ink);margin:0;
+}
+@container (max-width:350px) {
+    html[lang=en] .station-guide-emblem {display:none}
+    body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm-card {grid-template-columns:minmax(0,1fr) 64px}
+    .station-guide-line {padding-left:4px}
+}
+@container (max-width:275px) {
+    .station-guide-emblem {display:none}
+}
+/* Keep the two frames side by side on short displays. */
+@media (orientation:landscape) and (min-width:470px) and (max-height:560px) {
     body[data-mode=C] #station-guide-map-layer .station-guide-map-window {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) 148px;
-        grid-template-rows:1fr 1fr;
-        margin-bottom:0;
-        width:min(100%,calc((var(--map-available-height) - 16px) * 1.185 + 164px));
+        --view-h:106px;
+        width:min(49%,410px,calc((var(--map-available-height) - 96px)*1.185 + 16px));
+        margin:0 min(49%,410px) 48px 0;
     }
-    body[data-mode=C] #station-guide-map-layer .station-guide-map-image-wrap {
-        grid-area:1/1/3/2;
-        align-self:center;
+    body[data-mode=C] #station-guide-map-layer .station-guide-map-confirm {
+        top:50%;left:100%;transform:translateY(-50%);
+        width:min(49vw - 12px,410px);max-width:calc(49vw - env(safe-area-inset-right,0px) - 10px);
     }
-    body[data-mode=C] #station-guide-map-layer .station-guide-map-toolbar {
-        grid-area:1/2;
-        align-self:end;
-        height:auto;
-        padding:8px;
-    }
-    #station-guide-map-layer .station-guide-map-hint {
-        white-space:normal;
-        text-align:center;
-        text-wrap:balance;
-    }
-    body[data-mode=C] #station-guide-map-layer .station-guide-map-close {
-        grid-area:2/2;
-        position:static;
-        transform:none;
-        align-self:start;
-    }
-    /* The bottom safe area is already accounted for by the map frame. */
-    body[data-mode=C] #station-guide-map-layer #station-guide-map-confirm {
-        inset:0 -148px 0 0;
-        padding:4px;
-        align-items:center;
-    }
+    #station-guide-map-layer.has-selection .station-guide-map-close {top:calc(100% + 12px)}
+    #station-guide-map-layer .station-guide-map-close {left:100%}
 }
+body:has(#town-rpg-fade-transition) #town-screen #interaction-hint,
+body:has(#town-rpg-fade-transition) #town-language,
+body:has(#town-rpg-fade-transition.from-guide:not(.arriving)) #town-screen #area-title {
+    opacity:0;pointer-events:none;transition:none;
+}
+
+/* An illustrated name can extend beyond the footprint of its building.
+   Its exact ink rectangle also belongs to that button, including the ends. */
+.station-guide-map-hotspot::after {
+    content:"";position:absolute;z-index:1;left:var(--name-x);top:var(--name-y);
+    width:var(--name-w,0px);height:var(--name-h,0px);
+}
+@container (max-width:320px) {
+    html[lang=en] body[data-mode=C] #station-guide-map-layer .station-guide-map-label {padding:1px 2px}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer .station-guide-map-label-main {font-size:14px;line-height:14px}
+}
+@container (max-width:270px) {
+    body[data-mode=C] #station-guide-map-layer .station-guide-map-label {padding:1px}
+    body[data-mode=C] #station-guide-map-layer .station-guide-map-label-main {font-size:14px;line-height:14px}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=onsen] {top:10%!important}
+    html[lang=en] body[data-mode=C] #station-guide-map-layer [data-map-label=shinpo] {top:26%!important}
+}
+@container (max-width:224px) {
+    html[lang=en] body[data-mode=C] #station-guide-map-layer .station-guide-map-label-main {font-size:12px;line-height:12px}
+}
+body[data-mode=C] #town-screen #area-title[data-symbol=street],
+body[data-mode=C] #town-screen #area-title[data-symbol=slope] {top:3%}
+
+.station-guide-map-hotspot[data-hotspot-id="leisure_center"]::after {pointer-events:auto}
 /* Programmatic focus on opening should not draw a button frame. */
 #station-guide-map-layer :is(.station-guide-map-close,.station-guide-map-loading-close):focus-visible {
     outline:none;
