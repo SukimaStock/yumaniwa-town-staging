@@ -2,6 +2,7 @@
 'use strict';
 
 const fs = require('fs');
+const {workIntro} = require('./work-intro.cjs');
 const path = require('path');
 const vm = require('vm');
 const { readRegistry, assertPublication, assertProductionSnapshot } = require('./work-lifecycle.cjs');
@@ -123,6 +124,7 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
     : 'A work in Yumaniwa Town.';
 
   const related=articles.filter(article=>(meta.articleIds || []).includes(article.id));
+  const intro = workIntro({id, locale, h1, body:data.body, prefix, play, town, langLink, related, esc});
   const forwardArticles = env === 'production' && related.length > 0;
   const articleLinks=related.length ? '<p class="articles">'+(ja?'制作記事':'Japanese articles')+'： '+related.map(article=>'<a lang="ja" href="'+esc(prefix+'/'+article.url.replace(/^\.?\//,''))+'">'+esc(article.title)+'</a>').join(' / ')+'</p>' : '';
 
@@ -155,8 +157,8 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
 <link rel="icon" type="image/png" sizes="32x32" href="${prefix}/assets/icons/yunowa-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="${prefix}/assets/icons/yunowa-96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="${prefix}/apple-touch-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="${theme.theme}">
+  <meta name="viewport" content="width=device-width, initial-scale=1${intro?', viewport-fit=cover':''}">
+  <meta name="theme-color" content="${intro ? intro.theme : theme.theme}">
   <meta name="description" content="${esc(data.metaDescription)}">
   <meta name="robots" content="${robots}">
   <link rel="canonical" href="${canonical}">
@@ -185,10 +187,10 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
   <script type="application/ld+json">
 ${jsonScript(schema)}
   </script>
-  <style>
+  ${intro ? intro.styles : `<style>
     :root{color-scheme:dark;--bg:${theme.bg};--fg:${theme.fg};--p:${theme.p};--play-bg:${theme.playBg};--play-fg:${theme.playFg};--border:${theme.border};--town:${theme.town};--note:${theme.note}}
     *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}.card{width:min(680px,100%);padding:24px}img{display:block;width:100%;height:auto;border-radius:16px}h1{margin:22px 0 10px;font-size:clamp(28px,7vw,42px);line-height:1.2}p{margin:0;color:var(--p);font-size:16px;line-height:1.8}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}a{display:inline-block;padding:13px 18px;border-radius:999px;text-decoration:none;font-weight:700}.play{background:var(--play-bg);color:var(--play-fg)}.town{border:1px solid var(--border);color:var(--town)}.note{margin-top:18px;font-size:13px;color:var(--note)}.articles{margin-top:14px;font-size:13px}.articles a{padding:4px 0;border-radius:0;color:var(--town);font-weight:400;text-decoration:underline;text-underline-offset:3px}.language{margin-top:12px;font-size:13px}.language a{padding:0;color:var(--town);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-  </style>
+  </style>`}
   <script>
     (function () {
       var params=new URLSearchParams(window.location.search);
@@ -217,7 +219,7 @@ ${forwardArticles ? '          if(target.origin!==town.origin)continue;\n' : ''}
     })();
   </script>${analytics}
 </head>
-<body>
+${intro ? intro.markup : `<body>
   <main class="card">
     <img src="${relImage}" alt="${esc(data.imageAlt)}">
     <h1>${esc(h1)}</h1>
@@ -228,7 +230,7 @@ ${articleLinks ? '    '+articleLinks+'\n' : ''}    <div class="actions">
     </div>
     <p class="note">${esc(note)}</p>
     <p class="language"><a href="${langLink}" hreflang="${ja?'en':'ja'}">${ja?'English':'日本語'}</a></p>
-  </main>
+  </main>`}
 </body>
 </html>
 `;

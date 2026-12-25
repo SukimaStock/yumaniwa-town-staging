@@ -5,8 +5,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/icons/yunowa-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="../../assets/icons/yunowa-96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2e9da">
   <meta name="description" content="豆を選び、準備し、注ぎ、一杯を完成させるコーヒー抽出タイマー。小さな工場のこびと達と一緒に、抽出の時間を楽しめます。">
   <meta name="robots" content="noindex,nofollow">
   <link rel="canonical" href="https://sukimastock.github.io/yumaniwa-town-staging/w/coffee-factory/">
@@ -60,10 +60,7 @@
   "operatingSystem": "Web Browser"
 }
   </script>
-  <style>
-    :root{color-scheme:dark;--bg:#0a0a0a;--fg:#f4efe5;--p:#c9c1b4;--play-bg:#f0b35d;--play-fg:#25170b;--border:#5a554c;--town:#eee7dc;--note:#8f887e}
-    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}.card{width:min(680px,100%);padding:24px}img{display:block;width:100%;height:auto;border-radius:16px}h1{margin:22px 0 10px;font-size:clamp(28px,7vw,42px);line-height:1.2}p{margin:0;color:var(--p);font-size:16px;line-height:1.8}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}a{display:inline-block;padding:13px 18px;border-radius:999px;text-decoration:none;font-weight:700}.play{background:var(--play-bg);color:var(--play-fg)}.town{border:1px solid var(--border);color:var(--town)}.note{margin-top:18px;font-size:13px;color:var(--note)}.articles{margin-top:14px;font-size:13px}.articles a{padding:4px 0;border-radius:0;color:var(--town);font-weight:400;text-decoration:underline;text-underline-offset:3px}.language{margin-top:12px;font-size:13px}.language a{padding:0;color:var(--town);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-  </style>
+  <link rel="stylesheet" href="../../assets/work-intro/b4/intro.css">
   <script>
     (function () {
       var params=new URLSearchParams(window.location.search);
@@ -92,18 +89,34 @@
     })();
   </script>
 </head>
-<body>
-  <main class="card">
-    <img src="../../assets/works/coffee-factory/ogp.jpg?v=20261018-owner" alt="CoffeeFactoryでコーヒーミルとケトルを動かす小人たち">
-    <h1>CoffeeFactory</h1>
-    <p>豆を選び、準備し、注ぎ、一杯を完成させるまでを一緒に進めるコーヒー抽出タイマーです。小さな工場で働くこびと達を眺めながら、ハンドドリップの工程と待つ時間そのものを楽しめます。</p>
-    <p class="articles">制作記事： <a lang="ja" href="../../shinpo/first-public-app/">自分専用だったアプリを、初めて外に出した</a> / <a lang="ja" href="../../shinpo/leftover-details/">どうでもいい部分が、なぜか残る</a> / <a lang="ja" href="../../shinpo/coffee-factory/">コーヒーが落ちるまでの、静かな時間「CoffeeFactory」（自作アプリ）</a></p>
-    <div class="actions">
-      <a class="play" href="../../?work=coffee-factory">湯間庭町で開く</a>
-      <a class="town" href="../../">湯間庭町へ</a>
+<body class="page extended" data-work="7" data-id="coffee-factory">
+  <main>
+    <div class="stage">
+      <div class="workart">
+        <div class="heading word"><h1>CoffeeFactory</h1></div>
+        <figure role="img" aria-label="小人たちがケトルを運び、コーヒーを淹れ、一杯を仕上げるまで。"><img src="../../assets/work-intro/b4/coffee-factory/hero.webp" class="hero" alt="" draggable="false"></figure>
+      </div>
+      <p class="copy ja"><span class="line1">豆を選び、準備し、注ぎ、</span><span class="line2">一杯を完成させるまでを一緒に進める</span><span class="line3">コーヒー抽出タイマーです。</span><span class="line4">小さな工場で働くこびと達を眺めながら、</span><span class="line5">ハンドドリップの工程と待つ時間</span><span class="line6">そのものを楽しめます。</span></p>
+      <div class="wayfinding actions">
+        <div class="keys pix">
+          <a class="play start" href="../../?work=coffee-factory"><i class="ground"></i><i class="cap"></i><img src="../../assets/work-intro/b4/coffee-factory/icon.png" class="object" alt="" draggable="false"><span class="keytext ja">湯間庭町で開く</span></a>
+          <a class="town" href="../../"><i class="ground"></i><i class="cap"></i><img src="../../assets/work-intro/b4/crest-station.png" class="stop" alt="" draggable="false"><span class="keytext ja">湯間庭町へ</span></a>
+        </div>
+      </div>
     </div>
-    <p class="note">湯間庭町にある作品のひとつです。</p>
-    <p class="language"><a href="../../en/w/coffee-factory/" hreflang="en">English</a></p>
+    <header class="mast language">
+      <a class="eng" href="../../en/w/coffee-factory/" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 14 14"><path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2zm0 2H3v1H2v3h2V4h1zm1 0v2H5v2h4V4H8V2zm3 0v2h1v2h2V3h-1V2zM2 7v3h1v1h2V9H4V7zm3 0v2h1v3h2V9h1V7zm5 0v2H9v2h2v-1h1V7Z" fill-rule="evenodd"/></svg>English</a>
+      <a class="brand pix" href="../../" aria-label="湯間庭町へ"><img src="../../assets/work-intro/b4/seal.png" class="" alt="" draggable="false"><img src="../../assets/work-intro/b4/words.png" class="" alt="" draggable="false"></a>
+    </header>
+    <footer class="base">
+      <details class="articles">
+        <summary class="read"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 2h6v1h2V2h6v12H9v1H7v-1H1zM2 3v10h5V4H6V3zM9 4v9h5V3h-4v1z"/></svg>制作記事<i>3</i></summary>
+        <a lang="ja" href="../../shinpo/first-public-app/">自分専用だったアプリを、初めて外に出した</a>
+        <a lang="ja" href="../../shinpo/leftover-details/">どうでもいい部分が、なぜか残る</a>
+        <a lang="ja" href="../../shinpo/coffee-factory/">コーヒーが落ちるまでの、静かな時間「CoffeeFactory」（自作アプリ）</a>
+      </details>
+      <span class="num"><span class="prefix">YUMANIWA &nbsp; </span>No. 008</span>
+    </footer>
   </main>
 </body>
 </html>
