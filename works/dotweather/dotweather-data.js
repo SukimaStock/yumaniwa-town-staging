@@ -249,12 +249,13 @@
     const times = Array.isArray(hourly.time) ? hourly.time : [];
     const temperatures = Array.isArray(hourly.temperature_2m) ? hourly.temperature_2m : [];
     const codes = Array.isArray(hourly.weather_code) ? hourly.weather_code : [];
-    if (times.length === 0) return city.hourly;
+    if (times.length === 0) return [];
 
     let start = times.findIndex((time) => finite(time, 0) >= currentTime - 30 * 60);
-    if (start < 0) start = 0;
+    if (start < 0) return [];
     const result = [];
     for (let i = start; i < times.length && result.length < 14; i += 3) {
+      if (!validTime(times[i]) || !validNumber(temperatures[i]) || !validCode(codes[i])) continue;
       const weather = weatherFromCode(codes[i], 0);
       result.push({
         dt: finite(times[i], currentTime + result.length * 3 * HOUR),
@@ -262,7 +263,7 @@
         weather: weather.key,
       });
     }
-    return result.length >= 4 ? result : city.hourly;
+    return result;
   }
 
   function makeLiveDaily(city, payload) {
@@ -273,19 +274,29 @@
     const codes = Array.isArray(daily.weather_code) ? daily.weather_code : [];
     const result = [];
     for (let i = 0; i < Math.min(5, times.length); i += 1) {
+      if (!validTime(times[i]) || !validNumber(highs[i]) || !validNumber(lows[i]) || !validCode(codes[i])) continue;
       result.push({
-        dt: finite(times[i], BASE_TS + i * DAY),
+        ...(i === result.length ? {} : { dayIndex: i }),
+        dt: times[i],
         high: finite(highs[i], city.high),
         low: finite(lows[i], city.low),
         weather: weatherFromCode(codes[i], 0).key,
       });
     }
-    return result.length > 0 ? result : city.daily;
+    return result;
   }
 
   const validNumber = (value) => typeof value === "number" && Number.isFinite(value);
   const validTime = (value) => validNumber(value) && value > 0;
   const validCode = (value) => [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 97, 99].includes(value);
+
+  // Incomplete series are usable in memory only. Never weaken the persistent cache contract.
+  const provisional = new WeakSet();
+  function usableCurrent(payload) {
+    const c = payload?.current;
+    return !!c && !payload.error && validTime(c.time) && validCode(c.weather_code) &&
+      validNumber(c.temperature_2m) && [0, 1].includes(c.is_day) && validNumber(payload.utc_offset_seconds);
+  }
 
   function validatePayload(payload) {
     const current = payload?.current;
@@ -337,7 +348,8 @@
         }
         if (!response?.ok) {
           const error = new Error("Request failed.");
-          const retryAfter = Number(response?.headers?.get?.("Retry-After"));
+          const header = response?.headers?.get?.("Retry-After")?.trim() || "";
+          const retryAfter = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
           error.dotWeather = { type: "http", httpStatus: response?.status || 0, retryAfterMs: Number.isFinite(retryAfter) ? Math.max(0, retryAfter * 1000) : 0 };
           throw error;
         }
@@ -348,11 +360,11 @@
   }
 
   function normalizeForecast(city, payload, updatedAt) {
-    if (!payload || payload.error || !validatePayload(payload)) throw new Error("Invalid forecast response.");
+    if (!usableCurrent(payload)) throw new Error("Invalid forecast response.");
     const current = payload.current || {};
     const daily = payload.daily || {};
     const currentTime = finite(current.time, Math.floor(updatedAt / 1000));
-    const windSpeed = finite(current.wind_speed_10m, 0);
+    const windSpeed = validNumber(current.wind_speed_10m) && validNumber(current.wind_direction_10m) ? current.wind_speed_10m : 0;
     const weather = weatherFromCode(current.weather_code, windSpeed);
     const dailyForecast = makeLiveDaily(city, payload);
     const sunrise = Array.isArray(daily.sunrise) ? daily.sunrise[0] : null;
@@ -361,9 +373,9 @@
 
     return {
       temp: finite(current.temperature_2m, city.temp),
-      apparentTemp: finite(current.apparent_temperature, city.temp),
-      high: dailyForecast[0]?.high ?? city.high,
-      low: dailyForecast[0]?.low ?? city.low,
+      apparentTemp: validNumber(current.apparent_temperature) ? current.apparent_temperature : null,
+      high: dailyForecast.length && dailyForecast[0].dt === daily.time?.[0] ? dailyForecast[0].high : null,
+      low: dailyForecast.length && dailyForecast[0].dt === daily.time?.[0] ? dailyForecast[0].low : null,
       weather: weather.key,
       description: weather.label,
       timeOfDay: deriveTimeOfDay(currentTime, current.is_day, sunrise, sunset, timezone),
@@ -549,7 +561,7 @@
     },
 
     hasLiveData() {
-      return catalog.some((city) => validCachedForecast(city));
+      return catalog.some((city) => this.cityDataState(city) !== "unavailable");
     },
 
     getLastUpdatedAt() {
@@ -562,6 +574,10 @@
     },
 
     cityDataState(city) {
+      if (provisional.has(city)) {
+        const age = Date.now() - city.updatedAt;
+        if (age >= 0 && age <= MAX_CACHE_AGE_MS) return age < REFRESH_INTERVAL_MS ? "live" : "cached";
+      }
       if (!validCachedForecast(city)) return "unavailable";
       return Date.now() - city.updatedAt >= REFRESH_INTERVAL_MS ? "cached" : "live";
     },
@@ -606,21 +622,31 @@
       // Only matched, positional responses can be isolated safely. Keep each
       // failed city's last verified observation (including its original age).
       const valid = [];
+      const partial = [];
       payloads.forEach((payload, index) => {
-        if (!validatePayload(payload) || payload.error) return;
+        if (!usableCurrent(payload)) return;
         const city = cities[index];
         const forecast = normalizeForecast(city, payload, updatedAt);
-        valid.push({ city, forecast });
+        if (validatePayload(payload) && validCachedForecast(forecast)) valid.push({ city, forecast });
+        else partial.push({ city, forecast });
       });
-      if (!valid.length) throw diagnosticError("normalize", "No valid forecasts.");
-      valid.forEach(({city, forecast}) => applyForecast(city, forecast));
+      if (!valid.length && !partial.length) throw diagnosticError("normalize", "No valid forecasts.");
+      partial.forEach(({city, forecast}) => {
+        applyForecast(city, forecast);
+        provisional.add(city);
+      });
+      valid.forEach(({city, forecast}) => {
+        applyForecast(city, forecast);
+        provisional.delete(city);
+      });
       const refreshed = valid.map(item => item.city);
       liveCityCount = catalog.filter(validCachedForecast).length;
       lastUpdatedAt = updatedAt;
-      saveCache(refreshed, updatedAt);
+      if (refreshed.length) saveCache(refreshed, updatedAt);
       return {
         updatedAt,
         count: refreshed.length,
+        partialCount: partial.length,
         failedCount: cities.length - refreshed.length,
         cities: refreshed,
         durationMs: Date.now() - startedAt,
