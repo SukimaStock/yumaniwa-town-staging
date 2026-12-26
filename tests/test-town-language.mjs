@@ -5,6 +5,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const base = new URL(process.argv[2]);
 const errors = [];
+const HOME_TITLE = '湯間庭町｜小さなブラウザゲームと触れる作品｜SukimaStock';
+const checkHomeTitle = async page => assert.equal(await page.title(), HOME_TITLE);
 
 async function visit(locale, query, width, height, denyStorage = false) {
     const page = await browser.newPage({
@@ -28,6 +30,7 @@ async function visit(locale, query, width, height, denyStorage = false) {
     await page.waitForFunction(() => typeof window.guideReadyOnArrival === 'boolean');
     assert.equal(await page.evaluate(() => window.guideReadyOnArrival), true);
     await page.waitForFunction(() => window.YUMANIWA_ARRIVAL_READY && isMessageOpen);
+    await checkHomeTitle(page);
     return page;
 }
 const lang = page => page.locator('html').getAttribute('lang');
@@ -41,6 +44,7 @@ async function switchTown(page) {
     assert.equal(await lang(page), before);
     await picker.locator('button:not(.active)').click();
     assert.equal(await picker.locator('.active').getAttribute('aria-expanded'), 'false');
+    await checkHomeTitle(page);
 }
 
 // Exercise the work's own locale, including the extra iframe used by Patavision.
@@ -121,6 +125,7 @@ async function languages() {
     assert.equal(await lang(page), 'ja');
     await page.goto(base.href);
     assert.equal(await lang(page), 'en', 'a shared link should not overwrite a saved preference');
+    await checkHomeTitle(page);
     await page.close();
 
     const blocked = await visit('ja', '?lang=invalid', 1280, 800, true);

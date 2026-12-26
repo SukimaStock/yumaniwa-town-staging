@@ -1,0 +1,105 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d1a1e122219ee12ba44223685cad1ccce952c9aeb7ff569db35ec54a1266d0ae",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "stable-home-title-1227",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Keep the canonical homepage title Japanese, independently of the town UI language.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Standard"
+    ],
+    "environment": "staging-production",
+    "baseSha": "638c0d5ded08b08de415be349da0b498401bfab2",
+    "canonicalSources": [
+      "index.html",
+      "town-language.js",
+      "tests/test-town-language.mjs",
+      "TOWN-EXPERIENCE.md",
+      "CHANGE-OPERATIONS.md",
+      "CHANGE-PLAN.md",
+      "RELEASE-WORKFLOW.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/stable-home-title-1227/r0.lock.json",
+      "index.html",
+      "town-language.js",
+      "tests/test-town-language.mjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "tools/**",
+      "data/**",
+      "works/**",
+      "engine/**",
+      "w/**",
+      "en/**",
+      "sitemap.xml",
+      "robots.txt",
+      "town-analytics.js",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Preserve the original Japanese document title for every UI locale, bump only the language script cache key, and add regression assertions to existing language tests."
+    ],
+    "ownerDecisions": [
+      "2026-12-27 04:59 JST: 日本語タイトル固定が望ましい。05:41 JST: Staging と本番に反映してください。"
+    ],
+    "hqDecisions": [
+      "Use the original canonical title for both UI languages; preserve UI localization, saved preference, explicit URL query selection and localized work links. No canonical or indexing policy change."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, CHANGE-VERIFICATION.md, TOWN-EXPERIENCE.md, RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Verify unchanged Japanese and English town rendering and switching at mobile and desktop dimensions; title remains Japanese and links/persistence unchanged. Physical iOS and Google reprocessing are separate."
+    ],
+    "impactChecks": [
+      "surface.shared",
+      "runtime.regression",
+      "risk.high-risk-review"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "TownLanguage, original HTML title, cache-versioned town-language.js, existing bilingual test"
+    ],
+    "rollback": "Revert the two runtime changes and test assertions together; production uses its own PR.",
+    "outOfScope": [
+      "No new visible text, no work changes, no metadata or sitemap policy change, no analytics/save migration, no external Search Console settings."
+    ],
+    "promotion": "After the mandatory staging gates and deployment verification succeed, transfer only the reviewed title assignment and script cache revision to live; retain production-only HTML and run Production Safety Checks.",
+    "unverified": [
+      "Physical iOS testing and Google recrawl/reprocessing remain unverified."
+    ],
+    "alternativesRejected": [
+      "Do not force Japanese UI or alter canonical, OGP, structured data or EN work introduction pages; do not vary behavior by crawler user-agent."
+    ],
+    "boundaryCases": [
+      "Japanese and non-Japanese browser locales; saved en/ja; lang query precedence; live language switch and reload; storage unavailable; work links and scene unchanged."
+    ],
+    "testPlan": [
+      "Run syntax checks, actual language module regression with 14 states and existing Playwright language test where available, compare exact changes, check trusted gates and deployment."
+    ],
+    "problem": "Google search shows Yumaniwa Town while the Japanese title is in HTML.",
+    "currentContract": "The root declares Japanese title but town-language.js rewrites it on English selection.",
+    "whyExistingIsInsufficient": "Google rendering can use a non-Japanese locale and see the English title. Google controls its final search display.",
+    "design": "Set document.title to the original HTML title on apply, retaining all town UI translation and state behavior.",
+    "migration": "No save or URL migration; bump cache key only.",
+    "compatibility": "Preserve browser-language selection, JP/EN button, explicit lang query, work localization, history and storage.",
+    "promotionRisk": "Do not copy staging-only HTML or unrelated PRs; production title metadata remains Japanese."
+  }
+}
