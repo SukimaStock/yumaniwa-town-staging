@@ -1,0 +1,113 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "86ab25b855d7fdf4dbd1122951d7961213128328bd8a32d7009a931462eef648",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-recovery-1227",
+    "revision": 1,
+    "previousPlanDigest": "1ca40b4bb5949a9f43860c4a1f2e1cec17a44ae2a1fe73d03ee80c442b84a40d",
+    "revisionReason": "Declare work.runtime and work.regression for the existing work-runtime paths. No additional implementation scope.",
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Recover initial DotWeather forecast failures and keep verified current readings.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "cfb202580f25f49402da85c901b7455d7ae4e6d6",
+    "canonicalSources": [
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-recovery-1227/r0.lock.json",
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/index.html",
+      "tests/test-dotweather-recovery.cjs",
+      ".change-plans/dotweather-recovery-1227/r1.lock.json"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "main.js",
+      "town-analytics.js"
+    ],
+    "expectedChanges": [
+      "Local retry schedule, cooldown, partial display, diagnostic events, cache revisions and offline regression tests"
+    ],
+    "ownerDecisions": [
+      "DotWeather初回読み込み失敗の修正開始。新本番は対象外。"
+    ],
+    "hqDecisions": [
+      "Keep current observation strict, no synthesized forecast or overlapping requests."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, EXPRESSION-AUDIT.md, TOWN-EXPERIENCE.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iOS X and Safari cold open, resume, city switch, dual view, offline and menu refresh"
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review",
+      "works.analytics-id",
+      "works.direct-route",
+      "works.release-validator",
+      "works.search-share",
+      "works.town-awareness",
+      "works.venue-menu",
+      "asset.cache",
+      "analytics.event-contract",
+      "analytics.external-goals",
+      "analytics.production-debug",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Open-Meteo, SSE storage and analytics, existing DotWeather UI"
+    ],
+    "rollback": "Revert work-local commits together.",
+    "outOfScope": [
+      "Live, external settings, engine, save migration, shared routes"
+    ],
+    "promotion": "Review separately and retain production instrumentation.",
+    "unverified": [
+      "Physical iOS, hardware screen readers."
+    ],
+    "alternativesRejected": [
+      "Unlimited retries, placeholder forecasts and overwriting valid caches."
+    ],
+    "boundaryCases": [
+      "Partial response, 429, network recovery, cached data, timeout, multiple resume events"
+    ],
+    "testPlan": [
+      "Plan lock and offline Node fault injection plus CI checks"
+    ],
+    "problem": "Initial failure can leave a blank forecast for two minutes.",
+    "currentContract": "One batch per update, 30 minute refresh and 12 hour cache.",
+    "whyExistingIsInsufficient": "Periodic polling misses retry deadlines and rejects complete current observations on partial forecasts.",
+    "design": "Use deadline-based retries with shared throttle, isolate incomplete series and preserve normal rendering.",
+    "migration": "No schema change. Bump local scripts.",
+    "compatibility": "Preserve town entry, gestures, scenes and full cached forecasts.",
+    "promotionRisk": "Keep production changes separate."
+  }
+}
