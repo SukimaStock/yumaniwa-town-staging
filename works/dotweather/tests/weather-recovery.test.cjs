@@ -89,12 +89,22 @@ test('normal forecast renders measured values, supports negative temperatures an
   assert.equal(h.timers.size, 0);
 });
 
-test('all requested current measurements must be present rather than falling back to demo values', async (t) => {
+test('essential current fields are required and optional fields never inject demo values', async (t) => {
   for (const field of ['temperature_2m', 'apparent_temperature', 'wind_speed_10m', 'wind_direction_10m', 'weather_code', 'is_day']) {
     for (const value of [null, undefined]) await t.test(`${field} ${value === null ? 'null' : 'missing'}`, async () => {
       const h = harness(), p = payload();
       if (value === undefined) delete p.current[field]; else p.current[field] = value;
       h.ctx.fetch = async () => ({ ok: true, json: async () => p });
+      if (field === 'apparent_temperature' || field.startsWith('wind_')) {
+        const result = await h.data.refreshForecasts(['tokyo']);
+        assert.equal(result.partialCount, 1);
+        const city = h.data.cityById('tokyo');
+        assert.equal(city.temp, 16);
+        if (field === 'apparent_temperature') assert.equal(city.apparentTemp, null);
+        else assert.equal(city.windSpeed, 0);
+        assert.equal(h.values.has('weatherCacheV1'), false);
+        return;
+      }
       await assert.rejects(h.data.refreshForecasts(['tokyo']), e => e.dotWeather?.type === 'normalize');
       assert.equal(h.data.cityById('tokyo').dataSource, 'demo');
     });
@@ -114,13 +124,15 @@ test('documented heavy thunderstorm weather code 97 stays valid', async () => {
   assert.equal(h.data.cityById('tokyo').weather, 'thunder');
 });
 
-test('missing, null and malformed API data cannot become live data', async (t) => {
+test('reject invalid current data and isolate incomplete forecast series', async (t) => {
   const cases = [
     ['empty object', () => ({})], ['null current', p => ({ ...p, current: null })],
     ['missing current', p => { delete p.current; return p; }],
     ['null temperature', p => { p.current.temperature_2m = null; return p; }],
     ['missing current code', p => { delete p.current.weather_code; return p; }],
     ['unknown current code', p => { p.current.weather_code = 1000; return p; }],
+  ];
+  const seriesCases = [
     ['missing daily', p => { delete p.daily; return p; }],
     ['null daily low', p => { p.daily.temperature_2m_min[0] = null; return p; }],
     ['missing hourly', p => { delete p.hourly; return p; }],
@@ -128,6 +140,20 @@ test('missing, null and malformed API data cannot become live data', async (t) =
     ['mismatched arrays', p => { p.hourly.weather_code.pop(); return p; }],
     ['insufficient future forecast', p => { p.hourly.time = p.hourly.time.map(x => x - 864000); return p; }],
   ];
+  for (const [name, mutate] of seriesCases) await t.test(name, async () => {
+    const h = harness(); h.ctx.fetch = async () => ({ ok: true, json: async () => mutate(payload()) });
+    const result = await h.data.refreshForecasts(['tokyo']);
+    assert.equal(result.partialCount, 1);
+    assert.equal(result.count, 0);
+    const city = h.data.cityById('tokyo');
+    assert.equal(city.temp, 16);
+    assert.equal(h.data.cityDataState(city), 'live');
+    assert.ok(city.hourly.every(item => Number.isFinite(item.temp)));
+    assert.ok(city.daily.every(item => Number.isFinite(item.high) && Number.isFinite(item.low)));
+    if (name === 'missing daily') assert.equal(city.daily.length, 0);
+    if (name === 'missing hourly' || name === 'insufficient future forecast') assert.equal(city.hourly.length, 0);
+    assert.equal(h.values.has('weatherCacheV1'), false);
+  });
   for (const [name, mutate] of cases) await t.test(name, async () => {
     const h = harness(); h.ctx.fetch = async () => ({ ok: true, json: async () => mutate(payload()) });
     await assert.rejects(h.data.refreshForecasts(['tokyo']), e => e.dotWeather?.type === 'normalize');
@@ -147,14 +173,18 @@ test('polar forecast with null sunrise and sunset still accepts valid weather ob
   assert.equal(h.data.cityDataState(h.data.cityById('tokyo')), 'live');
 });
 
-test('one invalid city rejects the whole batch without partially overwriting old weather', async () => {
+test('one invalid city keeps its previous weather while valid siblings update', async () => {
   const h = harness(); await h.data.refreshForecasts(['tokyo', 'london']);
-  const original = clone(h.data.cityById('tokyo'));
+  const original = clone(h.data.cityById('london'));
   const saved = clone(h.values.get('weatherCacheV1'));
   h.ctx.fetch = async () => ({ ok: true, json: async () => [payload(30), {}] });
-  await assert.rejects(h.data.refreshForecasts(['tokyo', 'london']), e => e.dotWeather.type === 'normalize');
-  assert.deepEqual(clone(h.data.cityById('tokyo')), original);
-  assert.deepEqual(h.values.get('weatherCacheV1'), saved);
+  const result = await h.data.refreshForecasts(['tokyo', 'london']);
+  assert.equal(result.count, 1);
+  assert.equal(result.failedCount, 1);
+  assert.equal(h.data.cityById('tokyo').temp, 30);
+  assert.equal(h.values.get('weatherCacheV1').forecasts.tokyo.temp, 30);
+  assert.deepEqual(clone(h.data.cityById('london')), original);
+  assert.deepEqual(h.values.get('weatherCacheV1').forecasts.london, saved.forecasts.london);
 });
 
 test('cache expiry and validity belong to individual cities, not fresh outer metadata', () => {
@@ -313,40 +343,41 @@ test('online and visible restore stale data; leave removes listeners and stops e
   await h.advance(31 * 60000); h.emit('online'); h.visible('visible'); await flush(); assert.equal(h.calls.length, 3);
 });
 
-test('ordinary update loop retries after 60 seconds and preserves earlier failed attempts', async () => {
+test('ordinary update loop retries after 2 and 5 seconds and preserves earlier failed attempts', async () => {
   const h = harness(), ui = h.ui(); let attempts = 0;
   const original = h.ctx.fetch;
   h.ctx.fetch = (...args) => { attempts += 1; return attempts < 3 ? Promise.reject(new TypeError('unstable network')) : original(...args); };
   ui.enter({}); await flush();
   assert.equal(attempts, 1);
-  await h.advance(59999); ui.update(59.999); await flush(); assert.equal(attempts, 1);
+  await h.advance(1999); ui.update(1.999); await flush(); assert.equal(attempts, 1);
   await h.advance(1); ui.update(0.001); await flush(); assert.equal(attempts, 2);
-  await h.advance(60000); ui.update(60); await flush(); assert.equal(attempts, 3);
+  await h.advance(4999); ui.update(4.999); await flush(); assert.equal(attempts, 2);
+  await h.advance(1); ui.update(0.001); await flush(); assert.equal(attempts, 3);
   assert.equal(h.events.filter(e => e.name === 'Weather Load Error').length, 2);
   const success = h.events.find(e => e.name === 'Weather Load Success');
   assert.equal(success.props.outcome, 'recovered'); assert.equal(success.props.failed_attempts, 2);
   assert.equal(ui.getDisplayCity().temp, 16);
 });
 
-test('offline initial failure recovers on online event after retry deadline, without reopening', async () => {
-  const h = harness(), ui = h.ui(), original = h.ctx.fetch;
+test('offline start defers the first request until online without reporting a fake failure', async () => {
+  const h = harness(), ui = h.ui();
   h.ctx.navigator.onLine = false;
-  h.ctx.fetch = async () => { throw new TypeError('offline'); };
   ui.enter({}); await flush();
-  const error = h.events.find(e => e.name === 'Weather Load Error');
-  assert.equal(error.props.online, 'no'); assert.equal(ui.getDisplayCity().description, 'UNAVAILABLE');
-  await h.advance(60000);
-  h.ctx.navigator.onLine = true; h.ctx.fetch = original; h.emit('online'); await flush();
+  assert.equal(ui.getDisplayCity().description, 'OFFLINE');
+  await h.advance(60000); ui.update(60); await flush();
+  assert.equal(h.calls.length, 0);
+  h.ctx.navigator.onLine = true; h.emit('online'); await flush();
+  assert.equal(h.calls.length, 1);
   const success = h.events.find(e => e.name === 'Weather Load Success');
-  assert.equal(success.props.source, 'resume'); assert.equal(success.props.outcome, 'recovered');
+  assert.equal(success.props.source, 'resume'); assert.equal(success.props.outcome, 'initial');
   assert.equal(ui.getDisplayCity().temp, 16);
-  assert.equal(h.events.filter(e => e.name === 'Weather Load Error').length, 1);
+  assert.equal(h.events.filter(e => e.name === 'Weather Load Error').length, 0);
 });
 
 test('fetch failure remains counted after recovery and analytics contain no location or raw exception', async () => {
   const h = harness(); const ui = h.ui(); const original = h.ctx.fetch;
   h.ctx.fetch = async () => { throw new TypeError('secret location 12.3456'); };
-  await ui.refreshWeather(); assert.equal(ui.getDisplayCity().description, 'UNAVAILABLE');
+  await ui.refreshWeather(); assert.equal(ui.getDisplayCity().description, 'RETRYING');
   await h.advance(60000); h.ctx.fetch = original; await ui.refreshWeather();
   const error = h.events.find(e => e.name === 'Weather Load Error'), success = h.events.find(e => e.name === 'Weather Load Success');
   assert.equal(error.props.error_type, 'network'); assert.equal(success.props.outcome, 'recovered');
