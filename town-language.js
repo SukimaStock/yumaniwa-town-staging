@@ -84,7 +84,8 @@
 
     function apply() {
         document.documentElement.lang = language;
-        document.title = language === 'en' ? 'Yumaniwa Town | Browser games and interactive art | SukimaStock' : originalTitle;
+        // Keep the canonical home page title stable across browser UI languages.
+        document.title = originalTitle;
         document.querySelectorAll('.work-search-links, #town-screen, #work-player, #station-guide-map-layer, #town-loading-layer').forEach(render);
         for (const link of document.querySelectorAll('.work-search-links a')) {
             const path = link.getAttribute('href').replace(/^\.\/(en\/)?w\//, './w/');
