@@ -112,6 +112,10 @@ function lettering(city, sky){
       this.autoRefreshTimer = 0;
       this.nextWeatherAttemptAt = 0;
       this.weatherFailures = 0;
+      this.weatherBlockedUntil = 0;
+      this.weatherFastRetry = false;
+      this.weatherResumeUsed = false;
+      this.weatherDiagnostics = new Set();
       this.weatherSucceeded = false;
       this.weatherFollowup = false;
       this.resumeWeather = () => {
@@ -173,7 +177,8 @@ function lettering(city, sky){
       const state = DotWeatherData.cityDataState(city);
       if (state === "live") return city;
       if (state === "cached") return { ...city, weatherDescription: city.description, description: "CACHED " + Math.floor((Date.now() - city.updatedAt) / 60000) + "M AGO" };
-      return { ...city, weatherUnavailable: true, weather: "clear", windSpeed: 0, description: this.weatherStatus === "loading" ? "UPDATING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
+      return { ...city, weatherUnavailable: true, weather: "clear", windSpeed: 0, description: root.navigator?.onLine === false ? "OFFLINE" :
+        this.weatherStatus === "loading" ? "UPDATING" : this.weatherFastRetry && this.weatherFailures <= 3 ? "RETRYING" : "UNAVAILABLE", temp: NaN, high: NaN, low: NaN, hourly: [], daily: [] };
     }
 
     formatTemperature(value) {
@@ -206,9 +211,15 @@ function lettering(city, sky){
     }
 
     getUpdateValue() {
+      if (root.navigator?.onLine === false) return "OFFLINE";
+      if (Date.now() < this.weatherBlockedUntil) return "WAIT";
       if (this.weatherStatus === "loading") return "...";
       if (this.weatherStatus === "error" && Date.now() < this.weatherErrorUntil) return "FAILED";
       return this.formatUpdateTime(DotWeatherData.cityDataState(this.getCity()) === "unavailable" ? 0 : this.getCity().updatedAt);
+    }
+
+    canRequestWeather() {
+      return root.navigator?.onLine !== false && root.document?.visibilityState !== "hidden";
     }
 
     async refreshWeather(options) {
@@ -217,7 +228,16 @@ function lettering(city, sky){
         if (opts.reason === "city_add") this.weatherFollowup = true;
         return this.weatherRequest;
       }
-      if (!opts.force && (Date.now() < this.nextWeatherAttemptAt || (!this.weatherFailures && !DotWeatherData.needsRefreshForIds(this.cityIds)))) return null;
+      const now = Date.now();
+      if (!this.canRequestWeather() || now < this.weatherBlockedUntil) return null;
+      if (!opts.force) {
+        if (now < this.nextWeatherAttemptAt) {
+          // Coalesce pageshow, online and visibilitychange into one early attempt per outage.
+          if (opts.reason !== "resume" || !this.weatherFastRetry || this.weatherResumeUsed) return null;
+          this.weatherResumeUsed = true;
+        }
+        if (!this.weatherFailures && !DotWeatherData.needsRefreshForIds(this.cityIds)) return null;
+      }
 
       const refreshSource = opts.reason || (opts.force ? "manual" : "auto");
       const requestStartedAt = Date.now();
@@ -278,6 +298,11 @@ function lettering(city, sky){
             failed_attempts: Math.min(this.weatherFailures, 100),
             display_state: DotWeatherData.cityDataState(this.getCity()),
           }, { interactive: false });
+          if (this.weatherFailures) SSE.analytics.track("Weather Recovered", {}, { interactive: false });
+          this.weatherDiagnostics.clear();
+          this.weatherBlockedUntil = 0;
+          this.weatherFastRetry = false;
+          this.weatherResumeUsed = false;
           this.weatherFailures = 0;
           this.weatherSucceeded = true;
           safeTone(true);
@@ -288,7 +313,27 @@ function lettering(city, sky){
           this.weatherErrorUntil = Date.now() + 3000;
           this.weatherFailures += 1;
           const diagnostic = error?.dotWeather || {};
-          this.nextWeatherAttemptAt = Date.now() + Math.max(60000, Math.min(diagnostic.retryAfterMs || 0, 30 * 60000));
+          const status = diagnostic.httpStatus || 0;
+          const limited = status === 429;
+          const retryAfter = Math.max(limited ? 60000 : 0, diagnostic.retryAfterMs || 0);
+          const failedAt = Date.now();
+          this.weatherBlockedUntil = failedAt + retryAfter;
+          const temporary = ["network", "timeout"].includes(diagnostic.type) || status === 408 || status >= 500;
+          const cold = DotWeatherData.cityDataState(this.getCity()) === "unavailable";
+          this.weatherFastRetry = cold && temporary && !retryAfter;
+          const delay = this.weatherFastRetry && this.weatherFailures <= 3 ? [2000, 5000, 15000][this.weatherFailures - 1]
+            : 60000 * 2 ** Math.min(3, Math.max(0, this.weatherFailures - 4));
+          this.nextWeatherAttemptAt = failedAt + Math.max(delay, retryAfter);
+          const category = limited ? "Rate Limited" : status ? "HTTP" :
+            diagnostic.type === "timeout" ? "Timeout" : diagnostic.type === "network" ? "Network" :
+            diagnostic.type === "partial" ? "Partial" : stage === "display" ? "Display" : "Invalid Data";
+          if (!this.weatherSucceeded && this.weatherFailures === 1) {
+            SSE.analytics.track("Weather Initial Error", {}, { interactive: false });
+          }
+          if (!this.weatherDiagnostics.has(category)) {
+            this.weatherDiagnostics.add(category);
+            SSE.analytics.track("Weather " + category, {}, { interactive: false });
+          }
           SSE.analytics.track("Weather Load Error", {
             source: refreshSource,
             city_count: requestedIds.length,
@@ -341,7 +386,8 @@ function lettering(city, sky){
       this.autoRefreshTimer += dt;
       // Engine dt is capped after slow frames. Do not drift behind wall time.
       const now = Date.now();
-      if (this.autoRefreshTimer >= 60 || now - this.lastWeatherCheck >= 60000 || now < this.lastWeatherCheck) {
+      const retryDue = this.weatherFailures && !this.weatherRequest && now >= this.nextWeatherAttemptAt && this.canRequestWeather();
+      if (retryDue || this.autoRefreshTimer >= 60 || now - this.lastWeatherCheck >= 60000 || now < this.lastWeatherCheck) {
         this.lastWeatherCheck = now;
         this.autoRefreshTimer = 0;
         if (!this.weatherRequest && (this.weatherFailures || DotWeatherData.needsRefreshForIds(this.cityIds))) {
@@ -496,8 +542,9 @@ function lettering(city, sky){
 
     drawDaily(city, colors) {
       city.daily.slice(0, 5).forEach((item, index) => {
-        const y = 286 - index * 36;
-        const first = index === 0;
+        const slot = item.dayIndex ?? index;
+        const y = 286 - slot * 36;
+        const first = slot === 0;
 
         DotWeatherPixel.drawText(formatDay(item.dt, city.timezone), 32, y, {
           scale: 2,
