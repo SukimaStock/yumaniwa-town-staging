@@ -1,0 +1,113 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "b264c59d6f8fe1c38c0f6447f0321f91bd9826ac34ca039bde67e8887d2b052b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "dotweather-recovery-release-1227",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Recover initial DotWeather forecast failures and keep verified current readings.",
+    "planLevel": "full",
+    "classes": [
+      "WORK",
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "cfb202580f25f49402da85c901b7455d7ae4e6d6",
+    "canonicalSources": [
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/index.html"
+    ],
+    "allowedPaths": [
+      ".change-plans/dotweather-recovery-release-1227/r0.lock.json",
+      "works/dotweather/dotweather-data.js",
+      "works/dotweather/dotweather-ui.js",
+      "works/dotweather/index.html",
+      "tests/test-dotweather-recovery.cjs",
+      "works/dotweather/tests/weather-recovery.test.cjs"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "engine/**",
+      "tools/**",
+      "data/**",
+      "main.js",
+      "town-analytics.js"
+    ],
+    "expectedChanges": [
+      "Local retry schedule, cooldown, partial display, diagnostic events, cache revisions and offline regression tests"
+    ],
+    "ownerDecisions": [
+      "stagingと新本番に反映してください。新本番は別リポジトリのPR #47で選別移送。"
+    ],
+    "hqDecisions": [
+      "Keep current observation strict, no synthesized forecast or overlapping requests."
+    ],
+    "rulesApplied": [
+      "AGENTS.md, EXPRESSION-AUDIT.md, TOWN-EXPERIENCE.md, CHANGE-PLAN.md, CHANGE-OPERATIONS.md, RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "iOS X and Safari cold open, resume, city switch, dual view, offline and menu refresh"
+    ],
+    "impactChecks": [
+      "runtime.shared",
+      "runtime.regression",
+      "runtime.mobile-desktop",
+      "runtime.rollback",
+      "risk.high-risk-review",
+      "works.analytics-id",
+      "works.direct-route",
+      "works.release-validator",
+      "works.search-share",
+      "works.town-awareness",
+      "works.venue-menu",
+      "asset.cache",
+      "analytics.event-contract",
+      "analytics.external-goals",
+      "analytics.production-debug",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Open-Meteo, SSE storage and analytics, existing DotWeather UI"
+    ],
+    "rollback": "Revert work-local commits together.",
+    "outOfScope": [
+      "Live, external settings, engine, save migration, shared routes"
+    ],
+    "promotion": "Review separately and retain production instrumentation.",
+    "unverified": [
+      "Physical iOS, hardware screen readers."
+    ],
+    "alternativesRejected": [
+      "Unlimited retries, placeholder forecasts and overwriting valid caches."
+    ],
+    "boundaryCases": [
+      "Partial response, 429, network recovery, cached data, timeout, multiple resume events"
+    ],
+    "testPlan": [
+      "Replay reviewed #1288 implementation and both test suites with a single fresh lock. Run 60 recovery checks and CI before merging."
+    ],
+    "problem": "Initial failure can leave a blank forecast for two minutes.",
+    "currentContract": "One batch per update, 30 minute refresh and 12 hour cache.",
+    "whyExistingIsInsufficient": "Periodic polling misses retry deadlines and rejects complete current observations on partial forecasts.",
+    "design": "Use deadline-based retries with shared throttle, isolate incomplete series and preserve normal rendering.",
+    "migration": "No schema change. Bump local scripts.",
+    "compatibility": "Preserve town entry, gestures, scenes and full cached forecasts.",
+    "promotionRisk": "Keep production changes separate."
+  }
+}
