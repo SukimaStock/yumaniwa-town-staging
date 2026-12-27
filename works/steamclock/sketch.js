@@ -79,7 +79,7 @@
     return String(value).padStart(2, "0");
   }
 
-  // One shared time source keeps analog and nixie displays synchronized.
+  // Sample once per draw for the hands, nixie tubes, overlay and spark trigger.
   // Normal visitors always see real time; debug mode can temporarily freeze it.
   function getClockDate() {
     if (DEBUG_ENABLED && debugState.fixedTime) {
@@ -604,13 +604,12 @@
     }
   }
 
-  function updateEffectTimers() {
+  function updateEffectTimers(currentSecond) {
     fx.nextSteamTime -= DeltaTime;
     if (fx.nextSteamTime <= 0) {
       createSteamPuff();
       fx.nextSteamTime = randomRange(4, 30);
     }
-    const currentSecond = getClockDate().getSeconds();
     if (currentSecond === 0 && fx.lastSecond === 59) createSparkEffect();
     fx.lastSecond = currentSecond;
   }
@@ -659,7 +658,7 @@
     line(clockX, clockY, clockX + Math.cos(rad) * length, clockY + Math.sin(rad) * length);
   }
 
-  function drawDebugOverlay(clockX, clockY, clockSize) {
+  function drawDebugOverlay(clockX, clockY, clockSize, time) {
     if (!DEBUG_ENABLED || !debugState.overlay) return;
     const radius = clockSize * 0.5;
     fill(0, 0, 0, 0);
@@ -683,7 +682,7 @@
     stroke(255, 255, 255, 145);
     line(clockX - radius, clockY, clockX + radius, clockY);
     line(clockX, clockY - radius, clockX, clockY + radius);
-    const { h, m, s } = getClockHMS();
+    const { h, m, s } = time;
     strokeWidth(2);
     stroke(255, 92, 92, 205);
     drawDebugRay(clockX, clockY, s * 6, radius * 0.92);
@@ -699,12 +698,12 @@
     noStroke();
   }
 
-  function drawAnalogClock(W, H) {
+  function drawAnalogClock(W, H, time) {
     const clockX = W / 2;
     const clockY = H / 1.83;
     const clockSize = W * 0.63;
     if (imageReady(images.dial)) sprite(images.dial, clockX, clockY, clockSize, clockSize);
-    const { h, m, s } = getClockHMS();
+    const { h, m, s } = time;
     const secL = clockSize * 0.50;
     const minL = clockSize * 0.68;
     const hourL = clockSize * 0.53;
@@ -715,14 +714,14 @@
     return { clockX, clockY, clockSize };
   }
 
-  function drawDigitalClock(W, H) {
+  function drawDigitalClock(W, H, time) {
     if (!imageReady(images.nixieTube)) return;
     const n = 4;
     const tubeH = H * 0.18;
     const tubeW = tubeH * 0.6;
     const y = H * 0.2;
     const spacing = tubeW * 1.2;
-    const { h, m } = getClockHMS();
+    const { h, m } = time;
     const digits = String(h).padStart(2, "0") + String(m).padStart(2, "0");
     const total = spacing * (n - 1);
     const startX = W / 2 - total / 2;
@@ -794,14 +793,15 @@
       drawPendulumAnimated(clock.clockX, clock.clockY, clock.clockSize);
       drawSteamEffect();
       drawBarometerAnimated(W, H);
-      const analogClock = drawAnalogClock(W, H);
-      if (analogClock) drawDebugOverlay(analogClock.clockX, analogClock.clockY, analogClock.clockSize);
-      drawDigitalClock(W, H);
+      const time = getClockHMS();
+      const analogClock = drawAnalogClock(W, H, time);
+      if (analogClock) drawDebugOverlay(analogClock.clockX, analogClock.clockY, analogClock.clockSize, time);
+      drawDigitalClock(W, H, time);
       drawForegroundElements(W, H);
       drawSparkEffect();
       drawFlicker(W, H);
       drawDustEffect(W, H);
-      updateEffectTimers();
+      updateEffectTimers(time.s);
       mech.pendulumTime += DeltaTime;
       mech.barometerUpdateTimer -= DeltaTime;
       if (mech.barometerUpdateTimer <= 0) {

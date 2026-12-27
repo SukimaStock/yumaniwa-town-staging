@@ -1,0 +1,83 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "8df4f3d9462c8e428c1467fc068eb61f6b9f0c76a8533c23cccbef92ebf58fa1",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "steamclock-frame-time-1228",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Synchronize the SteamClock hands, digits and sparks on a single local time sample per draw.",
+    "planLevel": "standard",
+    "classes": [
+      "WORK"
+    ],
+    "authority": [
+      "Standard",
+      "Owner Decision"
+    ],
+    "environment": "staging-production",
+    "baseSha": "3d1a8954dbc5adbf4cb43a950c084c82972a2926",
+    "canonicalSources": [
+      "works/steamclock/sketch.js",
+      "works/steamclock/index.html",
+      "works/steamclock/sw.js",
+      "data/works.js",
+      "data/work-lifecycle.json",
+      "CHANGE-PLAN.md",
+      "RELEASE-WORKFLOW.md"
+    ],
+    "allowedPaths": [
+      ".change-plans/steamclock-frame-time-1228/r0.lock.json",
+      "works/steamclock/sketch.js",
+      "works/steamclock/index.html",
+      "works/steamclock/sw.js"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      ".github/**",
+      "tools/**",
+      "data/**",
+      "engine/**",
+      "main.js",
+      "index.html",
+      "w/**",
+      "en/**",
+      "sitemap.xml"
+    ],
+    "expectedChanges": [
+      "Share one time sample with the hands, overlay, nixie digits and second transition. Refresh the existing sketch URL and work cache version."
+    ],
+    "ownerDecisions": [
+      "Owner requested deployment of the verified frame-time fix to staging and live on 2026-12-28 JST."
+    ],
+    "hqDecisions": [],
+    "rulesApplied": [
+      "Existing work-local drawing, lifecycle and service worker policy. Preserve environment-specific cache prefixes."
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Check before and after midnight, sparks, regular animation, mobile town entry and exit, cache upgrade and offline reload."
+    ],
+    "impactChecks": [
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Codea Lite frame, SSE clock scene, versioned sketch, local PWA precache"
+    ],
+    "rollback": "Revert the time change and refresh the script URL and cache together via a scoped PR.",
+    "outOfScope": [
+      "No common runtime, artwork, persistent state, timing formula, layout, SEO, tracking or launch changes."
+    ],
+    "promotion": "After staging checks and delivery, port the three local edits to live and align the live PWA regression expectations. Preserve live debug restrictions and analytics.",
+    "unverified": [
+      "Physical iOS resume and long-term thermals."
+    ]
+  }
+}
