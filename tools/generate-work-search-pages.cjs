@@ -102,6 +102,7 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
     '@context':'https://schema.org',
     '@type':meta.schemaType,
     name:schemaName,
+    creator:{'@type':'Person',name:'SukimaStock',url:'https://yumaniwa.town/' },
     url:canonical,
     image,
     description:data.metaDescription,
@@ -154,6 +155,7 @@ function buildPage(id, work, meta, locale, env, articles=[]) {
 <html lang="${ja?'ja':'en'}">
 <head>
   <meta charset="utf-8">
+  <meta name="author" content="SukimaStock">
 <link rel="icon" type="image/png" sizes="32x32" href="${prefix}/assets/icons/yunowa-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="${prefix}/assets/icons/yunowa-96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="${prefix}/apple-touch-icon.png">
