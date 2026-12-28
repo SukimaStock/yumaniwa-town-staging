@@ -1,0 +1,156 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "d99810dbb1df239f258f990c9d9823ce2aa5382580a1569e3d5ec4f6f209f3ce",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "work-author-head-1228",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Add nonvisual creator metadata for 13 games and 26 localized introductions.",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM",
+      "WORK",
+      "CONTENT"
+    ],
+    "authority": [
+      "HQ Review",
+      "Owner Decision",
+      "Rule",
+      "Standard"
+    ],
+    "environment": "staging",
+    "baseSha": "1e7dfd11ca1cff964f6c6694f30b6a8c83a5949a",
+    "canonicalSources": [
+      "tools/generate-work-search-pages.cjs",
+      "works/ambertime/index.html",
+      "works/by-the-way/index.html",
+      "works/coffee-factory/index.html",
+      "works/diorama-calendar/index.html",
+      "works/dotweather/index.html",
+      "works/junkissa-dive/index.html",
+      "works/midnight-cola/index.html",
+      "works/oden/index.html",
+      "works/orbit/index.html",
+      "works/pumpoko/index.html",
+      "works/rojiura-masala/index.html",
+      "works/steamclock/index.html",
+      "works/yakitori-wars/index.html",
+      "data/works.js",
+      "data/work-search-meta.js"
+    ],
+    "allowedPaths": [
+      ".change-plans/work-author-head-1228/r0.lock.json",
+      "tools/generate-work-search-pages.cjs",
+      "works/ambertime/index.html",
+      "works/by-the-way/index.html",
+      "works/coffee-factory/index.html",
+      "works/diorama-calendar/index.html",
+      "works/dotweather/index.html",
+      "works/junkissa-dive/index.html",
+      "works/midnight-cola/index.html",
+      "works/oden/index.html",
+      "works/orbit/index.html",
+      "works/pumpoko/index.html",
+      "works/rojiura-masala/index.html",
+      "works/steamclock/index.html",
+      "works/yakitori-wars/index.html",
+      "w/ambertime/index.html",
+      "en/w/ambertime/index.html",
+      "w/by-the-way/index.html",
+      "en/w/by-the-way/index.html",
+      "w/coffee-factory/index.html",
+      "en/w/coffee-factory/index.html",
+      "w/diorama-calendar/index.html",
+      "en/w/diorama-calendar/index.html",
+      "w/dotweather/index.html",
+      "en/w/dotweather/index.html",
+      "w/junkissa-dive/index.html",
+      "en/w/junkissa-dive/index.html",
+      "w/midnight-cola/index.html",
+      "en/w/midnight-cola/index.html",
+      "w/oden/index.html",
+      "en/w/oden/index.html",
+      "w/orbit/index.html",
+      "en/w/orbit/index.html",
+      "w/pumpoko/index.html",
+      "en/w/pumpoko/index.html",
+      "w/rojiura-masala/index.html",
+      "en/w/rojiura-masala/index.html",
+      "w/steamclock/index.html",
+      "en/w/steamclock/index.html",
+      "w/yakitori-wars/index.html",
+      "en/w/yakitori-wars/index.html"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      ".github/**",
+      "data/**",
+      "index.html",
+      "sitemap.xml",
+      "main.js"
+    ],
+    "expectedChanges": [
+      "Only head metadata and corresponding generator changes."
+    ],
+    "ownerDecisions": [
+      "Staging only. Preserve visible content and exported images."
+    ],
+    "hqDecisions": [
+      "Use an absolute author link to the official press room and matching author name."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "Compare both languages, mobile layout, title/art alignment, article disclosure, navigation and served resources."
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "search.generated-pages",
+      "search.sitemap",
+      "search.structured-data",
+      "search.validator",
+      "search.regression",
+      "runtime.rollback",
+      "work.runtime",
+      "work.regression"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "B4 generator and existing game entry points"
+    ],
+    "rollback": "Revert the complete metadata PR on staging.",
+    "outOfScope": [
+      "Production, new UI, artwork, external releases, saves, sound and analytics"
+    ],
+    "promotion": "None. Staging only.",
+    "unverified": [
+      "Physical iPhone and iPad"
+    ],
+    "alternativesRejected": [
+      "No visible marks or edits to generated output by hand."
+    ],
+    "boundaryCases": [
+      "Subdirectory base, small screens, translated names, no related articles, missing artwork spec, direct open and campaign keys."
+    ],
+    "testPlan": [
+      "Check lock, scope, risk and impact. Run generation, validator and campaign tests, compare metadata, render all pages at mobile sizes and verify deployment."
+    ],
+    "problem": "Author identity is missing from standalone metadata.",
+    "currentContract": "B4 introduction URLs and game launch behavior are stable.",
+    "whyExistingIsInsufficient": "Current head metadata does not consistently identify the creator.",
+    "design": "Use static author tags and JSON-LD creator without altering the body or scripts.",
+    "migration": "Regenerate the same published URLs with no data migration.",
+    "compatibility": "Keep titles, canonical, robots, OG and schema, launch, tracking, language and native links.",
+    "promotionRisk": "Do not copy staging-specific URLs to production."
+  }
+}
