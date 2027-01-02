@@ -6,9 +6,9 @@ Press enquiries: choose Other (その他) and include your email address.
 https://docs.google.com/forms/d/e/1FAIpQLSeGM7r27mkUrUPnqAio7bW7mZpF4O1Mf5x_74xZgRwl_LEUtQ/viewform
 
 RELEASES   /   PDF and UTF-8 text
-A   Personal essay — I built a small Japanese hot spring town to put my games in
-B   Games & apps — Walk into an oden stall and a puzzle game begins
-C   Design story — From a single train station to a town with its own newspaper
+A   Personal essay — I built a town for my games. Then I added the pigeons.
+B   Games & apps — In ODEN, even a full row needs time to simmer
+C   Design story — The press link is a postcard in the tourist office
 
 Yumaniwa Town is fictional, as are Patavision and its history. The town interface is available in Japanese and English. Language support varies by title. A smartphone is recommended.
 
@@ -74,3 +74,35 @@ Yumaniwa Town’s Japanese wordmark.
 
 Yumaniwa-30s.mp4
 A silent slideshow of town scenes and selected works. 30 seconds, 1080 × 1080.
+
+images/20-Office.png   The tourist office and its two racks near the entrance.
+
+images/21-Postcards.png   Detail of the postcard rack marked PRESS.
+
+Yumaniwa-Walk-ODEN.mp4   An edited walk from the square to the stall, with a full row simmering and clearing in ODEN. Silent.
+
+Press & gameplay guidelines
+
+Press images and video
+Thank you for visiting Yumaniwa Town. Individuals and organisations may use PNGs 02–10, 20 and 21, including their high-resolution variants, and the vertical clip “From the station to the oden stall” in articles, social posts and thumbnails. No fee, advance contact or follow-up is required. You can resize and crop images, use excerpts of the clip and add subtitles.
+
+Credit
+Please include © SukimaStock once in the article, post or description when using supplied material. Keep the byline when republishing a signed essay. A link to the town is appreciated.
+
+Your own recordings
+You may share screenshots, recordings, livestreams and archives of the town and the 13 titles below with game audio muted. Your own commentary is welcome, and silent playthroughs are fine. Credit for your own captures is optional.
+
+Covered titles
+ODEN, By the Way., AmberTime, DotWeather, ORBIT, PUMPOKO, CoffeeFactory, Diorama Calendar, SteamClock, Junkissa Dive, Midnight Cola, Rojiura Masala, Yakitori Wars
+
+Monetization
+Standard ads, tips and memberships are welcome on coverage you create, subject to platform rules. Reposting the official clip on its own for revenue is excluded.
+
+Please ask first
+Contact us about game audio, recordings of Dreamstravaganza or A Giant’s Amusement, other supplied files (including logos and the older slideshow), advertisements, sponsorships, merchandise or asset redistribution. Extraction or standalone distribution of games, code or audio is excluded. Please avoid implying official status or endorsement.
+
+Third-party materials
+These terms cover only rights held by SukimaStock. Individual terms take precedence. Uses already permitted by law remain unaffected. When showing actual DotWeather data, include the following attribution and note any changes to the data.
+
+DotWeather
+Weather data by Open-Meteo (https://open-meteo.com/) · CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Visualisation by SukimaStock.

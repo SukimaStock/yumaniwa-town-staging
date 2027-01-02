@@ -1,36 +1,32 @@
-YUMANIWA TOWN    /    24 December 2026    /    Design story
+YUMANIWA TOWN   /   Design story   /   Relaunched 24 December 2026
+Publicly playable now. No news embargo.
 
-From a single train station to a town with its own newspaper
+The press link is a postcard in the tourist office
 
-How a personal portfolio grew into a fictional Japanese hot spring town.
+Just inside the tourist office in Yumaniwa Town, two little racks stand by the entrance mat. One holds brochures. Pick a postcard from the other and you’ll find a link to the website’s press room.
 
-In July 2026, Yumaniwa Town consisted of a railway station and the square in front of it. By December, it had its own tourist information office, a whisky distillery, a shopping alley, a leisure centre and a newspaper.
+In July 2026, Japanese creator SukimaStock’s portfolio was a railway station and a square. Giving each project an address led to an oden stall for a puzzle and a distillery for a whisky game. By December the town had its own newspaper. Back issues sit below the noticeboard.
 
-The town is the work of SukimaStock, an independent Japanese creator who wanted a home for a growing collection of games and web apps.
+The redesigned town opened at yumaniwa.town on 24 December 2026. Visitors can walk between shops or browse all 15 games and web apps on a single machine at the leisure centre.
 
-The idea was simple. What if each project had an address?
+FACTS
+Yumaniwa Town is a fictional Japanese hot spring town by SukimaStock.
+15 games and web apps. Free in a smartphone or desktop browser.
+No installation required. A smartphone is recommended.
+Town interface in English and Japanese. Language support varies by title. ODEN’s instructions are in Japanese.
+Visit the office   https://yumaniwa.town/kanko/?lang=en
+Explore   https://yumaniwa.town/?lang=en
+Press room   https://yumaniwa.town/press/en/
 
-A falling-block puzzle became an oden stall. A whisky management game found a home in a distillery. A collection of projects became a place to explore.
+CAPTIONS   /   images
+20-Office.png   The tourist office and its two racks near the entrance.
+21-Postcards.png   Detail of the postcard rack marked PRESS.
+07-Noticeboard.png   The tourist office noticeboard and back issues of the town newspaper.
 
-As the town grew, so did the list of things it seemed to need.
+20 and 21 are crops of the same browser view. 07 shows the noticeboard on a phone. In the tourist office, select the rack marked PRESS by the entrance mat, then choose Open press room.
 
-The tourist information office has a wooden counter, a rack of brochures and a small selection of postcards. Pick up a postcard and you’ll find the town’s press room. On the noticeboard, articles about the town appear as a local newspaper. Back issues are kept nearby.
-
-At the leisure centre, visitors can browse all 15 games and web apps using Patavision, a fictional catalogue machine designed for the building.
-
-It has a set of rotating cards, a mechanical dial and a CRT display. Even the manufacturer has its own logo, including an earlier version from the time the machine was supposedly made.
-
-Warm light spills from the windows at dusk. Lanterns come on along the alley. These small details have become as much a part of the project as the games that prompted it.
-
-On 24 December 2026, Yumaniwa Town moved to its own web address.
-
-https://yumaniwa.town/
-
-The town remains a work in progress. There is still room to build.
-
-Yumaniwa Town   /   24 December 2026
-https://yumaniwa.town/
-Created by SukimaStock   /   Credit: © SukimaStock
-https://x.com/sukimastock
-Press enquiries: choose Other (その他) and include your email address.
+Image credit   © SukimaStock
+Use these three PNGs for editorial coverage and related social posts. Cropping and resizing are welcome. Keep the byline on signed essays. See README.txt for the full terms.
+Enquiries   Choose Other (その他) and include your email address.
 https://docs.google.com/forms/d/e/1FAIpQLSeGM7r27mkUrUPnqAio7bW7mZpF4O1Mf5x_74xZgRwl_LEUtQ/viewform
+https://x.com/sukimastock

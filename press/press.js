@@ -1,6 +1,9 @@
 "use strict";
 const { files, names, cats, data } = {
   files: {
+    22: {"name": "Yumaniwa-Walk-ODEN.mp4", "url": "Yumaniwa-Walk-ODEN.mp4", "size": "5.9 MB", "dim": "1080 \u00d7 1920 / 20.7 s"},
+    21: {"name": "21-Postcards.png", "url": "images/21-Postcards.png", "size": "12 KB", "dim": "420 \u00d7 420"},
+    20: {"name": "20-Office.png", "url": "images/20-Office.png", "size": "40 KB", "dim": "1170 \u00d7 1170"},
     1: {
       name: "01-July.png",
       url: "images/01-July.png",
@@ -120,7 +123,7 @@ const { files, names, cats, data } = {
     txtB: { name: "B.txt", url: "text/B.txt?v=4", size: "3 KB", dim: "" },
     txtC: { name: "C.txt", url: "text/C.txt", size: "3 KB", dim: "" },
     pdfA: { name: "A.pdf", url: "A.pdf?v=4", size: "982 KB", dim: "" },
-    read: { name: "README.txt", url: "README.txt", size: "4 KB", dim: "" },
+    read: { name: "README.txt", url: "README.txt?v=7", size: "4 KB", dim: "" },
     txtA: { name: "A.txt", url: "text/A.txt?v=4", size: "3 KB", dim: "" },
     "18s": {
       name: "Yumaniwa.svg",
@@ -156,14 +159,18 @@ const { files, names, cats, data } = {
     "町章「ゆの輪」",
     "町名ロゴ",
     "町の紹介映像",
+    "観光協会の室内",
+    "報道資料室の絵はがき",
+    "駅前からおでん屋へ",
+
   ],
   cats: {
-    全素材: [12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 1, 16, 17, 18, 19],
-    町並み: [12, 2, 3, 4, 5, 6, 7, 8],
+    全素材: [20,21,22,12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 1, 16, 17, 18, 19],
+    町並み: [20,21,12, 2, 3, 4, 5, 6, 7, 8],
     作品: [9, 10, 11, 13, 14, 15],
     町の歩み: [1, 2, 16],
     ロゴ: [17, 18],
-    映像: [19],
+    映像: [22,19],
   },
   data: {
     caps: {
@@ -185,6 +192,9 @@ const { files, names, cats, data } = {
       16: "2026年7月と12月の駅前。右は広場の一部を抜粋。",
       17: "湯間庭町の町章「ゆの輪」。透過PNGとSVG。",
       18: "起動画面で使用している町名ロゴ。透過PNGとSVG。",
+      20: "玄関マットの近くに、二つのラックが並びます。",
+      21: "「PRESS」と書かれた絵はがきのラック。室内の一部を拡大。",
+      22: "昼の広場、夜の横丁、ODENの煮込みモードをつないだ無音の紹介映像。場面転換は編集によるものです。",
       19: "町の風景や作品を紹介する30秒のスライドショー。音声なし。",
     },
     releases: {
@@ -275,7 +285,7 @@ function article(key = "A") {
 function preview(i) {
   let f = files[i],
     m =
-      i == 19
+      [19,22].includes(i)
         ? '<video class=media playsinline controls src="' + f.url + '"></video>'
         : '<img class=media src="' + f.url + '" alt="' + names[i] + '">';
   popup(
@@ -293,7 +303,7 @@ function preview(i) {
       " · " +
       f.size +
       "　© SukimaStock</div><div class=actions>" +
-      save(i, i == 19 ? "↓ MP4を保存" : "↓ PNGを保存") +
+      save(i, [19,22].includes(i) ? "↓ MP4を保存" : "↓ PNGを保存") +
       ([17, 18].includes(i) ? save(i + "s", "↓ SVGを保存") : "") +
       "</div>",
   );

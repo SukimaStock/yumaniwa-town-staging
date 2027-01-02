@@ -1,36 +1,34 @@
-YUMANIWA TOWN    /    24 December 2026    /    Personal essay
+YUMANIWA TOWN   /   Personal essay   /   Relaunched 24 December 2026
+Publicly playable now. No news embargo.
 
-I built a small Japanese hot spring town to put my games in
+I built a town for my games. Then I added the pigeons.
+By SukimaStock
 
-Yumaniwa Town is a personal website you can walk around.
+In July I drew a railway station and a square. I wanted somewhere to put the little games and web apps I’d made, and I liked the idea of giving each one an address.
 
-When I started looking for a way to put all my little games and web apps in one place, I thought it might be nice to give each of them a building.
+The puzzle about cooking oden got a stall. The whisky game got a distillery. Once I had a street, I wanted to see what it looked like when the lanterns came on.
 
-So I started with a train station. That was in July.
+On 24 December 2026 I gave the town an address of its own, yumaniwa.town. You can visit Yumaniwa Town in your browser and try all 15 games and web apps for free.
 
-By December, I had a shopping street, a distillery, a leisure centre, a tourist information office and a local newspaper. On 24 December 2026, I gave the town its own address.
+Or you can stay in the square for a bit. There are pigeons now. Occasionally one will sit on your head.
 
-https://yumaniwa.town/
+FACTS
+Yumaniwa Town is a fictional Japanese hot spring town by SukimaStock.
+15 games and web apps. Free in a smartphone or desktop browser.
+No installation required. A smartphone is recommended.
+Town interface in English and Japanese. Language support varies by title. ODEN’s instructions are in Japanese.
+Explore   https://yumaniwa.town/?lang=en
+Press room   https://yumaniwa.town/press/en/
 
-Yumaniwa Town is a fictional Japanese hot spring town, drawn in pixel art. You can explore it in your browser, on your phone or computer.
+CAPTIONS   /   images
+02-December.png   Station square in December 2026, with a guide map in the centre.
+03-Dusk.png   Dusk falls over the station square.
+04-Night.png   The station square at night.
 
-Walk into an oden stall and you’ll find a puzzle game. Visit the distillery and you can try your hand at making whisky. There’s also a little weather app called DotWeather that lets you watch the skies over two cities.
+The town is fictional. The three station views are promotional overviews of the same square, rendered from the December town data. In play, only part of the area is visible.
 
-When you’re finished, you can step back outside and carry on walking.
-
-The town changes with the time of day. In the evening, the shop windows light up and the lanterns along the alley begin to glow.
-
-There are pigeons in the station square. Occasionally, one will sit on your head.
-
-I’m still adding things to the town. Some of them are games. Some are simply things I thought the town ought to have.
-
-You’re welcome to drop by whenever you like.
-
-SukimaStock, creator of Yumaniwa Town
-
-Yumaniwa Town   /   24 December 2026
-https://yumaniwa.town/
-Created by SukimaStock   /   Credit: © SukimaStock
-https://x.com/sukimastock
-Press enquiries: choose Other (その他) and include your email address.
+Image credit   © SukimaStock
+Use these three PNGs for editorial coverage and related social posts. Cropping and resizing are welcome. Keep the byline on signed essays. See README.txt for the full terms.
+Enquiries   Choose Other (その他) and include your email address.
 https://docs.google.com/forms/d/e/1FAIpQLSeGM7r27mkUrUPnqAio7bW7mZpF4O1Mf5x_74xZgRwl_LEUtQ/viewform
+https://x.com/sukimastock

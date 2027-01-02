@@ -1,0 +1,122 @@
+{
+  "schema": "yumaniwa-change-plan-lock/0.2",
+  "planDigest": "3b7d2909e6f33ed12ef2b6b2a9fa14c5ae4fb301fca11cdc022c3eead48d963b",
+  "plan": {
+    "schema": "yumaniwa-change-plan/0.2",
+    "changeId": "press-media-20270102",
+    "revision": 0,
+    "previousPlanDigest": null,
+    "revisionReason": null,
+    "status": "READY",
+    "repository": "SukimaStock/yumaniwa-town-staging",
+    "change": "Phase 08 bilingual media permissions, releases, stills and silent gameplay clip",
+    "planLevel": "full",
+    "classes": [
+      "SYSTEM"
+    ],
+    "authority": [
+      "HQ Review"
+    ],
+    "environment": "staging",
+    "baseSha": "09dccd13e9eee92bc59c77b4897f6d51461999f1",
+    "canonicalSources": [
+      "press/index.html",
+      "press/en/index.html",
+      "press/press.js",
+      "press/en/room.js",
+      "press/README.txt"
+    ],
+    "allowedPaths": [
+      ".change-plans/press-media-20270102/r0.lock.json",
+      "press/README.txt",
+      "press/press.js",
+      "press/index.html",
+      "press/Yumaniwa-Press-20261224.zip",
+      "press/Yumaniwa-Walk-ODEN.mp4",
+      "press/press.css",
+      "press/images/21-Postcards.png",
+      "press/images/20-Office.png",
+      "press/thumbs/walk.webp",
+      "press/en/B.txt",
+      "press/en/C.txt",
+      "press/en/README.txt",
+      "press/en/B.pdf",
+      "press/en/C.pdf",
+      "press/en/index.html",
+      "press/en/room.js",
+      "press/en/Yumaniwa-Press-EN-20261224.zip",
+      "press/en/A.txt",
+      "press/en/A.pdf"
+    ],
+    "conditionalPaths": [],
+    "forbiddenPaths": [
+      "engine/**",
+      "tools/**",
+      ".github/**",
+      "works/oden/**",
+      "works/ambertime/**"
+    ],
+    "expectedChanges": [
+      "Ship the approved Phase 07 bilingual press assets and interaction on staging only"
+    ],
+    "ownerDecisions": [
+      "日英の報道資料室のPhase 07案をstagingで確認する。"
+    ],
+    "hqDecisions": [
+      "Keep gallery and press links stable. No changes outside press or plan metadata."
+    ],
+    "rulesApplied": [
+      "AGENTS.md CHANGE-PLAN.md CHANGE-OPERATIONS.md OPERATIONS.md RELEASE-WORKFLOW.md"
+    ],
+    "staticChecks": [
+      "node-syntax"
+    ],
+    "manualChecks": [
+      "English and Japanese paths, responsive gallery and downloads, archive integrity"
+    ],
+    "impactChecks": [
+      "risk.high-risk-review",
+      "runtime.regression",
+      "runtime.shared",
+      "runtime.rollback",
+      "runtime.mobile-desktop",
+      "analytics.event-contract",
+      "analytics.production-debug",
+      "analytics.external-goals",
+      "interaction.lifecycle",
+      "interaction.regression",
+      "interaction.scene-flow",
+      "updates.runtime",
+      "updates.work-id",
+      "surface.shared"
+    ],
+    "impactExclusions": [],
+    "dependencies": [
+      "Shared press.css, press thumbnails, local downloads, town analytics"
+    ],
+    "rollback": "Revert the staging PR as one unit.",
+    "outOfScope": [
+      "Live, sending, changes to works or their storage"
+    ],
+    "promotion": "Staging only. No production push.",
+    "unverified": [
+      "Physical devices"
+    ],
+    "alternativesRejected": [
+      "Replacing Japanese press room"
+    ],
+    "boundaryCases": [
+      "Direct entry, mobile, download fallback, UTM"
+    ],
+    "testPlan": [
+      "Compare both entries, PDF and text, archive file references and analytics"
+    ],
+    "problem": "English press materials need aligned captions, gameplay footage and usage terms",
+    "currentContract": "Tourist office postcard opens press room in a new tab",
+    "whyExistingIsInsufficient": "Reuse guidance and story-specific asset links are missing",
+    "design": "Retain postcard, add permissions per asset, show related downloads, open linked story and offer vertical clip",
+    "migration": "No data changes",
+    "compatibility": "Maintain Japanese page and share media; preserve walk campaign allowlist",
+    "promotionRisk": "Check production-only files, identity and analytics independently."
+  }
+}
