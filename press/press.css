@@ -806,3 +806,21 @@ body:has(dialog[open]) {
     animation: none !important;
   }
 }
+
+.B .use-link{display:inline-block;color:var(--accent);text-decoration:underline;text-underline-offset:3px;margin:.5em 0;font-size:14px;font-weight:700}
+.B .rights{overflow-wrap:anywhere;line-height:1.7}
+.B .rights summary{cursor:pointer;font-weight:bold;padding:14px 0}
+.B .rights p{font-size:15px;margin:0 0 14px}
+.B .rights details{border-block:1px solid var(--line);max-width:none}
+.B .rights a,.B .story-shots a{text-decoration:underline;text-underline-offset:3px}
+.B .story-shots{display:flex;gap:10px;align-items:start;margin-top:14px}
+.B .story-shots a{flex:1;min-width:0;font-size:12px;line-height:1.4;text-decoration:none;overflow-wrap:anywhere}
+.B .story-shots img{display:block;width:100%;height:clamp(98px,20vw,186px);object-fit:contain;background:#ecece0;margin-bottom:5px}
+.B .story-shots span{display:block;text-decoration:underline;text-underline-offset:3px}
+.B .rights:target,.B .news:target{scroll-margin-top:12px}
+.B .gallery .card[data-id="22"] .pic img{object-fit:contain;background:#ecece0}
+
+.B .gallery .permission{display:inline-block;font-size:12px;font-weight:700;border-bottom:1px solid currentColor;line-height:1.5;margin:3px 0 7px;color:var(--accent)}
+.B .gallery .permission.ok{color:var(--ink)}
+.B .gallery .info{font-size:13px;margin:7px 0;line-height:1.55}
+.B .story-shots span{font-size:clamp(10px,2.55vw,13px)}

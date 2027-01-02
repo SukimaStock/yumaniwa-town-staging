@@ -28,9 +28,17 @@
     frame.classList.add("flip");
     q(".caption button").focus({preventScroll: true});
   });
-  all("details").forEach(d => d.ontoggle = () => {
+  all(".news details").forEach(d => d.ontoggle = () => {
     d.querySelector("summary span").textContent = d.open ? "Close release" : "Read release";
   });
+  function openStory() {
+    if (!/^#release-[ABC]$/.test(location.hash)) return;
+    const article = document.getElementById(location.hash.slice(1));
+    article.querySelector("details").open = true;
+    article.scrollIntoView();
+  }
+  window.addEventListener("hashchange",openStory);
+  openStory();
   const tabs = all("[data-group]");
   tabs.forEach(tab => tab.onclick = () => {
     tabs.forEach(b => b.setAttribute("aria-pressed", String(b === tab)));
@@ -45,7 +53,7 @@
   dialog.onclose = () => asset.replaceChildren();
   all(".card").forEach(card => {
     card.querySelector("button").onclick = () => {
-      const video = card.dataset.id === "19";
+      const video = ["19","22"].includes(card.dataset.id);
       const el = document.createElement(video ? "video" : "img");
       el.src = card.querySelector(".save").href;
       if (video) {
